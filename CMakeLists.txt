@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 
 project(Tauray LANGUAGES C CXX)
 
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "" FORCE)
 option(VULKAN_VALIDATION "Load Vulkan validation layers by default when present" OFF)
 
 find_package(Threads)
@@ -214,7 +214,7 @@ if(NOT libcbor_FOUND)
         message(FATAL_ERROR "Please install libcbor with vcpkg.")
     endif()
 else()
-    target_link_libraries(tauray-core PUBLIC cbor)
+    target_link_libraries(tauray-core PUBLIC libcbor::libcbor)
 endif()
 
 set(DATA_PATH "${CMAKE_INSTALL_PREFIX}/share/tauray")

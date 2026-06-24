@@ -798,9 +798,22 @@ void interactive_viewer(context& ctx, scene_data& sd, options& opt)
     int camera_index = 0;
     throttler throttle(opt.throttle);
 
-    if(openxr* xr = dynamic_cast<openxr*>(&ctx))
+    openxr* xr = dynamic_cast<openxr*>(&ctx);
+    if(xr)
     {
-        xr->setup_xr_surroundings(s, cam);
+        // In VR mode, create a clean XR origin that inherits only the
+        // scene camera position, not its artist-authored orientation or
+        // scaling. OpenXR poses are already relative to the runtime-selected
+        // reference space, so applying them under this origin maps HMD
+        // tracking directly into the app's world-space basis.
+        // Using the scene camera as the reference frame would also multiply
+        // the HMD pose by the scene camera transform, which can make head
+        // tracking feel rotated or disconnected from the scene.
+        entity vr_origin = s.add(transformable());
+        transformable* vr_ref = s.get<transformable>(vr_origin);
+        // Start at the scene camera position for convenience.
+        vr_ref->set_position(cam->get_global_position());
+        xr->setup_xr_surroundings(s, vr_ref);
         sensitivity = 0;
     }
 
@@ -968,12 +981,15 @@ void interactive_viewer(context& ctx, scene_data& sd, options& opt)
             cam->set_orientation(pitch, yaw, roll);
         }
 
-        if(camera_moved || !opt.accumulation)
+        if(camera_moved || !opt.accumulation || xr)
         {
             // With this commented line, sample counter restarts whenever the
             // camera moves. This makes the noise pattern look still when
             // moving, which may be unwanted, but could provide lower noise
             // with some samplers in the future.
+            // In VR mode, the HMD pose updates the camera every frame through
+            // update_xr_views() which bypasses the camera_moved flag, so we
+            // must always reset accumulation to avoid ghosting.
             //if(rr) rr->reset_accumulation(opt.accumulation);
             if(rr) rr->reset_accumulation(false);
         }
