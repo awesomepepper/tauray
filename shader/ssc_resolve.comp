@@ -1,0 +1,73 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#define SCENE_SET 1
+
+layout(push_constant, scalar) uniform push_constant_buffer
+{
+    uvec2 display_size;
+    uint layers;
+    uint target_count;
+    float min_ray_dist;
+    float visibility_epsilon;
+    float target_density;
+    float density_tolerance;
+    float max_sample_history;
+    uint sample_index;
+    uint camera_index;
+    uint sampling_mode;
+    uint shading_mode;
+    uint rng_seed;
+    uint history_valid;
+    uint samples;
+    uint previous_samples;
+    float indirect_clamping;
+    float film_radius;
+    int antialiasing;
+    float regularization_gamma;
+} control;
+
+layout(binding = 0, set = 0, r32ui) uniform uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform uimage2DArray cache_first_hit;
+layout(binding = 2, set = 0, rgba32f) uniform image2DArray cache_radiance;
+layout(binding = 3, set = 0, rgba32f) uniform image2D out_color;
+
+#define RAY_TRACING
+#include "rt.glsl"
+#include "sampling.glsl"
+#include "ssc_common.glsl"
+
+layout(local_size_x = DISPATCH_WIDTH, local_size_y = DISPATCH_HEIGHT) in;
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))))
+        return;
+
+    uint mask_value = imageLoad(cache_mask, pixel).x;
+    uint visible = ssc_visible(mask_value);
+
+    vec3 color = vec3(0);
+    float weight = 0.0f;
+    for(uint i = 0u; i < control.layers; ++i)
+    {
+        uint bit = 1u << i;
+        if((visible & bit) == 0u)
+            continue;
+
+        vec4 value = imageLoad(cache_radiance, ivec3(pixel, int(i)));
+        if(value.a <= 0.0f)
+            continue;
+
+        color += value.rgb;
+        weight += 1.0f;
+    }
+
+    if(weight > 0.0f)
+        color /= weight;
+    imageStore(out_color, pixel, vec4(color, 1.0f));
+}

@@ -1,0 +1,125 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#define SCENE_SET 1
+
+layout(push_constant, scalar) uniform push_constant_buffer
+{
+    uvec2 display_size;
+    uint layers;
+    uint target_count;
+    float min_ray_dist;
+    float visibility_epsilon;
+    float target_density;
+    float density_tolerance;
+    float max_sample_history;
+    uint sample_index;
+    uint camera_index;
+    uint sampling_mode;
+    uint shading_mode;
+    uint rng_seed;
+    uint history_valid;
+    uint samples;
+    uint previous_samples;
+    float indirect_clamping;
+    float film_radius;
+    int antialiasing;
+    float regularization_gamma;
+} control;
+
+layout(binding = 0, set = 0, r32ui) uniform uimage2D src_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform uimage2DArray src_first_hit;
+layout(binding = 2, set = 0, rgba32f) uniform image2DArray src_radiance;
+layout(binding = 3, set = 0, r32ui) uniform uimage2D dst_mask;
+layout(binding = 4, set = 0, rgba32ui) uniform uimage2DArray dst_first_hit;
+layout(binding = 5, set = 0, rgba32f) uniform image2DArray dst_radiance;
+
+#define RAY_TRACING
+#include "rt.glsl"
+#include "sampling.glsl"
+#include "ssc_common.glsl"
+
+layout(local_size_x = DISPATCH_WIDTH, local_size_y = DISPATCH_HEIGHT) in;
+
+bool ssc_reserve_slot(ivec2 pixel, bool visible, out uint slot)
+{
+    if(any(lessThan(pixel, ivec2(0))) || any(greaterThanEqual(pixel, ivec2(control.display_size))))
+        return false;
+
+    for(uint attempt = 0u; attempt < control.layers; ++attempt)
+    {
+        uint old_mask = imageLoad(dst_mask, pixel).x;
+        uint occ = ssc_occupied(old_mask);
+        uint vis = ssc_visible(old_mask);
+        uint occ_bits = ssc_occupancy_bits();
+        uint slot_bit = 0u;
+        uint write_bits = 0u;
+
+        if(occ != occ_bits)
+        {
+            slot = uint(findLSB((~occ) & occ_bits));
+            slot_bit = 1u << slot;
+            write_bits = slot_bit;
+            if(visible)
+                write_bits |= slot_bit << control.layers;
+
+            uint prev = imageAtomicOr(dst_mask, pixel, write_bits);
+            if((prev & slot_bit) == 0u)
+                return true;
+        }
+        else if(visible && vis != occ_bits)
+        {
+            slot = uint(findLSB((~vis) & occ_bits));
+            slot_bit = 1u << slot;
+            write_bits = slot_bit | (slot_bit << control.layers);
+
+            uint prev = imageAtomicOr(dst_mask, pixel, write_bits);
+            if((prev & (slot_bit << control.layers)) == 0u)
+                return true;
+        }
+        else return false;
+    }
+    return false;
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))))
+        return;
+
+    uint mask_value = imageLoad(src_mask, pixel).x;
+    uint active_mask = ssc_occupied(mask_value);
+    camera_data cam = camera.pairs[control.camera_index].current;
+    vec3 origin = cam.origin.xyz;
+
+    for(uint i = 0u; i < control.layers; ++i)
+    {
+        uint bit = 1u << i;
+        if((active_mask & bit) == 0u)
+            continue;
+
+        uvec4 hit = imageLoad(src_first_hit, ivec3(pixel, int(i)));
+        if(ssc_is_miss(hit))
+            continue;
+
+        vertex_data vd0 = ssc_get_vertex(hit, vec3(0, 0, 1));
+        vec3 view = normalize(vd0.pos - origin);
+        vertex_data vd = ssc_get_vertex(hit, view);
+
+        ivec2 dst_pixel;
+        if(!ssc_project_pixel(cam, vd.pos, dst_pixel))
+            continue;
+
+        uint dst_slot = 0u;
+        bool visible = ssc_is_visible(mask_value, i);
+        if(ssc_reserve_slot(dst_pixel, visible, dst_slot))
+        {
+            imageStore(dst_first_hit, ivec3(dst_pixel, int(dst_slot)), hit);
+            imageStore(dst_radiance, ivec3(dst_pixel, int(dst_slot)), imageLoad(src_radiance, ivec3(pixel, int(i))));
+        }
+    }
+}

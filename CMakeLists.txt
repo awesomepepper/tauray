@@ -143,6 +143,8 @@ add_library(tauray-core STATIC
   src/shader_source.cc
   src/shadow_map.cc
   src/shadow_map_stage.cc
+  src/ssc_stage.cc
+  src/ssc_renderer.cc
   src/spatial_reprojection_stage.cc
   src/stage.cc
   src/stitch_stage.cc

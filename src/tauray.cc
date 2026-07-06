@@ -10,6 +10,7 @@
 #include "raster_renderer.hh"
 #include "dshgi_renderer.hh"
 #include "restir_renderer.hh"
+#include "ssc_renderer.hh"
 #include "dshgi_server.hh"
 #include "frame_client.hh"
 #include "rt_renderer.hh"
@@ -671,6 +672,28 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
 
                 return new restir_renderer(ctx, re_opt);
+            }
+        case options::SSC:
+            {
+                ssc_renderer::options ssc_opt;
+                ssc_opt.scene_options = scene_options;
+                ssc_opt.tonemap_options = tonemap;
+                ssc_opt.ssc_options.min_ray_dist = opt.min_ray_dist;
+                ssc_opt.ssc_options.max_bounces = std::max(opt.max_ray_depth, 1);
+                ssc_opt.ssc_options.layers = opt.ssc.layers;
+                ssc_opt.ssc_options.sampling = opt.ssc.sampling_mode;
+                ssc_opt.ssc_options.shading = opt.ssc.shading_mode;
+                ssc_opt.ssc_options.target_density = opt.ssc.target_density;
+                ssc_opt.ssc_options.density_tolerance = opt.ssc.density_tolerance;
+                ssc_opt.ssc_options.max_sample_history = opt.ssc.max_sample_history;
+                ssc_opt.ssc_options.visibility_epsilon = opt.ssc.visibility_epsilon;
+                ssc_opt.ssc_options.rng_seed = opt.rng_seed;
+                ssc_opt.ssc_options.projection = rc_opt.projection;
+                ssc_opt.ssc_options.sampling_weights = sampling_weights;
+                ssc_opt.ssc_options.mis_mode = opt.multiple_importance_sampling;
+                ssc_opt.ssc_options.bounce_mode = opt.bounce_mode;
+                ssc_opt.ssc_options.tri_light_mode = opt.tri_light_mode;
+                return new ssc_renderer(ctx, ssc_opt);
             }
         };
     }

@@ -156,6 +156,7 @@
         {"dshgi-client", options::DSHGI_CLIENT}, \
         {"restir", options::RESTIR}, \
         {"restir-hybrid", options::RESTIR_HYBRID}, \
+        {"ssc", options::SSC}, \
         {"albedo", feature_stage::ALBEDO}, \
         {"world-normal", feature_stage::WORLD_NORMAL}, \
         {"view-normal", feature_stage::VIEW_NORMAL}, \
@@ -560,6 +561,27 @@
         TR_STRUCT_OPT_BOOL(assume_unchanged_acceleration_structures, false) \
         TR_STRUCT_OPT_BOOL(assume_unchanged_reconnection_radiance, false) \
         TR_STRUCT_OPT_BOOL(assume_unchanged_temporal_visibility, false) \
+    ) \
+    TR_STRUCT_OPT(ssc, \
+        "Parameters for Stable Sample Caching", \
+        TR_STRUCT_OPT_INT(layers, 8, 1, 16) \
+        TR_STRUCT_OPT_ENUM(sampling_mode, \
+            ssc_stage::sampling_mode, \
+            ssc_stage::ADAPTIVE_SAMPLING, \
+            {"single", ssc_stage::SINGLE_SAMPLING}, \
+            {"multi", ssc_stage::MULTI_SAMPLING}, \
+            {"adaptive", ssc_stage::ADAPTIVE_SAMPLING} \
+        ) \
+        TR_STRUCT_OPT_ENUM(shading_mode, \
+            ssc_stage::shading_mode, \
+            ssc_stage::SINGLE_SHADING, \
+            {"single", ssc_stage::SINGLE_SHADING}, \
+            {"multi", ssc_stage::MULTI_SHADING} \
+        ) \
+        TR_STRUCT_OPT_FLOAT(target_density, 4.0f, 1.0f, 16.0f) \
+        TR_STRUCT_OPT_FLOAT(density_tolerance, 2.0f, 0.0f, 16.0f) \
+        TR_STRUCT_OPT_FLOAT(max_sample_history, 0.0f, 0.0f, FLT_MAX) \
+        TR_STRUCT_OPT_FLOAT(visibility_epsilon, 1e-3f, 0.0f, FLT_MAX) \
     )
 //==============================================================================
 // END OF OPTIONS
@@ -570,6 +592,7 @@
 #include "tonemap_stage.hh"
 #include "path_tracer_stage.hh"
 #include "restir_stage.hh"
+#include "ssc_stage.hh"
 #include "rt_renderer.hh"
 #include "rt_common.hh"
 #include "feature_stage.hh"
@@ -642,7 +665,8 @@ struct options
         DSHGI_SERVER,
         DSHGI_CLIENT,
         RESTIR,
-        RESTIR_HYBRID
+        RESTIR_HYBRID,
+        SSC
     };
     using renderer_option_type = std::variant<
         tr::options::basic_pipeline_type, feature_stage::feature>;

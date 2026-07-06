@@ -1,0 +1,108 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+#define SCENE_SET 1
+
+layout(push_constant, scalar) uniform push_constant_buffer
+{
+    uvec2 display_size;
+    uint layers;
+    uint target_count;
+    float min_ray_dist;
+    float visibility_epsilon;
+    float target_density;
+    float density_tolerance;
+    float max_sample_history;
+    uint sample_index;
+    uint camera_index;
+    uint sampling_mode;
+    uint shading_mode;
+    uint rng_seed;
+    uint history_valid;
+    uint samples;
+    uint previous_samples;
+    float indirect_clamping;
+    float film_radius;
+    int antialiasing;
+    float regularization_gamma;
+} control;
+
+layout(binding = 0, set = 0, r32ui) uniform uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform uimage2DArray cache_first_hit;
+layout(binding = 2, set = 0, rgba32f) uniform image2DArray cache_radiance;
+
+#include "path_tracer.glsl"
+#include "ssc_common.glsl"
+
+vec3 ssc_shade_hit(ivec2 pixel, uint slot, uvec4 hit)
+{
+    if(ssc_is_miss(hit))
+        return ssc_environment_radiance(ssc_miss_dir(hit));
+
+    camera_data cam = camera.pairs[control.camera_index].current;
+    vec3 origin = cam.origin.xyz;
+    vertex_data vd0 = ssc_get_vertex(hit, vec3(0, 0, 1));
+    vec3 view = normalize(vd0.pos - origin);
+    vertex_data vd = ssc_get_vertex(hit, view);
+    sampled_material mat = sample_material(int(hit.x), vd);
+    mat.albedo.a = 1.0f;
+
+    vec3 color = mat.emission;
+    mat3 tbn = create_tangent_space(vd.mapped_normal);
+    vec3 shading_view = view_to_tangent_space(view, tbn);
+
+    local_sampler ls = ssc_init_sampler(pixel, slot);
+    bsdf_lobes lobes = bsdf_lobes(0, 0, 0, 0);
+    pt_vertex_data pv;
+    pv.pos = vd.pos;
+#ifdef CALC_PREV_VERTEX_POS
+    pv.prev_pos = vd.pos;
+#endif
+    pv.hard_normal = vd.hard_normal;
+    pv.smooth_normal = vd.smooth_normal;
+    pv.mapped_normal = vd.mapped_normal;
+    pv.instance_id = vd.instance_id;
+
+    vec3 incoming = next_event_estimation(
+        generate_ray_sample_uint(ls, 0),
+        tbn,
+        shading_view,
+        mat,
+        pv,
+        lobes
+    );
+    color += incoming * modulate_bsdf(mat, lobes);
+    return max(color, vec3(0));
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_LaunchIDEXT.xy);
+    uint mask_value = imageLoad(cache_mask, pixel).x;
+    uint visible = ssc_visible(mask_value);
+    if(visible == 0u)
+        return;
+
+    uint shade_mask = visible;
+    if(control.shading_mode == SSC_SINGLE_SHADING)
+    {
+        uint slot = ssc_choose_nth_bit(visible, control.sample_index % bitCount(visible));
+        shade_mask = 1u << slot;
+    }
+
+    for(uint i = 0u; i < control.layers; ++i)
+    {
+        uint bit = 1u << i;
+        if((shade_mask & bit) == 0u)
+            continue;
+
+        uvec4 hit = imageLoad(cache_first_hit, ivec3(pixel, int(i)));
+        vec3 color = ssc_shade_hit(pixel, i, hit);
+        vec4 old_value = imageLoad(cache_radiance, ivec3(pixel, int(i)));
+        imageStore(cache_radiance, ivec3(pixel, int(i)), ssc_temporal_filter(old_value, color));
+    }
+}
