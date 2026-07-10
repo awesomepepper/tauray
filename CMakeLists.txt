@@ -126,6 +126,8 @@ add_library(tauray-core STATIC
   src/render_target.cc
   src/restir_stage.cc
   src/restir_renderer.cc
+  src/stereo_restir_stage.cc
+  src/stereo_restir_renderer.cc
   src/rt_camera_stage.cc
   src/rt_common.cc
   src/rt_pipeline.cc

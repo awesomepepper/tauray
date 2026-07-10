@@ -728,7 +728,7 @@ Options:
     Show this information.
   --config=<string>
     Load the given config file.
-  --preset=<reference|quality|accumulation|denoised|ddish-gi>
+  --preset=<reference|quality|accumulation|denoised|ddish-gi|stereo-restir>
     Load the given preset file (config file that is shipped with Tauray).
 )";
     std::map<std::string, std::string> short_option_strings;

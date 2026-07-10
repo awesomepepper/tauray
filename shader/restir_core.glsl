@@ -503,7 +503,7 @@ float test_prev_visibility(uint seed, vec3 pos, vec3 dir, float dist, vec3 flat_
 {
     rayQueryEXT rq;
 
-#ifdef ASSUME_UNCHANGED_ACCELERATION_STRUCTURES
+#if defined(ASSUME_UNCHANGED_ACCELERATION_STRUCTURES) || defined(STEREO_RESTIR_TEMPORAL_SOURCE)
     rayQueryInitializeEXT(rq,
         tlas,
 #ifdef STOCHASTIC_ALPHA_BLENDING
@@ -568,7 +568,7 @@ bool resolve_reconnection_vertex(
     to.nee_pdf = 0;
     if(rs.vertex.instance_id == POINT_LIGHT_INSTANCE_ID)
     {
-#ifdef RESTIR_TEMPORAL
+#if defined(RESTIR_TEMPORAL) && !defined(STEREO_RESTIR_TEMPORAL_SOURCE)
         uint primitive_id;
         if(rv_is_in_past) primitive_id = point_light_forward_map.array[rs.vertex.primitive_id];
         else primitive_id = point_light_backward_map.array[rs.vertex.primitive_id];
@@ -582,8 +582,12 @@ bool resolve_reconnection_vertex(
 #endif
 #ifdef RESTIR_TEMPORAL
         point_light pl;
+#ifdef STEREO_RESTIR_TEMPORAL_SOURCE
+        pl = point_lights.lights[rs.vertex.primitive_id];
+#else
         if(prev) pl = prev_point_lights.lights[rs.vertex.primitive_id];
         else pl = point_lights.lights[rs.vertex.primitive_id];
+#endif
 #else
         point_light pl = point_lights.lights[rs.vertex.primitive_id];
 #endif
@@ -674,7 +678,7 @@ bool resolve_reconnection_vertex(
 #endif
     else
     { // Regular mesh triangle
-#ifdef RESTIR_TEMPORAL
+#if defined(RESTIR_TEMPORAL) && !defined(STEREO_RESTIR_TEMPORAL_SOURCE)
         if(rv_is_in_past)
             rs.vertex.instance_id = instance_forward_map.array[rs.vertex.instance_id];
         if(rs.vertex.instance_id >= scene_metadata.instance_count)
@@ -691,7 +695,7 @@ bool resolve_reconnection_vertex(
 #endif
         );
         vec3 cur_pos = vd.pos;
-#ifdef RESTIR_TEMPORAL
+#if defined(RESTIR_TEMPORAL) && !defined(STEREO_RESTIR_TEMPORAL_SOURCE)
         if(!rv_is_in_past)
             vd.pos = vd.prev_pos;
 #endif
@@ -808,7 +812,7 @@ bool get_intersection_info(
 
     if(payload.instance_id >= 0)
     { // Mesh
-#ifdef RESTIR_TEMPORAL
+#if defined(RESTIR_TEMPORAL) && !defined(STEREO_RESTIR_TEMPORAL_SOURCE)
         if(in_past)
         {
             // Translate previous mesh to current frame
@@ -835,7 +839,7 @@ bool get_intersection_info(
 #endif
         );
         vec3 cur_pos = info.vd.pos;
-#ifdef RESTIR_TEMPORAL
+#if defined(RESTIR_TEMPORAL) && !defined(STEREO_RESTIR_TEMPORAL_SOURCE)
         if(in_past) info.vd.pos = info.vd.prev_pos;
 #endif
 
@@ -877,7 +881,7 @@ bool get_intersection_info(
         // Point lights are unhittable with SHADE_ALL_EXPLICIT_LIGHTS, as ray
         // flags cull them.
         point_light pl;
-#ifdef RESTIR_TEMPORAL
+#if defined(RESTIR_TEMPORAL) && !defined(STEREO_RESTIR_TEMPORAL_SOURCE)
         if(in_past)
         {
             pl = prev_point_lights.lights[payload.primitive_id];
@@ -981,7 +985,7 @@ hit_info trace_prev_ray(
 ){
     rayQueryEXT rq;
 
-#ifdef ASSUME_UNCHANGED_ACCELERATION_STRUCTURES
+#if defined(ASSUME_UNCHANGED_ACCELERATION_STRUCTURES) || defined(STEREO_RESTIR_TEMPORAL_SOURCE)
     rayQueryInitializeEXT(rq,
         tlas,
 #ifdef STOCHASTIC_ALPHA_BLENDING
@@ -1242,7 +1246,7 @@ bool generate_bsdf_vertex(
 #endif
         hi = trace_ray(rand32.w, cur_domain.pos, dir);
 
-#if !defined(ASSUME_UNCHANGED_ACCELERATION_STRUCTURES) && defined(RESTIR_TEMPORAL)
+#if !defined(ASSUME_UNCHANGED_ACCELERATION_STRUCTURES) && defined(RESTIR_TEMPORAL) && !defined(STEREO_RESTIR_TEMPORAL_SOURCE)
     const bool get_in_past = in_past;
 #else
     const bool get_in_past = false;

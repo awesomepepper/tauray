@@ -10,6 +10,7 @@
 #include "raster_renderer.hh"
 #include "dshgi_renderer.hh"
 #include "restir_renderer.hh"
+#include "stereo_restir_renderer.hh"
 #include "dshgi_server.hh"
 #include "frame_client.hh"
 #include "rt_renderer.hh"
@@ -671,6 +672,54 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
 
                 return new restir_renderer(ctx, re_opt);
+            }
+        case options::STEREO_RESTIR:
+            {
+                stereo_restir_renderer::options re_opt;
+                re_opt.scene_options = scene_options;
+                re_opt.tonemap_options = tonemap;
+                re_opt.sh_options = sh;
+                re_opt.sh_options.max_ray_depth = 4;
+                re_opt.sm_filter = sm_filter;
+                re_opt.restir_options.sampling_weights = sampling_weights;
+                re_opt.restir_options.max_bounces = opt.max_ray_depth-1;
+                re_opt.restir_options.regularization_gamma = opt.regularization;
+                re_opt.restir_options.max_confidence = opt.restir.max_confidence;
+                re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
+                re_opt.restir_options.canonical_samples = opt.restir.canonical_samples;
+                re_opt.restir_options.spatial_samples = opt.restir.spatial_samples;
+                re_opt.restir_options.spatial_sample_oriented_disk = opt.restir.sample_spatial_disk;
+                re_opt.restir_options.shift_map =
+                    static_cast<stereo_restir_stage::shift_mapping_type>(
+                        opt.restir.shift_mapping_type
+                    );
+                re_opt.restir_options.passes = opt.restir.passes;
+                re_opt.restir_options.reconnection_scale = opt.restir.reconnection_scale;
+                re_opt.restir_options.max_spatial_search_radius = opt.restir.max_search_radius;
+                re_opt.restir_options.min_spatial_search_radius = opt.restir.min_search_radius;
+                re_opt.restir_options.assume_unchanged_material = opt.restir.assume_unchanged_material;
+                re_opt.restir_options.assume_unchanged_acceleration_structures = opt.restir.assume_unchanged_acceleration_structures;
+                re_opt.restir_options.assume_unchanged_reconnection_radiance = opt.restir.assume_unchanged_reconnection_radiance;
+                re_opt.restir_options.assume_unchanged_temporal_visibility = opt.restir.assume_unchanged_temporal_visibility;
+
+                if(opt.taa.sequence_length > 1)
+                    re_opt.taa_options = taa;
+
+                if (opt.denoiser == options::denoiser_type::SVGF)
+                {
+                    svgf_stage::options svgf_opt{};
+                    svgf_opt.atrous_diffuse_iters = opt.svgf.atrous_diffuse_iter;
+                    svgf_opt.atrous_spec_iters = opt.svgf.atrous_spec_iter;
+                    svgf_opt.atrous_kernel_radius = opt.svgf.atrous_kernel_radius;
+                    svgf_opt.sigma_l = opt.svgf.sigma_l;
+                    svgf_opt.sigma_n = opt.svgf.sigma_n;
+                    svgf_opt.sigma_z = opt.svgf.sigma_z;
+                    svgf_opt.temporal_alpha_color = opt.svgf.min_alpha_color;
+                    svgf_opt.temporal_alpha_moments = opt.svgf.min_alpha_moments;
+                    re_opt.svgf_options = svgf_opt;
+                }
+
+                return new stereo_restir_renderer(ctx, re_opt);
             }
         };
     }
