@@ -40,6 +40,8 @@ raster_shader_sources load_sources(const raster_stage::options& opt, const gbuff
         defines["SH_INTERPOLATION_TRILINEAR"];
     if(opt.unjitter_textures)
         defines["UNJITTER_TEXTURES"];
+    if(opt.pack_instance_id_in_screen_motion)
+        defines["PACK_INSTANCE_ID_IN_SCREEN_MOTION"];
     gbuf.get_location_defines(defines);
     return {
         {"shader/forward.vert"},

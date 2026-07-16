@@ -1,0 +1,312 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+#define RAY_TRACING
+#define USE_FLAT_NORMAL
+#define USE_HYBRID_SHIFT
+#define STEREO_RESTIR_V2_READ_ONLY
+#include "stereo_restir_v2.glsl"
+
+layout(push_constant) uniform push_constant_buffer
+{
+    restir_config config;
+    uint sample_index;
+    uint camera_index;
+    uint left_camera_index;
+    uint right_camera_index;
+    uint stereo_reuse;
+} pc;
+
+#include "stereo_restir_v2_core.glsl"
+
+// The generic bindings above describe the left-eye G-buffer and Native
+// reservoir. These bindings describe the frozen right-eye snapshot.
+layout(binding = 32) uniform sampler2D right_depth_tex;
+layout(binding = 33) uniform sampler2D right_normal_tex;
+layout(binding = 34) uniform sampler2D right_flat_normal_tex;
+layout(binding = 35) uniform sampler2D right_albedo_tex;
+layout(binding = 36) uniform sampler2D right_curvature_tex;
+layout(binding = 37) uniform sampler2D right_material_tex;
+layout(binding = 38) uniform sampler2D left_surface_key_tex;
+layout(binding = 39) uniform sampler2D right_surface_key_tex;
+
+layout(binding = 40, rgba32ui) readonly uniform uimage2D right_reservoir_ris_data_tex;
+layout(binding = 41, rgba32ui) readonly uniform uimage2D right_reservoir_reconnection_data_tex;
+layout(binding = 42, rgba32f) readonly uniform image2D right_reservoir_reconnection_radiance_tex;
+layout(binding = 43, rgba32ui) readonly uniform uimage2D right_reservoir_rng_seeds_tex;
+layout(binding = 44, rgba32ui) readonly uniform uimage2D right_reservoir_path_record_tex;
+
+layout(binding = 45, rgba16f) uniform image2D left_output_color;
+layout(binding = 46, rgba16f) uniform image2D right_output_color;
+layout(binding = 47, r32ui) uniform uimage2D pair_lineage;
+layout(binding = 48) uniform sampler2D left_emission_tex;
+layout(binding = 49) uniform sampler2D right_emission_tex;
+
+sampled_material get_right_material(ivec2 p)
+{
+    return sample_gbuffer_material(right_albedo_tex, right_material_tex, p);
+}
+
+bool read_right_domain(camera_data cam, ivec2 p, out domain d)
+{
+    d.mat = get_right_material(p);
+    float depth = texelFetch(right_depth_tex, p, 0).r;
+    if(depth == 1.0f)
+        return true;
+
+    float linear_depth = linearize_depth(
+        depth * 2.0f - 1.0f, cam.projection_info
+    );
+    vec2 uv = (vec2(p) + 0.5f) / vec2(pc.config.display_size);
+    vec3 view_pos = unproject_position(
+        linear_depth,
+        vec2(uv.x, 1.0f-uv.y),
+        cam.projection_info,
+        cam.pan.xy
+    );
+    d.pos = (cam.view_inverse * vec4(view_pos, 1.0f)).xyz;
+
+    d.tbn = create_tangent_space(sample_gbuffer_normal(right_normal_tex, p));
+    d.flat_normal = sample_gbuffer_normal(right_flat_normal_tex, p);
+
+    float len = length(d.pos - cam.origin.xyz);
+    if(len == 0.0f || isnan(len) || isinf(len))
+        return true;
+    d.view = (d.pos - cam.origin.xyz) / len;
+    d.tview = view_to_tangent_space(d.view, d.tbn);
+
+    float curvature = sample_gbuffer_curvature(right_curvature_tex, p);
+    d.rc = init_pixel_ray_cone(
+        cam.projection_info, p, ivec2(pc.config.display_size)
+    );
+    ray_cone_apply_dist(len, d.rc);
+    ray_cone_apply_curvature(curvature, d.rc);
+    return false;
+}
+
+reservoir read_right_reservoir(ivec2 p)
+{
+    return unpack_reservoir(
+        imageLoad(right_reservoir_ris_data_tex, p),
+        imageLoad(right_reservoir_reconnection_data_tex, p),
+        imageLoad(right_reservoir_reconnection_radiance_tex, p),
+        imageLoad(right_reservoir_rng_seeds_tex, p),
+        imageLoad(right_reservoir_path_record_tex, p)
+    );
+}
+
+bool project_pixel(camera_data cam, vec3 pos, out ivec2 p)
+{
+    vec3 projected = get_camera_projection(cam, pos);
+    if(any(isnan(projected)) || any(isinf(projected)) || projected.z <= 0.0f)
+        return false;
+
+    vec2 uv = vec2(projected.x, 1.0f - projected.y);
+    if(any(lessThan(uv, vec2(0.0f))) || any(greaterThanEqual(uv, vec2(1.0f))))
+        return false;
+
+    p = ivec2(floor(uv * vec2(pc.config.display_size)));
+    return true;
+}
+
+bool material_matches(sampled_material a, sampled_material b)
+{
+    return
+        max(max(abs(a.albedo.r-b.albedo.r), abs(a.albedo.g-b.albedo.g)),
+            abs(a.albedo.b-b.albedo.b)) <= 0.025f &&
+        abs(a.metallic-b.metallic) <= 0.025f &&
+        abs(a.roughness-b.roughness) <= 0.025f &&
+        abs(a.transmittance-b.transmittance) <= 0.005f;
+}
+
+bool validate_pair(
+    ivec2 left_p,
+    ivec2 right_p,
+    camera_data left_cam,
+    domain left_domain,
+    domain right_domain
+){
+    float left_instance = texelFetch(left_surface_key_tex, left_p, 0).a;
+    float right_instance = texelFetch(right_surface_key_tex, right_p, 0).a;
+    if(left_instance < 1.0f || left_instance != right_instance)
+        return false;
+
+    // v2 deliberately rejects transmissive primary surfaces until a medium
+    // state and a refraction-safe inverse mapping are represented.
+    if(left_domain.mat.transmittance > 0.0f || right_domain.mat.transmittance > 0.0f)
+        return false;
+
+    ivec2 round_trip;
+    if(!project_pixel(left_cam, right_domain.pos, round_trip) || round_trip != left_p)
+        return false;
+
+    float pixel_footprint = 2.0f * max(
+        get_frustum_size(left_cam, left_domain.pos),
+        get_frustum_size(camera.pairs[pc.right_camera_index].current, right_domain.pos)
+    ) / float(min(pc.config.display_size.x, pc.config.display_size.y));
+
+    return
+        distance(left_domain.pos, right_domain.pos) <= pixel_footprint &&
+        dot(left_domain.flat_normal, right_domain.flat_normal) >= 0.995f &&
+        material_matches(left_domain.mat, right_domain.mat);
+}
+
+bool valid_native(reservoir r)
+{
+    return
+        r.confidence > 0.0f && r.ucw > 0.0f &&
+        r.target_function_value > 0.0f &&
+        (r.output_sample.support_flags & STEREO_V2_PATH_ELIGIBLE) != 0u &&
+        r.output_sample.endpoint_technique != STEREO_V2_ENDPOINT_INVALID;
+}
+
+bool finite_positive(float x)
+{
+    return x > 0.0f && !isnan(x) && !isinf(x);
+}
+
+void main()
+{
+    ivec2 left_p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(left_p, ivec2(pc.config.display_size))))
+        return;
+    imageStore(pair_lineage, left_p, uvec4(0u));
+    if(pc.stereo_reuse == 0u)
+        return;
+
+    camera_data left_cam = camera.pairs[pc.left_camera_index].current;
+    camera_data right_cam = camera.pairs[pc.right_camera_index].current;
+
+    domain left_domain;
+    if(read_domain(left_cam, left_p, left_domain))
+        return;
+
+    ivec2 right_p;
+    if(!project_pixel(right_cam, left_domain.pos, right_p))
+        return;
+
+    domain right_domain;
+    if(read_right_domain(right_cam, right_p, right_domain) ||
+       !validate_pair(left_p, right_p, left_cam, left_domain, right_domain))
+        return;
+
+    reservoir left_native = read_reservoir(left_p, pc.config.display_size);
+    reservoir right_native = read_right_reservoir(right_p);
+    if(!valid_native(left_native) || !valid_native(right_native))
+        return;
+
+    // The four evaluations are kept separate. The two identity evaluations
+    // obtain representative-path values, while the two cross-eye evaluations
+    // provide target values and Jacobians for generalized pairwise MIS.
+    restir_sample sample_ll = left_native.output_sample;
+    restir_sample sample_lr = left_native.output_sample;
+    restir_sample sample_rl = right_native.output_sample;
+    restir_sample sample_rr = right_native.output_sample;
+
+    uint seed_base = uint(left_p.x) * 0x9E3779B9u ^
+                     uint(left_p.y) * 0x85EBCA6Bu ^
+                     uint(right_p.x) * 0xC2B2AE35u ^
+                     uint(right_p.y) * 0x27D4EB2Fu ^ pc.sample_index;
+    uint seed_ll = seed_base ^ 0xA511E9B3u;
+    uint seed_lr = seed_base ^ 0x63D83595u;
+    uint seed_rl = seed_base ^ 0xB8D4F5A1u;
+    uint seed_rr = seed_base ^ 0x1B56C4E9u;
+
+    float jacobian_ll, jacobian_lr, jacobian_rl, jacobian_rr;
+    vec3 value_ll, value_lr, value_rl, value_rr;
+    vec4 primary_ll, primary_lr, primary_rl, primary_rr;
+
+    bool ok_ll = shift_map(seed_ll, sample_ll, left_domain, true, false,
+        jacobian_ll, value_ll, primary_ll);
+    bool ok_lr = shift_map(seed_lr, sample_lr, right_domain, true, false,
+        jacobian_lr, value_lr, primary_lr);
+    bool ok_rl = shift_map(seed_rl, sample_rl, left_domain, true, false,
+        jacobian_rl, value_rl, primary_rl);
+    bool ok_rr = shift_map(seed_rr, sample_rr, right_domain, true, false,
+        jacobian_rr, value_rr, primary_rr);
+
+    float p_ll = target_function(primary_ll, value_ll);
+    float p_lr = target_function(primary_lr, value_lr);
+    float p_rl = target_function(primary_rl, value_rl);
+    float p_rr = target_function(primary_rr, value_rr);
+
+    if(!ok_ll || !ok_lr || !ok_rl || !ok_rr ||
+       !finite_positive(p_ll) || !finite_positive(p_lr) ||
+       !finite_positive(p_rl) || !finite_positive(p_rr) ||
+       !finite_positive(jacobian_lr) || !finite_positive(jacobian_rl))
+        return;
+
+    float total_confidence = left_native.confidence + right_native.confidence;
+    if(!finite_positive(total_confidence))
+        return;
+
+    float m_a_left = left_native.confidence / total_confidence + mis_canonical(
+        left_native.confidence, right_native.confidence, total_confidence,
+        p_ll, p_lr, jacobian_lr
+    );
+    float m_b_left = mis_noncanonical(
+        left_native.confidence, right_native.confidence, total_confidence,
+        p_rr, p_rl, jacobian_rl
+    );
+
+    float m_b_right = right_native.confidence / total_confidence + mis_canonical(
+        right_native.confidence, left_native.confidence, total_confidence,
+        p_rr, p_rl, jacobian_rl
+    );
+    float m_a_right = mis_noncanonical(
+        right_native.confidence, left_native.confidence, total_confidence,
+        p_ll, p_lr, jacobian_lr
+    );
+
+    float w_a_left = m_a_left * p_ll * left_native.ucw;
+    float w_b_left = m_b_left * p_rl * right_native.ucw * jacobian_rl;
+    float w_a_right = m_a_right * p_lr * left_native.ucw * jacobian_lr;
+    float w_b_right = m_b_right * p_rr * right_native.ucw;
+
+    float sum_left = w_a_left + w_b_left;
+    float sum_right = w_a_right + w_b_right;
+    if(!finite_positive(sum_left) || !finite_positive(sum_right))
+        return;
+
+    uvec4 pair_seed = uvec4(
+        uint(left_p.x) ^ (uint(right_p.y) << 16),
+        uint(left_p.y) ^ (uint(right_p.x) << 16),
+        pc.sample_index,
+        0xD1B54A35u
+    );
+    float xi = float(pcg4d(pair_seed).x) * INV_UINT32_MAX;
+    bool choose_a_left = xi < w_a_left / sum_left;
+    bool choose_a_right = xi < w_a_right / sum_right;
+
+    float selected_p_left = choose_a_left ? p_ll : p_rl;
+    float selected_p_right = choose_a_right ? p_lr : p_rr;
+    vec4 selected_left = choose_a_left ?
+        output_color_function(primary_ll, value_ll) :
+        output_color_function(primary_rl, value_rl);
+    vec4 selected_right = choose_a_right ?
+        output_color_function(primary_lr, value_lr) :
+        output_color_function(primary_rr, value_rr);
+
+    float fused_ucw_left = sum_left / selected_p_left;
+    float fused_ucw_right = sum_right / selected_p_right;
+    if(!finite_positive(fused_ucw_left) || !finite_positive(fused_ucw_right))
+        return;
+
+    vec3 left_emission = sample_gbuffer_emission(left_emission_tex, left_p);
+    vec3 right_emission = sample_gbuffer_emission(right_emission_tex, right_p);
+    imageStore(left_output_color, left_p,
+        vec4(left_emission + selected_left.rgb * fused_ucw_left, 1.0f));
+    imageStore(right_output_color, right_p,
+        vec4(right_emission + selected_right.rgb * fused_ucw_right, 1.0f));
+
+    uint lineage = 1u |
+        (choose_a_left ? 2u : 0u) |
+        (choose_a_right ? 4u : 0u);
+    imageStore(pair_lineage, left_p, uvec4(lineage, 0u, 0u, 0u));
+}

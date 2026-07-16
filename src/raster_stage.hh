@@ -35,6 +35,10 @@ public:
 
         // Required for some denoisers to drop albedo from transparent textures in the gbuffer
         bool force_alpha_to_coverage = false;
+        // Stereo ReSTIR v2 uses the otherwise unused screen-motion alpha
+        // channel as a private primary-surface identity sidecar. Disabled by
+        // default, so existing raster paths keep byte-for-byte shader output.
+        bool pack_instance_id_in_screen_motion = false;
         // Output layout to avoid excess work in render pass
         vk::ImageLayout output_layout = vk::ImageLayout::eColorAttachmentOptimal;
 

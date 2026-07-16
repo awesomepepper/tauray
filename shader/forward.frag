@@ -193,7 +193,17 @@ void main()
     write_gbuffer_material(mat);
     write_gbuffer_normal(v.mapped_normal);
     write_gbuffer_pos(v.pos);
-    write_gbuffer_screen_motion(get_camera_projection(camera.pairs[control.base_camera_index + gl_ViewIndex].previous, v.prev_pos));
+    vec3 screen_motion = get_camera_projection(
+        camera.pairs[control.base_camera_index + gl_ViewIndex].previous,
+        v.prev_pos
+    );
+#ifdef PACK_INSTANCE_ID_IN_SCREEN_MOTION
+    write_gbuffer_screen_motion_with_instance(
+        screen_motion, control.instance_id
+    );
+#else
+    write_gbuffer_screen_motion(screen_motion);
+#endif
     write_gbuffer_instance_id(int(control.instance_id));
     write_gbuffer_linear_depth();
     write_gbuffer_flat_normal(v.hard_normal);

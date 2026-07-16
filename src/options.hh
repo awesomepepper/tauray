@@ -157,6 +157,7 @@
         {"restir", options::RESTIR}, \
         {"restir-hybrid", options::RESTIR_HYBRID}, \
         {"stereo-restir", options::STEREO_RESTIR}, \
+        {"stereo-restir-v2", options::STEREO_RESTIR_V2}, \
         {"albedo", feature_stage::ALBEDO}, \
         {"world-normal", feature_stage::WORLD_NORMAL}, \
         {"view-normal", feature_stage::VIEW_NORMAL}, \
@@ -561,6 +562,15 @@
         TR_STRUCT_OPT_BOOL(assume_unchanged_acceleration_structures, false) \
         TR_STRUCT_OPT_BOOL(assume_unchanged_reconnection_radiance, false) \
         TR_STRUCT_OPT_BOOL(assume_unchanged_temporal_visibility, false) \
+    ) \
+    TR_STRUCT_OPT(stereo_restir_v2, \
+        "Parameters for Stereo ReSTIR v2", \
+        TR_STRUCT_OPT_BOOL(stereo_reuse, true) \
+        TR_STRUCT_OPT_ENUM(reconnection_criterion, \
+            options::stereo_restir_v2_reconnection_criterion, \
+            options::STEREO_RESTIR_V2_LEGACY_HYBRID, \
+            {"legacy-hybrid", options::STEREO_RESTIR_V2_LEGACY_HYBRID} \
+        ) \
     )
 //==============================================================================
 // END OF OPTIONS
@@ -644,7 +654,13 @@ struct options
         DSHGI_CLIENT,
         RESTIR,
         RESTIR_HYBRID,
-        STEREO_RESTIR
+        STEREO_RESTIR,
+        STEREO_RESTIR_V2
+    };
+
+    enum stereo_restir_v2_reconnection_criterion
+    {
+        STEREO_RESTIR_V2_LEGACY_HYBRID = 0
     };
     using renderer_option_type = std::variant<
         tr::options::basic_pipeline_type, feature_stage::feature>;

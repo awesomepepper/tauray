@@ -476,6 +476,15 @@ void write_gbuffer_screen_motion(vec3 prev_frag_uv, ivec3 pos)
     imageStore(screen_motion_target, pos, vec4(prev_frag_uv, 0));
 }
 
+void write_gbuffer_screen_motion_with_instance(
+    vec3 prev_frag_uv, uint instance_id, ivec3 pos
+){
+    imageStore(
+        screen_motion_target, pos,
+        vec4(prev_frag_uv, float(instance_id) + 1.0f)
+    );
+}
+
 vec2 read_gbuffer_screen_motion(ivec3 pos)
 {
     return imageLoad(screen_motion_target, pos).xy;
@@ -490,10 +499,19 @@ void write_gbuffer_screen_motion(vec3 prev_frag_uv)
     screen_motion_target = vec4(prev_frag_uv, 0.0);
 }
 
+
+void write_gbuffer_screen_motion_with_instance(
+    vec3 prev_frag_uv, uint instance_id
+){
+    screen_motion_target = vec4(prev_frag_uv, float(instance_id) + 1.0f);
+}
+
 #else
 
 void write_gbuffer_screen_motion(vec3 prev_frag_uv, ivec3 pos) {}
 void write_gbuffer_screen_motion(vec3 prev_frag_uv) {}
+void write_gbuffer_screen_motion_with_instance(vec3 prev_frag_uv, uint instance_id, ivec3 pos) {}
+void write_gbuffer_screen_motion_with_instance(vec3 prev_frag_uv, uint instance_id) {}
 vec2 read_gbuffer_screen_motion(ivec3 pos) { return vec2(0); }
 
 #endif
