@@ -4,6 +4,9 @@
 #include "descriptor_set.hh"
 #include "misc.hh"
 #include "sampler.hh"
+#include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace tr
 {
@@ -64,50 +67,73 @@ void environment_map::generate_alias_table()
 
     double sum_importance = 0;
     for(unsigned i = 0; i < pixel_count; ++i)
-        sum_importance += importance[i];
-
-    double average = sum_importance / double(pixel_count);
-    average_luminance = sum_importance;
-    float inv_average = 1.0 / average;
-    for(unsigned i = 0; i < pixel_count; ++i)
-        importance[i] *= inv_average;
-
-    // Average of 'probability' is now 1.
-    // Sweeping alias table build idea from: https://arxiv.org/pdf/1903.00227.pdf
-    alias_table.resize(pixel_count);
-    for(unsigned i = 0; i < pixel_count; ++i)
-        alias_table[i] = {i, 0xFFFFFFFF, 1.0f, 1.0f};
-
-    // i tracks light items, j tracks heavy items.
-    unsigned i = 0, j = 0;
-    while(i < pixel_count && importance[i] > 1.0f) ++i;
-    while(j < pixel_count && importance[j] <= 1.0f) ++j;
-
-    float weight = j < pixel_count ? importance[j] : 0.0f;
-    while(j < pixel_count)
     {
-        if(weight > 1.0f)
-        {
-            if(i > pixel_count) break;
-            alias_table[i].probability = ldexp(importance[i], 32);
-            alias_table[i].alias_id = j;
-            weight = (weight + importance[i]) - 1.0f;
-            ++i;
-            while(i < pixel_count && importance[i]> 1.0f) ++i;
-        }
+        if(std::isfinite(importance[i]) && importance[i] > 0.0f)
+            sum_importance += importance[i];
         else
-        {
-            alias_table[j].probability = ldexp(weight, 32);
-            unsigned old_j = j;
-            ++j;
-            while(j < pixel_count && importance[j] <= 1.0f) ++j;
-            if(j < pixel_count)
-            {
-                alias_table[old_j].alias_id = j;
-                weight = (weight + importance[j]) - 1.0f;
-            }
-        }
+            importance[i] = 0.0f;
     }
+
+    average_luminance = sum_importance;
+    std::vector<float> normalized_importance(pixel_count, 1.0f);
+    if(std::isfinite(sum_importance) && sum_importance > 0.0)
+    {
+        double normalization = double(pixel_count) / sum_importance;
+        for(unsigned i = 0; i < pixel_count; ++i)
+            normalized_importance[i] = float(importance[i] * normalization);
+    }
+
+    vmaUnmapMemory(dev.allocator, readback_buffer.get_allocation());
+
+    // Build a Vose alias table. The old sweeping implementation could run
+    // past the light-item cursor for high-dynamic-range maps, corrupting the
+    // table (or terminating the process) on large environment maps.
+    alias_table.resize(pixel_count);
+    std::vector<float> alias_weights = normalized_importance;
+    std::vector<unsigned> light_items;
+    std::vector<unsigned> heavy_items;
+    light_items.reserve(pixel_count);
+    heavy_items.reserve(pixel_count);
+
+    constexpr uint32_t full_probability =
+        std::numeric_limits<uint32_t>::max();
+    auto encode_probability = [](float probability)
+    {
+        double p = std::clamp<double>(probability, 0.0, 1.0);
+        return uint32_t(p * std::numeric_limits<uint32_t>::max());
+    };
+
+    for(unsigned i = 0; i < pixel_count; ++i)
+    {
+        alias_table[i] = {i, full_probability, 1.0f, 1.0f};
+        if(alias_weights[i] < 1.0f)
+            light_items.push_back(i);
+        else
+            heavy_items.push_back(i);
+    }
+
+    while(!light_items.empty() && !heavy_items.empty())
+    {
+        unsigned light = light_items.back();
+        light_items.pop_back();
+        unsigned heavy = heavy_items.back();
+        heavy_items.pop_back();
+
+        alias_table[light].probability =
+            encode_probability(alias_weights[light]);
+        alias_table[light].alias_id = heavy;
+
+        alias_weights[heavy] += alias_weights[light] - 1.0f;
+        if(alias_weights[heavy] < 1.0f)
+            light_items.push_back(heavy);
+        else
+            heavy_items.push_back(heavy);
+    }
+
+    for(unsigned i: light_items)
+        alias_table[i] = {i, full_probability, 1.0f, 1.0f};
+    for(unsigned i: heavy_items)
+        alias_table[i] = {i, full_probability, 1.0f, 1.0f};
 
     std::vector<float> sin_theta(size.y);
     for(int i = 0; i < size.y; ++i)
@@ -116,11 +142,11 @@ void environment_map::generate_alias_table()
     for(unsigned i = 0; i < pixel_count; ++i)
     {
         unsigned j = alias_table[i].alias_id;
-        alias_table[i].pdf = importance[i] / (2.0f * M_PI * M_PI * sin_theta[i/size.x]);
-        alias_table[i].alias_pdf = importance[j] / (2.0f * M_PI * M_PI * sin_theta[j/size.x]);
+        alias_table[i].pdf = normalized_importance[i] /
+            (2.0f * M_PI * M_PI * sin_theta[i/size.x]);
+        alias_table[i].alias_pdf = normalized_importance[j] /
+            (2.0f * M_PI * M_PI * sin_theta[j/size.x]);
     }
-
-    vmaUnmapMemory(dev.allocator, readback_buffer.get_allocation());
 
     alias_table_buffers.init(
         get_mask(),
