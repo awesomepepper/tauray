@@ -1,12 +1,49 @@
 [CmdletBinding()]
-param()
+param(
+    [Alias("Scene")]
+    [string]$SceneName = "test",
+
+    [switch]$ListScenes
+)
 
 $ErrorActionPreference = "Stop"
 
 $repoRoot = $PSScriptRoot
 $executable = Join-Path $repoRoot "build/Debug/tauray.exe"
-$scene = Join-Path $repoRoot "test/test.glb"
-$resultRoot = Join-Path $repoRoot "result/test"
+
+# Add future scenes here. Each scene gets its own directory under result/.
+# Scene-specific Tauray options can be added to the Arguments array.
+$sceneCatalog = [ordered]@{
+    "test" = [pscustomobject]@{
+        Path = Join-Path $repoRoot "test/test.glb"
+        ResultDirectory = "test"
+        Arguments = @()
+    }
+    "main-sponza" = [pscustomobject]@{
+        Path = "C:\code\scene\main_sponza\main_sponza\NewSponza_Main_glTF_003.gltf"
+        ResultDirectory = "main-sponza"
+        Arguments = @(
+            "--envmap=C:\code\scene\main_sponza\main_sponza\textures\kloppenheim_05_4k.hdr"
+        )
+    }
+}
+
+if ($ListScenes) {
+    Write-Host "Available scenes:"
+    foreach ($name in $sceneCatalog.Keys) {
+        Write-Host "  $name -> $($sceneCatalog[$name].Path)"
+    }
+    return
+}
+
+$selectedScene = $sceneCatalog[$SceneName]
+if ($null -eq $selectedScene) {
+    $availableScenes = $sceneCatalog.Keys -join ", "
+    throw "Unknown scene '$SceneName'. Available scenes: $availableScenes"
+}
+
+$scenePath = $selectedScene.Path
+$resultRoot = Join-Path $repoRoot ("result/" + $selectedScene.ResultDirectory)
 
 $frameCount = 30
 $viewCount = 2
@@ -29,11 +66,7 @@ $commonArguments = @(
 $renderJobs = @(
     [pscustomobject]@{
         Name = "restir"
-        Arguments = @(
-            "--renderer=restir"
-            "--max-ray-depth=3"
-            "--restir.shift-mapping-type=hybrid-shift"
-        )
+        Arguments = @("--preset=independent-restir")
     }
     [pscustomobject]@{
         Name = "stereo-restir"
@@ -49,8 +82,8 @@ if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
     throw "Tauray executable not found: $executable"
 }
 
-if (-not (Test-Path -LiteralPath $scene -PathType Leaf)) {
-    throw "Scene not found: $scene"
+if (-not (Test-Path -LiteralPath $scenePath -PathType Leaf)) {
+    throw "Scene not found: $scenePath"
 }
 
 New-Item -ItemType Directory -Path $resultRoot -Force | Out-Null
@@ -64,13 +97,13 @@ foreach ($job in $renderJobs) {
 
     try {
         $headlessPrefix = Join-Path $stagingDirectory $outputPrefix
-        $arguments = @($job.Arguments) + $commonArguments + @(
+        $arguments = @($job.Arguments) + $commonArguments + @($selectedScene.Arguments) + @(
             "--headless=$headlessPrefix"
             "--timing-output=$timingFile"
-            $scene
+            $scenePath
         )
 
-        Write-Host "Rendering $($job.Name) ..."
+        Write-Host "Rendering $($job.Name) with scene $SceneName ..."
         & $executable @arguments
 
         if ($LASTEXITCODE -ne 0) {
