@@ -11,9 +11,53 @@
 namespace tr
 {
 
+vec3 equal_area_square_to_sphere(vec2 p)
+{
+    float u=2*p.x-1,v=2*p.y-1;
+    float up=abs(u),vp=abs(v);
+    float signed_distance=1-(up+vp);
+    float r=1-abs(signed_distance);
+    float phi=(r==0?1:(vp-up)/r+1)*float(M_PI)*0.25f;
+    float z=std::copysign(1-r*r,signed_distance);
+    float cos_phi=std::copysign(cos(phi),u);
+    float sin_phi=std::copysign(sin(phi),v);
+    float xy=r*sqrt(max(0.0f,2-r*r));
+    return vec3(cos_phi*xy,sin_phi*xy,z);
+}
+
+vec2 equal_area_sphere_to_square(vec3 d)
+{
+    d=normalize(d);
+    float x=abs(d.x),y=abs(d.y),z=abs(d.z);
+    float r=sqrt(max(0.0f,1-z));
+    float a=max(x,y),b=min(x,y);
+    float phi=a==0?0:atan2(b,a)*(2.0f/float(M_PI));
+    if(x<y) phi=1-phi;
+    float v=phi*r,u=r-v;
+    if(d.z<0) { std::swap(u,v);u=1-u;v=1-v; }
+    u=std::copysign(u,d.x);v=std::copysign(v,d.y);
+    return 0.5f*vec2(u+1,v+1);
+}
+
+namespace
+{
+vec4 constant_environment_pixel(1.0f);
+}
+
 environment_map::environment_map(
     device_mask dev, const std::string& path, projection proj, vec3 factor
 ): texture(dev, path), factor(factor), proj(proj)
+{
+    generate_alias_table();
+}
+
+environment_map::environment_map(device_mask dev, vec3 factor, projection proj)
+: texture(
+    dev, uvec2(1), 1, vk::Format::eR32G32B32A32Sfloat,
+    sizeof(constant_environment_pixel), &constant_environment_pixel,
+    vk::ImageTiling::eOptimal, vk::ImageUsageFlagBits::eSampled,
+    vk::ImageLayout::eShaderReadOnlyOptimal
+  ), factor(factor), proj(proj)
 {
     generate_alias_table();
 }
@@ -56,6 +100,7 @@ void environment_map::generate_alias_table()
 
     vk::CommandBuffer cb = begin_command_buffer(dev);
     importance_pipeline.bind(cb);
+    importance_pipeline.push_constants(cb, int32_t(proj));
     desc.set_texture("environment", *this, dev.ctx->get_placeholders().default_sampler);
     desc.set_buffer(dev.id, "importances", {{*readback_buffer, 0, VK_WHOLE_SIZE}});
     importance_pipeline.push_descriptors(cb, desc, 0);
@@ -135,17 +180,24 @@ void environment_map::generate_alias_table()
     for(unsigned i: heavy_items)
         alias_table[i] = {i, full_probability, 1.0f, 1.0f};
 
-    std::vector<float> sin_theta(size.y);
-    for(int i = 0; i < size.y; ++i)
-        sin_theta[i] = sin((i+0.5f) / float(size.y) * M_PI);
     // Write pdfs.
     for(unsigned i = 0; i < pixel_count; ++i)
     {
         unsigned j = alias_table[i].alias_id;
-        alias_table[i].pdf = normalized_importance[i] /
-            (2.0f * M_PI * M_PI * sin_theta[i/size.x]);
-        alias_table[i].alias_pdf = normalized_importance[j] /
-            (2.0f * M_PI * M_PI * sin_theta[j/size.x]);
+        if(proj == EQUAL_AREA)
+        {
+            alias_table[i].pdf = normalized_importance[i] / (4.0f * M_PI);
+            alias_table[i].alias_pdf = normalized_importance[j] / (4.0f * M_PI);
+        }
+        else
+        {
+            float sin_theta_i = sin((i/size.x+0.5f) / float(size.y) * M_PI);
+            float sin_theta_j = sin((j/size.x+0.5f) / float(size.y) * M_PI);
+            alias_table[i].pdf = normalized_importance[i] /
+                (2.0f * M_PI * M_PI * sin_theta_i);
+            alias_table[i].alias_pdf = normalized_importance[j] /
+                (2.0f * M_PI * M_PI * sin_theta_j);
+        }
     }
 
     alias_table_buffers.init(

@@ -1,0 +1,9 @@
+# Included relative to the root scene directory.
+AttributeBegin
+    Material "diffuse" "rgb reflectance" [0.7 0.2 0.1]
+    Shape "trianglemesh"
+        "point3 P" [-1 -1 0  1 -1 0  0 1 0]
+        "integer indices" [0 1 2]
+        "point2 uv" [0 0  1 0  0.5 1]
+AttributeEnd
+

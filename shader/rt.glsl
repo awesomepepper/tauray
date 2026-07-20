@@ -273,7 +273,7 @@ vec3 sample_environment_map(
         vec2 off = vec2(uvec2(rand.xy*pixel_count)) * INV_UINT32_MAX;
         vec2 uv = (vec2(p) + off)/vec2(size);
 
-        shadow_ray_direction = uv_to_latlong_direction(uv);
+        shadow_ray_direction = environment_uv_to_world_direction(uv);
 
         color *= texture(environment_map_tex, vec2(uv.x, uv.y)).rgb;
     }
@@ -292,7 +292,7 @@ float sample_environment_map_pdf(vec3 dir)
     {
         uvec2 size = textureSize(environment_map_tex, 0).xy;
         const uint pixel_count = size.x * size.y;
-        uint i = latlong_direction_to_pixel_id(dir, ivec2(size));
+        uint i = environment_world_direction_to_pixel_id(dir, ivec2(size));
         alias_table_entry at = environment_map_alias_table.entries[i];
         return at.pdf;
     }

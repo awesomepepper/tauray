@@ -658,9 +658,7 @@ bool resolve_reconnection_vertex(
         to.emission = scene_metadata.environment_factor.rgb;
         if(scene_metadata.environment_proj >= 0)
         {
-            vec2 uv = vec2(0);
-            uv.y = asin(-to.dir.y)/M_PI+0.5f;
-            uv.x = atan(to.dir.z, to.dir.x)/(2*M_PI)+0.5f;
+            vec2 uv = environment_world_direction_to_uv(to.dir);
             to.emission *= texture(environment_map_tex, uv).rgb;
         }
 
@@ -920,9 +918,7 @@ bool get_intersection_info(
         vec4 color = scene_metadata.environment_factor;
         if(scene_metadata.environment_proj >= 0)
         {
-            vec2 uv = vec2(0);
-            uv.y = asin(-ray_direction.y)/M_PI+0.5f;
-            uv.x = atan(ray_direction.z, ray_direction.x)/(2*M_PI)+0.5f;
+            vec2 uv = environment_world_direction_to_uv(ray_direction);
             color.rgb *= texture(environment_map_tex, uv).rgb;
         }
         info.light += color.rgb;

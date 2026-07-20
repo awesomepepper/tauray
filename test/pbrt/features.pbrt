@@ -1,0 +1,55 @@
+ColorSpace "srgb"
+LookAt 0 0 -4  0 0 0  0 1 0
+Camera "perspective" "float fov" 45
+Sampler "independent"
+Integrator "path"
+Accelerator "bvh"
+Film "rgb"
+PixelFilter "gaussian"
+
+WorldBegin
+Texture "checker" "spectrum" "imagemap"
+    "string filename" "../../docs/images/cornell_box_ds.png"
+    "string wrap" "repeat"
+    "string filter" "trilinear"
+MakeNamedMaterial "paint" "string type" "diffuse"
+    "texture reflectance" "checker"
+MakeNamedMaterial "metal" "string type" "conductor"
+    "rgb eta" [0.2 0.9 1.1] "rgb k" [3.9 2.5 2.1]
+    "float roughness" 0.2
+MakeNamedMaterial "glass" "string type" "dielectric"
+    "float eta" 1.5 "float roughness" 0.05
+
+ObjectBegin "painted-triangle"
+    NamedMaterial "paint"
+    Shape "trianglemesh"
+        "point3 P" [-0.45 -0.45 0  0.45 -0.45 0  0 0.45 0]
+        "integer indices" [0 1 2]
+        "point2 uv" [0 0 1 0 0.5 1]
+ObjectEnd
+Translate -0.7 0 0
+ObjectInstance "painted-triangle"
+Translate 1.4 0 0
+ObjectInstance "painted-triangle"
+
+AttributeBegin
+    Translate -0.7 -0.8 0
+    NamedMaterial "metal"
+    AreaLightSource "diffuse" "rgb L" [2 1 0.5] "rgb scale" [1 1 1]
+    Shape "plymesh" "string filename" "triangle.ply"
+AttributeEnd
+
+AttributeBegin
+    Translate 0.7 0.8 0
+    NamedMaterial "glass"
+    Shape "trianglemesh"
+        "point3 P" [-0.35 -0.35 0  0.35 -0.35 0  0 0.35 0]
+        "integer indices" [0 1 2]
+AttributeEnd
+
+Identity
+LightSource "point" "rgb I" [4 4 4] "point3 from" [0 0 -2]
+LightSource "spot" "rgb I" [2 2 2] "point3 from" [0 1 -2] "point3 to" [0 0 0]
+    "float coneangle" 20 "float conedeltaangle" 5
+LightSource "distant" "rgb L" [0.2 0.2 0.2] "point3 from" [0 0 -1] "point3 to" [0 0 0]
+LightSource "infinite" "string filename" "../../data/noise_vector_2d.exr" "rgb scale" [0.05 0.05 0.05]

@@ -160,9 +160,7 @@ bool get_intersection_info(
         vec4 color = scene_metadata.environment_factor;
         if(scene_metadata.environment_proj >= 0)
         {
-            vec2 uv = vec2(0);
-            uv.y = asin(-view.y)/M_PI+0.5f;
-            uv.x = atan(view.z, view.x)/(2*M_PI)+0.5f;
+            vec2 uv = environment_world_direction_to_uv(view);
             color.rgb *= texture(environment_map_tex, uv).rgb;
         }
 

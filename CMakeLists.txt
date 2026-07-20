@@ -65,6 +65,7 @@ find_package(nng QUIET)
 find_package(libcbor QUIET)
 find_package(Vulkan REQUIRED)
 find_package(assimp REQUIRED)
+find_package(ZLIB REQUIRED)
 
 add_library(tauray-core STATIC
   external/stb_image.c
@@ -115,6 +116,7 @@ add_library(tauray-core STATIC
   src/openxr.cc
   src/options.cc
   src/path_tracer_stage.cc
+  src/pbrt.cc
   src/placeholders.cc
   src/post_processing_renderer.cc
   src/progress_tracker.cc
@@ -174,7 +176,7 @@ target_include_directories(tauray-core PUBLIC SYSTEM
     "external/SPIRV-Headers/include"
     "external/Vulkan-Headers/include"
 )
-target_link_libraries(tauray-core PUBLIC SDL2::SDL2 glm::glm glslang SPIRV openxr_loader Vulkan::Vulkan vk-radix-sort assimp::assimp)
+target_link_libraries(tauray-core PUBLIC SDL2::SDL2 glm::glm glslang SPIRV openxr_loader Vulkan::Vulkan vk-radix-sort assimp::assimp ZLIB::ZLIB)
 target_link_libraries(tauray PUBLIC tauray-core SDL2::SDL2main)
 
 if(MSVC)
@@ -245,7 +247,7 @@ install(DIRECTORY shader data DESTINATION share/tauray)
 
 if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
     include(CTest)
-    if(BUILD_TESTING AND NOT MSVC)
+    if(BUILD_TESTING)
         add_subdirectory(test)
     endif()
 endif()

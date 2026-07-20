@@ -173,6 +173,8 @@ struct scene_metadata_buffer
     uint32_t tri_light_count;
     pvec4 environment_factor;
     int32_t environment_proj;
+    pmat4 environment_to_world;
+    pmat4 world_to_environment;
 };
 
 struct skinning_push_constants
@@ -1344,11 +1346,15 @@ void scene_stage::update(uint32_t frame_index)
             {
                 data->environment_factor = vec4(envmap->get_factor(), 1);
                 data->environment_proj = (int)envmap->get_projection();
+                data->environment_to_world = envmap->get_global_transform();
+                data->world_to_environment = inverse(envmap->get_global_transform());
             }
             else
             {
                 data->environment_factor = vec4(0);
                 data->environment_proj = -1;
+                data->environment_to_world = pmat4(1);
+                data->world_to_environment = pmat4(1);
             }
         }
     );

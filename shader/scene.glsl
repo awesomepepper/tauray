@@ -167,7 +167,31 @@ layout(binding = 9, set = SCENE_SET, scalar) uniform scene_metadata_buffer
     uint tri_light_count;
     vec4 environment_factor;
     int environment_proj;
+    mat4 environment_to_world;
+    mat4 world_to_environment;
 } scene_metadata;
+
+vec3 environment_uv_to_world_direction(vec2 uv)
+{
+    vec3 local_dir=environment_uv_to_local_direction(uv,scene_metadata.environment_proj);
+    return normalize(mat3(scene_metadata.environment_to_world)*local_dir);
+}
+
+vec2 environment_world_direction_to_uv(vec3 direction)
+{
+    vec3 local_dir=normalize(mat3(scene_metadata.world_to_environment)*direction);
+    return environment_local_direction_to_uv(local_dir,scene_metadata.environment_proj);
+}
+
+int environment_world_direction_to_pixel_id(vec3 direction,ivec2 size)
+{
+    vec3 local_dir=normalize(mat3(scene_metadata.world_to_environment)*direction);
+    if(scene_metadata.environment_proj==0)
+        return latlong_direction_to_pixel_id(local_dir,size);
+    vec2 uv=environment_local_direction_to_uv(local_dir,scene_metadata.environment_proj);
+    ivec2 p=clamp(ivec2(uv*vec2(size)),ivec2(0),size-1);
+    return p.x+p.y*size.x;
+}
 
 #define POINT_LIGHT_FOR_BEGIN(world_pos) \
     for(uint item_index = 0; item_index < scene_metadata.point_light_count; ++item_index) {

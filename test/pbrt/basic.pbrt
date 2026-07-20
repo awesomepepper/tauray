@@ -1,0 +1,10 @@
+ColorSpace "srgb"
+LookAt 0 0 -3  0 0 0  0 1 0
+Camera "perspective" "float fov" 45
+Film "rgb" "integer xresolution" 64 "integer yresolution" 64
+Integrator "path"
+
+WorldBegin
+Include "basic_geometry.pbrt"
+LightSource "infinite" "rgb L" [0.2 0.2 0.2]
+

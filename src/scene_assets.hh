@@ -3,6 +3,7 @@
 #include "animation.hh"
 #include "mesh.hh"
 #include "texture.hh"
+#include "sampler.hh"
 #include <memory>
 #include <vector>
 #include <string>
@@ -18,6 +19,7 @@ struct name_component
 struct scene_assets
 {
     std::vector<std::unique_ptr<texture>> textures;
+    std::vector<std::unique_ptr<sampler>> samplers;
     std::vector<std::unique_ptr<mesh>> meshes;
     std::vector<std::unique_ptr<animation_pool>> animation_pools;
 };

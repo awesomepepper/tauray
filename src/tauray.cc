@@ -23,6 +23,7 @@
 #include "material.hh"
 #include "gltf.hh"
 #include "assimp.hh"
+#include "pbrt.hh"
 #include "misc.hh"
 #include "load_balancer.hh"
 #include <chrono>
@@ -136,7 +137,18 @@ scene_data load_scenes(context& ctx, const options& opt)
         scene_assets& sa = data.assets.emplace_back();
 
         fs::path fsp(path);
-        if(fsp.extension() == ".gltf" || fsp.extension() == ".glb")
+        std::string normalized_path=path;
+        std::transform(normalized_path.begin(),normalized_path.end(),normalized_path.begin(),
+            [](unsigned char c){return char(std::tolower(c));});
+        auto has_suffix=[&](const std::string& suffix){
+            return normalized_path.size()>=suffix.size() &&
+                normalized_path.compare(normalized_path.size()-suffix.size(),suffix.size(),suffix)==0;
+        };
+        if(has_suffix(".pbrt") || has_suffix(".pbrt.gz"))
+        {
+            sa=load_pbrt(dev,*data.s,path);
+        }
+        else if(fsp.extension() == ".gltf" || fsp.extension() == ".glb")
         {
             sa = load_gltf(
                 dev, *data.s, path, opt.force_single_sided, opt.force_double_sided
@@ -199,6 +211,8 @@ scene_data load_scenes(context& ctx, const options& opt)
 
     if(opt.envmap.size())
     {
+        if(get_environment_map(*data.s))
+            throw std::runtime_error("The scene already defines an environment map; --envmap cannot be combined with a PBRT infinite light.");
         entity id = data.s->add();
         data.s->emplace<environment_map>(id, dev, opt.envmap);
     }

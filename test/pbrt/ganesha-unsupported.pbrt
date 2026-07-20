@@ -1,0 +1,15 @@
+# Compatibility sentinel derived from the official pbrt-v4 Ganesha scene.
+# The real scene must fail at coateddiffuse rather than silently degrading.
+WorldBegin
+AttributeBegin
+    Transform [0 0 -1 0  1 0 0 0  0 1 0 0  0 0 0 1]
+    LightSource "infinite" "float scale" 0.1
+        "string filename" "textures/sky.exr"
+AttributeEnd
+Texture "tmap" "spectrum" "imagemap"
+    "string filename" "textures/ganesha.png"
+Material "coateddiffuse"
+    "bool remaproughness" false
+    "float vroughness" 0.01
+    "float uroughness" 0.01
+    "texture reflectance" "tmap"

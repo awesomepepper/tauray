@@ -36,9 +36,7 @@ void main()
     if(control.environment_proj >= 0)
     {
         vec3 view = normalize(view_dir);
-        vec2 uv = vec2(0);
-        uv.y = asin(-view.y)/3.141592+0.5f;
-        uv.x = atan(view.z, view.x)/(2*3.141592)+0.5f;
+        vec2 uv = environment_world_direction_to_uv(view);
         out_color *= vec4(texture(environment_map_tex, uv).rgb, 1.0f);
     }
 }

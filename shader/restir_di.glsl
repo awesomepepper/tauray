@@ -221,7 +221,7 @@ vec3 light_contribution(
     else if(ls.light_type == 3) // environment map
     {
         vec2 uv = ls.light_data;
-        dir = uv_to_latlong_direction(uv);
+        dir = environment_uv_to_world_direction(uv);
         dist2 = RAY_MAX_DIST*RAY_MAX_DIST;
         light_color = scene_metadata.environment_factor.rgb;
 

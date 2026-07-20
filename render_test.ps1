@@ -26,6 +26,16 @@ $sceneCatalog = [ordered]@{
             "--envmap=C:\code\scene\main_sponza\main_sponza\textures\kloppenheim_05_4k.hdr"
         )
     }
+    "veach-ajar" = [pscustomobject]@{
+        Path = "C:\code\scene\VeachAjar_Tauray_GLTF2_GLB\VeachAjar_Static.glb"
+        ResultDirectory = "veach-ajar"
+        Arguments = @()
+    }
+    "bathroom" = [pscustomobject]@{
+        Path = "C:\code\scene\bathroom-tauray\scene-v4-tauray.pbrt"
+        ResultDirectory = "bathroom"
+        Arguments = @()
+    }
 }
 
 if ($ListScenes) {
@@ -60,16 +70,7 @@ $commonArguments = @(
     "--camera-recentering-distance=1"
     "--timing=on"
 )
-
-# Renderer-specific options are kept separate so each run can be adjusted
-# independently without duplicating the shared render settings.
-$renderJobs = @(
-    [pscustomobject]@{
-        Name = "restir"
-        Arguments = @("--preset=independent-restir")
-    }
-    [pscustomobject]@{
-        Name = "stereo-restir"
+ame = "stereo-restir"
         Arguments = @("--preset=stereo-restir")
     }
     [pscustomobject]@{

@@ -8,6 +8,7 @@
     "nng",
     "libcbor",
     "assimp",
+    "zlib",
     "vulkan",
     "openxr-loader",
     {
