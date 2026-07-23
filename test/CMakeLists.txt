@@ -1,10 +1,26 @@
-find_program(PYTHON_PROG python3 OPTIONAL)
+find_program(PYTHON_PROG NAMES python3 python OPTIONAL)
 find_program(COMPARE_PROG compare OPTIONAL)
 
 add_executable(pbrt_cpu_test pbrt_cpu_test.cc)
 target_link_libraries(pbrt_cpu_test PUBLIC tauray-core ZLIB::ZLIB)
 target_include_directories(pbrt_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
 add_test(NAME pbrt_cpu_test COMMAND pbrt_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+add_executable(options_cpu_test options_cpu_test.cc)
+target_link_libraries(options_cpu_test PUBLIC tauray-core)
+target_include_directories(options_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
+add_test(NAME options_cpu_test COMMAND options_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+add_executable(stereo_v21_cpu_test stereo_v21_cpu_test.cc)
+target_link_libraries(stereo_v21_cpu_test PUBLIC tauray-core)
+target_include_directories(stereo_v21_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
+add_test(NAME stereo_v21_cpu_test COMMAND stereo_v21_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+add_test(NAME stereo_v21_isolation
+    COMMAND ${CMAKE_COMMAND}
+        -DTAURAY_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/check_stereo_v21_isolation.cmake
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 if(NOT MSVC)
 add_test(NAME assimp_smoke
@@ -23,14 +39,165 @@ add_test(NAME pbrt_restir_smoke
         --width=64 --height=64 --max-ray-depth=3
         ${CMAKE_CURRENT_SOURCE_DIR}/pbrt/features.pbrt
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-add_test(NAME pbrt_stereo_restir_smoke
-    COMMAND tauray --preset=stereo-restir --display=headless
-        --headless=${CMAKE_BINARY_DIR}/pbrt-stereo --filetype=none --frames=2
-        --width=64 --height=64 --camera-grid=2,1,0.064,0
-        --camera-recentering-distance=1
-        ${CMAKE_CURRENT_SOURCE_DIR}/pbrt/features.pbrt
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+if(TAURAY_ENABLE_LEGACY_STEREO)
+    add_test(NAME pbrt_stereo_restir_smoke
+        COMMAND tauray --preset=stereo-restir --display=headless
+            --headless=${CMAKE_BINARY_DIR}/pbrt-stereo --filetype=none --frames=2
+            --width=64 --height=64 --camera-grid=2,1,0.064,0
+            --camera-recentering-distance=1
+            ${CMAKE_CURRENT_SOURCE_DIR}/pbrt/features.pbrt
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+endif()
+endif()
 
+if(TAURAY_ENABLE_GPU_TESTS)
+    if(NOT PYTHON_PROG)
+        message(FATAL_ERROR
+            "TAURAY_ENABLE_GPU_TESTS requires Python for v2.1 validation")
+    endif()
+
+    set(STEREO_V21_GPU_ROOT "${CMAKE_BINARY_DIR}/stereo-v21-gpu")
+    set(STEREO_V21_GPU_NORMAL "${STEREO_V21_GPU_ROOT}/normal")
+    set(STEREO_V21_GPU_REVERSE "${STEREO_V21_GPU_ROOT}/reverse")
+    file(MAKE_DIRECTORY
+        "${STEREO_V21_GPU_ROOT}"
+        "${STEREO_V21_GPU_NORMAL}"
+        "${STEREO_V21_GPU_REVERSE}")
+
+    set(STEREO_V21_GPU_COMMON
+        --renderer=stereo-restir-v2.1
+        --display=headless
+        --devices=0
+        --width=64
+        --height=64
+        --camera-grid=2,1,0.064,0
+        --camera-grid-roll=0
+        --frames=3
+        --validation=on
+        --rng-seed=17
+        --accumulation=off
+        --denoiser=none
+        --max-ray-depth=3
+        --restir.temporal-reuse=on
+        --restir.shift-mapping-type=hybrid-shift
+    )
+    set(STEREO_V21_GPU_SCENE
+        "${CMAKE_CURRENT_SOURCE_DIR}/pbrt/stereo_v21_depth_layers.pbrt")
+
+    add_test(NAME stereo_v21_gpu_finite_spatial2
+        COMMAND $<TARGET_FILE:tauray>
+            ${STEREO_V21_GPU_COMMON}
+            --camera-recentering-distance=3
+            --restir.spatial-samples=2
+            --stereo-restir-v21.stereo-reuse=on
+            --stereo-restir-v21.stats-output=${STEREO_V21_GPU_NORMAL}/stats.jsonl
+            --filetype=raw
+            --headless=${STEREO_V21_GPU_NORMAL}/eye_
+            ${STEREO_V21_GPU_SCENE}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(stereo_v21_gpu_finite_spatial2 PROPERTIES
+        FIXTURES_SETUP "stereo_v21_native_hash;stereo_v21_fusion_order"
+        LABELS "gpu;stereo-v21"
+        RESOURCE_LOCK tauray_gpu
+        TIMEOUT 300)
+
+    add_test(NAME stereo_v21_gpu_reuse_off
+        COMMAND $<TARGET_FILE:tauray>
+            ${STEREO_V21_GPU_COMMON}
+            --camera-recentering-distance=3
+            --restir.spatial-samples=2
+            --stereo-restir-v21.stereo-reuse=off
+            --stereo-restir-v21.stats-output=${STEREO_V21_GPU_ROOT}/reuse-off.jsonl
+            --filetype=none
+            --headless=${STEREO_V21_GPU_ROOT}/reuse-off-
+            ${STEREO_V21_GPU_SCENE}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(stereo_v21_gpu_reuse_off PROPERTIES
+        FIXTURES_SETUP stereo_v21_native_hash
+        LABELS "gpu;stereo-v21"
+        RESOURCE_LOCK tauray_gpu
+        TIMEOUT 300)
+
+    add_test(NAME stereo_v21_gpu_reverse_fusion_order
+        COMMAND $<TARGET_FILE:tauray>
+            ${STEREO_V21_GPU_COMMON}
+            --camera-recentering-distance=3
+            --restir.spatial-samples=2
+            --stereo-restir-v21.stereo-reuse=on
+            --stereo-restir-v21.stats-output=${STEREO_V21_GPU_REVERSE}/stats.jsonl
+            --filetype=raw
+            --headless=${STEREO_V21_GPU_REVERSE}/eye_
+            ${STEREO_V21_GPU_SCENE}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(stereo_v21_gpu_reverse_fusion_order PROPERTIES
+        ENVIRONMENT "TAURAY_STEREO_V21_REVERSE_FUSION_ORDER=1"
+        FIXTURES_SETUP stereo_v21_fusion_order
+        LABELS "gpu;stereo-v21"
+        RESOURCE_LOCK tauray_gpu
+        TIMEOUT 300)
+
+    add_test(NAME stereo_v21_gpu_native_hash_check
+        COMMAND ${PYTHON_PROG}
+            ${CMAKE_CURRENT_SOURCE_DIR}/validate_stereo_v21.py
+            --stats=${STEREO_V21_GPU_NORMAL}/stats.jsonl
+            --stats-reference=${STEREO_V21_GPU_ROOT}/reuse-off.jsonl
+            --expected-stats-frames=3
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(stereo_v21_gpu_native_hash_check PROPERTIES
+        FIXTURES_REQUIRED stereo_v21_native_hash
+        LABELS "gpu;stereo-v21")
+
+    add_test(NAME stereo_v21_gpu_fusion_order_check
+        COMMAND ${PYTHON_PROG}
+            ${CMAKE_CURRENT_SOURCE_DIR}/validate_stereo_v21.py
+            --sequence=${STEREO_V21_GPU_REVERSE}
+            --reference=${STEREO_V21_GPU_NORMAL}
+            --reference-frames=3
+            --require-bitwise-reference
+            --width=64
+            --height=64
+            --expected-frames=3
+            --max-mse=0
+            --stats=${STEREO_V21_GPU_REVERSE}/stats.jsonl
+            --stats-reference=${STEREO_V21_GPU_NORMAL}/stats.jsonl
+            --expected-stats-frames=3
+            --require-fallback-coverage
+            --require-opposite-fusion-order
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(stereo_v21_gpu_fusion_order_check PROPERTIES
+        FIXTURES_REQUIRED stereo_v21_fusion_order
+        LABELS "gpu;stereo-v21")
+
+    function(add_stereo_v21_gpu_smoke name)
+        add_test(NAME ${name}
+            COMMAND $<TARGET_FILE:tauray>
+                ${STEREO_V21_GPU_COMMON}
+                ${ARGN}
+                --filetype=none
+                --headless=${STEREO_V21_GPU_ROOT}/${name}-
+                ${STEREO_V21_GPU_SCENE}
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(${name} PROPERTIES
+            LABELS "gpu;stereo-v21"
+            RESOURCE_LOCK tauray_gpu
+            TIMEOUT 300)
+    endfunction()
+
+    add_stereo_v21_gpu_smoke(stereo_v21_gpu_spatial0
+        --camera-recentering-distance=3
+        --restir.spatial-samples=0
+        --stereo-restir-v21.stereo-reuse=on)
+    add_stereo_v21_gpu_smoke(stereo_v21_gpu_infinite_d
+        --restir.spatial-samples=2
+        --stereo-restir-v21.stereo-reuse=on)
+    add_stereo_v21_gpu_smoke(stereo_v21_gpu_taa
+        --camera-recentering-distance=3
+        --restir.spatial-samples=2
+        --taa.sequence-length=8
+        --stereo-restir-v21.stereo-reuse=on)
+endif()
+
+if(NOT MSVC)
 #message(SEND_ERROR ${PYTHON_PROG})
 function(renderer_test renderer stage tolerance)
     add_executable("${renderer}_crash"

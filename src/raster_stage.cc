@@ -83,7 +83,13 @@ std::vector<color_attachment_state> get_color_attachments(
         if(clear)
             att.desc.loadOp = vk::AttachmentLoadOp::eClear;
         att.desc.finalLayout = opt.output_layout;
-        att.clear.setFloat32({NAN,NAN,NAN,NAN});
+        if(&entry == &gbuf.surface_key)
+        {
+            // Keep uncovered pixels distinguishable from every valid flattened
+            // scene instance and primitive without a float conversion.
+            att.clear.setUint32({0xFFFFFFFFu, 0xFFFFFFFFu, 0u, 0u});
+        }
+        else att.clear.setFloat32({NAN,NAN,NAN,NAN});
         states.push_back(att);
     });
     return states;

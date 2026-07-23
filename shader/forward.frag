@@ -204,6 +204,12 @@ void main()
 #else
     write_gbuffer_screen_motion(screen_motion);
 #endif
+#ifdef SURFACE_KEY_TARGET_LOCATION
+    // scene_stage flattens model groups into the instance array addressed by
+    // control.instance_id. Keep both components integer-exact for topology
+    // validation across views.
+    write_gbuffer_surface_key(uvec2(control.instance_id, uint(gl_PrimitiveID)));
+#endif
     write_gbuffer_instance_id(int(control.instance_id));
     write_gbuffer_linear_depth();
     write_gbuffer_flat_normal(v.hard_normal);

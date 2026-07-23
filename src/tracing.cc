@@ -199,6 +199,36 @@ float tracing_record::get_duration(size_t device_index, const std::string& name)
     return total_time;
 }
 
+std::optional<double> tracing_record::get_exact_duration_ns(
+    size_t device_index,
+    uint32_t frame_number,
+    const std::string& name
+) const {
+    for(const timing_result& result: times)
+    {
+        if(result.frame_number != frame_number ||
+           device_index >= result.device_traces.size())
+        {
+            continue;
+        }
+
+        double duration = 0.0;
+        bool found = false;
+        for(const trace_event& event: result.device_traces[device_index])
+        {
+            if(event.name == name)
+            {
+                duration += event.duration_ns;
+                found = true;
+            }
+        }
+        if(found)
+            return duration;
+        return std::nullopt;
+    }
+    return std::nullopt;
+}
+
 void tracing_record::print_last_trace(trace_format format)
 {
     const timing_result* res = find_latest_finished_frame();

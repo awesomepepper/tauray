@@ -57,6 +57,10 @@ struct domain
     vec3 view;
     vec3 tview;
     ray_cone rc;
+    // Distance from the camera that generated this primary domain. Keeping
+    // this in the domain is essential when a path is evaluated from another
+    // camera (for example, cross-view reuse).
+    float primary_camera_distance;
 };
 
 sampled_material get_material(ivec2 p)
@@ -67,6 +71,44 @@ sampled_material get_material(ivec2 p)
     return mat;
 }
 
+// Reconstructs a top-left-origin G-buffer pixel using Vulkan's [0, 1] depth
+// convention and the exact projection matrix that generated the buffer.
+// This includes asymmetric projection offsets and TAA jitter without needing
+// to reproduce either through projection_info/pan.
+vec3 unproject_gbuffer_depth(
+    camera_data cam,
+    ivec2 p,
+    ivec2 size,
+    float depth
+){
+    vec2 uv = (vec2(p) + 0.5f) / vec2(size);
+    vec2 ndc = vec2(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f);
+    vec4 world = cam.view_inverse * cam.proj_inverse * vec4(ndc, depth, 1.0f);
+    return world.xyz / world.w;
+}
+
+// Reconstructs a position when reprojection provides view-space Z (rather
+// than device depth). projection_uv follows get_camera_projection(): its Y
+// axis is bottom-up. The inverse projection supplies the exact asymmetric and
+// jittered ray/origin; view_depth only selects a point along that ray.
+vec3 unproject_view_depth(
+    camera_data cam,
+    vec2 projection_uv,
+    float view_depth
+){
+    vec2 ndc = projection_uv * 2.0f - 1.0f;
+    vec4 view_h = cam.proj_inverse * vec4(ndc, 0.0f, 1.0f);
+    vec3 view_pos = view_h.xyz / view_h.w;
+
+    if(cam.projection_info.x < 0.0f) // Perspective
+        view_pos *= view_depth / view_pos.z;
+    else // Orthographic
+        view_pos.z = view_depth;
+
+    vec4 world = cam.view_inverse * vec4(view_pos, 1.0f);
+    return world.xyz / world.w;
+}
+
 bool get_pos(ivec2 p, camera_data cam, out vec3 pos)
 {
 #ifdef USE_POSITION
@@ -75,10 +117,7 @@ bool get_pos(ivec2 p, camera_data cam, out vec3 pos)
 #else
     ivec2 size = textureSize(depth_or_position_tex, 0);
     float depth = texelFetch(depth_or_position_tex, p, 0).r;
-    float linear_depth = linearize_depth(depth * 2.0f - 1.0f, cam.projection_info);
-
-    vec2 uv = (vec2(p)+0.5f)/vec2(size);
-    pos = (cam.view_inverse * vec4(unproject_position(linear_depth, vec2(uv.x, 1-uv.y), cam.projection_info, cam.pan.xy), 1)).xyz;
+    pos = unproject_gbuffer_depth(cam, p, size, depth);
     return depth == 1.0f;
 #endif
 }
@@ -97,6 +136,7 @@ bool read_domain(camera_data cam, ivec2 p, out domain d)
     bool miss = get_pos(p, cam, d.pos);
 
     float len = length(d.pos - origin);
+    d.primary_camera_distance = len;
     d.view = (d.pos - origin) / len;
     d.tview = view_to_tangent_space(d.view, d.tbn);
 
@@ -114,8 +154,7 @@ void bias_ray_origin(inout vec3 pos, bool exit_below, in domain d)
 #ifndef USE_POSITION
     float s = sign(dot(d.view, d.flat_normal));
     if(exit_below) s = -s;
-    camera_data cam = camera.pairs[pc.camera_index].current;
-    pos -= s * d.flat_normal * TR_RESTIR.min_ray_dist * distance(d.pos, cam.origin.xyz);
+    pos -= s * d.flat_normal * TR_RESTIR.min_ray_dist * d.primary_camera_distance;
 #endif
 }
 
@@ -147,10 +186,7 @@ bool get_prev_pos(ivec2 p, camera_data cam, out vec3 pos)
 #else
     ivec2 size = textureSize(prev_depth_or_position_tex, 0);
     float depth = texelFetch(prev_depth_or_position_tex, p, 0).r;
-    float linear_depth = linearize_depth(depth * 2.0f - 1.0f, cam.projection_info);
-
-    vec2 uv = (vec2(p)+0.5f)/vec2(size);
-    pos = (cam.view_inverse * vec4(unproject_position(linear_depth, vec2(uv.x, 1-uv.y), cam.projection_info, cam.pan.xy), 1)).xyz;
+    pos = unproject_gbuffer_depth(cam, p, size, depth);
     return depth == 1.0f;
 #endif
 }
@@ -174,6 +210,7 @@ bool read_prev_domain(camera_data cam, ivec2 p, domain cur_domain, out domain d)
     bool miss = get_prev_pos(p, cam, d.pos);
 
     float len = length(d.pos - origin);
+    d.primary_camera_distance = len;
     d.view = (d.pos - origin) / len;
     d.tview = view_to_tangent_space(d.view, d.tbn);
 
@@ -228,6 +265,65 @@ reservoir unpack_reservoir(
     return r;
 }
 
+// The codec operates on plain values so shaders with additional reservoir
+// bindings can reuse the exact native representation without aliasing the
+// fixed in/out images declared above.
+void pack_reservoir(
+    reservoir r,
+    out uvec4 ris_data,
+    out uvec4 reconnection_data,
+    out vec4 reconnection_radiance,
+    out uvec4 rng_seeds
+){
+    r.confidence = min(r.confidence, TR_RESTIR.max_confidence);
+    uint reconnection_info = 0;
+    reconnection_info = bitfieldInsert(reconnection_info, int(r.confidence), 0, 15);
+    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.nee_terminal ? 1 : 0, 15, 1);
+    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.head_lobe, 16, 2);
+    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.tail_lobe, 18, 2);
+    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.head_length, 20, 6);
+    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.tail_length, 26, 6);
+    if(isnan(r.ucw) || isinf(r.ucw) || r.ucw < 0)
+        r.ucw = 0;
+
+    ris_data = uvec4(
+        floatBitsToUint(r.target_function_value),
+        floatBitsToUint(r.ucw),
+        floatBitsToUint(r.output_sample.base_path_jacobian_part),
+        reconnection_info
+    );
+    reconnection_data = uvec4(0);
+    reconnection_radiance = vec4(0);
+    if(RESTIR_HAS_RECONNECTION_DATA)
+    {
+        reconnection_data = uvec4(
+            floatBitsToUint(r.output_sample.vertex.hit_info.x),
+            floatBitsToUint(r.output_sample.vertex.hit_info.y),
+            r.output_sample.vertex.instance_id,
+            r.output_sample.vertex.primitive_id
+        );
+        reconnection_radiance = vec4(
+            r.output_sample.vertex.radiance_estimate,
+            r.output_sample.tail_nee_pdf
+        );
+    }
+
+    rng_seeds = uvec4(0);
+    if(RESTIR_HAS_SEEDS)
+    {
+        uvec2 packed_rng_seeds = uvec2(
+            r.output_sample.head_rng_seed,
+            r.output_sample.tail_rng_seed
+        );
+        vec2 incident_dir = octahedral_pack(r.output_sample.vertex.incident_direction);
+        rng_seeds = uvec4(
+            packed_rng_seeds,
+            floatBitsToUint(incident_dir.x),
+            floatBitsToUint(incident_dir.y)
+        );
+    }
+}
+
 reservoir read_reservoir(ivec2 p, uvec2 size)
 {
     return unpack_reservoir(
@@ -260,51 +356,28 @@ reservoir read_out_reservoir(ivec2 p, uvec2 size)
 
 void write_reservoir(reservoir r, ivec2 p, uvec2 size)
 {
-    r.confidence = min(r.confidence, TR_RESTIR.max_confidence);
-    uint reconnection_info = 0;
-    reconnection_info = bitfieldInsert(reconnection_info, int(r.confidence), 0, 15);
-    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.nee_terminal ? 1 : 0, 15, 1);
-    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.head_lobe, 16, 2);
-    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.tail_lobe, 18, 2);
-    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.head_length, 20, 6);
-    reconnection_info = bitfieldInsert(reconnection_info, r.output_sample.tail_length, 26, 6);
-    if(isnan(r.ucw) || isinf(r.ucw) || r.ucw < 0)
-        r.ucw = 0;
-
-    uvec4 ris_data = uvec4(
-        floatBitsToUint(r.target_function_value),
-        floatBitsToUint(r.ucw),
-        floatBitsToUint(r.output_sample.base_path_jacobian_part),
-        reconnection_info
+    uvec4 ris_data;
+    uvec4 reconnection_data;
+    vec4 reconnection_radiance;
+    uvec4 rng_seeds;
+    pack_reservoir(
+        r,
+        ris_data,
+        reconnection_data,
+        reconnection_radiance,
+        rng_seeds
     );
+
     imageStore(out_reservoir_ris_data_tex, p, ris_data);
 
     if(RESTIR_HAS_RECONNECTION_DATA)
     {
-        uvec4 reconnection_data = uvec4(
-            floatBitsToUint(r.output_sample.vertex.hit_info.x),
-            floatBitsToUint(r.output_sample.vertex.hit_info.y),
-            r.output_sample.vertex.instance_id,
-            r.output_sample.vertex.primitive_id
-        );
         imageStore(out_reservoir_reconnection_data_tex, p, reconnection_data);
-        imageStore(out_reservoir_reconnection_radiance_tex, p, vec4(
-            r.output_sample.vertex.radiance_estimate, r.output_sample.tail_nee_pdf
-        ));
+        imageStore(out_reservoir_reconnection_radiance_tex, p, reconnection_radiance);
     }
 
     if(RESTIR_HAS_SEEDS)
-    {
-        uvec2 rng_seeds = uvec2(
-            r.output_sample.head_rng_seed,
-            r.output_sample.tail_rng_seed
-        );
-        vec2 incident_dir = octahedral_pack(r.output_sample.vertex.incident_direction);
-        imageStore(out_reservoir_rng_seeds_tex, p, uvec4(rng_seeds,
-            floatBitsToUint(incident_dir.x),
-            floatBitsToUint(incident_dir.y)
-        ));
-    }
+        imageStore(out_reservoir_rng_seeds_tex, p, rng_seeds);
 }
 
 int self_shadow(vec3 view, vec3 flat_normal, vec3 light_dir, sampled_material mat)

@@ -33,6 +33,16 @@ bool prefix(const char*& arg, const std::string& prefix)
     return false;
 }
 
+bool struct_prefix(const char*& arg, const std::string& name)
+{
+    size_t len = name.size();
+    if(strncmp(arg, name.c_str(), len) != 0 ||
+       (arg[len] != '.' && arg[len] != '\0'))
+        return false;
+    arg += len;
+    return true;
+}
+
 bool cmp(const char*& arg, const std::string& prefix)
 {
     return arg == prefix;
@@ -318,6 +328,14 @@ void parse_command_line_options(char** argv, options& opt)
             s.member = parse_toggle(name_prefix+DASHIFY(member), arg, ','); \
             if(*arg == ',') arg++; \
         }
+#define TR_STRUCT_OPT_STRING(member, default) \
+        if(check_name ? (prefix(arg, DASHIFY(member)+"=")) : (*arg != '\0')) { \
+            const char* end = check_name ? arg+strlen(arg) : strchr(arg, ','); \
+            if(end == nullptr) end = arg+strlen(arg); \
+            s.member.assign(arg, end-arg); \
+            arg = end; \
+            if(*arg == ',') arg++; \
+        }
 #define TR_STRUCT_OPT_ENUM(member, type, default, ...) \
         if(check_name ? (prefix(arg, DASHIFY(member)+"=")) : (*arg != '\0')) { \
             enum_str(DASHIFY(member), s.member, arg, { __VA_ARGS__ }); \
@@ -355,6 +373,7 @@ void parse_command_line_options(char** argv, options& opt)
 #undef TR_STRUCT_OPT_INT
 #undef TR_STRUCT_OPT_FLOAT
 #undef TR_STRUCT_OPT_BOOL
+#undef TR_STRUCT_OPT_STRING
 #undef TR_STRUCT_OPT_ENUM
 #undef TR_STRUCT_OPT
 #define TR_BOOL_OPT(...)
@@ -579,13 +598,21 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
             s.member = parse_toggle(name_prefix+DASHIFY(member), arg, ','); \
             if(*arg == ',') arg++; \
         }
+#define TR_STRUCT_OPT_STRING(member, default) \
+        if(check_name ? (id == DASHIFY(member)) : (*arg != '\0')) { \
+            const char* end = check_name ? arg+strlen(arg) : strchr(arg, ','); \
+            if(end == nullptr) end = arg+strlen(arg); \
+            s.member.assign(arg, end-arg); \
+            arg = end; \
+            if(*arg == ',') arg++; \
+        }
 #define TR_STRUCT_OPT_ENUM(member, type, default, ...) \
         if(check_name ? (id == DASHIFY(member)) : (*arg != '\0')) { \
             enum_str(DASHIFY(member), s.member, arg, { __VA_ARGS__ }); \
             if(*arg == ',') arg++; \
         }
 #define TR_STRUCT_OPT(name, description, ...)\
-        else if(prefix(id, DASHIFY(name))) \
+        else if(struct_prefix(id, DASHIFY(name))) \
         {\
             std::string name_prefix = DASHIFY(name)+"."; \
             auto& s = opt.name; \
@@ -621,6 +648,7 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
 #undef TR_STRUCT_OPT_INT
 #undef TR_STRUCT_OPT_FLOAT
 #undef TR_STRUCT_OPT_BOOL
+#undef TR_STRUCT_OPT_STRING
 #undef TR_STRUCT_OPT_ENUM
 #undef TR_STRUCT_OPT
         else throw option_parse_error("Unknown option " + identifier);
@@ -683,6 +711,9 @@ void print_command_help(const std::string& command)
 #define TR_STRUCT_OPT_BOOL(name, default) \
     type_tag += DASHIFY(name) + ","; \
     default_str += DASHIFY(name) + " = " + (default ? "true" : "false") + ", ";
+#define TR_STRUCT_OPT_STRING(name, default) \
+    type_tag += DASHIFY(name) + ","; \
+    default_str += DASHIFY(name) + " = \"" + std::string(default) + "\", ";
 #define TR_STRUCT_OPT_ENUM(name, type, default, ...) \
     type_tag += DASHIFY(name) + ","; \
     default_str += DASHIFY(name) + " = " + find_default_enum_string<type>(default, {__VA_ARGS__}) + ", ";
@@ -710,6 +741,7 @@ void print_command_help(const std::string& command)
 #undef TR_STRUCT_OPT_INT
 #undef TR_STRUCT_OPT_FLOAT
 #undef TR_STRUCT_OPT_BOOL
+#undef TR_STRUCT_OPT_STRING
 #undef TR_STRUCT_OPT_ENUM
 #undef TR_STRUCT_OPT
 #undef opt
@@ -728,7 +760,7 @@ Options:
     Show this information.
   --config=<string>
     Load the given config file.
-  --preset=<reference|quality|accumulation|denoised|ddish-gi|stereo-restir|stereo-restir-v2>
+  --preset=<reference|quality|accumulation|denoised|ddish-gi|stereo-restir|stereo-restir-v2|stereo-restir-v2.1>
     Load the given preset file (config file that is shipped with Tauray).
 )";
     std::map<std::string, std::string> short_option_strings;
@@ -770,6 +802,9 @@ Options:
 #define TR_STRUCT_OPT_BOOL(name, default) \
     type_tag += DASHIFY(name) + ","; \
     default_str += DASHIFY(name) + " = " + (default ? "true" : "false") + ", ";
+#define TR_STRUCT_OPT_STRING(name, default) \
+    type_tag += DASHIFY(name) + ","; \
+    default_str += DASHIFY(name) + " = \"" + std::string(default) + "\", ";
 #define TR_STRUCT_OPT_ENUM(name, type, default, ...) \
     type_tag += DASHIFY(name) + ","; \
     default_str += DASHIFY(name) + " = " + find_default_enum_string<type>(default, {__VA_ARGS__}) + ", ";
@@ -797,6 +832,7 @@ Options:
 #undef TR_STRUCT_OPT_INT
 #undef TR_STRUCT_OPT_FLOAT
 #undef TR_STRUCT_OPT_BOOL
+#undef TR_STRUCT_OPT_STRING
 #undef TR_STRUCT_OPT_ENUM
 #undef TR_STRUCT_OPT
 #undef lopt
@@ -878,6 +914,9 @@ void print_options(options& opt, bool full)
 #define TR_STRUCT_OPT_BOOL(name, default) \
     if(full || value.name != default) \
         std::cout << name_start+DASHIFY(name) << " " << value.name << std::endl;
+#define TR_STRUCT_OPT_STRING(name, default) \
+    if(full || value.name != default) \
+        std::cout << name_start+DASHIFY(name) << " \"" << value.name << "\"" << std::endl;
 #define TR_STRUCT_OPT_ENUM(name, type, default, ...) \
     if(full || value.name != default) \
     { \
@@ -914,6 +953,7 @@ void print_options(options& opt, bool full)
 #undef TR_STRUCT_OPT_INT
 #undef TR_STRUCT_OPT_FLOAT
 #undef TR_STRUCT_OPT_BOOL
+#undef TR_STRUCT_OPT_STRING
 #undef TR_STRUCT_OPT_ENUM
 #undef TR_STRUCT_OPT
 #undef dump

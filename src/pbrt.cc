@@ -1265,17 +1265,27 @@ scene_assets load_pbrt(device_mask dev, scene& s, const std::string& path)
     for(const imported_material& source:imported.materials)
         materials.push_back(convert_material(source,texture_ptrs,sampler_ptrs));
 
-    std::vector<mesh*> mesh_ptrs;
-    mesh_ptrs.reserve(imported.meshes.size());
-    for(const imported_mesh& source:imported.meshes)
+    std::vector<mesh*> mesh_ptrs(imported.meshes.size(),nullptr);
+    size_t skipped_empty_mesh_count=0;
+    for(size_t i=0;i<imported.meshes.size();++i)
     {
+        const imported_mesh& source=imported.meshes[i];
+        if(source.vertices.empty() || source.indices.size()<3)
+        {
+            skipped_empty_mesh_count++;
+            continue;
+        }
         auto value=convert_mesh(dev,source);
-        mesh_ptrs.push_back(value.get());
+        mesh_ptrs[i]=value.get();
         assets.meshes.push_back(std::move(value));
     }
+    if(skipped_empty_mesh_count!=0)
+        TR_WARN("Skipped ",skipped_empty_mesh_count,
+            " PBRT mesh(es) with no triangles.");
 
     for(uint32_t mesh_index:imported.world_meshes)
     {
+        if(mesh_ptrs[mesh_index]==nullptr) continue;
         const imported_mesh& source=imported.meshes[mesh_index];
         material mat=materials[source.material];
         if(source.emissive) mat.emission_factor=source.emission;
@@ -1287,12 +1297,14 @@ scene_assets load_pbrt(device_mask dev, scene& s, const std::string& path)
         model value;
         for(uint32_t mesh_index:imported.objects[instance.object].meshes)
         {
+            if(mesh_ptrs[mesh_index]==nullptr) continue;
             const imported_mesh& source=imported.meshes[mesh_index];
             material mat=materials[source.material];
             if(source.emissive) mat.emission_factor=source.emission;
             value.add_vertex_group(mat,mesh_ptrs[mesh_index]);
         }
-        add_model_entity(s,instance.name,std::move(value),instance.transform);
+        if(value.group_count()!=0)
+            add_model_entity(s,instance.name,std::move(value),instance.transform);
     }
 
     for(size_t i=0;i<imported.point_lights.size();++i)
@@ -1359,7 +1371,9 @@ scene_assets load_pbrt(device_mask dev, scene& s, const std::string& path)
         TR_WARN(warning,count>1?" (":"",count>1?std::to_string(count):"",count>1?" occurrences)":"");
     size_t triangle_count=0;
     for(const imported_mesh& value:imported.meshes) triangle_count+=value.indices.size()/3;
-    TR_LOG("Finished loading PBRT scene: ",imported.meshes.size()," meshes, ",
+    TR_LOG("Finished loading PBRT scene: ",
+        imported.meshes.size()-skipped_empty_mesh_count," non-empty meshes, ",
+        skipped_empty_mesh_count," empty mesh(es) skipped, ",
         imported.objects.size()," object prototype(s), ",imported.instances.size(),
         " instances, ",triangle_count," unique triangles, ",
         imported.point_lights.size()+imported.directional_lights.size(),

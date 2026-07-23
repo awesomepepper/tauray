@@ -1,0 +1,101 @@
+#version 460
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, rgba16f) readonly uniform image2D native_color_tex;
+layout(binding = 1, rgba16f) uniform image2D native_color_snapshot_tex;
+layout(binding = 2, r32ui) readonly uniform uimage2D status_tex;
+
+layout(binding = 3, rgba32ui) readonly uniform uimage2D native_ris_data_tex;
+layout(binding = 4, rgba32ui) readonly uniform uimage2D native_reconnection_data_tex;
+layout(binding = 5, rgba32f) readonly uniform image2D native_reconnection_radiance_tex;
+layout(binding = 6, rgba32ui) readonly uniform uimage2D native_rng_seeds_tex;
+
+layout(binding = 7, rgba32ui) readonly uniform uimage2D fused_ris_data_tex;
+layout(binding = 8, rgba32ui) readonly uniform uimage2D fused_reconnection_data_tex;
+layout(binding = 9, rgba32f) readonly uniform image2D fused_reconnection_radiance_tex;
+layout(binding = 10, rgba32ui) readonly uniform uimage2D fused_rng_seeds_tex;
+
+layout(binding = 11, std430) buffer stereo_statistics_buffer
+{
+    uint values[];
+} stereo_statistics;
+
+layout(push_constant) uniform push_constant_buffer
+{
+    uvec2 display_size;
+    uint target_eye;
+    uint snapshot;
+} pc;
+
+const uint STATUS_ATTEMPTED = 1u << 0;
+const uint STATUS_FUSION_VALID = 1u << 4;
+
+const uint STAT_STRIDE = 24u;
+const uint STAT_FALLBACK_PIXELS = 20u;
+const uint STAT_FALLBACK_RESERVOIR_MISMATCH = 21u;
+const uint STAT_FALLBACK_COLOR_MISMATCH = 22u;
+
+bool different(uvec4 a, uvec4 b)
+{
+    return any(notEqual(a, b));
+}
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(p, ivec2(pc.display_size))))
+        return;
+
+    if(pc.snapshot != 0u)
+    {
+        imageStore(native_color_snapshot_tex, p, imageLoad(native_color_tex, p));
+        return;
+    }
+
+    uint flags = imageLoad(status_tex, p).r;
+    if((flags & STATUS_ATTEMPTED) == 0u ||
+       (flags & STATUS_FUSION_VALID) != 0u)
+        return;
+
+    uint base = pc.target_eye * STAT_STRIDE;
+    atomicAdd(stereo_statistics.values[base + STAT_FALLBACK_PIXELS], 1u);
+
+    bool reservoir_mismatch =
+        different(
+            imageLoad(native_ris_data_tex, p),
+            imageLoad(fused_ris_data_tex, p)
+        ) ||
+        different(
+            imageLoad(native_reconnection_data_tex, p),
+            imageLoad(fused_reconnection_data_tex, p)
+        ) ||
+        different(
+            floatBitsToUint(imageLoad(native_reconnection_radiance_tex, p)),
+            floatBitsToUint(imageLoad(fused_reconnection_radiance_tex, p))
+        ) ||
+        different(
+            imageLoad(native_rng_seeds_tex, p),
+            imageLoad(fused_rng_seeds_tex, p)
+        );
+    if(reservoir_mismatch)
+    {
+        atomicAdd(
+            stereo_statistics.values[
+                base + STAT_FALLBACK_RESERVOIR_MISMATCH
+            ],
+            1u
+        );
+    }
+
+    if(different(
+        floatBitsToUint(imageLoad(native_color_tex, p)),
+        floatBitsToUint(imageLoad(native_color_snapshot_tex, p))
+    ))
+    {
+        atomicAdd(
+            stereo_statistics.values[base + STAT_FALLBACK_COLOR_MISMATCH],
+            1u
+        );
+    }
+}

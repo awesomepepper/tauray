@@ -548,6 +548,20 @@ bounce, after which lighting is gathered from DDISH-GI probes and punctual
 lights. Direct explicit lighting uses shadow maps also, as this helps with
 performance and isn't always noticeable if PCSS is configured properly.
 
+`stereo-restir-v2.1` runs two independent native ReSTIR PT chains and performs
+symmetric, same-frame cross-eye reuse only after both native reservoirs are
+complete. Use the `stereo-restir-v2.1` preset with a two-view horizontal camera
+grid and a fixed `--camera-recentering-distance`. Its first implementation is a
+strict offline, single-GPU mode; unsupported display, denoising, accumulation,
+and camera-rig configurations are rejected instead of silently degraded.
+`--stereo-restir-v21.stereo-reuse=<on|off>` controls cross-eye reuse, while
+`--stereo-restir-v21.stats-output=<path>` enables JSONL diagnostics.
+
+The older `stereo-restir` and `stereo-restir-v2` renderers are retained only as
+known-incorrect legacy experiments. They are not correctness references for
+v2.1 and can be omitted from a build with
+`-DTAURAY_ENABLE_LEGACY_STEREO=OFF`.
+
 `--restir.max-confidence=<int>` sets the maximum confidence of a reservoir.
 Large values have generally lower noise, but increase correlation between temporal
 frames. The default is 16, and you probably shouldn't go any higher. While

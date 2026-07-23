@@ -58,6 +58,12 @@ void finish_output_color(ivec2 p, reservoir r, vec4 out_value, sum_contribution 
 #else
         imageStore(out_reflection, p, vec4(sc.diffuse, 1.0f));
 #endif
+        // Preserve the contribution associated with the selected native
+        // reservoir sample. Later native-style gather passes must reuse this
+        // value; re-tracing the selected reservoir is a different estimator.
+#ifndef DEMODULATE_OUTPUT
+        imageStore(out_diffuse, p, out_value);
+#endif
     }
 #ifdef OUTPUT_CONFIDENCE
     imageStore(out_confidence, p, vec4(r.confidence));
@@ -103,6 +109,9 @@ void main()
 #ifdef DEMODULATE_OUTPUT
         imageStore(out_diffuse, p, vec4(canonical_domain.mat.emission, 0.0f));
         imageStore(out_reflection, p, vec4(0));
+#endif
+#ifndef DEMODULATE_OUTPUT
+        imageStore(out_diffuse, p, vec4(0));
 #endif
         return;
     }

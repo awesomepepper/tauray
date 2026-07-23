@@ -1,0 +1,258 @@
+#version 460
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_GOOGLE_include_directive : enable
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+#define SCENE_SET 1
+#include "scene.glsl"
+#include "gbuffer.glsl"
+
+layout(binding = 0) uniform sampler2D target_depth_tex;
+layout(binding = 1) uniform sampler2D target_flat_normal_tex;
+layout(binding = 2) uniform sampler2D target_material_tex;
+layout(binding = 3) uniform usampler2D target_surface_key_tex;
+
+layout(binding = 4) uniform sampler2D source_depth_tex;
+layout(binding = 5) uniform sampler2D source_flat_normal_tex;
+layout(binding = 6) uniform sampler2D source_material_tex;
+layout(binding = 7) uniform usampler2D source_surface_key_tex;
+
+layout(binding = 8, rg32i) writeonly uniform iimage2D out_correspondence;
+layout(binding = 9, r32ui) writeonly uniform uimage2D out_status;
+
+#ifdef ENABLE_STEREO_V21_STATS
+layout(binding = 10, std430) buffer stereo_statistics_buffer
+{
+    uint values[];
+} stereo_statistics;
+#endif
+
+layout(push_constant) uniform push_constant_buffer
+{
+    uvec2 display_size;
+    uint target_camera_index;
+    uint source_camera_index;
+} pc;
+
+const uint STATUS_ATTEMPTED = 1u << 0;
+const uint STATUS_PROJECTION_VALID = 1u << 1;
+const uint STATUS_SURFACE_VALID = 1u << 2;
+const uint STATUS_REJECT_SHIFT = 8u;
+
+const uint REJECT_NONE = 0u;
+const uint REJECT_PROJECTION = 1u;
+const uint REJECT_NO_SURFACE = 2u;
+
+const uint STAT_STRIDE = 24u;
+const uint STAT_ATTEMPTED = 0u;
+const uint STAT_PROJECTION_VALID = 1u;
+const uint STAT_SURFACE_VALID = 2u;
+const uint STAT_REJECT_PROJECTION = 6u;
+const uint STAT_REJECT_SURFACE = 7u;
+
+void count_stat(uint index)
+{
+#ifdef ENABLE_STEREO_V21_STATS
+    atomicAdd(
+        stereo_statistics.values[pc.target_camera_index * STAT_STRIDE + index],
+        1u
+    );
+#endif
+}
+
+uint with_rejection(uint flags, uint rejection)
+{
+    return flags | (rejection << STATUS_REJECT_SHIFT);
+}
+
+bool finite_float(float v)
+{
+    return !isnan(v) && !isinf(v);
+}
+
+bool finite_vec3(vec3 v)
+{
+    return !any(isnan(v)) && !any(isinf(v));
+}
+
+bool finite_vec4(vec4 v)
+{
+    return !any(isnan(v)) && !any(isinf(v));
+}
+
+vec3 unproject_depth(camera_data cam, vec2 pixel, float depth)
+{
+    vec2 uv = pixel / vec2(pc.display_size);
+    vec2 ndc_xy = vec2(uv.x, 1.0f - uv.y) * 2.0f - 1.0f;
+    vec4 view_h = cam.proj_inverse * vec4(ndc_xy, depth, 1.0f);
+    vec3 view_pos = view_h.xyz / view_h.w;
+    return (cam.view_inverse * vec4(view_pos, 1.0f)).xyz;
+}
+
+bool valid_source_candidate(
+    ivec2 source_p,
+    uvec2 target_key,
+    vec3 target_pos,
+    vec3 target_normal,
+    float target_roughness,
+    float footprint,
+    camera_data source_cam,
+    out float error
+){
+    if(any(lessThan(source_p, ivec2(0))) ||
+       any(greaterThanEqual(source_p, ivec2(pc.display_size))))
+        return false;
+
+    float source_depth = texelFetch(source_depth_tex, source_p, 0).r;
+    if(!finite_float(source_depth) || source_depth < 0.0f ||
+       source_depth >= 1.0f)
+        return false;
+
+    uvec2 source_key = texelFetch(source_surface_key_tex, source_p, 0).rg;
+    if(any(notEqual(source_key, target_key)))
+        return false;
+
+    vec3 source_normal = sample_gbuffer_normal(source_flat_normal_tex, source_p);
+    float source_normal_length = length(source_normal);
+    if(!finite_vec3(source_normal) || !finite_float(source_normal_length) ||
+       source_normal_length <= 1e-8f)
+        return false;
+    source_normal /= source_normal_length;
+    float normal_dot = dot(target_normal, source_normal);
+    if(!finite_float(normal_dot) || normal_dot < 0.95f)
+        return false;
+
+    float source_roughness = texelFetch(source_material_tex, source_p, 0).g;
+    if(!finite_float(source_roughness) ||
+       abs(target_roughness - source_roughness) > 0.10f)
+        return false;
+
+    vec3 source_pos = unproject_depth(
+        source_cam, vec2(source_p) + vec2(0.5f), source_depth
+    );
+    if(!finite_vec3(source_pos))
+        return false;
+    float world_error = length(target_pos - source_pos);
+    if(!finite_float(world_error) || world_error > 1.5f * footprint)
+        return false;
+
+    error = world_error / footprint + (1.0f - normal_dot);
+    return !isnan(error) && !isinf(error);
+}
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(p, ivec2(pc.display_size))))
+        return;
+
+    imageStore(out_correspondence, p, ivec4(-1, -1, 0, 0));
+
+    float target_depth = texelFetch(target_depth_tex, p, 0).r;
+    uvec2 target_key = texelFetch(target_surface_key_tex, p, 0).rg;
+    if(target_depth >= 1.0f || all(equal(target_key, uvec2(0xFFFFFFFFu))))
+    {
+        imageStore(out_status, p, uvec4(0));
+        return;
+    }
+
+    uint flags = STATUS_ATTEMPTED;
+    count_stat(STAT_ATTEMPTED);
+    if(!finite_float(target_depth) || target_depth < 0.0f)
+    {
+        count_stat(STAT_REJECT_PROJECTION);
+        imageStore(out_status, p, uvec4(with_rejection(flags, REJECT_PROJECTION)));
+        return;
+    }
+    camera_data target_cam = camera.pairs[pc.target_camera_index].current;
+    camera_data source_cam = camera.pairs[pc.source_camera_index].current;
+    vec3 target_pos = unproject_depth(
+        target_cam, vec2(p) + vec2(0.5f), target_depth
+    );
+    if(!finite_vec3(target_pos))
+    {
+        count_stat(STAT_REJECT_PROJECTION);
+        imageStore(out_status, p, uvec4(with_rejection(flags, REJECT_PROJECTION)));
+        return;
+    }
+
+    vec4 clip = source_cam.view_proj * vec4(target_pos, 1.0f);
+    if(!finite_vec4(clip) || clip.w <= 0.0f)
+    {
+        count_stat(STAT_REJECT_PROJECTION);
+        imageStore(out_status, p, uvec4(with_rejection(flags, REJECT_PROJECTION)));
+        return;
+    }
+
+    vec3 ndc = clip.xyz / clip.w;
+    if(!finite_vec3(ndc) ||
+       any(lessThan(ndc.xy, vec2(-1.0f))) ||
+       any(greaterThan(ndc.xy, vec2(1.0f))) ||
+       ndc.z < 0.0f || ndc.z > 1.0f)
+    {
+        count_stat(STAT_REJECT_PROJECTION);
+        imageStore(out_status, p, uvec4(with_rejection(flags, REJECT_PROJECTION)));
+        return;
+    }
+    flags |= STATUS_PROJECTION_VALID;
+    count_stat(STAT_PROJECTION_VALID);
+
+    vec2 source_uv = ndc.xy * 0.5f + 0.5f;
+    vec2 source_pixel = vec2(source_uv.x, 1.0f - source_uv.y) * vec2(pc.display_size);
+    ivec2 base = ivec2(floor(source_pixel - vec2(0.5f)));
+
+    vec3 target_normal = sample_gbuffer_normal(target_flat_normal_tex, p);
+    float target_normal_length = length(target_normal);
+    float target_roughness = texelFetch(target_material_tex, p, 0).g;
+    if(!finite_vec3(target_normal) || !finite_float(target_normal_length) ||
+       target_normal_length <= 1e-8f || !finite_float(target_roughness))
+    {
+        count_stat(STAT_REJECT_SURFACE);
+        imageStore(out_status, p, uvec4(with_rejection(flags, REJECT_NO_SURFACE)));
+        return;
+    }
+    target_normal /= target_normal_length;
+
+    vec3 px = unproject_depth(target_cam, vec2(p) + vec2(1.5f, 0.5f), target_depth);
+    vec3 py = unproject_depth(target_cam, vec2(p) + vec2(0.5f, 1.5f), target_depth);
+    float footprint = max(length(px - target_pos), length(py - target_pos));
+    if(!finite_vec3(px) || !finite_vec3(py) || !finite_float(footprint))
+    {
+        count_stat(STAT_REJECT_SURFACE);
+        imageStore(out_status, p, uvec4(with_rejection(flags, REJECT_NO_SURFACE)));
+        return;
+    }
+    footprint = max(footprint, 1e-8f);
+
+    const ivec2 offsets[4] = ivec2[4](
+        ivec2(0, 0), ivec2(1, 0), ivec2(0, 1), ivec2(1, 1)
+    );
+    ivec2 best = ivec2(-1);
+    float best_error = 3.402823466e+38f;
+    for(uint i = 0; i < 4; ++i)
+    {
+        ivec2 candidate = base + offsets[i];
+        float error;
+        if(valid_source_candidate(
+            candidate, target_key, target_pos, target_normal,
+            target_roughness, footprint, source_cam, error
+        ) && error < best_error)
+        {
+            best = candidate;
+            best_error = error;
+        }
+    }
+
+    if(best.x < 0)
+    {
+        count_stat(STAT_REJECT_SURFACE);
+        imageStore(out_status, p, uvec4(with_rejection(flags, REJECT_NO_SURFACE)));
+        return;
+    }
+
+    flags |= STATUS_SURFACE_VALID;
+    count_stat(STAT_SURFACE_VALID);
+    imageStore(out_correspondence, p, ivec4(best, 0, 0));
+    imageStore(out_status, p, uvec4(flags));
+}

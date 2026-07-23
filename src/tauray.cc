@@ -10,8 +10,11 @@
 #include "raster_renderer.hh"
 #include "dshgi_renderer.hh"
 #include "restir_renderer.hh"
+#include "stereo_restir_v21_renderer.hh"
+#ifdef TAURAY_ENABLE_LEGACY_STEREO
 #include "stereo_restir_renderer.hh"
 #include "stereo_restir_v2_renderer.hh"
+#endif
 #include "dshgi_server.hh"
 #include "frame_client.hh"
 #include "rt_renderer.hh"
@@ -666,6 +669,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.assume_unchanged_acceleration_structures = opt.restir.assume_unchanged_acceleration_structures;
                 re_opt.restir_options.assume_unchanged_reconnection_radiance = opt.restir.assume_unchanged_reconnection_radiance;
                 re_opt.restir_options.assume_unchanged_temporal_visibility = opt.restir.assume_unchanged_temporal_visibility;
+                re_opt.restir_options.rng_seed = uint32_t(opt.rng_seed);
                 re_opt.restir_options.shade_all_explicit_lights = *rtype == options::RESTIR_HYBRID;
                 re_opt.restir_options.shade_fake_indirect = *rtype == options::RESTIR_HYBRID && has_sh_grids;
 
@@ -688,6 +692,79 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
 
                 return new restir_renderer(ctx, re_opt);
             }
+        case options::STEREO_RESTIR_V21:
+            {
+                if(opt.headless == "" || opt.headful ||
+                   opt.camera_grid.w != 2 || opt.camera_grid.h != 1 ||
+                   abs(opt.camera_grid.y) > 1e-7f ||
+                   abs(opt.camera_grid_roll) > 1e-7f ||
+                   !opt.spatial_reprojection.empty())
+                {
+                    throw std::runtime_error(
+                        "Stereo ReSTIR PT v2.1 requires offline headless "
+                        "camera-grid=2,1,IPD,0 with roll 0 and no viewport reordering"
+                    );
+                }
+                if(opt.denoiser != options::denoiser_type::NONE || opt.accumulation)
+                {
+                    throw std::runtime_error(
+                        "Stereo ReSTIR PT v2.1 does not support denoising or accumulation"
+                    );
+                }
+                if(opt.restir.shift_mapping_type != restir_stage::HYBRID_SHIFT)
+                {
+                    throw std::runtime_error(
+                        "Stereo ReSTIR PT v2.1 requires "
+                        "--restir.shift-mapping-type=hybrid-shift"
+                    );
+                }
+                if(opt.restir.passes < 1)
+                {
+                    throw std::runtime_error(
+                        "Stereo ReSTIR PT v2.1 requires at least one native ReSTIR pass"
+                    );
+                }
+
+                stereo_restir_v21_renderer::options re_opt;
+                re_opt.scene_options = scene_options;
+                re_opt.tonemap_options = tonemap;
+                re_opt.sm_filter = sm_filter;
+                re_opt.restir_options.sampling_weights = sampling_weights;
+                re_opt.restir_options.max_bounces = max(opt.max_ray_depth-1, 1);
+                re_opt.restir_options.regularization_gamma = opt.regularization;
+                re_opt.restir_options.max_confidence = opt.restir.max_confidence;
+                re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
+                re_opt.restir_options.canonical_samples = opt.restir.canonical_samples;
+                re_opt.restir_options.spatial_samples = opt.restir.spatial_samples;
+                re_opt.restir_options.spatial_sample_oriented_disk =
+                    opt.restir.sample_spatial_disk;
+                re_opt.restir_options.shift_map = restir_stage::HYBRID_SHIFT;
+                re_opt.restir_options.passes = opt.restir.passes;
+                re_opt.restir_options.reconnection_scale = opt.restir.reconnection_scale;
+                re_opt.restir_options.max_spatial_search_radius =
+                    opt.restir.max_search_radius;
+                re_opt.restir_options.min_spatial_search_radius =
+                    opt.restir.min_search_radius;
+                re_opt.restir_options.assume_unchanged_material =
+                    opt.restir.assume_unchanged_material;
+                re_opt.restir_options.assume_unchanged_acceleration_structures =
+                    opt.restir.assume_unchanged_acceleration_structures;
+                re_opt.restir_options.assume_unchanged_reconnection_radiance =
+                    opt.restir.assume_unchanged_reconnection_radiance;
+                re_opt.restir_options.assume_unchanged_temporal_visibility =
+                    opt.restir.assume_unchanged_temporal_visibility;
+                re_opt.restir_options.rng_seed = uint32_t(opt.rng_seed);
+                re_opt.stereo_reuse = opt.stereo_restir_v21.stereo_reuse;
+                re_opt.stats_output = opt.stereo_restir_v21.stats_output;
+                re_opt.global_seed = uint32_t(opt.rng_seed);
+                re_opt.recentering_distance = opt.camera_recentering_distance;
+
+                if(opt.taa.sequence_length > 1)
+                    re_opt.taa_options = taa;
+
+                return new stereo_restir_v21_renderer(ctx, re_opt);
+            }
+#ifdef TAURAY_ENABLE_LEGACY_STEREO
         case options::STEREO_RESTIR:
             {
                 stereo_restir_renderer::options re_opt;
@@ -797,6 +874,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
 
                 return new stereo_restir_v2_renderer(ctx, re_opt);
             }
+#endif
         };
     }
     return nullptr;

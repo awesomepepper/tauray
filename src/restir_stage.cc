@@ -13,6 +13,58 @@ namespace
 {
 using namespace tr;
 
+uint32_t native_sample_index(
+    const restir_stage::options& opt,
+    uint64_t frame,
+    uint32_t pass
+){
+    return uint32_t(frame * opt.passes + pass) + opt.rng_seed;
+}
+
+void barrier_reservoir_for_read(
+    device& dev,
+    vk::CommandBuffer cmd,
+    const restir_stage::native_reservoir_view& reservoir
+){
+    vk::ImageMemoryBarrier barriers[4];
+    uint32_t barrier_count = 0;
+
+    const texture* textures[] = {
+        reservoir.ris_data,
+        reservoir.reconnection_data,
+        reservoir.reconnection_radiance,
+        reservoir.rng_seeds
+    };
+    for(const texture* tex: textures)
+    {
+        if(!tex) continue;
+        barriers[barrier_count++] = vk::ImageMemoryBarrier{
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead,
+            vk::ImageLayout::eGeneral,
+            vk::ImageLayout::eGeneral,
+            VK_QUEUE_FAMILY_IGNORED,
+            VK_QUEUE_FAMILY_IGNORED,
+            tex->get_image(dev.id),
+            {
+                vk::ImageAspectFlagBits::eColor,
+                0, VK_REMAINING_MIP_LEVELS,
+                0, VK_REMAINING_ARRAY_LAYERS
+            }
+        };
+    }
+
+    if(barrier_count != 0)
+    {
+        cmd.pipelineBarrier(
+            vk::PipelineStageFlagBits::eComputeShader,
+            vk::PipelineStageFlagBits::eComputeShader,
+            {}, {}, {},
+            {barrier_count, barriers}
+        );
+    }
+}
+
 struct restir_config
 {
     gpu_shadow_mapping_parameters sm_params;
@@ -158,11 +210,11 @@ restir_stage::restir_stage(
         0, true, false, false, 0
     ),
     opt(opt),
-    stage_timer(dev, "restir"),
-    canonical_timer(dev, "restir canonical"),
-    temporal_timer(dev, "restir temporal"),
-    trace_timer(dev, "restir trace"),
-    gather_timer(dev, "restir gather")
+    stage_timer(dev, opt.timer_prefix),
+    canonical_timer(dev, opt.timer_prefix + " canonical"),
+    temporal_timer(dev, opt.timer_prefix + " temporal"),
+    trace_timer(dev, opt.timer_prefix + " trace"),
+    gather_timer(dev, opt.timer_prefix + " gather")
 {
     reservoir_data_parity = 0,
     accumulated_samples = 0;
@@ -479,6 +531,29 @@ void restir_stage::reset_accumulation()
     valid_history_frame = UINT64_MAX;
 }
 
+restir_stage::native_reservoir_view
+restir_stage::get_native_reservoir_view() const noexcept
+{
+    const reservoir_textures& active = reservoir_data[reservoir_data_parity];
+    native_reservoir_view view;
+    view.ris_data = active.ris_data ? &*active.ris_data : nullptr;
+    view.reconnection_data = active.reconnection_data ? &*active.reconnection_data : nullptr;
+    view.reconnection_radiance = active.reconnection_radiance ? &*active.reconnection_radiance : nullptr;
+    view.rng_seeds = active.rng_seeds ? &*active.rng_seeds : nullptr;
+    view.size = current_buffers.get_size();
+    return view;
+}
+
+const texture* restir_stage::get_native_sample_color() const noexcept
+{
+    return cached_sample_color ? &*cached_sample_color : nullptr;
+}
+
+void restir_stage::barrier_native_reservoir_for_read(vk::CommandBuffer cmd) const
+{
+    barrier_reservoir_for_read(*dev, cmd, get_native_reservoir_view());
+}
+
 void restir_stage::update(uint32_t frame_index)
 {
     clear_commands();
@@ -505,6 +580,13 @@ void restir_stage::update(uint32_t frame_index)
     USED_BUFFERS
 #undef X
     current_buffers.screen_motion.transition_layout_temporary(cmd, vk::ImageLayout::eShaderReadOnlyOptimal);
+    // Optional auxiliary attachments used by consumers after native ReSTIR are
+    // not part of the native shader descriptor set, but still need to leave
+    // the raster color-attachment layout on the graphics queue.
+    if(current_buffers.surface_key)
+        current_buffers.surface_key.transition_layout_temporary(
+            cmd, vk::ImageLayout::eShaderReadOnlyOptimal
+        );
 
 #define X(name) \
     { \
@@ -715,6 +797,14 @@ void restir_stage::update(uint32_t frame_index)
         record_spatial_pass(cmd, frame_index, i == opt.passes-1, i);
     }
 
+    // Publish only the final native reservoir. Its parity is advanced by the
+    // gather pass, and fused/external reservoirs are never part of this pair.
+    barrier_native_reservoir_for_read(cmd);
+    sample_color_barrier(
+        vk::AccessFlagBits::eShaderWrite,
+        vk::AccessFlagBits::eShaderRead
+    );
+
     stage_timer.end(cmd, dev->id, frame_index);
     end_graphics(cmd, frame_index);
 
@@ -766,7 +856,9 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
         canonical_push_constant_buffer pc;
         pc.config = config;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes + pass_index;
+        pc.sample_index = native_sample_index(
+            opt, dev->ctx->get_frame_counter(), pass_index
+        );
         pc.first_pass = pass_index == 0;
 
         canonical.push_constants(cmd, pc);
@@ -809,11 +901,16 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
         pc.search_base_radius = opt.temporal_search_base_radius;
         pc.search_widening = opt.temporal_search_widening;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = frame_counter * opt.passes + pass_index;
+        pc.sample_index = native_sample_index(opt, frame_counter, pass_index);
 
         scene* cur_scene = scene_data->get_scene();
         std::vector<entity> camera_entities = get_sorted_cameras(*cur_scene);
-        camera* cam = cur_scene->get<camera>(camera_entities[0]);
+        camera* cam = nullptr;
+        if(opt.camera_index >= 0 &&
+            static_cast<size_t>(opt.camera_index) < camera_entities.size())
+        {
+            cam = cur_scene->get<camera>(camera_entities[opt.camera_index]);
+        }
         pc.jitter = clamp(r2_noise(vec2(pc.sample_index)), vec2(0.05f), vec2(0.95f))-0.5f;
         if(cam && cam->jitter_sequence_length() > 1)
             pc.jitter = clamp(cam->get_jitter() * vec2(config.display_size) * 0.5f, vec2(-0.49f), vec2(0.49f));
@@ -865,7 +962,9 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
         spatial_trace_push_constant_buffer pc;
         pc.config = config;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes + pass_index;
+        pc.sample_index = native_sample_index(
+            opt, dev->ctx->get_frame_counter(), pass_index
+        );
 
         spatial_trace.push_constants(cmd, pc);
         uvec3 wg = uvec3((ivec2(size) + selection_tile_size-1) / selection_tile_size, 1);
@@ -910,6 +1009,7 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
         }
         else
         {
+            spatial_gather_set.set_image("out_diffuse", *cached_sample_color);
             spatial_gather_set.set_image(dev->id, "out_reflection", {{{}, current_buffers.color.view, vk::ImageLayout::eGeneral}});
         }
         if(current_buffers.confidence)
@@ -928,7 +1028,9 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
         pc.config = config;
         pc.display_size = size;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes + pass_index;
+        pc.sample_index = native_sample_index(
+            opt, dev->ctx->get_frame_counter(), pass_index
+        );
         pc.accumulated_samples = accumulated_samples;
         pc.initialize_output = (opt.accumulate && pass_index == 0) || !opt.accumulate ? 1 : 0;
         pc.accumulate_color = opt.accumulate || pass_index == int(opt.passes)-1 ? 1 : 0;
@@ -953,6 +1055,12 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
     USED_BUFFERS
 #undef X
     current_buffers.screen_motion.transition_layout(cmd, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral);
+    if(current_buffers.surface_key)
+        current_buffers.surface_key.transition_layout(
+            cmd,
+            vk::ImageLayout::eShaderReadOnlyOptimal,
+            vk::ImageLayout::eGeneral
+        );
 }
 
 }

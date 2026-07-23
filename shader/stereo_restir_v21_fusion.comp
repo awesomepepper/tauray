@@ -1,0 +1,474 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+#define RAY_TRACING
+#include "restir.glsl"
+
+layout(push_constant) uniform push_constant_buffer
+{
+    restir_config config;
+    // Native core expects this ABI name; v2.1 stores the actual frame index,
+    // not a pass-expanded sample index.
+    uint sample_index;
+    uint camera_index;
+    uint source_camera_index;
+    uint target_eye;
+    uint hash_only;
+    uint global_seed;
+} pc;
+
+#include "restir_core.glsl"
+
+layout(binding = 14) uniform sampler2D target_emission_tex;
+
+layout(binding = 15) uniform sampler2D source_depth_tex;
+layout(binding = 16) uniform sampler2D source_normal_tex;
+layout(binding = 17) uniform sampler2D source_flat_normal_tex;
+layout(binding = 18) uniform sampler2D source_albedo_tex;
+layout(binding = 19) uniform sampler2D source_curvature_tex;
+layout(binding = 20) uniform sampler2D source_material_tex;
+
+layout(binding = 21, rgba32ui) readonly uniform uimage2D source_reservoir_ris_data_tex;
+layout(binding = 22, rgba32ui) readonly uniform uimage2D source_reservoir_reconnection_data_tex;
+layout(binding = 23, rgba32f) readonly uniform image2D source_reservoir_reconnection_radiance_tex;
+layout(binding = 24, rgba32ui) readonly uniform uimage2D source_reservoir_rng_seeds_tex;
+
+layout(binding = 25, rg32i) readonly uniform iimage2D correspondence_tex;
+layout(binding = 26, rg32i) readonly uniform iimage2D reverse_correspondence_tex;
+layout(binding = 27, r32ui) uniform uimage2D status_tex;
+layout(binding = 28, rgba32f) uniform image2D out_color;
+layout(binding = 29) uniform usampler2D target_surface_key_tex;
+
+#ifdef ENABLE_STEREO_V21_STATS
+layout(binding = 30, std430) buffer stereo_statistics_buffer
+{
+    uint values[];
+} stereo_statistics;
+#endif
+
+layout(binding = 31, rgba32f) readonly uniform image2D target_native_contribution_tex;
+
+const uint STATUS_ATTEMPTED = 1u << 0;
+const uint STATUS_PROJECTION_VALID = 1u << 1;
+const uint STATUS_SURFACE_VALID = 1u << 2;
+const uint STATUS_SHIFT_SUCCESS = 1u << 3;
+const uint STATUS_FUSION_VALID = 1u << 4;
+const uint STATUS_SOURCE_SELECTED = 1u << 5;
+const uint STATUS_RECIPROCAL = 1u << 6;
+const uint STATUS_REJECT_SHIFT = 8u;
+const uint STATUS_LOW_MASK = (1u << STATUS_REJECT_SHIFT) - 1u;
+
+const uint REJECT_EMPTY_RESERVOIR = 3u;
+const uint REJECT_SHIFT = 4u;
+const uint REJECT_WEIGHT = 5u;
+
+const uint STAT_STRIDE = 24u;
+const uint STAT_SHIFT_SUCCESS = 3u;
+const uint STAT_FUSION_VALID = 4u;
+const uint STAT_SOURCE_SELECTED = 5u;
+const uint STAT_REJECT_EMPTY = 8u;
+const uint STAT_REJECT_SHIFT = 9u;
+const uint STAT_REJECT_WEIGHT = 10u;
+const uint STAT_RECIPROCAL = 11u;
+const uint STAT_NATIVE_HASH_0 = 12u;
+const uint STAT_FUSED_HASH_0 = 16u;
+
+void count_stat(uint index)
+{
+#ifdef ENABLE_STEREO_V21_STATS
+    atomicAdd(
+        stereo_statistics.values[pc.target_eye * STAT_STRIDE + index],
+        1u
+    );
+#endif
+}
+
+uint hash_word(uint state, uint word)
+{
+    state ^= word + 0x9E3779B9u + (state << 6u) + (state >> 2u);
+    state *= 0x85EBCA6Bu;
+    state ^= state >> 13u;
+    return state;
+}
+
+void accumulate_reservoir_hash(
+    ivec2 p,
+    uint hash_offset,
+    uvec4 ris_data,
+    uvec4 reconnection_data,
+    uvec4 reconnection_radiance,
+    uvec4 rng_seeds
+)
+{
+#ifdef ENABLE_STEREO_V21_STATS
+    uint pixel_id = uint(p.y) * pc.config.display_size.x + uint(p.x);
+    uvec4 h = uvec4(
+        0x243F6A88u ^ pixel_id,
+        0x85A308D3u ^ (pixel_id * 0x9E3779B9u),
+        0x13198A2Eu ^ (pixel_id * 0x7F4A7C15u),
+        0x03707344u ^ (pixel_id * 0x94D049BBu)
+    );
+    uvec4 words[4] = uvec4[4](
+        ris_data, reconnection_data, reconnection_radiance, rng_seeds
+    );
+    for(uint block = 0u; block < 4u; ++block)
+    for(uint lane = 0u; lane < 4u; ++lane)
+    {
+        uint word_index = block * 4u + lane;
+        uint word = words[block][lane] ^ (word_index * 0x27D4EB2Du);
+        h[lane] = hash_word(h[lane], word);
+        h[(lane + 1u) & 3u] = hash_word(
+            h[(lane + 1u) & 3u], word ^ h[lane]
+        );
+    }
+    uint base = pc.target_eye * STAT_STRIDE + hash_offset;
+    atomicXor(stereo_statistics.values[base + 0u], h.x);
+    atomicXor(stereo_statistics.values[base + 1u], h.y);
+    atomicXor(stereo_statistics.values[base + 2u], h.z);
+    atomicXor(stereo_statistics.values[base + 3u], h.w);
+#endif
+}
+
+void accumulate_native_hash(ivec2 p)
+{
+#ifdef ENABLE_STEREO_V21_STATS
+    accumulate_reservoir_hash(
+        p,
+        STAT_NATIVE_HASH_0,
+        imageLoad(in_reservoir_ris_data_tex, p),
+        imageLoad(in_reservoir_reconnection_data_tex, p),
+        floatBitsToUint(imageLoad(in_reservoir_reconnection_radiance_tex, p)),
+        imageLoad(in_reservoir_rng_seeds_tex, p)
+    );
+#endif
+}
+
+uint with_rejection(uint flags, uint rejection)
+{
+    return (flags & STATUS_LOW_MASK) | (rejection << STATUS_REJECT_SHIFT);
+}
+
+bool finite_float(float v)
+{
+    return !isnan(v) && !isinf(v);
+}
+
+bool finite_vec3(vec3 v)
+{
+    return !any(isnan(v)) && !any(isinf(v));
+}
+
+domain read_source_domain(camera_data cam, ivec2 p, out bool miss)
+{
+    domain d;
+    d.mat = sample_gbuffer_material(source_albedo_tex, source_material_tex, p);
+    d.tbn = create_tangent_space(sample_gbuffer_normal(source_normal_tex, p));
+    d.flat_normal = sample_gbuffer_normal(source_flat_normal_tex, p);
+
+    float depth = texelFetch(source_depth_tex, p, 0).r;
+    d.pos = unproject_gbuffer_depth(
+        cam, p, textureSize(source_depth_tex, 0), depth
+    );
+    miss = depth >= 1.0f;
+
+    float len = length(d.pos - cam.origin.xyz);
+    d.primary_camera_distance = len;
+    d.view = (d.pos - cam.origin.xyz) / len;
+    d.tview = view_to_tangent_space(d.view, d.tbn);
+
+    float curvature = sample_gbuffer_curvature(source_curvature_tex, p);
+    d.rc = init_pixel_ray_cone(cam.projection_info, p, ivec2(pc.config.display_size));
+    ray_cone_apply_dist(len, d.rc);
+    ray_cone_apply_curvature(curvature, d.rc);
+    return d;
+}
+
+reservoir read_source_reservoir(ivec2 p)
+{
+    return unpack_reservoir(
+        imageLoad(source_reservoir_ris_data_tex, p),
+        imageLoad(source_reservoir_reconnection_data_tex, p),
+        imageLoad(source_reservoir_reconnection_radiance_tex, p),
+        imageLoad(source_reservoir_rng_seeds_tex, p)
+    );
+}
+
+void copy_target_native(ivec2 p)
+{
+    uvec4 ris_data = imageLoad(in_reservoir_ris_data_tex, p);
+    uvec4 reconnection_data = imageLoad(in_reservoir_reconnection_data_tex, p);
+    vec4 reconnection_radiance =
+        imageLoad(in_reservoir_reconnection_radiance_tex, p);
+    uvec4 rng_seeds = imageLoad(in_reservoir_rng_seeds_tex, p);
+    imageStore(out_reservoir_ris_data_tex, p, ris_data);
+    imageStore(
+        out_reservoir_reconnection_data_tex, p,
+        reconnection_data
+    );
+    imageStore(
+        out_reservoir_reconnection_radiance_tex, p,
+        reconnection_radiance
+    );
+    imageStore(out_reservoir_rng_seeds_tex, p, rng_seeds);
+#ifdef ENABLE_STEREO_V21_STATS
+    accumulate_reservoir_hash(
+        p, STAT_FUSED_HASH_0,
+        ris_data, reconnection_data,
+        floatBitsToUint(reconnection_radiance), rng_seeds
+    );
+#endif
+}
+
+uint stereo_seed(ivec2 target_p, ivec2 source_p, bool reciprocal)
+{
+    ivec2 left_p = pc.target_eye == 0u ? target_p : source_p;
+    ivec2 right_p = pc.target_eye == 0u ? source_p : target_p;
+    uint left_id = uint(left_p.y) * pc.config.display_size.x + uint(left_p.x);
+    uint right_id = uint(right_p.y) * pc.config.display_size.x + uint(right_p.x);
+    uvec2 key = texelFetch(target_surface_key_tex, target_p, 0).rg;
+    uvec4 state = uvec4(left_id, right_id, key.x, key.y);
+    state ^= uvec4(
+        pc.global_seed,
+        pc.sample_index * 0x9E3779B9u,
+        pc.global_seed * 0x85EBCA6Bu,
+        pc.sample_index
+    );
+    if(!reciprocal)
+        state.z ^= 0x9E3779B9u * (pc.target_eye + 1u);
+    pcg4d(state);
+    return state.x;
+}
+
+uint derived_seed(uint pair_seed, uint tag)
+{
+    uint seed = pair_seed ^ tag;
+    pcg(seed);
+    return seed;
+}
+
+void reject(ivec2 p, uint flags, uint reason)
+{
+#ifdef ENABLE_STEREO_V21_STATS
+    if(reason == REJECT_EMPTY_RESERVOIR)
+        count_stat(STAT_REJECT_EMPTY);
+    else if(reason == REJECT_SHIFT)
+        count_stat(STAT_REJECT_SHIFT);
+    else if(reason == REJECT_WEIGHT)
+        count_stat(STAT_REJECT_WEIGHT);
+#endif
+    copy_target_native(p);
+    imageStore(status_tex, p, uvec4(with_rejection(flags, reason)));
+    // Deliberately do not touch out_color. Native spatial-gather output is not
+    // equivalent to shading its selected reservoir again.
+}
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(p, ivec2(pc.config.display_size))))
+        return;
+
+    accumulate_native_hash(p);
+    if(pc.hash_only != 0u)
+        return;
+
+    uint flags = imageLoad(status_tex, p).r & STATUS_LOW_MASK;
+    ivec2 source_p = imageLoad(correspondence_tex, p).rg;
+    if((flags & STATUS_SURFACE_VALID) == 0u || source_p.x < 0)
+    {
+        copy_target_native(p);
+        return;
+    }
+
+    reservoir target = read_reservoir(p, pc.config.display_size);
+    reservoir source = read_source_reservoir(source_p);
+    if(target.confidence <= 0.0f || source.confidence <= 0.0f ||
+       target.ucw <= 0.0f || source.ucw <= 0.0f)
+    {
+        reject(p, flags, REJECT_EMPTY_RESERVOIR);
+        return;
+    }
+
+    camera_data target_cam = camera.pairs[pc.camera_index].current;
+    camera_data source_cam = camera.pairs[pc.source_camera_index].current;
+    domain target_domain;
+    bool target_miss = read_domain(target_cam, p, target_domain);
+    bool source_miss;
+    domain source_domain = read_source_domain(source_cam, source_p, source_miss);
+    if(target_miss || source_miss)
+    {
+        reject(p, flags, REJECT_SHIFT);
+        return;
+    }
+
+    ivec2 reverse_p = imageLoad(reverse_correspondence_tex, source_p).rg;
+    bool reciprocal = all(equal(reverse_p, p));
+    if(reciprocal)
+    {
+        flags |= STATUS_RECIPROCAL;
+        count_stat(STAT_RECIPROCAL);
+    }
+
+    uint pair_seed = stereo_seed(p, source_p, reciprocal);
+    uint left_to_right_seed = derived_seed(pair_seed, 0xA511E9B3u);
+    uint right_to_left_seed = derived_seed(pair_seed, 0x63D83595u);
+    uint target_to_source_seed = pc.target_eye == 0u ?
+        left_to_right_seed : right_to_left_seed;
+    uint source_to_target_seed = pc.target_eye == 0u ?
+        right_to_left_seed : left_to_right_seed;
+    uint selection_seed = derived_seed(pair_seed, 0xC2B2AE35u);
+
+    restir_sample target_in_source = target.output_sample;
+    float target_to_source_jacobian = 0.0f;
+    vec3 target_in_source_value = vec3(0);
+    vec4 target_in_source_bsdf = vec4(0);
+    bool target_to_source_ok = shift_map(
+        target_to_source_seed, target_in_source, source_domain,
+        true, false, target_to_source_jacobian,
+        target_in_source_value, target_in_source_bsdf
+    );
+
+    restir_sample shifted_source = source.output_sample;
+    float source_to_target_jacobian = 0.0f;
+    vec3 source_in_target_value = vec3(0);
+    vec4 source_in_target_bsdf = vec4(0);
+    bool source_to_target_ok = shift_map(
+        source_to_target_seed, shifted_source, target_domain,
+        true, true, source_to_target_jacobian,
+        source_in_target_value, source_in_target_bsdf
+    );
+
+    if(!target_to_source_ok || !source_to_target_ok ||
+       !finite_float(target_to_source_jacobian) ||
+       !finite_float(source_to_target_jacobian) ||
+       !finite_vec3(target_in_source_value) ||
+       !finite_vec3(source_in_target_value))
+    {
+        reject(p, flags, REJECT_SHIFT);
+        return;
+    }
+    flags |= STATUS_SHIFT_SUCCESS;
+    count_stat(STAT_SHIFT_SUCCESS);
+
+    float Mt = target.confidence;
+    float Ms_eff = min(source.confidence, Mt);
+    float total_confidence = Mt + Ms_eff;
+    float target_in_source_target = target_function(
+        target_in_source_bsdf, target_in_source_value
+    );
+    float source_in_target_target = target_function(
+        source_in_target_bsdf, source_in_target_value
+    );
+
+    float target_mis = Mt / total_confidence + mis_canonical(
+        Mt, Ms_eff, total_confidence,
+        target.target_function_value,
+        target_in_source_target,
+        target_to_source_jacobian
+    );
+    float source_mis = mis_noncanonical(
+        Mt, Ms_eff, total_confidence,
+        source.target_function_value,
+        source_in_target_target,
+        source_to_target_jacobian
+    );
+    float target_weight = target_mis * target.target_function_value * target.ucw;
+    float source_color_weight =
+        source_mis * source_to_target_jacobian * source.ucw;
+    float source_weight = source_color_weight * source_in_target_target;
+
+    if(!finite_float(target_mis) || !finite_float(source_mis) ||
+       !finite_float(target_weight) || !finite_float(source_weight) ||
+       target_weight < 0.0f || source_weight <= 0.0f)
+    {
+        reject(p, flags, REJECT_WEIGHT);
+        return;
+    }
+
+    reservoir fused_reservoir;
+    init_reservoir(fused_reservoir);
+    bool source_selected = update_reservoir(
+        generate_single_uniform_random(selection_seed), fused_reservoir,
+        source_in_target_target, source_weight, Ms_eff
+    );
+    if(source_selected)
+        fused_reservoir.output_sample = shifted_source;
+
+    bool target_selected = update_reservoir(
+        generate_single_uniform_random(selection_seed), fused_reservoir,
+        target.target_function_value, target_weight, Mt
+    );
+    if(target_selected)
+    {
+        fused_reservoir.output_sample = target.output_sample;
+        source_selected = false;
+    }
+
+    if(fused_reservoir.target_function_value <= 0.0f ||
+       !finite_float(fused_reservoir.sum_weight))
+    {
+        reject(p, flags, REJECT_WEIGHT);
+        return;
+    }
+    fused_reservoir.ucw =
+        fused_reservoir.sum_weight / fused_reservoir.target_function_value;
+    if(!finite_float(fused_reservoir.ucw))
+    {
+        reject(p, flags, REJECT_WEIGHT);
+        return;
+    }
+
+    sum_contribution sc = init_sum_contribution(
+        sample_gbuffer_emission(target_emission_tex, p)
+    );
+    add_contribution(
+        sc,
+        imageLoad(target_native_contribution_tex, p),
+        target_mis * target.ucw
+    );
+    add_contribution(
+        sc,
+        output_color_function(source_in_target_bsdf, source_in_target_value),
+        source_color_weight
+    );
+    if(!finite_vec3(sc.diffuse))
+    {
+        reject(p, flags, REJECT_WEIGHT);
+        return;
+    }
+
+    write_reservoir(fused_reservoir, p, pc.config.display_size);
+#ifdef ENABLE_STEREO_V21_STATS
+    uvec4 fused_ris_data;
+    uvec4 fused_reconnection_data;
+    vec4 fused_reconnection_radiance;
+    uvec4 fused_rng_seeds;
+    pack_reservoir(
+        fused_reservoir,
+        fused_ris_data,
+        fused_reconnection_data,
+        fused_reconnection_radiance,
+        fused_rng_seeds
+    );
+    accumulate_reservoir_hash(
+        p, STAT_FUSED_HASH_0,
+        fused_ris_data, fused_reconnection_data,
+        floatBitsToUint(fused_reconnection_radiance), fused_rng_seeds
+    );
+#endif
+    imageStore(out_color, p, vec4(sc.diffuse, 1.0f));
+    flags |= STATUS_FUSION_VALID;
+    count_stat(STAT_FUSION_VALID);
+    if(source_selected)
+    {
+        flags |= STATUS_SOURCE_SELECTED;
+        count_stat(STAT_SOURCE_SELECTED);
+    }
+    imageStore(status_tex, p, uvec4(flags));
+}

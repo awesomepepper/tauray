@@ -522,6 +522,45 @@ vec2 sample_gbuffer_screen_motion(sampler2D tex, ivec2 p)
 }
 
 //==============================================================================
+// Primary surface key
+//==============================================================================
+
+#ifdef SURFACE_KEY_TARGET_BINDING
+layout(binding = SURFACE_KEY_TARGET_BINDING, set = 0, rg32ui) uniform uimage2DArray surface_key_target;
+
+void write_gbuffer_surface_key(uvec2 key, ivec3 pos)
+{
+    imageStore(surface_key_target, pos, uvec4(key, 0, 0));
+}
+
+uvec2 read_gbuffer_surface_key(ivec3 pos)
+{
+    return imageLoad(surface_key_target, pos).xy;
+}
+
+#elif defined(SURFACE_KEY_TARGET_LOCATION)
+
+layout(location = SURFACE_KEY_TARGET_LOCATION) out uvec2 surface_key_target;
+
+void write_gbuffer_surface_key(uvec2 key)
+{
+    surface_key_target = key;
+}
+
+#else
+
+void write_gbuffer_surface_key(uvec2 key, ivec3 pos) {}
+void write_gbuffer_surface_key(uvec2 key) {}
+uvec2 read_gbuffer_surface_key(ivec3 pos) { return uvec2(0); }
+
+#endif
+
+uvec2 sample_gbuffer_surface_key(usampler2D tex, ivec2 p)
+{
+    return texelFetch(tex, p, 0).rg;
+}
+
+//==============================================================================
 // Instance ID
 //==============================================================================
 

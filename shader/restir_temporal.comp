@@ -40,8 +40,7 @@ int test_reuse_quality(ivec2 test_p, vec3 expected_prev_pos, camera_data prev_ca
 {
     vec3 pos;
     bool miss = get_prev_pos(test_p, prev_cam, pos);
-    vec3 flat_normal;
-    mat3 tbn = create_tangent_space(sample_gbuffer_normal(prev_normal_tex, test_p));
+    vec3 flat_normal = sample_gbuffer_normal(prev_flat_normal_tex, test_p);
     float prev_frustum_size = get_frustum_size(prev_cam, pos);
     float inv_max_plane_dist = 1.0f / prev_frustum_size;
 
@@ -88,8 +87,14 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
 
     // If we assume unchanged temporal visibility, we still need to check
     // for disocclusions.
-    vec3 expected_prev_pos = unproject_position(-motion.z, vec2(motion.x, 1.0f-motion.y), prev_cam.projection_info, prev_cam.pan.xy);
-    expected_prev_pos = (prev_cam.view_inverse * vec4(expected_prev_pos, 1)).xyz;
+    // motion.z is previous clip W, i.e. -view-space Z for the supported
+    // perspective camera. Reconstruct through the actual previous inverse
+    // matrices so asymmetric projection and jitter stay part of the camera.
+    vec3 expected_prev_pos = unproject_view_depth(
+        prev_cam,
+        vec2(motion.x, 1.0f-motion.y),
+        -motion.z
+    );
 
     if(cur_domain.mat.transmittance == 0)
     {

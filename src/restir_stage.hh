@@ -13,6 +13,8 @@
 #include "rt_common.hh"
 #include "timer.hh"
 
+#include <string>
+
 namespace tr
 {
 
@@ -171,7 +173,28 @@ public:
         light_sampling_weights sampling_weights;
         int camera_index = 0;
 
+        // A stable per-run offset for every native ReSTIR random stream.
+        // Zero preserves the historical sequence.
+        uint32_t rng_seed = 0;
+
+        // Lets multi-view renderers expose per-eye timings without changing
+        // the native estimator or shader ABI.
+        std::string timer_prefix = "restir";
+
         bool expect_taa_jitter = false;
+    };
+
+    // Read-only view of the reservoir produced by the most recent native
+    // ReSTIR pass. Optional path fields are null when the selected shift
+    // mapping does not allocate them. HYBRID_SHIFT always exposes all four
+    // textures.
+    struct native_reservoir_view
+    {
+        const texture* ris_data = nullptr;
+        const texture* reconnection_data = nullptr;
+        const texture* reconnection_radiance = nullptr;
+        const texture* rng_seeds = nullptr;
+        uvec2 size = uvec2(0);
     };
 
     // TODO: Doesn't expect multi-view targets for now.
@@ -184,6 +207,19 @@ public:
     );
 
     void reset_accumulation();
+
+    native_reservoir_view get_native_reservoir_view() const noexcept;
+
+    // Contribution corresponding to the selected active native reservoir.
+    // This is the native spatial-gather `out_value`, not the already summed
+    // final framebuffer color.
+    const texture* get_native_sample_color() const noexcept;
+
+    // Makes the active native reservoir visible to a later shader consumer.
+    // update() records this barrier before publishing its command buffer, so
+    // external stages normally only need this when they add writes between
+    // native ReSTIR and their read.
+    void barrier_native_reservoir_for_read(vk::CommandBuffer cmd) const;
 
 protected:
     void update(uint32_t frame_index) override;

@@ -4,6 +4,10 @@ project(Tauray LANGUAGES C CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "" FORCE)
 option(VULKAN_VALIDATION "Load Vulkan validation layers by default when present" OFF)
+option(TAURAY_ENABLE_LEGACY_STEREO
+  "Build the known-incorrect legacy Stereo ReSTIR v1/v2 renderers" ON)
+option(TAURAY_ENABLE_GPU_TESTS
+  "Register opt-in Vulkan GPU smoke tests (requires a ray-tracing GPU)" OFF)
 
 find_package(Threads)
 
@@ -128,11 +132,8 @@ add_library(tauray-core STATIC
   src/render_target.cc
   src/restir_stage.cc
   src/restir_renderer.cc
-  src/stereo_restir_stage.cc
-  src/stereo_restir_renderer.cc
-  src/stereo_restir_v2_fusion_stage.cc
-  src/stereo_restir_v2_native_stage.cc
-  src/stereo_restir_v2_renderer.cc
+  src/stereo_restir_v21_stage.cc
+  src/stereo_restir_v21_renderer.cc
   src/rt_camera_stage.cc
   src/rt_common.cc
   src/rt_pipeline.cc
@@ -166,6 +167,17 @@ add_library(tauray-core STATIC
   src/window.cc
   src/z_pass_stage.cc
 )
+
+if(TAURAY_ENABLE_LEGACY_STEREO)
+  target_sources(tauray-core PRIVATE
+    src/stereo_restir_stage.cc
+    src/stereo_restir_renderer.cc
+    src/stereo_restir_v2_fusion_stage.cc
+    src/stereo_restir_v2_native_stage.cc
+    src/stereo_restir_v2_renderer.cc
+  )
+  target_compile_definitions(tauray-core PUBLIC TAURAY_ENABLE_LEGACY_STEREO=1)
+endif()
 
 add_executable(tauray
   src/main.cc

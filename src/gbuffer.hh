@@ -39,6 +39,8 @@
     /* RG: Position of the same point in the previous frame. On-screen between [0,1] */\
     /* B : Linear depth of the same point in the previous frame.*/\
     TR_GBUFFER_ENTRY(screen_motion, vk::Format::eR32G32B32A32Sfloat)\
+    /* RG: Exact primary-surface key: flattened instance ID and primitive ID. */\
+    TR_GBUFFER_ENTRY(surface_key, vk::Format::eR32G32Uint)\
     /* R: ID of the instance covering each pixel. */\
     TR_GBUFFER_ENTRY(instance_id, vk::Format::eR32Sint)\
     /* R: View-space linear depth, G: Derivative of linear depth B: pos fwidth length A: normal fwidth length*/\

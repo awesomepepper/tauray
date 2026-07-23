@@ -6,6 +6,7 @@
 #include <map>
 #include <deque>
 #include <chrono>
+#include <optional>
 
 namespace tr
 {
@@ -42,6 +43,14 @@ public:
     vk::QueryPool get_timestamp_pool(size_t device_index, uint32_t frame_index);
 
     float get_duration(size_t device_index, const std::string& name) const;
+    // Exact-name, exact-frame lookup for structured diagnostics. Unlike
+    // get_duration(), this does not prefix-match or silently mix stages with
+    // similarly named child timers.
+    std::optional<double> get_exact_duration_ns(
+        size_t device_index,
+        uint32_t frame_number,
+        const std::string& name
+    ) const;
     void print_last_trace(trace_format format = SIMPLE);
 
 private:

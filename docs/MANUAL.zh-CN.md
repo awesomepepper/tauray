@@ -484,6 +484,17 @@ Tauray 中的 ReSTIR 实现极其可配置，以至于三个主要变体都可�
 probe 和 punctual light 收集光照。直接显式光照也会使用 shadow map，因为这有助于
 性能，并且如果 PCSS 配置得当，通常不容易被注意到。
 
+`stereo-restir-v2.1` 先运行两条相互独立的原生 ReSTIR PT 链，仅在两个 native
+reservoir 均完成后执行对称的同帧跨眼复用。请将 `stereo-restir-v2.1` preset 与双视图
+水平 camera grid、固定的 `--camera-recentering-distance` 一起使用。首版严格限定离线、
+单 GPU 模式；不受支持的 display、denoising、accumulation 和相机 rig 会直接报错，而
+不会静默降级。`--stereo-restir-v21.stereo-reuse=<on|off>` 控制跨眼复用，
+`--stereo-restir-v21.stats-output=<path>` 启用 JSONL 诊断。
+
+旧的 `stereo-restir` 和 `stereo-restir-v2` 仅作为已知结果错误的 legacy 实验保留，
+不能作为 v2.1 的正确性基准。可用 `-DTAURAY_ENABLE_LEGACY_STEREO=OFF` 在构建中完全
+排除它们。
+
 `--restir.max-confidence=<int>` 设置 reservoir 的最大 confidence。较大的值通常
 噪声更低，但会增加时间帧之间的相关性。默认值是 16，你通常不应设置得更高。虽然
 即使较大的 confidence 从技术上也不会随时间产生 bias，但过度 confidence 可能通过

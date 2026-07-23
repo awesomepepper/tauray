@@ -1,0 +1,54 @@
+# Self-contained Stereo ReSTIR PT v2.1 correspondence scene. With the camera
+# grid recentering distance set to 3, the red panel is at Z<D, the green panel
+# is at Z=D, and the blue background is at Z>D. Their overlap provides stable
+# surfaces as well as occlusion/disocclusion boundaries.
+ColorSpace "srgb"
+LookAt 0 0 -4  0 0 0  0 1 0
+Camera "perspective" "float fov" 50
+Sampler "independent"
+Integrator "path"
+Accelerator "bvh"
+Film "rgb" "integer xresolution" 128 "integer yresolution" 96
+PixelFilter "box"
+
+WorldBegin
+MakeNamedMaterial "near-red" "string type" "diffuse"
+    "rgb reflectance" [0.75 0.06 0.04]
+MakeNamedMaterial "convergence-green" "string type" "diffuse"
+    "rgb reflectance" [0.05 0.65 0.10]
+MakeNamedMaterial "far-blue" "string type" "diffuse"
+    "rgb reflectance" [0.04 0.10 0.75]
+
+# Far layer: Z=5. It has two primitives so neighboring pixels can share an
+# instance/geometry id while differing in gl_PrimitiveID.
+AttributeBegin
+    NamedMaterial "far-blue"
+    Shape "trianglemesh"
+        "point3 P" [-2.8 -1.8 1  -2.8 1.8 1  2.8 1.8 1  2.8 -1.8 1]
+        "integer indices" [0 1 2  0 2 3]
+AttributeEnd
+
+# The near layer is an object instance, ensuring a distinct flattened scene
+# instance/geometry key. Its edge occludes both deeper layers.
+ObjectBegin "near-panel"
+    NamedMaterial "near-red"
+    Shape "trianglemesh"
+        "point3 P" [-0.75 -0.65 0  -0.75 0.65 0  0.75 0.65 0  0.75 -0.65 0]
+        "integer indices" [0 1 2  0 2 3]
+ObjectEnd
+AttributeBegin
+    Translate -0.72 0 -2
+    ObjectInstance "near-panel"
+AttributeEnd
+
+# Convergence layer: Z=3, partially behind the near panel and partially in
+# front of the far layer. The thin top extension makes more boundary cases.
+AttributeBegin
+    NamedMaterial "convergence-green"
+    Shape "trianglemesh"
+        "point3 P" [-0.70 -0.75 -1  -0.70 0.75 -1  0.95 0.75 -1  0.95 -0.75 -1
+                    0.35 0.75 -1  0.35 1.20 -1  0.95 1.20 -1]
+        "integer indices" [0 1 2  0 2 3  4 5 6]
+AttributeEnd
+
+LightSource "infinite" "rgb L" [0.8 0.8 0.8]

@@ -6,6 +6,25 @@
 //==============================================================================
 // If you want to add new command-line options, add them here. One entry in this
 // list adds the parsing, options struct entry and help string all at once.
+#ifdef TAURAY_ENABLE_LEGACY_STEREO
+#define TR_LEGACY_STEREO_RENDERER_ENTRIES \
+        {"stereo-restir", options::STEREO_RESTIR}, \
+        {"stereo-restir-v2", options::STEREO_RESTIR_V2},
+#define TR_LEGACY_STEREO_OPTIONS \
+    TR_STRUCT_OPT(stereo_restir_v2, \
+        "Parameters for the known-incorrect legacy Stereo ReSTIR v2 renderer.", \
+        TR_STRUCT_OPT_BOOL(stereo_reuse, true) \
+        TR_STRUCT_OPT_ENUM(reconnection_criterion, \
+            options::stereo_restir_v2_reconnection_criterion, \
+            options::STEREO_RESTIR_V2_LEGACY_HYBRID, \
+            {"legacy-hybrid", options::STEREO_RESTIR_V2_LEGACY_HYBRID} \
+        ) \
+    )
+#else
+#define TR_LEGACY_STEREO_RENDERER_ENTRIES
+#define TR_LEGACY_STEREO_OPTIONS
+#endif
+
 #define TR_OPTIONS \
     TR_INT_SOPT(width, 'w', "Set viewport width.", 1280, 0, INT_MAX) \
     TR_INT_SOPT(height, 'h', "Set viewport height.", 720, 0, INT_MAX) \
@@ -156,8 +175,8 @@
         {"dshgi-client", options::DSHGI_CLIENT}, \
         {"restir", options::RESTIR}, \
         {"restir-hybrid", options::RESTIR_HYBRID}, \
-        {"stereo-restir", options::STEREO_RESTIR}, \
-        {"stereo-restir-v2", options::STEREO_RESTIR_V2}, \
+        TR_LEGACY_STEREO_RENDERER_ENTRIES \
+        {"stereo-restir-v2.1", options::STEREO_RESTIR_V21}, \
         {"albedo", feature_stage::ALBEDO}, \
         {"world-normal", feature_stage::WORLD_NORMAL}, \
         {"view-normal", feature_stage::VIEW_NORMAL}, \
@@ -563,14 +582,11 @@
         TR_STRUCT_OPT_BOOL(assume_unchanged_reconnection_radiance, false) \
         TR_STRUCT_OPT_BOOL(assume_unchanged_temporal_visibility, false) \
     ) \
-    TR_STRUCT_OPT(stereo_restir_v2, \
-        "Parameters for Stereo ReSTIR v2", \
+    TR_LEGACY_STEREO_OPTIONS \
+    TR_STRUCT_OPT(stereo_restir_v21, \
+        "Parameters for Stereo ReSTIR PT v2.1.", \
         TR_STRUCT_OPT_BOOL(stereo_reuse, true) \
-        TR_STRUCT_OPT_ENUM(reconnection_criterion, \
-            options::stereo_restir_v2_reconnection_criterion, \
-            options::STEREO_RESTIR_V2_LEGACY_HYBRID, \
-            {"legacy-hybrid", options::STEREO_RESTIR_V2_LEGACY_HYBRID} \
-        ) \
+        TR_STRUCT_OPT_STRING(stats_output, "") \
     )
 //==============================================================================
 // END OF OPTIONS
@@ -655,7 +671,8 @@ struct options
         RESTIR,
         RESTIR_HYBRID,
         STEREO_RESTIR,
-        STEREO_RESTIR_V2
+        STEREO_RESTIR_V2,
+        STEREO_RESTIR_V21
     };
 
     enum stereo_restir_v2_reconnection_criterion
@@ -688,6 +705,7 @@ struct options
 #define TR_STRUCT_OPT_INT(name, default, min, max) int name = default;
 #define TR_STRUCT_OPT_FLOAT(name, default, min, max) float name = default;
 #define TR_STRUCT_OPT_BOOL(name, default) bool name = default;
+#define TR_STRUCT_OPT_STRING(name, default) std::string name = default;
 #define TR_STRUCT_OPT_ENUM(name, type, default, ...) type name = default;
     TR_OPTIONS
 #undef TR_BOOL_OPT
@@ -705,6 +723,7 @@ struct options
 #undef TR_STRUCT_OPT_INT
 #undef TR_STRUCT_OPT_FLOAT
 #undef TR_STRUCT_OPT_BOOL
+#undef TR_STRUCT_OPT_STRING
 #undef TR_STRUCT_OPT_ENUM
 };
 
