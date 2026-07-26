@@ -756,6 +756,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.rng_seed = uint32_t(opt.rng_seed);
                 re_opt.stereo_reuse = opt.stereo_restir_v21.stereo_reuse;
                 re_opt.stats_output = opt.stereo_restir_v21.stats_output;
+                re_opt.status_output = opt.stereo_restir_v21.status_output;
                 re_opt.global_seed = uint32_t(opt.rng_seed);
                 re_opt.recentering_distance = opt.camera_recentering_distance;
 

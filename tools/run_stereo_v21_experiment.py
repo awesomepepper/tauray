@@ -1,0 +1,1530 @@
+#!/usr/bin/env python3
+"""Run the reproducible Tauray Stereo ReSTIR v2.1 consistency experiment."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import os
+import random
+import shutil
+import statistics
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable, Mapping, Sequence
+
+
+SCHEMA = "tauray.stereo-v21-experiment.manifest.v1"
+ALGORITHMS = {
+    "A": "independent-restir",
+    "B": "stereo-restir-v2.1-reuse-off",
+    "C": "stereo-restir-v2.1-reuse-on",
+}
+REGIONS = (
+    "all",
+    "interior",
+    "boundary",
+    "z_lt_d",
+    "z_eq_d",
+    "z_gt_d",
+    "diffuse",
+    "glossy",
+    "fusion_valid",
+    "source_selected",
+    "reciprocal",
+    "fallback",
+)
+
+
+class ExperimentError(RuntimeError):
+    pass
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def sha256_json(value: object) -> str:
+    encoded = json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def load_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ExperimentError(f"cannot read JSON {path}: {error}") from error
+
+
+def write_json(path: Path, value: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(
+        json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, path)
+
+
+def replace_tokens(value: str, repo: Path, scene_root: Path) -> str:
+    return value.replace("{repo}", str(repo)).replace(
+        "{scene_root}", str(scene_root)
+    )
+
+
+def safe_remove_tree(path: Path, experiment_root: Path) -> None:
+    resolved = path.resolve()
+    root = experiment_root.resolve()
+    try:
+        resolved.relative_to(root)
+    except ValueError as error:
+        raise ExperimentError(
+            f"refusing to remove path outside experiment root: {resolved}"
+        ) from error
+    if resolved == root:
+        raise ExperimentError("refusing to remove the experiment root")
+    if path.exists():
+        shutil.rmtree(path)
+
+
+def expected_raw(path: Path, width: int, height: int) -> bool:
+    return path.is_file() and path.stat().st_size == width * height * 16
+
+
+def expected_status(path: Path, width: int, height: int) -> bool:
+    return path.is_file() and path.stat().st_size == width * height * 4
+
+
+def sequence_files(
+    directory: Path, prefix: str, frames: Iterable[int]
+) -> list[Path]:
+    return [
+        directory / f"{prefix}{eye}_{frame}.raw"
+        for eye in range(2)
+        for frame in frames
+    ]
+
+
+class Experiment:
+    def __init__(self, args: argparse.Namespace):
+        self.repo = Path(__file__).resolve().parents[1]
+        profile_path = Path(args.profile)
+        if not profile_path.is_file():
+            profile_path = (
+                self.repo
+                / "data"
+                / "experiments"
+                / f"stereo_v21_{args.profile}.json"
+            )
+        self.profile_path = profile_path.resolve()
+        self.config: dict[str, Any] = load_json(self.profile_path)
+        self.name = str(self.config["name"])
+        self.scene_root = Path(
+            args.scene_root
+            or self.config.get("scene_root")
+            or self.repo.parent / "scene"
+        ).resolve()
+        self.exe = Path(args.exe or self.config.get("executable", "")).resolve()
+        self.metrics_exe = Path(
+            args.metrics_exe or self.config.get("metrics_executable", "")
+        ).resolve()
+        output_root = Path(args.output_root or self.repo / "result" / "stereo-v21")
+        self.root = (output_root / self.name).resolve()
+        self.keep_raw = args.keep_raw
+        self.dry_run = bool(args.dry_run)
+        self.width = int(self.config["width"])
+        self.height = int(self.config["height"])
+        self.warmup = int(self.config["warmup_frames"])
+        self.measurement = int(self.config["measurement_frames"])
+        self.total_frames = self.warmup + self.measurement
+        self.master_seed = int(self.config.get("master_seed", 20260724))
+        self._validate_config()
+
+    def _validate_config(self) -> None:
+        if self.width < 2 or self.height < 2:
+            raise ExperimentError("width and height must be at least two")
+        if self.warmup < 0 or self.measurement < 1:
+            raise ExperimentError("invalid warmup/measurement frame count")
+        if not self.exe.is_file():
+            raise ExperimentError(f"Tauray executable not found: {self.exe}")
+        if not self.metrics_exe.is_file():
+            raise ExperimentError(
+                f"metrics executable not found: {self.metrics_exe}"
+            )
+        names: set[str] = set()
+        for scene in self.config["scenes"]:
+            name = str(scene["name"])
+            if name in names:
+                raise ExperimentError(f"duplicate scene name: {name}")
+            names.add(name)
+            path = self.scene_path(scene)
+            if not path.is_file():
+                raise ExperimentError(f"scene not found: {path}")
+
+    def scene_path(self, scene: Mapping[str, Any]) -> Path:
+        return Path(
+            replace_tokens(str(scene["path"]), self.repo, self.scene_root)
+        ).resolve()
+
+    def scene_args(self, scene: Mapping[str, Any]) -> list[str]:
+        return [
+            replace_tokens(str(value), self.repo, self.scene_root)
+            for value in scene.get("arguments", [])
+        ]
+
+    def common_args(self, scene: Mapping[str, Any], frames: int) -> list[str]:
+        ipd = float(self.config.get("ipd", 0.064))
+        distance = float(scene["zero_disparity_distance"])
+        result = [
+            "--display=headless",
+            "--devices=0",
+            f"--width={self.width}",
+            f"--height={self.height}",
+            f"--frames={frames}",
+            f"--camera-grid=2,1,{ipd},0",
+            "--camera-grid-roll=0",
+            f"--camera-recentering-distance={distance}",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--accumulation=off",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+        ]
+        result.extend(str(value) for value in self.config.get("common_args", []))
+        result.extend(self.scene_args(scene))
+        result.append(str(self.scene_path(scene)))
+        return result
+
+    def manifest_path(self) -> Path:
+        return self.root / "manifest.json"
+
+    def initialize_manifest(self) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        current = load_json(self.manifest_path()) if self.manifest_path().is_file() else {}
+        fingerprint = {
+            "profile": self.name,
+            "profile_path": str(self.profile_path),
+            "profile_sha256": sha256_file(self.profile_path),
+            "tauray": str(self.exe),
+            "tauray_sha256": sha256_file(self.exe),
+            "metrics": str(self.metrics_exe),
+            "metrics_sha256": sha256_file(self.metrics_exe),
+        }
+        if current and current.get("fingerprint") != fingerprint:
+            previous = current.get("fingerprint", {})
+            render_keys = (
+                "profile",
+                "profile_path",
+                "profile_sha256",
+                "tauray",
+                "tauray_sha256",
+            )
+            if any(previous.get(key) != fingerprint[key] for key in render_keys):
+                raise ExperimentError(
+                    "existing experiment uses a different renderer or "
+                    "configuration; select another --output-root or remove "
+                    "that profile directory"
+                )
+            completed_metrics = [
+                self.metrics_path(scene, int(seed))
+                for scene in self.config["scenes"]
+                for seed in self.config["seeds"]
+                if self.metrics_path(scene, int(seed)).is_file()
+            ]
+            if completed_metrics:
+                raise ExperimentError(
+                    "analysis executable changed after metrics were produced; "
+                    "select another --output-root or remove the completed "
+                    "per-seed metric JSON files"
+                )
+            current.setdefault("analysis_binary_history", []).append(
+                {
+                    "replaced_utc": utc_now(),
+                    "metrics": previous.get("metrics"),
+                    "metrics_sha256": previous.get("metrics_sha256"),
+                }
+            )
+            current["fingerprint"] = fingerprint
+        if not current:
+            current = {
+                "schema": SCHEMA,
+                "created_utc": utc_now(),
+                "fingerprint": fingerprint,
+                "profile": self.config,
+                "commands": [],
+            }
+        current["last_opened_utc"] = utc_now()
+        write_json(self.manifest_path(), current)
+
+    def record_command(
+        self,
+        command: Sequence[str],
+        log: Path,
+        started: str,
+        returncode: int,
+    ) -> None:
+        manifest = load_json(self.manifest_path())
+        manifest["commands"].append(
+            {
+                "started_utc": started,
+                "finished_utc": utc_now(),
+                "command": list(command),
+                "log": str(log),
+                "returncode": returncode,
+            }
+        )
+        write_json(self.manifest_path(), manifest)
+
+    def execute(self, command: Sequence[str], log: Path) -> None:
+        log.parent.mkdir(parents=True, exist_ok=True)
+        printable = subprocess.list2cmdline(list(command))
+        print(printable, flush=True)
+        if self.dry_run:
+            log.write_text(printable + "\n", encoding="utf-8")
+            return
+        started = utc_now()
+        completed = subprocess.run(
+            list(command),
+            cwd=self.repo,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            errors="replace",
+            check=False,
+        )
+        log.write_text(
+            printable + "\n\n" + completed.stdout,
+            encoding="utf-8",
+            errors="replace",
+        )
+        self.record_command(command, log, started, completed.returncode)
+        if completed.returncode != 0:
+            raise ExperimentError(
+                f"command failed with exit code {completed.returncode}; see {log}"
+            )
+
+    def prepared_dir(self, scene: Mapping[str, Any]) -> Path:
+        return self.root / "prepared" / str(scene["name"])
+
+    def reference_pair(
+        self, scene: Mapping[str, Any], split: int
+    ) -> list[Path]:
+        directory = self.prepared_dir(scene) / f"reference-{split}"
+        return [directory / f"eye_{eye}_0.raw" for eye in range(2)]
+
+    def prepare_reference(self, scene: Mapping[str, Any], split: int) -> None:
+        directory = self.prepared_dir(scene) / f"reference-{split}"
+        outputs = self.reference_pair(scene, split)
+        complete = directory / "complete.json"
+        if complete.is_file() and all(
+            expected_raw(path, self.width, self.height) for path in outputs
+        ):
+            return
+        safe_remove_tree(directory, self.root)
+        directory.mkdir(parents=True)
+        prefix = directory / "eye_"
+        seeds = self.config.get("reference_seeds", [900001, 900002])
+        command = [
+            str(self.exe),
+            "--preset=reference",
+            f"--samples-per-pixel={int(self.config['reference_spp'])}",
+            "--film=point",
+            f"--rng-seed={int(seeds[split])}",
+            f"--headless={prefix}",
+        ] + self.common_args(scene, 1)
+        self.execute(command, directory / "render.log")
+        if self.dry_run:
+            return
+        if not all(expected_raw(path, self.width, self.height) for path in outputs):
+            raise ExperimentError(f"reference output is incomplete: {directory}")
+        write_json(
+            complete,
+            {
+                "completed_utc": utc_now(),
+                "outputs": [str(path) for path in outputs],
+                "command_sha256": sha256_json(command),
+            },
+        )
+
+    def aov_pair(self, scene: Mapping[str, Any], name: str) -> list[Path]:
+        directory = self.prepared_dir(scene) / "aov" / name
+        return [directory / f"eye_{eye}_0.raw" for eye in range(2)]
+
+    def prepare_aov(self, scene: Mapping[str, Any], renderer: str) -> None:
+        directory = self.prepared_dir(scene) / "aov" / renderer
+        outputs = self.aov_pair(scene, renderer)
+        complete = directory / "complete.json"
+        camera_outputs = [
+            directory / "camera0.json",
+            directory / "camera1.json",
+        ]
+        if (
+            complete.is_file()
+            and all(
+                expected_raw(path, self.width, self.height)
+                for path in outputs
+            )
+            and (
+                renderer != "world-pos"
+                or all(path.is_file() for path in camera_outputs)
+            )
+        ):
+            return
+        safe_remove_tree(directory, self.root)
+        directory.mkdir(parents=True)
+        command = [
+            str(self.exe),
+            f"--renderer={renderer}",
+            "--default-value=nan",
+            f"--headless={directory / 'eye_'}",
+        ]
+        if renderer == "world-pos":
+            command.append(f"--camera-log={directory / 'camera'}")
+        command += self.common_args(scene, 1)
+        self.execute(command, directory / "render.log")
+        if self.dry_run:
+            return
+        if not all(
+            expected_raw(path, self.width, self.height) for path in outputs
+        ) or (
+            renderer == "world-pos"
+            and not all(path.is_file() for path in camera_outputs)
+        ):
+            raise ExperimentError(f"AOV output is incomplete: {directory}")
+        expected = outputs + (camera_outputs if renderer == "world-pos" else [])
+        write_json(
+            complete,
+            {
+                "completed_utc": utc_now(),
+                "outputs": [str(path) for path in expected],
+                "command_sha256": sha256_json(command),
+            },
+        )
+
+    def prepare_geometry(self, scene: Mapping[str, Any]) -> None:
+        directory = self.prepared_dir(scene)
+        geometry = directory / "geometry.bin"
+        complete = directory / "geometry.complete.json"
+        job_path = directory / "geometry-job.json"
+        expected_size = 16 + 2 * self.width * self.height * 16
+        if (
+            complete.is_file()
+            and geometry.is_file()
+            and geometry.stat().st_size == expected_size
+        ):
+            return
+        job = {
+            "width": self.width,
+            "height": self.height,
+            "zero_disparity_distance": scene["zero_disparity_distance"],
+            "aov": {
+                name: [str(path) for path in self.aov_pair(scene, name)]
+                for name in ("world-pos", "world-normal", "material", "surface-key")
+            },
+            "camera": [
+                str(directory / "aov" / "world-pos" / f"camera{eye}.json")
+                for eye in range(2)
+            ],
+        }
+        write_json(job_path, job)
+        command = [
+            str(self.metrics_exe),
+            "geometry",
+            str(job_path),
+            str(geometry),
+        ]
+        self.execute(command, directory / "geometry.log")
+        if self.dry_run:
+            return
+        if (
+            not geometry.is_file()
+            or geometry.stat().st_size != expected_size
+        ):
+            raise ExperimentError(f"geometry cache was not produced: {geometry}")
+        write_json(
+            complete,
+            {
+                "completed_utc": utc_now(),
+                "geometry": str(geometry),
+                "job_sha256": sha256_file(job_path),
+            },
+        )
+
+    def prepare(self) -> None:
+        self.initialize_manifest()
+        for scene in self.config["scenes"]:
+            print(f"Preparing {scene['name']} ...", flush=True)
+            for split in range(2):
+                self.prepare_reference(scene, split)
+            for renderer in ("world-pos", "world-normal", "material", "surface-key"):
+                self.prepare_aov(scene, renderer)
+            self.prepare_geometry(scene)
+
+    def run_dir(
+        self, scene: Mapping[str, Any], seed: int, algorithm: str
+    ) -> Path:
+        return self.root / "runs" / str(scene["name"]) / str(seed) / algorithm
+
+    def run_complete(
+        self, scene: Mapping[str, Any], seed: int, algorithm: str
+    ) -> bool:
+        directory = self.run_dir(scene, seed, algorithm)
+        raw = sequence_files(directory, "eye_", range(self.total_frames))
+        if not (directory / "complete.json").is_file() or not all(
+            expected_raw(path, self.width, self.height) for path in raw
+        ):
+            return False
+        if algorithm in ("B", "C") and not (directory / "stats.jsonl").is_file():
+            return False
+        if algorithm == "C":
+            return all(
+                expected_status(
+                    status_file(directory / "status", eye, frame),
+                    self.width,
+                    self.height,
+                )
+                for eye in range(2)
+                for frame in range(self.total_frames)
+            )
+        return True
+
+    def run_one(
+        self, scene: Mapping[str, Any], seed: int, algorithm: str
+    ) -> None:
+        if self.run_complete(scene, seed, algorithm):
+            return
+        directory = self.run_dir(scene, seed, algorithm)
+        safe_remove_tree(directory, self.root)
+        directory.mkdir(parents=True)
+        command = [
+            str(self.exe),
+            f"--preset={ALGORITHMS[algorithm]}",
+            f"--rng-seed={seed}",
+            f"--headless={directory / 'eye_'}",
+            "--timing=on",
+            f"--timing-output={directory / 'timing.log'}",
+        ]
+        if algorithm in ("B", "C"):
+            command.append(
+                f"--stereo-restir-v21.stats-output={directory / 'stats.jsonl'}"
+            )
+        if algorithm == "C":
+            status = directory / "status"
+            status.mkdir(parents=True)
+            command.append(f"--stereo-restir-v21.status-output={status}")
+        command += self.common_args(scene, self.total_frames)
+        self.execute(command, directory / "render.log")
+        if self.dry_run:
+            return
+        if not all(
+            expected_raw(path, self.width, self.height)
+            for path in sequence_files(directory, "eye_", range(self.total_frames))
+        ):
+            raise ExperimentError(f"RAW sequence is incomplete: {directory}")
+        write_json(
+            directory / "complete.json",
+            {
+                "completed_utc": utc_now(),
+                "scene": scene["name"],
+                "seed": seed,
+                "algorithm": algorithm,
+                "command_sha256": sha256_json(command),
+            },
+        )
+
+    def run(self) -> None:
+        self.initialize_manifest()
+        jobs = [
+            (scene, int(seed), algorithm)
+            for scene in self.config["scenes"]
+            for seed in self.config["seeds"]
+            for algorithm in ALGORITHMS
+        ]
+        random.Random(self.master_seed).shuffle(jobs)
+        for index, (scene, seed, algorithm) in enumerate(jobs, 1):
+            print(
+                f"[{index}/{len(jobs)}] {scene['name']} seed={seed} {algorithm}",
+                flush=True,
+            )
+            self.run_one(scene, seed, algorithm)
+
+    def parse_stats(self, path: Path) -> dict[int, dict[str, Any]]:
+        records: dict[int, dict[str, Any]] = {}
+        try:
+            with path.open("r", encoding="utf-8") as source:
+                for line_number, line in enumerate(source, 1):
+                    if not line.strip():
+                        continue
+                    record = json.loads(line)
+                    if record.get("schema") != "tauray.stereo-restir-v2.1.stats.v1":
+                        raise ExperimentError(
+                            f"unexpected stats schema at {path}:{line_number}"
+                        )
+                    frame = int(record["frame"])
+                    if frame in records:
+                        raise ExperimentError(f"duplicate stats frame {frame}: {path}")
+                    records[frame] = record
+        except (OSError, json.JSONDecodeError, KeyError) as error:
+            raise ExperimentError(f"invalid stats file {path}: {error}") from error
+        expected = set(range(self.total_frames))
+        if set(records) != expected:
+            raise ExperimentError(
+                f"stats frame set mismatch in {path}: "
+                f"missing={sorted(expected-set(records))}, "
+                f"extra={sorted(set(records)-expected)}"
+            )
+        return records
+
+    def validate_integrity(
+        self, scene: Mapping[str, Any], seed: int
+    ) -> tuple[dict[str, Any], dict[str, int]]:
+        b = self.parse_stats(self.run_dir(scene, seed, "B") / "stats.jsonl")
+        c = self.parse_stats(self.run_dir(scene, seed, "C") / "stats.jsonl")
+        hashes_match = all(
+            b[frame]["native_reservoir_hash"]
+            == c[frame]["native_reservoir_hash"]
+            for frame in range(self.total_frames)
+        )
+        if not hashes_match:
+            raise ExperimentError(
+                f"native reservoir hash mismatch: {scene['name']} seed={seed}"
+            )
+        fallback_ok = True
+        expected_status = {
+            "attempted": 0,
+            "projection_valid": 0,
+            "surface_valid": 0,
+            "shift_success": 0,
+            "fusion_valid": 0,
+            "source_selected": 0,
+            "reciprocal": 0,
+            "fallback": 0,
+            "rejected_projection": 0,
+            "rejected_surface": 0,
+            "rejected_empty_reservoir": 0,
+            "rejected_shift": 0,
+            "rejected_weight": 0,
+        }
+        for frame in range(self.warmup, self.total_frames):
+            for direction in c[frame]["directions"]:
+                verification = direction["fallback_verification"]
+                fallback_ok &= (
+                    int(verification["reservoir_mismatch"]) == 0
+                    and int(verification["color_mismatch"]) == 0
+                )
+                attempted = int(direction["attempted"])
+                fused = int(direction["fusion_valid"])
+                expected_status["attempted"] += attempted
+                expected_status["projection_valid"] += int(
+                    direction["projection_valid"]
+                )
+                expected_status["surface_valid"] += int(
+                    direction["surface_valid"]
+                )
+                expected_status["shift_success"] += int(
+                    direction["shift_success"]
+                )
+                expected_status["fusion_valid"] += fused
+                expected_status["source_selected"] += int(
+                    direction["source_selected"]
+                )
+                expected_status["reciprocal"] += int(direction["reciprocal"])
+                expected_status["fallback"] += attempted - fused
+                rejected = direction["rejected"]
+                expected_status["rejected_projection"] += int(
+                    rejected["projection"]
+                )
+                expected_status["rejected_surface"] += int(
+                    rejected["surface"]
+                )
+                expected_status["rejected_empty_reservoir"] += int(
+                    rejected["empty_reservoir"]
+                )
+                expected_status["rejected_shift"] += int(rejected["shift"])
+                expected_status["rejected_weight"] += int(rejected["weight"])
+        if not fallback_ok:
+            raise ExperimentError(
+                f"fallback verification failed: {scene['name']} seed={seed}"
+            )
+        return {
+            "native_hashes_match": True,
+            "fallback_reservoir_color_match": True,
+            "stats_frames": self.total_frames,
+        }, expected_status
+
+    def metrics_path(self, scene: Mapping[str, Any], seed: int) -> Path:
+        return self.root / "metrics" / str(scene["name"]) / f"{seed}.json"
+
+    def analyze_one(self, scene: Mapping[str, Any], seed: int) -> None:
+        output = self.metrics_path(scene, seed)
+        if output.is_file():
+            return
+        for algorithm in ALGORITHMS:
+            if not self.run_complete(scene, seed, algorithm):
+                raise ExperimentError(
+                    f"run is incomplete: {scene['name']} seed={seed} {algorithm}"
+                )
+        integrity, expected_counts = self.validate_integrity(scene, seed)
+        directory = output.parent
+        directory.mkdir(parents=True, exist_ok=True)
+        job_path = directory / f"{seed}.job.json"
+        prepared = self.prepared_dir(scene)
+        job = {
+            "scene": scene["name"],
+            "width": self.width,
+            "height": self.height,
+            "warmup_frames": self.warmup,
+            "measurement_frames": self.measurement,
+            "geometry": str(prepared / "geometry.bin"),
+            "references": [
+                [str(path) for path in self.reference_pair(scene, split)]
+                for split in range(2)
+            ],
+            "algorithms": {
+                algorithm: {
+                    "directory": str(self.run_dir(scene, seed, algorithm)),
+                    "prefix": "eye_",
+                }
+                for algorithm in ALGORITHMS
+            },
+            "status_directory": str(self.run_dir(scene, seed, "C") / "status"),
+        }
+        write_json(job_path, job)
+        command = [
+            str(self.metrics_exe),
+            "analyze",
+            str(job_path),
+            str(output),
+        ]
+        self.execute(command, directory / f"{seed}.analyze.log")
+        metrics = load_json(output)
+        actual_counts = {
+            name: int(metrics.get("status_counts", {}).get(name, 0))
+            for name in expected_counts
+        }
+        if actual_counts != expected_counts:
+            raise ExperimentError(
+                f"status/stats count mismatch for {scene['name']} seed={seed}: "
+                f"status={actual_counts}, stats={expected_counts}"
+            )
+        metrics["integrity"] = integrity | {
+            "status_counts_match_stats": True,
+        }
+        write_json(output, metrics)
+        if self.keep_raw == "none":
+            self.remove_seed_raw(scene, seed)
+
+    def analyze(self) -> None:
+        self.initialize_manifest()
+        for scene in self.config["scenes"]:
+            for seed in self.config["seeds"]:
+                print(f"Analyzing {scene['name']} seed={seed} ...", flush=True)
+                self.analyze_one(scene, int(seed))
+
+    def remove_seed_raw(self, scene: Mapping[str, Any], seed: int) -> None:
+        for algorithm in ALGORITHMS:
+            directory = self.run_dir(scene, seed, algorithm)
+            if not directory.is_dir():
+                continue
+            for path in directory.glob("eye_*.raw"):
+                path.unlink()
+            status = directory / "status"
+            if status.is_dir():
+                safe_remove_tree(status, self.root)
+
+    def metric_rows(self) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for scene in self.config["scenes"]:
+            for seed_value in self.config["seeds"]:
+                seed = int(seed_value)
+                value = load_json(self.metrics_path(scene, seed))
+                for region in REGIONS:
+                    row: dict[str, Any] = {
+                        "scene": scene["name"],
+                        "seed": seed,
+                        "region": region,
+                        "reference_noise_bce_asinh": value["reference_noise"].get(
+                            "bce_asinh"
+                        ),
+                    }
+                    for algorithm in ALGORITHMS:
+                        result = value["algorithms"][algorithm]["regions"][region]
+                        for metric in (
+                            "count",
+                            "bce_asinh",
+                            "nbi_asinh",
+                            "rho_asinh",
+                            "bce_linear_rgb",
+                            "nbi_linear_rgb",
+                            "common_mode_asinh",
+                        ):
+                            row[f"{algorithm}_{metric}"] = result.get(metric)
+                    for baseline in ("A", "B"):
+                        contrast = value.get("contrasts", {}).get(
+                            f"C/{baseline}", {}
+                        ).get(region, {})
+                        for metric, ratio in contrast.items():
+                            row[f"C_{baseline}_{metric}_ratio"] = ratio
+                    if region == "all":
+                        for algorithm in ALGORITHMS:
+                            for eye in ("left", "right"):
+                                quality = value["algorithms"][algorithm][
+                                    "per_eye"
+                                ][eye]
+                                for metric in (
+                                    "mse_linear_rgb",
+                                    "relative_mse_linear_rgb",
+                                    "mse_asinh_luminance",
+                                    "psnr_asinh",
+                                    "bias_asinh_luminance",
+                                    "gradient_mse",
+                                    "laplacian_mse",
+                                    "temporal_flicker_mse",
+                                ):
+                                    row[
+                                        f"{algorithm}_{eye}_{metric}"
+                                    ] = quality.get(metric)
+                    rows.append(row)
+        return rows
+
+    def hierarchical_bootstrap(
+        self,
+        values: Mapping[str, Sequence[float]],
+        replicates: int,
+        seed_key: str,
+    ) -> tuple[float, float]:
+        scenes = sorted(values)
+        rng_seed = int.from_bytes(
+            hashlib.sha256(seed_key.encode("utf-8")).digest()[:8], "little"
+        ) ^ self.master_seed
+        rng = random.Random(rng_seed)
+        samples: list[float] = []
+        for _ in range(replicates):
+            draw: list[float] = []
+            for _scene_draw in scenes:
+                scene = rng.choice(scenes)
+                scene_values = values[scene]
+                draw.extend(
+                    rng.choice(scene_values) for _ in range(len(scene_values))
+                )
+            samples.append(statistics.fmean(draw))
+        samples.sort()
+        low = samples[max(0, math.ceil(0.025 * len(samples)) - 1)]
+        high = samples[min(len(samples) - 1, math.ceil(0.975 * len(samples)) - 1)]
+        return low, high
+
+    def sign_flip_p(self, values: Sequence[float], trials: int, key: str) -> float:
+        if not values:
+            return math.nan
+        observed = abs(statistics.fmean(values))
+        rng_seed = int.from_bytes(
+            hashlib.sha256(key.encode("utf-8")).digest()[:8], "little"
+        ) ^ self.master_seed
+        rng = random.Random(rng_seed)
+        exceed = 0
+        for _ in range(trials):
+            value = abs(
+                statistics.fmean(
+                    item if rng.getrandbits(1) else -item for item in values
+                )
+            )
+            if value >= observed:
+                exceed += 1
+        return (exceed + 1.0) / (trials + 1.0)
+
+    def paired_stat(
+        self,
+        rows: Sequence[Mapping[str, Any]],
+        baseline: str,
+        metric: str,
+        region: str = "all",
+        additive: bool = False,
+    ) -> dict[str, Any] | None:
+        grouped: dict[str, list[float]] = {}
+        raw_effects: list[float] = []
+        ratios: list[float] = []
+        for row in rows:
+            # Per-eye quality rows are scene/seed aggregates and therefore
+            # implicitly belong to the full-image ("all") region.
+            if row.get("region", "all") != region:
+                continue
+            c = row.get(f"C_{metric}")
+            b = row.get(f"{baseline}_{metric}")
+            if not isinstance(c, (int, float)) or not isinstance(b, (int, float)):
+                continue
+            if additive:
+                effect = float(c) - float(b)
+            else:
+                if c <= 0 or b <= 0:
+                    continue
+                ratio = float(c) / float(b)
+                ratios.append(ratio)
+                effect = math.log(ratio)
+            grouped.setdefault(str(row["scene"]), []).append(effect)
+            raw_effects.append(effect)
+        if not raw_effects:
+            return None
+        replicates = int(self.config.get("bootstrap_replicates", 20000))
+        low, high = self.hierarchical_bootstrap(
+            grouped, replicates, f"{baseline}:{metric}:{region}:{additive}"
+        )
+        p = self.sign_flip_p(
+            raw_effects,
+            int(self.config.get("permutation_trials", 100000)),
+            f"{baseline}:{metric}:{region}:{additive}",
+        )
+        if additive:
+            return {
+                "estimate": statistics.fmean(raw_effects),
+                "ci95": [low, high],
+                "p_sign_flip": p,
+                "pair_count": len(raw_effects),
+            }
+        return {
+            "geometric_mean_ratio": math.exp(statistics.fmean(raw_effects)),
+            "ci95": [math.exp(low), math.exp(high)],
+            "paired_median_reduction": 1.0 - statistics.median(ratios),
+            "improved_fraction": sum(value < 1.0 for value in ratios)
+            / len(ratios),
+            "p_sign_flip": p,
+            "pair_count": len(raw_effects),
+        }
+
+    def quality_rows(self) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        metrics = (
+            "mse_linear_rgb",
+            "relative_mse_linear_rgb",
+            "mse_asinh_luminance",
+            "psnr_asinh",
+            "bias_asinh_luminance",
+            "gradient_mse",
+            "laplacian_mse",
+            "temporal_flicker_mse",
+        )
+        for scene in self.config["scenes"]:
+            for seed_value in self.config["seeds"]:
+                seed = int(seed_value)
+                value = load_json(self.metrics_path(scene, seed))
+                row: dict[str, Any] = {"scene": scene["name"], "seed": seed}
+                for algorithm in ALGORITHMS:
+                    for metric in metrics:
+                        samples = []
+                        for eye in ("left", "right"):
+                            sample = value["algorithms"][algorithm][
+                                "per_eye"
+                            ][eye].get(metric)
+                            row[f"{algorithm}_{metric}_{eye}"] = sample
+                            samples.append(sample)
+                        numeric = [
+                            float(item)
+                            for item in samples
+                            if isinstance(item, (int, float))
+                        ]
+                        row[f"{algorithm}_{metric}"] = (
+                            statistics.fmean(numeric) if numeric else None
+                        )
+                rows.append(row)
+        return rows
+
+    def summarize(self, rows: list[dict[str, Any]]) -> dict[str, Any]:
+        summary: dict[str, Any] = {
+            "schema": "tauray.stereo-v21-experiment.summary.v1",
+            "profile": self.name,
+            "generated_utc": utc_now(),
+            "formal_gates_enabled": bool(self.config.get("formal_gates", False)),
+            "contrasts": {},
+            "integrity": {"all_passed": True, "pairs": []},
+        }
+        for scene in self.config["scenes"]:
+            for seed_value in self.config["seeds"]:
+                seed = int(seed_value)
+                metrics = load_json(self.metrics_path(scene, seed))
+                integrity = metrics.get("integrity", {})
+                passed = all(
+                    integrity.get(name) is True
+                    for name in (
+                        "native_hashes_match",
+                        "fallback_reservoir_color_match",
+                        "status_counts_match_stats",
+                    )
+                )
+                summary["integrity"]["pairs"].append(
+                    {
+                        "scene": scene["name"],
+                        "seed": seed,
+                        "passed": passed,
+                        "checks": integrity,
+                    }
+                )
+                summary["integrity"]["all_passed"] &= passed
+        for baseline in ("A", "B"):
+            contrast: dict[str, Any] = {}
+            for metric in ("bce_asinh", "nbi_asinh", "bce_linear_rgb"):
+                contrast[metric] = self.paired_stat(rows, baseline, metric)
+            contrast["rho_asinh_difference"] = self.paired_stat(
+                rows, baseline, "rho_asinh", additive=True
+            )
+            summary["contrasts"][f"C/{baseline}"] = contrast
+        summary["depth_C/B"] = {
+            region: self.paired_stat(rows, "B", "bce_asinh", region=region)
+            for region in ("z_lt_d", "z_eq_d", "z_gt_d")
+        }
+        summary["subgroups_C/B"] = {
+            region: self.paired_stat(rows, "B", "bce_asinh", region=region)
+            for region in (
+                "interior",
+                "boundary",
+                "diffuse",
+                "glossy",
+                "fusion_valid",
+                "source_selected",
+                "fallback",
+            )
+        }
+        subgroup_results = list(summary["depth_C/B"].values()) + list(
+            summary["subgroups_C/B"].values()
+        )
+        indexed_p = sorted(
+            (
+                (index, float(result["p_sign_flip"]))
+                for index, result in enumerate(subgroup_results)
+                if result and isinstance(result.get("p_sign_flip"), (int, float))
+            ),
+            key=lambda item: item[1],
+        )
+        running = 0.0
+        total_tests = len(indexed_p)
+        for rank, (index, p_value) in enumerate(indexed_p):
+            adjusted = min(1.0, (total_tests - rank) * p_value)
+            running = max(running, adjusted)
+            subgroup_results[index]["p_holm"] = running
+        quality = self.quality_rows()
+        summary["quality"] = {}
+        for baseline in ("A", "B"):
+            quality_summary = {
+                metric: self.paired_stat(quality, baseline, metric)
+                for metric in (
+                    "mse_linear_rgb",
+                    "relative_mse_linear_rgb",
+                    "mse_asinh_luminance",
+                    "gradient_mse",
+                    "laplacian_mse",
+                    "temporal_flicker_mse",
+                )
+            }
+            quality_summary["psnr_asinh_difference"] = self.paired_stat(
+                quality, baseline, "psnr_asinh", additive=True
+            )
+            quality_summary["bias_asinh_luminance_difference"] = (
+                self.paired_stat(
+                    quality, baseline, "bias_asinh_luminance", additive=True
+                )
+            )
+            for eye in ("left", "right"):
+                for metric in ("mse_linear_rgb", "gradient_mse"):
+                    quality_summary[f"{metric}_{eye}"] = self.paired_stat(
+                        quality, baseline, f"{metric}_{eye}"
+                    )
+            summary["quality"][f"C/{baseline}"] = quality_summary
+
+        noise_by_scene: dict[str, float] = {}
+        for row in rows:
+            if row["region"] != "all":
+                continue
+            noise = row.get("reference_noise_bce_asinh")
+            baseline = row.get("B_bce_asinh")
+            if isinstance(noise, (int, float)) and isinstance(
+                baseline, (int, float)
+            ) and baseline > 0:
+                fraction = float(noise) / float(baseline)
+                name = str(row["scene"])
+                noise_by_scene[name] = max(noise_by_scene.get(name, 0.0), fraction)
+        summary["reference_noise_fraction"] = noise_by_scene
+        summary["reference_noise_sufficient_by_scene"] = {
+            name: fraction <= 0.10
+            for name, fraction in noise_by_scene.items()
+        }
+        reference_insufficient = bool(self.config.get("formal_gates", False)) and any(
+            value > 0.10 for value in noise_by_scene.values()
+        )
+
+        gates: list[dict[str, Any]] = []
+
+        def gate(name: str, passed: bool, observed: object) -> None:
+            gates.append({"name": name, "passed": bool(passed), "observed": observed})
+
+        if self.config.get("formal_gates", False):
+            gate(
+                "native hash, fallback, and status integrity",
+                summary["integrity"]["all_passed"],
+                summary["integrity"],
+            )
+            for baseline in ("A", "B"):
+                result = summary["contrasts"][f"C/{baseline}"]["bce_asinh"]
+                gate(
+                    f"C/{baseline} BCE ratio <= 0.90",
+                    bool(result)
+                    and result["geometric_mean_ratio"] <= 0.90
+                    and result["ci95"][1] < 1.0,
+                    result,
+                )
+                gate(
+                    f"C/{baseline} improved fraction >= 0.70",
+                    bool(result) and result["improved_fraction"] >= 0.70,
+                    result,
+                )
+                nbi = summary["contrasts"][f"C/{baseline}"]["nbi_asinh"]
+                gate(
+                    f"C/{baseline} NBI ratio <= 0.90",
+                    bool(nbi)
+                    and nbi["geometric_mean_ratio"] <= 0.90
+                    and nbi["ci95"][1] < 1.0,
+                    nbi,
+                )
+                rho = summary["contrasts"][f"C/{baseline}"][
+                    "rho_asinh_difference"
+                ]
+                gate(
+                    f"C/{baseline} rho increases",
+                    bool(rho) and rho["ci95"][0] > 0.0,
+                    rho,
+                )
+                linear = summary["contrasts"][f"C/{baseline}"]["bce_linear_rgb"]
+                gate(
+                    f"C/{baseline} linear BCE improves",
+                    bool(linear) and linear["ci95"][1] < 1.0,
+                    linear,
+                )
+                for eye in ("left", "right"):
+                    mse = summary["quality"][f"C/{baseline}"][
+                        f"mse_linear_rgb_{eye}"
+                    ]
+                    gradient = summary["quality"][f"C/{baseline}"][
+                        f"gradient_mse_{eye}"
+                    ]
+                    gate(
+                        f"C/{baseline} {eye} MSE non-inferior",
+                        bool(mse) and mse["ci95"][1] <= 1.02,
+                        mse,
+                    )
+                    gate(
+                        f"C/{baseline} {eye} gradient non-inferior",
+                        bool(gradient) and gradient["ci95"][1] <= 1.05,
+                        gradient,
+                    )
+            for region, result in summary["depth_C/B"].items():
+                gate(
+                    f"C/B {region} BCE improves",
+                    bool(result) and result["ci95"][1] < 1.0,
+                    result,
+                )
+        else:
+            gate(
+                "smoke pipeline integrity",
+                summary["integrity"]["all_passed"],
+                summary["integrity"],
+            )
+
+        summary["gates"] = gates
+        summary["reference_insufficient"] = reference_insufficient
+        if reference_insufficient:
+            summary["decision"] = "reference_insufficient"
+        elif all(item["passed"] for item in gates):
+            summary["decision"] = "pass"
+        else:
+            summary["decision"] = "fail"
+
+        primary_bce = [
+            summary["contrasts"][contrast]["bce_asinh"]
+            for contrast in ("C/A", "C/B")
+        ]
+        summary["strong_binocular_consistency_improvement"] = all(
+            result
+            and result["geometric_mean_ratio"] <= 0.80
+            and result["ci95"][1] < 1.0
+            for result in primary_bce
+        )
+
+        ab_ratios: list[float] = []
+        for row in rows:
+            if row["region"] != "all":
+                continue
+            a = row.get("A_bce_asinh")
+            b = row.get("B_bce_asinh")
+            if isinstance(a, (int, float)) and isinstance(b, (int, float)) and a > 0:
+                ab_ratios.append(float(b) / float(a))
+        quality_ab_ratios: list[float] = []
+        for row in quality:
+            a = row.get("A_mse_linear_rgb")
+            b = row.get("B_mse_linear_rgb")
+            if isinstance(a, (int, float)) and isinstance(
+                b, (int, float)
+            ) and a > 0 and b > 0:
+                quality_ab_ratios.append(float(b) / float(a))
+        if ab_ratios:
+            ab_geometric = math.exp(
+                statistics.fmean(math.log(value) for value in ab_ratios)
+            )
+            quality_geometric = (
+                math.exp(
+                    statistics.fmean(
+                        math.log(value) for value in quality_ab_ratios
+                    )
+                )
+                if quality_ab_ratios
+                else None
+            )
+            summary["A_B_equivalence"] = {
+                "bce_geometric_mean_ratio": ab_geometric,
+                "per_eye_mse_geometric_mean_ratio": quality_geometric,
+                "within_5_percent": 0.95 <= ab_geometric <= 1.05
+                and quality_geometric is not None
+                and 0.95 <= quality_geometric <= 1.05,
+            }
+        return summary
+
+    def write_pairs_csv(self, rows: Sequence[Mapping[str, Any]]) -> None:
+        path = self.root / "pairs.csv"
+        fields = sorted({key for row in rows for key in row})
+        with path.open("w", newline="", encoding="utf-8") as output:
+            writer = csv.DictWriter(output, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
+
+    def write_svg(self, summary: Mapping[str, Any]) -> None:
+        entries: list[tuple[str, float, float, float]] = []
+        for contrast in ("C/A", "C/B"):
+            for metric in ("bce_asinh", "nbi_asinh", "bce_linear_rgb"):
+                value = summary["contrasts"][contrast].get(metric)
+                if value:
+                    entries.append(
+                        (
+                            f"{contrast} {metric}",
+                            value["geometric_mean_ratio"],
+                            value["ci95"][0],
+                            value["ci95"][1],
+                        )
+                    )
+        width = 900
+        height = 70 + 42 * len(entries)
+        left, right = 260, 860
+        x_min, x_max = 0.5, 1.2
+
+        def x_position(value: float) -> float:
+            clipped = min(max(value, x_min), x_max)
+            return left + (clipped - x_min) / (x_max - x_min) * (right - left)
+
+        lines = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
+            f'height="{height}" viewBox="0 0 {width} {height}">',
+            '<rect width="100%" height="100%" fill="white"/>',
+            '<style>text{font-family:Segoe UI,Arial;font-size:14px}</style>',
+            f'<line x1="{x_position(1.0):.1f}" y1="35" '
+            f'x2="{x_position(1.0):.1f}" y2="{height-25}" '
+            'stroke="#b91c1c" stroke-dasharray="5,5"/>',
+        ]
+        for index, (label, point, low, high) in enumerate(entries):
+            y = 55 + index * 42
+            lines.append(f'<text x="12" y="{y+5}">{label}</text>')
+            lines.append(
+                f'<line x1="{x_position(low):.1f}" y1="{y}" '
+                f'x2="{x_position(high):.1f}" y2="{y}" '
+                'stroke="#1f2937" stroke-width="2"/>'
+            )
+            lines.append(
+                f'<circle cx="{x_position(point):.1f}" cy="{y}" r="5" '
+                'fill="#2563eb"/>'
+            )
+            lines.append(
+                f'<text x="{right+5}" y="{y+5}">{point:.3f} '
+                f'[{low:.3f}, {high:.3f}]</text>'
+            )
+        lines.append("</svg>")
+        plots = self.root / "plots"
+        plots.mkdir(parents=True, exist_ok=True)
+        (plots / "forest.svg").write_text("\n".join(lines), encoding="utf-8")
+
+    def write_markdown(self, summary: Mapping[str, Any]) -> None:
+        scope = (
+            "formal acceptance gates enabled"
+            if summary["formal_gates_enabled"]
+            else "pipeline Smoke only; effect sizes are not scientific evidence"
+        )
+        lines = [
+            f"# Stereo ReSTIR v2.1 experiment: {self.name}",
+            "",
+            f"- Decision: **{summary['decision']}**",
+            f"- Generated: {summary['generated_utc']}",
+            f"- Resolution: {self.width}×{self.height}",
+            f"- Scenes × seeds: {len(self.config['scenes'])} × "
+            f"{len(self.config['seeds'])}",
+            f"- Strong binocular-consistency improvement: "
+            f"**{summary['strong_binocular_consistency_improvement']}**",
+            f"- Scope: {scope}",
+            "",
+            "## Primary contrasts",
+            "",
+            "| Contrast | Metric | Ratio/difference | 95% CI | Improved | p |",
+            "|---|---|---:|---:|---:|---:|",
+        ]
+        for contrast in ("C/A", "C/B"):
+            for metric in ("bce_asinh", "nbi_asinh", "bce_linear_rgb"):
+                value = summary["contrasts"][contrast].get(metric)
+                if not value:
+                    continue
+                lines.append(
+                    f"| {contrast} | {metric} | "
+                    f"{value['geometric_mean_ratio']:.4f} | "
+                    f"[{value['ci95'][0]:.4f}, {value['ci95'][1]:.4f}] | "
+                    f"{value['improved_fraction']:.1%} | "
+                    f"{value['p_sign_flip']:.4g} |"
+                )
+            rho = summary["contrasts"][contrast].get("rho_asinh_difference")
+            if rho:
+                lines.append(
+                    f"| {contrast} | rho difference | {rho['estimate']:.4f} | "
+                    f"[{rho['ci95'][0]:.4f}, {rho['ci95'][1]:.4f}] | — | "
+                    f"{rho['p_sign_flip']:.4g} |"
+                )
+        lines += [
+            "",
+            "## Per-eye quality and temporal guards",
+            "",
+            "| Contrast | Metric | Ratio/difference | 95% CI |",
+            "|---|---|---:|---:|",
+        ]
+        for contrast in ("C/A", "C/B"):
+            for metric in (
+                "mse_linear_rgb",
+                "gradient_mse",
+                "laplacian_mse",
+                "temporal_flicker_mse",
+            ):
+                value = summary["quality"][contrast].get(metric)
+                if value:
+                    lines.append(
+                        f"| {contrast} | {metric} | "
+                        f"{value['geometric_mean_ratio']:.4f} | "
+                        f"[{value['ci95'][0]:.4f}, "
+                        f"{value['ci95'][1]:.4f}] |"
+                    )
+            psnr = summary["quality"][contrast].get(
+                "psnr_asinh_difference"
+            )
+            if psnr:
+                lines.append(
+                    f"| {contrast} | asinh PSNR difference | "
+                    f"{psnr['estimate']:.4f} | "
+                    f"[{psnr['ci95'][0]:.4f}, "
+                    f"{psnr['ci95'][1]:.4f}] |"
+                )
+        lines += [
+            "",
+            "## Acceptance gates",
+            "",
+            "| Result | Gate |",
+            "|---|---|",
+        ]
+        for gate in summary["gates"]:
+            lines.append(f"| {'PASS' if gate['passed'] else 'FAIL'} | {gate['name']} |")
+        if summary.get("A_B_equivalence"):
+            equivalence = summary["A_B_equivalence"]
+            quality_ratio = equivalence[
+                "per_eye_mse_geometric_mean_ratio"
+            ]
+            quality_text = (
+                f"{quality_ratio:.4f}"
+                if isinstance(quality_ratio, (int, float))
+                else "n/a"
+            )
+            lines += [
+                "",
+                "## Native-chain comparability",
+                "",
+                f"A/B BCE geometric ratio: "
+                f"{equivalence['bce_geometric_mean_ratio']:.4f}; "
+                f"per-eye MSE ratio: "
+                f"{quality_text}; "
+                f"within ±5%: {equivalence['within_5_percent']}.",
+            ]
+        lines += [
+            "",
+            "## Reference noise floor",
+            "",
+            "| Scene | Half-difference/B BCE | Sufficient |",
+            "|---|---:|---:|",
+        ]
+        for scene, fraction in sorted(
+            summary["reference_noise_fraction"].items()
+        ):
+            sufficient = summary["reference_noise_sufficient_by_scene"][
+                scene
+            ]
+            lines.append(
+                f"| {scene} | {fraction:.4f} | {sufficient} |"
+            )
+        lines += [
+            "",
+            "Machine-readable details are in `summary.json` and `pairs.csv`. "
+            "The forest plot is in `plots/forest.svg`.",
+            "",
+        ]
+        (self.root / "report.md").write_text("\n".join(lines), encoding="utf-8")
+
+    def failed_raw_pairs(
+        self, summary: Mapping[str, Any]
+    ) -> set[tuple[str, int]]:
+        insufficient_scenes = {
+            str(scene)
+            for scene, sufficient in summary[
+                "reference_noise_sufficient_by_scene"
+            ].items()
+            if not sufficient
+        }
+        failed: set[tuple[str, int]] = set()
+        for scene in self.config["scenes"]:
+            scene_name = str(scene["name"])
+            for seed_value in self.config["seeds"]:
+                seed = int(seed_value)
+                if scene_name in insufficient_scenes:
+                    failed.add((scene_name, seed))
+                    continue
+                metrics = load_json(self.metrics_path(scene, seed))
+                algorithms = metrics["algorithms"]
+                keep = False
+                for baseline in ("A", "B"):
+                    c_bce = algorithms["C"]["regions"]["all"].get(
+                        "bce_asinh"
+                    )
+                    b_bce = algorithms[baseline]["regions"]["all"].get(
+                        "bce_asinh"
+                    )
+                    if (
+                        not isinstance(c_bce, (int, float))
+                        or not isinstance(b_bce, (int, float))
+                        or b_bce <= 0
+                        or c_bce / b_bce > 0.90
+                    ):
+                        keep = True
+                    for eye in ("left", "right"):
+                        c_eye = algorithms["C"]["per_eye"][eye]
+                        b_eye = algorithms[baseline]["per_eye"][eye]
+                        for metric, limit in (
+                            ("mse_linear_rgb", 1.02),
+                            ("gradient_mse", 1.05),
+                        ):
+                            c_value = c_eye.get(metric)
+                            b_value = b_eye.get(metric)
+                            if (
+                                not isinstance(c_value, (int, float))
+                                or not isinstance(b_value, (int, float))
+                                or b_value <= 0
+                                or c_value / b_value > limit
+                            ):
+                                keep = True
+                if keep:
+                    failed.add((scene_name, seed))
+        return failed
+
+    def report(self) -> str:
+        self.initialize_manifest()
+        rows = self.metric_rows()
+        self.write_pairs_csv(rows)
+        summary = self.summarize(rows)
+        write_json(self.root / "summary.json", summary)
+        self.write_svg(summary)
+        self.write_markdown(summary)
+        if self.keep_raw != "all":
+            retain = (
+                self.failed_raw_pairs(summary)
+                if self.keep_raw == "failures"
+                and summary["decision"] != "pass"
+                else set()
+            )
+            for scene in self.config["scenes"]:
+                for seed in self.config["seeds"]:
+                    key = (str(scene["name"]), int(seed))
+                    if key not in retain:
+                        self.remove_seed_raw(scene, int(seed))
+        print(f"Decision: {summary['decision']}")
+        print(f"Report: {self.root / 'report.md'}")
+        return str(summary["decision"])
+
+    def all(self) -> str:
+        self.prepare()
+        self.run()
+        if self.dry_run:
+            return "pass"
+        self.analyze()
+        return self.report()
+
+
+def status_file(directory: Path, eye: int, frame: int) -> Path:
+    return directory / (
+        f"status_{'left' if eye == 0 else 'right'}_{frame:06d}.u32"
+    )
+
+
+def make_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "action", choices=("prepare", "run", "analyze", "report", "all")
+    )
+    parser.add_argument(
+        "--profile",
+        default="smoke",
+        help="smoke, formal, formal_hd, or a profile JSON path",
+    )
+    parser.add_argument("--exe", help="path to tauray executable")
+    parser.add_argument("--metrics-exe", help="path to stereo-v21-metrics")
+    parser.add_argument("--scene-root", help="root containing external scenes")
+    parser.add_argument("--output-root", help="experiment output parent")
+    parser.add_argument(
+        "--keep-raw",
+        choices=("failures", "all", "none"),
+        default="failures",
+    )
+    parser.add_argument("--dry-run", action="store_true")
+    return parser
+
+
+def main() -> int:
+    args = make_parser().parse_args()
+    try:
+        if args.dry_run and args.action not in ("prepare", "run", "all"):
+            raise ExperimentError(
+                "--dry-run is supported only for prepare, run, and all"
+            )
+        experiment = Experiment(args)
+        decision = getattr(experiment, args.action)()
+        if args.action in ("report", "all"):
+            if decision == "reference_insufficient":
+                return 2
+            if decision != "pass":
+                return 3
+        return 0
+    except (ExperimentError, OSError, ValueError, KeyError) as error:
+        print(f"experiment failed: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

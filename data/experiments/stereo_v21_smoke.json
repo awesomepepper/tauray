@@ -1,0 +1,32 @@
+{
+  "name": "smoke",
+  "executable": "C:/code/tauray/build/Debug/tauray.exe",
+  "metrics_executable": "C:/code/tauray/build/Debug/stereo-v21-metrics.exe",
+  "width": 128,
+  "height": 96,
+  "ipd": 0.064,
+  "warmup_frames": 4,
+  "measurement_frames": 8,
+  "seeds": [17, 29, 43, 61],
+  "master_seed": 20260724,
+  "reference_spp": 512,
+  "reference_seeds": [900001, 900002],
+  "bootstrap_replicates": 2000,
+  "permutation_trials": 10000,
+  "formal_gates": false,
+  "common_args": [
+    "--max-ray-depth=8",
+    "--restir.temporal-reuse=on",
+    "--restir.canonical-samples=1",
+    "--restir.spatial-samples=2",
+    "--restir.shift-mapping-type=hybrid-shift"
+  ],
+  "scenes": [
+    {
+      "name": "stereo_v21_depth_layers",
+      "path": "{repo}/test/pbrt/stereo_v21_depth_layers.pbrt",
+      "zero_disparity_distance": 3,
+      "arguments": []
+    }
+  ]
+}

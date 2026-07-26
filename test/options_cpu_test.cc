@@ -23,7 +23,8 @@ int main()
         tr::parse_command(
             "renderer stereo-restir-v2.1\n"
             "stereo-restir-v21.stereo-reuse off\n"
-            "stereo-restir-v21.stats-output \"results/stereo stats.jsonl\"\n",
+            "stereo-restir-v21.stats-output \"results/stereo stats.jsonl\"\n"
+            "stereo-restir-v21.status-output \"results/status masks\"\n",
             config_options
         ),
         "failed to parse Stereo ReSTIR v2.1 config options"
@@ -44,11 +45,16 @@ int main()
             "results/stereo stats.jsonl",
         "structured string option was not parsed"
     )) return 1;
+    if(!require(
+        config_options.stereo_restir_v21.status_output ==
+            "results/status masks",
+        "status output option was not parsed"
+    )) return 1;
 
     tr::options positional_options;
     if(!require(
         tr::parse_command(
-            "stereo-restir-v21 on,results/positional.jsonl\n",
+            "stereo-restir-v21 on,results/positional.jsonl,results/status\n",
             positional_options
         ),
         "failed to parse positional structured string option"
@@ -56,7 +62,9 @@ int main()
     if(!require(
         positional_options.stereo_restir_v21.stereo_reuse &&
         positional_options.stereo_restir_v21.stats_output ==
-            "results/positional.jsonl",
+            "results/positional.jsonl" &&
+        positional_options.stereo_restir_v21.status_output ==
+            "results/status",
         "positional structured members have incorrect values"
     )) return 1;
 
@@ -64,8 +72,12 @@ int main()
     char renderer_arg[] = "--renderer=stereo-restir-v2.1";
     char stats_arg[] =
         "--stereo-restir-v21.stats-output=results/command line.jsonl";
+    char status_arg[] =
+        "--stereo-restir-v21.status-output=results/command-status";
     char scene[] = "scene.gltf";
-    char* argv[] = {program, renderer_arg, stats_arg, scene, nullptr};
+    char* argv[] = {
+        program, renderer_arg, stats_arg, status_arg, scene, nullptr
+    };
     tr::options command_line_options;
     try
     {
@@ -81,6 +93,11 @@ int main()
         command_line_options.stereo_restir_v21.stats_output ==
             "results/command line.jsonl",
         "command-line structured string has incorrect value"
+    )) return 1;
+    if(!require(
+        command_line_options.stereo_restir_v21.status_output ==
+            "results/command-status",
+        "command-line status output has incorrect value"
     )) return 1;
 
     tr::options legacy_options;

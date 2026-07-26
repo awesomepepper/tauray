@@ -31,6 +31,10 @@ public:
         // Statistics are completely disabled (including GPU allocations and
         // shader instrumentation) when this is empty.
         std::string stats_output;
+        // Optional directory for one uint32 status mask per eye and frame.
+        // This enables only the readback required by the masks; shader
+        // counters remain disabled unless stats_output is also set.
+        std::string status_output;
         uint32_t global_seed = 0;
         // CPU diagnostics only. This value is deliberately never sent to a
         // shader or used by correspondence/fusion.

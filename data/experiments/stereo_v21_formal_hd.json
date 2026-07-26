@@ -1,0 +1,39 @@
+{
+  "name": "formal-hd",
+  "scene_root": "C:/code/scene",
+  "executable": "C:/code/tauray/build/Release/tauray.exe",
+  "metrics_executable": "C:/code/tauray/build/Release/stereo-v21-metrics.exe",
+  "width": 1280,
+  "height": 720,
+  "ipd": 0.064,
+  "warmup_frames": 16,
+  "measurement_frames": 32,
+  "seeds": [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008],
+  "master_seed": 20260724,
+  "reference_spp": 16384,
+  "reference_seeds": [900001, 900002],
+  "bootstrap_replicates": 20000,
+  "permutation_trials": 100000,
+  "formal_gates": true,
+  "common_args": [
+    "--max-ray-depth=8",
+    "--restir.temporal-reuse=on",
+    "--restir.canonical-samples=1",
+    "--restir.spatial-samples=2",
+    "--restir.shift-mapping-type=hybrid-shift"
+  ],
+  "scenes": [
+    {
+      "name": "stereo_v21_depth_layers",
+      "path": "{repo}/test/pbrt/stereo_v21_depth_layers.pbrt",
+      "zero_disparity_distance": 3,
+      "arguments": []
+    },
+    {
+      "name": "veach-bidir",
+      "path": "{scene_root}/veach-bidir-tauray/scene-v4.pbrt",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    }
+  ]
+}

@@ -157,7 +157,8 @@ stereo_restir_v21_renderer::stereo_restir_v21_renderer(
         );
     }
 
-    if(this->opt.stereo_reuse || !this->opt.stats_output.empty())
+    if(this->opt.stereo_reuse || !this->opt.stats_output.empty() ||
+       !this->opt.status_output.empty())
     {
         stereo_restir_v21_stage::options stereo_opt;
         stereo_opt.native = this->opt.restir_options;
@@ -170,6 +171,7 @@ stereo_restir_v21_renderer::stereo_restir_v21_renderer(
         stereo_opt.reverse_fusion_order = reverse_fusion_order &&
             reverse_fusion_order[0] != '\0' && reverse_fusion_order[0] != '0';
         stereo_opt.stats_output = this->opt.stats_output;
+        stereo_opt.status_output = this->opt.status_output;
         stereo_opt.global_seed = this->opt.global_seed;
         stereo_opt.recentering_distance = this->opt.recentering_distance;
         stereo.emplace(
@@ -252,7 +254,8 @@ stereo_restir_v21_renderer::stereo_restir_v21_renderer(
 
 stereo_restir_v21_renderer::~stereo_restir_v21_renderer()
 {
-    if(stereo && !opt.stats_output.empty())
+    if(stereo &&
+       (!opt.stats_output.empty() || !opt.status_output.empty()))
     {
         // Keep the stage and its mapped readback allocations alive while the
         // final in-flight frame slots complete and are serialized.

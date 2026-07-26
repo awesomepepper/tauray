@@ -63,6 +63,22 @@ feature_stage::feature_stage(
     case feature_stage::INSTANCE_ID:
         feature = "vec4(gl_InstanceID, gl_PrimitiveID, 0, 1)";
         break;
+    case feature_stage::MATERIAL:
+        feature =
+            "vec4(mat.metallic, mat.roughness, mat.transmittance, mat.ior_out)";
+        break;
+    case feature_stage::SURFACE_KEY:
+        // The headless output path is floating point. Split both uint32 key
+        // components into exactly representable 16-bit words so analysis can
+        // reconstruct the same flattened instance/primitive identity used by
+        // the v2.1 raster G-buffer without losing high bits.
+        feature =
+            "vec4("
+            "float(uint(instance_id) & 0xffffu), "
+            "float(uint(instance_id) >> 16u), "
+            "float(uint(gl_PrimitiveID) & 0xffffu), "
+            "float(uint(gl_PrimitiveID) >> 16u))";
+        break;
     }
     std::map<std::string, std::string> defines;
     rt_camera_stage::get_common_defines(defines);

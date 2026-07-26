@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
 #include <iomanip>
 #include <sstream>
 
@@ -252,6 +253,12 @@ stereo_restir_v21_stage::stereo_restir_v21_stage(
 
     uvec2 size = views[0].get_size();
     statistics_pixel_count = size_t(size.x) * size_t(size.y);
+    if(!opt.status_output.empty() && !opt.stereo_reuse)
+    {
+        throw std::runtime_error(
+            "Stereo ReSTIR PT v2.1 status output requires stereo reuse"
+        );
+    }
     if(!opt.stats_output.empty())
     {
         statistics_output.open(
@@ -265,16 +272,35 @@ stereo_restir_v21_stage::stereo_restir_v21_stage(
                 opt.stats_output
             );
         }
+    }
 
+    if(!opt.status_output.empty())
+    {
+        std::error_code error;
+        std::filesystem::create_directories(opt.status_output, error);
+        if(error || !std::filesystem::is_directory(opt.status_output))
+        {
+            throw std::runtime_error(
+                "Unable to create Stereo ReSTIR PT v2.1 status directory: " +
+                opt.status_output
+            );
+        }
+    }
+
+    if(statistics_output.is_open() || !opt.status_output.empty())
+    {
         const size_t counters_size =
             2u * STAT_COUNTERS_PER_EYE * sizeof(uint32_t);
         const size_t per_pixel_size =
             2u * statistics_pixel_count * sizeof(uint32_t);
         for(statistics_slot& slot: statistics)
         {
-            slot.counters = create_download_buffer(dev, counters_size);
             slot.status = create_download_buffer(dev, per_pixel_size);
-            slot.depth = create_download_buffer(dev, per_pixel_size);
+            if(statistics_output.is_open())
+            {
+                slot.counters = create_download_buffer(dev, counters_size);
+                slot.depth = create_download_buffer(dev, per_pixel_size);
+            }
         }
     }
 
@@ -674,7 +700,7 @@ void stereo_restir_v21_stage::prepare_statistics(
     vk::CommandBuffer cmd,
     uint32_t frame_index
 ){
-    if(!statistics_output.is_open())
+    if(!statistics_output.is_open() && opt.status_output.empty())
         return;
 
     // begin_frame() has already waited for this frame slot's fence, so its
@@ -682,25 +708,34 @@ void stereo_restir_v21_stage::prepare_statistics(
     consume_statistics(frame_index);
 
     statistics_slot& slot = statistics[frame_index];
-    cmd.fillBuffer(*slot.counters, 0, VK_WHOLE_SIZE, 0u);
-    buffer_barrier(
-        cmd, *slot.counters,
-        vk::AccessFlagBits::eTransferWrite,
-        vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eShaderWrite,
-        vk::PipelineStageFlagBits::eTransfer,
-        vk::PipelineStageFlagBits::eComputeShader
-    );
+    if(statistics_output.is_open())
+    {
+        cmd.fillBuffer(*slot.counters, 0, VK_WHOLE_SIZE, 0u);
+        buffer_barrier(
+            cmd, *slot.counters,
+            vk::AccessFlagBits::eTransferWrite,
+            vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eShaderWrite,
+            vk::PipelineStageFlagBits::eTransfer,
+            vk::PipelineStageFlagBits::eComputeShader
+        );
+    }
 
     slot.frame_number = dev->ctx->get_frame_counter() - 1u;
-    scene* current_scene = scene_data->get_scene();
-    if(current_scene)
+    if(statistics_output.is_open())
     {
-        std::vector<entity> cameras = get_sorted_cameras(*current_scene);
-        for(unsigned eye = 0; eye < 2 && eye < cameras.size(); ++eye)
+        scene* current_scene = scene_data->get_scene();
+        if(current_scene)
         {
-            const camera* cam = current_scene->get<camera>(cameras[eye]);
-            if(cam)
-                slot.projection_inverse[eye] = inverse(cam->get_projection_matrix());
+            std::vector<entity> cameras = get_sorted_cameras(*current_scene);
+            for(unsigned eye = 0; eye < 2 && eye < cameras.size(); ++eye)
+            {
+                const camera* cam = current_scene->get<camera>(cameras[eye]);
+                if(cam)
+                {
+                    slot.projection_inverse[eye] =
+                        inverse(cam->get_projection_matrix());
+                }
+            }
         }
     }
     slot.pending = true;
@@ -710,18 +745,21 @@ void stereo_restir_v21_stage::record_statistics_readback(
     vk::CommandBuffer cmd,
     uint32_t frame_index
 ){
-    if(!statistics_output.is_open())
+    if(!statistics_output.is_open() && opt.status_output.empty())
         return;
 
     statistics_slot& slot = statistics[frame_index];
 
-    buffer_barrier(
-        cmd, *slot.counters,
-        vk::AccessFlagBits::eShaderWrite,
-        vk::AccessFlagBits::eHostRead,
-        vk::PipelineStageFlagBits::eComputeShader,
-        vk::PipelineStageFlagBits::eHost
-    );
+    if(statistics_output.is_open())
+    {
+        buffer_barrier(
+            cmd, *slot.counters,
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eHostRead,
+            vk::PipelineStageFlagBits::eComputeShader,
+            vk::PipelineStageFlagBits::eHost
+        );
+    }
 
     if(!opt.stereo_reuse)
         return;
@@ -753,26 +791,29 @@ void stereo_restir_v21_stage::record_statistics_readback(
             }
         );
 
-        image_layout_barrier(
-            cmd, views[eye].depth,
-            vk::ImageLayout::eGeneral,
-            vk::ImageLayout::eTransferSrcOptimal,
-            vk::AccessFlagBits::eShaderRead,
-            vk::AccessFlagBits::eTransferRead,
-            vk::PipelineStageFlagBits::eComputeShader,
-            vk::PipelineStageFlagBits::eTransfer
-        );
-        cmd.copyImageToBuffer(
-            views[eye].depth.image,
-            vk::ImageLayout::eTransferSrcOptimal,
-            *slot.depth,
-            vk::BufferImageCopy{
-                eye_bytes * eye, 0, 0,
-                views[eye].depth.get_layers(),
-                {0, 0, 0},
-                {views[eye].depth.size.x, views[eye].depth.size.y, 1}
-            }
-        );
+        if(statistics_output.is_open())
+        {
+            image_layout_barrier(
+                cmd, views[eye].depth,
+                vk::ImageLayout::eGeneral,
+                vk::ImageLayout::eTransferSrcOptimal,
+                vk::AccessFlagBits::eShaderRead,
+                vk::AccessFlagBits::eTransferRead,
+                vk::PipelineStageFlagBits::eComputeShader,
+                vk::PipelineStageFlagBits::eTransfer
+            );
+            cmd.copyImageToBuffer(
+                views[eye].depth.image,
+                vk::ImageLayout::eTransferSrcOptimal,
+                *slot.depth,
+                vk::BufferImageCopy{
+                    eye_bytes * eye, 0, 0,
+                    views[eye].depth.get_layers(),
+                    {0, 0, 0},
+                    {views[eye].depth.size.x, views[eye].depth.size.y, 1}
+                }
+            );
+        }
 
         image_layout_barrier(
             cmd, status_target,
@@ -783,15 +824,18 @@ void stereo_restir_v21_stage::record_statistics_readback(
             vk::PipelineStageFlagBits::eTransfer,
             vk::PipelineStageFlagBits::eComputeShader
         );
-        image_layout_barrier(
-            cmd, views[eye].depth,
-            vk::ImageLayout::eTransferSrcOptimal,
-            vk::ImageLayout::eGeneral,
-            vk::AccessFlagBits::eTransferRead,
-            vk::AccessFlagBits::eShaderRead,
-            vk::PipelineStageFlagBits::eTransfer,
-            vk::PipelineStageFlagBits::eAllCommands
-        );
+        if(statistics_output.is_open())
+        {
+            image_layout_barrier(
+                cmd, views[eye].depth,
+                vk::ImageLayout::eTransferSrcOptimal,
+                vk::ImageLayout::eGeneral,
+                vk::AccessFlagBits::eTransferRead,
+                vk::AccessFlagBits::eShaderRead,
+                vk::PipelineStageFlagBits::eTransfer,
+                vk::PipelineStageFlagBits::eAllCommands
+            );
+        }
     }
 
     buffer_barrier(
@@ -801,31 +845,38 @@ void stereo_restir_v21_stage::record_statistics_readback(
         vk::PipelineStageFlagBits::eTransfer,
         vk::PipelineStageFlagBits::eHost
     );
-    buffer_barrier(
-        cmd, *slot.depth,
-        vk::AccessFlagBits::eTransferWrite,
-        vk::AccessFlagBits::eHostRead,
-        vk::PipelineStageFlagBits::eTransfer,
-        vk::PipelineStageFlagBits::eHost
-    );
+    if(statistics_output.is_open())
+    {
+        buffer_barrier(
+            cmd, *slot.depth,
+            vk::AccessFlagBits::eTransferWrite,
+            vk::AccessFlagBits::eHostRead,
+            vk::PipelineStageFlagBits::eTransfer,
+            vk::PipelineStageFlagBits::eHost
+        );
+    }
 }
 
 void stereo_restir_v21_stage::consume_statistics(uint32_t frame_index)
 {
     statistics_slot& slot = statistics[frame_index];
-    if(!statistics_output.is_open() || !slot.pending)
+    if((!statistics_output.is_open() && opt.status_output.empty()) ||
+       !slot.pending)
         return;
 
     std::array<uint32_t, 2u * STAT_COUNTERS_PER_EYE> counters{};
-    void* counter_memory = nullptr;
-    vmaMapMemory(
-        dev->allocator, slot.counters.get_allocation(), &counter_memory
-    );
-    vmaInvalidateAllocation(
-        dev->allocator, slot.counters.get_allocation(), 0, VK_WHOLE_SIZE
-    );
-    memcpy(counters.data(), counter_memory, sizeof(counters));
-    vmaUnmapMemory(dev->allocator, slot.counters.get_allocation());
+    if(statistics_output.is_open())
+    {
+        void* counter_memory = nullptr;
+        vmaMapMemory(
+            dev->allocator, slot.counters.get_allocation(), &counter_memory
+        );
+        vmaInvalidateAllocation(
+            dev->allocator, slot.counters.get_allocation(), 0, VK_WHOLE_SIZE
+        );
+        memcpy(counters.data(), counter_memory, sizeof(counters));
+        vmaUnmapMemory(dev->allocator, slot.counters.get_allocation());
+    }
 
     struct depth_bins
     {
@@ -842,58 +893,112 @@ void stereo_restir_v21_stage::consume_statistics(uint32_t frame_index)
         vmaMapMemory(
             dev->allocator, slot.status.get_allocation(), &status_memory
         );
-        vmaMapMemory(
-            dev->allocator, slot.depth.get_allocation(), &depth_memory
-        );
         vmaInvalidateAllocation(
             dev->allocator, slot.status.get_allocation(), 0, VK_WHOLE_SIZE
-        );
-        vmaInvalidateAllocation(
-            dev->allocator, slot.depth.get_allocation(), 0, VK_WHOLE_SIZE
         );
 
         const uint32_t* pixel_status =
             static_cast<const uint32_t*>(status_memory);
-        const float* pixel_depth = static_cast<const float*>(depth_memory);
-        const uvec2 size = views[0].get_size();
-        for(unsigned eye = 0; eye < 2; ++eye)
-        for(size_t pixel = 0; pixel < statistics_pixel_count; ++pixel)
+        if(!opt.status_output.empty())
         {
-            const size_t index = eye * statistics_pixel_count + pixel;
-            if((pixel_status[index] & 1u) == 0u)
-                continue;
-
-            const uint32_t x = uint32_t(pixel % size.x);
-            const uint32_t y = uint32_t(pixel / size.x);
-            const vec2 uv = (vec2(x, y) + vec2(0.5f)) / vec2(size);
-            const vec2 ndc_xy = vec2(uv.x, 1.0f - uv.y) * 2.0f - 1.0f;
-            const vec4 view_h = slot.projection_inverse[eye] * vec4(
-                ndc_xy, pixel_depth[index], 1.0f
-            );
-            const float z = -view_h.z / view_h.w;
-            if(!std::isfinite(z) || z < 0.0f)
+            const char* eye_names[2] = {"left", "right"};
+            for(unsigned eye = 0; eye < 2; ++eye)
             {
-                bins[eye].invalid++;
-                continue;
-            }
-
-            if(std::isinf(opt.recentering_distance) ||
-               z < opt.recentering_distance * 0.99f)
-            {
-                bins[eye].nearer++;
-            }
-            else if(z > opt.recentering_distance * 1.01f)
-            {
-                bins[eye].farther++;
-            }
-            else
-            {
-                bins[eye].zero_disparity++;
+                std::ostringstream filename;
+                filename << "status_" << eye_names[eye] << '_'
+                         << std::setfill('0') << std::setw(6)
+                         << slot.frame_number << ".u32";
+                std::filesystem::path path =
+                    std::filesystem::path(opt.status_output) / filename.str();
+                std::ofstream output(path, std::ios::out | std::ios::binary);
+                if(!output)
+                {
+                    vmaUnmapMemory(
+                        dev->allocator, slot.status.get_allocation()
+                    );
+                    throw std::runtime_error(
+                        "Unable to write Stereo ReSTIR PT v2.1 status mask: " +
+                        path.string()
+                    );
+                }
+                const uint32_t* pixels =
+                    pixel_status + eye * statistics_pixel_count;
+                output.write(
+                    reinterpret_cast<const char*>(pixels),
+                    std::streamsize(
+                        statistics_pixel_count * sizeof(uint32_t)
+                    )
+                );
+                if(!output)
+                {
+                    vmaUnmapMemory(
+                        dev->allocator, slot.status.get_allocation()
+                    );
+                    throw std::runtime_error(
+                        "Short write for Stereo ReSTIR PT v2.1 status mask: " +
+                        path.string()
+                    );
+                }
             }
         }
 
-        vmaUnmapMemory(dev->allocator, slot.depth.get_allocation());
+        if(statistics_output.is_open())
+        {
+            vmaMapMemory(
+                dev->allocator, slot.depth.get_allocation(), &depth_memory
+            );
+            vmaInvalidateAllocation(
+                dev->allocator, slot.depth.get_allocation(), 0, VK_WHOLE_SIZE
+            );
+            const float* pixel_depth =
+                static_cast<const float*>(depth_memory);
+            const uvec2 size = views[0].get_size();
+            for(unsigned eye = 0; eye < 2; ++eye)
+            for(size_t pixel = 0; pixel < statistics_pixel_count; ++pixel)
+            {
+                const size_t index = eye * statistics_pixel_count + pixel;
+                if((pixel_status[index] & 1u) == 0u)
+                    continue;
+
+                const uint32_t x = uint32_t(pixel % size.x);
+                const uint32_t y = uint32_t(pixel / size.x);
+                const vec2 uv = (vec2(x, y) + vec2(0.5f)) / vec2(size);
+                const vec2 ndc_xy =
+                    vec2(uv.x, 1.0f - uv.y) * 2.0f - 1.0f;
+                const vec4 view_h = slot.projection_inverse[eye] * vec4(
+                    ndc_xy, pixel_depth[index], 1.0f
+                );
+                const float z = -view_h.z / view_h.w;
+                if(!std::isfinite(z) || z < 0.0f)
+                {
+                    bins[eye].invalid++;
+                    continue;
+                }
+
+                if(std::isinf(opt.recentering_distance) ||
+                   z < opt.recentering_distance * 0.99f)
+                {
+                    bins[eye].nearer++;
+                }
+                else if(z > opt.recentering_distance * 1.01f)
+                {
+                    bins[eye].farther++;
+                }
+                else
+                {
+                    bins[eye].zero_disparity++;
+                }
+            }
+            vmaUnmapMemory(dev->allocator, slot.depth.get_allocation());
+        }
+
         vmaUnmapMemory(dev->allocator, slot.status.get_allocation());
+    }
+
+    if(!statistics_output.is_open())
+    {
+        slot.pending = false;
+        return;
     }
 
     auto exact_timing = [&](const char* name) -> nlohmann::json {
@@ -1023,7 +1128,7 @@ void stereo_restir_v21_stage::consume_statistics(uint32_t frame_index)
 
 void stereo_restir_v21_stage::flush_statistics()
 {
-    if(!statistics_output.is_open())
+    if(!statistics_output.is_open() && opt.status_output.empty())
         return;
 
     std::array<uint32_t, MAX_FRAMES_IN_FLIGHT> indices{};

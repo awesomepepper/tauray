@@ -490,6 +490,8 @@ reservoir 均完成后执行对称的同帧跨眼复用。请将 `stereo-restir-
 单 GPU 模式；不受支持的 display、denoising、accumulation 和相机 rig 会直接报错，而
 不会静默降级。`--stereo-restir-v21.stereo-reuse=<on|off>` 控制跨眼复用，
 `--stereo-restir-v21.stats-output=<path>` 启用 JSONL 诊断。
+`--stereo-restir-v21.status-output=<directory>` 还可逐眼、逐帧写出每像素 uint32
+状态 mask。它只用于离线实验，默认关闭。
 
 旧的 `stereo-restir` 和 `stereo-restir-v2` 仅作为已知结果错误的 legacy 实验保留，
 不能作为 v2.1 的正确性基准。可用 `-DTAURAY_ENABLE_LEGACY_STEREO=OFF` 在构建中完全
@@ -561,7 +563,8 @@ trace 路径剩余部分，对性能有不小帮助。当然，运动或光照�
 ### Feature buffer / AOV renderer {#feature-buffer-aov-renderers}
 
 这些 renderer 包括 `albedo`、`world-normal`、`view-normal`、`world-pos`、`view-pos`、
-`distance`、`world-motion`、`view-motion`、`screen-motion` 和 `instance-id`。它们
+`distance`、`world-motion`、`view-motion`、`screen-motion`、`instance-id`、
+`material` 和 `surface-key`。它们
 都使用共同后端，因此大多数影响 feature buffer 的选项通常会同等影响它们。
 
 在上面的表格中，很多颜色通道看起来是黑的或极亮的。这是因为 PNG 文件无法保留
@@ -573,6 +576,10 @@ trace 路径剩余部分，对性能有不小帮助。当然，运动或光照�
 
 特别地，`instance-id` renderer 会把 instance ID 放在红色通道，triangle index 放在
 绿色通道，mesh index 放在蓝色通道。它们都是整数，所以 `.png` 不够用。
+
+`material` renderer 会把 metallic、roughness、transmittance 和输出 IOR 写入 RGBA。
+`surface-key` 则把完整 instance/primitive uint32 ID 的低/高 16 位写入 RGBA，从而
+在浮点 RAW 输出中无损保留它们。
 
 ## Alpha 到 transmittance {#alpha-to-transmittance}
 

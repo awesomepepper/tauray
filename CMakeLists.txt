@@ -183,6 +183,18 @@ add_executable(tauray
   src/main.cc
 )
 
+add_executable(stereo-v21-metrics
+  tools/stereo_v21_metrics.cc
+)
+target_include_directories(stereo-v21-metrics PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/external"
+)
+target_link_libraries(stereo-v21-metrics PRIVATE glm::glm)
+target_compile_features(stereo-v21-metrics PRIVATE cxx_std_17)
+set_property(TARGET stereo-v21-metrics PROPERTY CXX_STANDARD 17)
+set_property(TARGET stereo-v21-metrics PROPERTY CXX_STANDARD_REQUIRED ON)
+set_property(TARGET stereo-v21-metrics PROPERTY CXX_EXTENSIONS OFF)
+
 target_include_directories(tauray-core PUBLIC SYSTEM
     "external"
     "external/SPIRV-Headers/include"
@@ -252,7 +264,7 @@ set_property(TARGET tauray PROPERTY CXX_STANDARD 17)
 set_property(TARGET tauray PROPERTY CXX_STANDARD_REQUIRED ON)
 set_property(TARGET tauray PROPERTY CXX_EXTENSIONS OFF)
 
-install(TARGETS tauray
+install(TARGETS tauray stereo-v21-metrics
     RUNTIME DESTINATION bin
 )
 install(DIRECTORY shader data DESTINATION share/tauray)

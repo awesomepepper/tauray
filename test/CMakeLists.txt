@@ -16,6 +16,12 @@ target_link_libraries(stereo_v21_cpu_test PUBLIC tauray-core)
 target_include_directories(stereo_v21_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
 add_test(NAME stereo_v21_cpu_test COMMAND stereo_v21_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+add_test(
+    NAME stereo_v21_metrics_test
+    COMMAND stereo-v21-metrics self-test
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+)
+
 add_test(NAME stereo_v21_isolation
     COMMAND ${CMAKE_COMMAND}
         -DTAURAY_ROOT=${CMAKE_SOURCE_DIR}
@@ -59,10 +65,16 @@ if(TAURAY_ENABLE_GPU_TESTS)
     set(STEREO_V21_GPU_ROOT "${CMAKE_BINARY_DIR}/stereo-v21-gpu")
     set(STEREO_V21_GPU_NORMAL "${STEREO_V21_GPU_ROOT}/normal")
     set(STEREO_V21_GPU_REVERSE "${STEREO_V21_GPU_ROOT}/reverse")
+    set(STEREO_V21_GPU_MATERIAL "${STEREO_V21_GPU_ROOT}/material")
+    set(STEREO_V21_GPU_SURFACE_KEY "${STEREO_V21_GPU_ROOT}/surface-key")
+    set(STEREO_V21_GPU_STATUS_ONLY "${STEREO_V21_GPU_ROOT}/status-only")
     file(MAKE_DIRECTORY
         "${STEREO_V21_GPU_ROOT}"
         "${STEREO_V21_GPU_NORMAL}"
-        "${STEREO_V21_GPU_REVERSE}")
+        "${STEREO_V21_GPU_REVERSE}"
+        "${STEREO_V21_GPU_MATERIAL}"
+        "${STEREO_V21_GPU_SURFACE_KEY}"
+        "${STEREO_V21_GPU_STATUS_ONLY}")
 
     set(STEREO_V21_GPU_COMMON
         --renderer=stereo-restir-v2.1
@@ -91,6 +103,7 @@ if(TAURAY_ENABLE_GPU_TESTS)
             --restir.spatial-samples=2
             --stereo-restir-v21.stereo-reuse=on
             --stereo-restir-v21.stats-output=${STEREO_V21_GPU_NORMAL}/stats.jsonl
+            --stereo-restir-v21.status-output=${STEREO_V21_GPU_NORMAL}/status
             --filetype=raw
             --headless=${STEREO_V21_GPU_NORMAL}/eye_
             ${STEREO_V21_GPU_SCENE}
@@ -142,9 +155,83 @@ if(TAURAY_ENABLE_GPU_TESTS)
             --stats=${STEREO_V21_GPU_NORMAL}/stats.jsonl
             --stats-reference=${STEREO_V21_GPU_ROOT}/reuse-off.jsonl
             --expected-stats-frames=3
+            --status-directory=${STEREO_V21_GPU_NORMAL}/status
+            --width=64
+            --height=64
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
     set_tests_properties(stereo_v21_gpu_native_hash_check PROPERTIES
         FIXTURES_REQUIRED stereo_v21_native_hash
+        LABELS "gpu;stereo-v21")
+
+    foreach(STEREO_V21_AOV IN ITEMS material surface-key)
+        string(REPLACE "-" "_" STEREO_V21_AOV_ID "${STEREO_V21_AOV}")
+        string(TOUPPER "${STEREO_V21_AOV_ID}" STEREO_V21_AOV_DIRECTORY_ID)
+        set(STEREO_V21_AOV_DIRECTORY
+            "${STEREO_V21_GPU_${STEREO_V21_AOV_DIRECTORY_ID}}")
+        add_test(NAME stereo_v21_gpu_${STEREO_V21_AOV_ID}_aov
+            COMMAND $<TARGET_FILE:tauray>
+                --renderer=${STEREO_V21_AOV}
+                --display=headless
+                --devices=0
+                --width=64
+                --height=64
+                --frames=1
+                --camera-grid=2,1,0.064,0
+                --camera-recentering-distance=3
+                --default-value=0
+                --filetype=raw
+                --headless=${STEREO_V21_AOV_DIRECTORY}/eye_
+                ${STEREO_V21_GPU_SCENE}
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(
+            stereo_v21_gpu_${STEREO_V21_AOV_ID}_aov PROPERTIES
+            FIXTURES_SETUP stereo_v21_${STEREO_V21_AOV_ID}_aov
+            LABELS "gpu;stereo-v21"
+            RESOURCE_LOCK tauray_gpu
+            TIMEOUT 300)
+
+        add_test(NAME stereo_v21_gpu_${STEREO_V21_AOV_ID}_aov_check
+            COMMAND ${PYTHON_PROG}
+                ${CMAKE_CURRENT_SOURCE_DIR}/validate_stereo_v21.py
+                --sequence=${STEREO_V21_AOV_DIRECTORY}
+                --width=64
+                --height=64
+                --expected-frames=1
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(
+            stereo_v21_gpu_${STEREO_V21_AOV_ID}_aov_check PROPERTIES
+            FIXTURES_REQUIRED stereo_v21_${STEREO_V21_AOV_ID}_aov
+            LABELS "gpu;stereo-v21")
+    endforeach()
+
+    add_test(NAME stereo_v21_gpu_status_only
+        COMMAND $<TARGET_FILE:tauray>
+            ${STEREO_V21_GPU_COMMON}
+            --frames=1
+            --camera-recentering-distance=3
+            --restir.spatial-samples=2
+            --stereo-restir-v21.stereo-reuse=on
+            --stereo-restir-v21.status-output=${STEREO_V21_GPU_STATUS_ONLY}
+            --filetype=none
+            --headless=${STEREO_V21_GPU_ROOT}/status-only-
+            ${STEREO_V21_GPU_SCENE}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(stereo_v21_gpu_status_only PROPERTIES
+        FIXTURES_SETUP stereo_v21_status_only
+        LABELS "gpu;stereo-v21"
+        RESOURCE_LOCK tauray_gpu
+        TIMEOUT 300)
+
+    add_test(NAME stereo_v21_gpu_status_only_check
+        COMMAND ${PYTHON_PROG}
+            ${CMAKE_CURRENT_SOURCE_DIR}/validate_stereo_v21.py
+            --status-directory=${STEREO_V21_GPU_STATUS_ONLY}
+            --expected-stats-frames=1
+            --width=64
+            --height=64
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(stereo_v21_gpu_status_only_check PROPERTIES
+        FIXTURES_REQUIRED stereo_v21_status_only
         LABELS "gpu;stereo-v21")
 
     add_test(NAME stereo_v21_gpu_fusion_order_check

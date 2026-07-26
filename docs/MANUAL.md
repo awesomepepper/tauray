@@ -556,6 +556,9 @@ strict offline, single-GPU mode; unsupported display, denoising, accumulation,
 and camera-rig configurations are rejected instead of silently degraded.
 `--stereo-restir-v21.stereo-reuse=<on|off>` controls cross-eye reuse, while
 `--stereo-restir-v21.stats-output=<path>` enables JSONL diagnostics.
+`--stereo-restir-v21.status-output=<directory>` additionally writes one uint32
+per-pixel status mask for each eye and frame. It is an offline experiment
+facility and is disabled by default.
 
 The older `stereo-restir` and `stereo-restir-v2` renderers are retained only as
 known-incorrect legacy experiments. They are not correctness references for
@@ -642,9 +645,10 @@ errors from the selection of the previous pixel.
 ### Feature buffer / AOV renderers
 
 These are the `albedo`, `world-normal`, `view-normal`, `world-pos`, `view-pos`,
-`distance`, `world-motion`, `view-motion`, `screen-motion`, and `instance-id`
-renderers. They all use a common backend, which is why most options affecting
-feature buffers tend to affect all of them equally.
+`distance`, `world-motion`, `view-motion`, `screen-motion`, `instance-id`,
+`material`, and `surface-key` renderers. They all use a common backend, which
+is why most options affecting feature buffers tend to affect all of them
+equally.
 
 In the table above, many color channels appear black or extremely bright. This
 is because the PNG files cannot preserve the entire range of values. Feature
@@ -658,6 +662,10 @@ if you forgot to specify the filetype.
 Particularly, the `instance-id` renderer places the instance ID in the red color
 channel, triangle index in the green color channel, and mesh index in the blue
 color channel. They are all integers, so `.png` will not suffice!
+
+The `material` renderer writes metallic, roughness, transmittance, and output
+IOR to RGBA. `surface-key` preserves the complete flattened instance and
+primitive uint32 IDs by placing their low/high 16-bit words in RGBA.
 
 ## Alpha to transmittance
 

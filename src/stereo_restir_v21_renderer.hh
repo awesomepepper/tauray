@@ -28,6 +28,7 @@ public:
         shadow_map_filter sm_filter;
         bool stereo_reuse = true;
         std::string stats_output;
+        std::string status_output;
         uint32_t global_seed = 0;
         // Used only for CPU-side statistics binning. It is never forwarded to
         // a GPU descriptor or push constant.

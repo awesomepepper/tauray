@@ -186,7 +186,9 @@
         {"world-motion", feature_stage::WORLD_MOTION}, \
         {"view-motion", feature_stage::VIEW_MOTION}, \
         {"screen-motion", feature_stage::SCREEN_MOTION}, \
-        {"instance-id", feature_stage::INSTANCE_ID} \
+        {"instance-id", feature_stage::INSTANCE_ID}, \
+        {"material", feature_stage::MATERIAL}, \
+        {"surface-key", feature_stage::SURFACE_KEY} \
     )\
     TR_FLOAT_OPT(min_ray_dist, \
         "Sets the minimum distance a ray must travel. 0 can cause " \
@@ -587,6 +589,7 @@
         "Parameters for Stereo ReSTIR PT v2.1.", \
         TR_STRUCT_OPT_BOOL(stereo_reuse, true) \
         TR_STRUCT_OPT_STRING(stats_output, "") \
+        TR_STRUCT_OPT_STRING(status_output, "") \
     )
 //==============================================================================
 // END OF OPTIONS

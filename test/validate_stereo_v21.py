@@ -680,6 +680,149 @@ def validate_stats(
     return summary
 
 
+def validate_status_masks(
+    directory: Path,
+    width: int,
+    height: int,
+    expected_frames: int,
+    stats: Optional[Mapping[str, object]] = None,
+) -> Mapping[str, object]:
+    if not directory.is_dir():
+        raise ValidationError("status directory does not exist: %s" % directory)
+    filename_re = re.compile(
+        r"^status_(?P<eye>left|right)_(?P<frame>\d{6})\.u32$"
+    )
+    paths: Dict[Tuple[str, int], Path] = {}
+    for path in directory.iterdir():
+        match = filename_re.match(path.name)
+        if match and path.is_file():
+            key = (match.group("eye"), int(match.group("frame")))
+            if key in paths:
+                raise ValidationError("duplicate status mask %s" % (key,))
+            paths[key] = path
+    expected = {
+        (eye, frame)
+        for eye in ("left", "right")
+        for frame in range(expected_frames)
+    }
+    if set(paths) != expected:
+        raise ValidationError(
+            "status mask indices do not match expectation; missing=%s unexpected=%s"
+            % (sorted(expected - set(paths)), sorted(set(paths) - expected))
+        )
+
+    expected_bytes = width * height * 4
+    totals = {
+        "attempted": 0,
+        "projection_valid": 0,
+        "surface_valid": 0,
+        "shift_success": 0,
+        "fusion_valid": 0,
+        "source_selected": 0,
+        "reciprocal": 0,
+        "fallback": 0,
+        "rejected_projection": 0,
+        "rejected_surface": 0,
+        "rejected_empty_reservoir": 0,
+        "rejected_shift": 0,
+        "rejected_weight": 0,
+    }
+    for key, path in sorted(paths.items()):
+        if path.stat().st_size != expected_bytes:
+            raise ValidationError(
+                "%s is %d bytes; expected %d"
+                % (path, path.stat().st_size, expected_bytes)
+            )
+        values = array.array("I")
+        with path.open("rb") as source:
+            values.fromfile(source, width * height)
+        for value in values:
+            attempted = bool(value & (1 << 0))
+            projection = bool(value & (1 << 1))
+            surface = bool(value & (1 << 2))
+            shift_success = bool(value & (1 << 3))
+            fused = bool(value & (1 << 4))
+            selected = bool(value & (1 << 5))
+            reciprocal = bool(value & (1 << 6))
+            totals["attempted"] += int(attempted)
+            totals["projection_valid"] += int(projection)
+            totals["surface_valid"] += int(surface)
+            totals["shift_success"] += int(shift_success)
+            totals["fusion_valid"] += int(fused)
+            totals["source_selected"] += int(selected)
+            totals["reciprocal"] += int(reciprocal)
+            totals["fallback"] += int(attempted and not fused)
+            rejection_names = {
+                1: "rejected_projection",
+                2: "rejected_surface",
+                3: "rejected_empty_reservoir",
+                4: "rejected_shift",
+                5: "rejected_weight",
+            }
+            rejection = value >> 8
+            if rejection not in (0, *rejection_names):
+                raise ValidationError(
+                    "unknown status rejection code %d in %s"
+                    % (rejection, path)
+                )
+            if rejection:
+                totals[rejection_names[rejection]] += 1
+
+    result: Dict[str, object] = {
+        "directory": str(directory),
+        "file_count": len(paths),
+        "counts": totals,
+    }
+    if stats is not None:
+        expected_totals = {name: 0 for name in totals}
+        direction_statistics = stats.get("direction_statistics")
+        if not isinstance(direction_statistics, dict):
+            raise ValidationError("stats summary lacks direction statistics")
+        for directions in direction_statistics.values():
+            if not isinstance(directions, list):
+                raise ValidationError("malformed stats direction statistics")
+            for direction in directions:
+                if not isinstance(direction, dict):
+                    raise ValidationError("malformed stats direction entry")
+                attempted = int(direction["attempted"])
+                fused = int(direction["fusion_valid"])
+                expected_totals["attempted"] += attempted
+                expected_totals["projection_valid"] += int(
+                    direction["projection_valid"]
+                )
+                expected_totals["surface_valid"] += int(
+                    direction["surface_valid"]
+                )
+                expected_totals["shift_success"] += int(
+                    direction["shift_success"]
+                )
+                expected_totals["fusion_valid"] += fused
+                expected_totals["source_selected"] += int(
+                    direction["source_selected"]
+                )
+                expected_totals["reciprocal"] += int(direction["reciprocal"])
+                expected_totals["fallback"] += attempted - fused
+                rejected = direction["rejected"]
+                expected_totals["rejected_projection"] += int(
+                    rejected["projection"]
+                )
+                expected_totals["rejected_surface"] += int(
+                    rejected["surface"]
+                )
+                expected_totals["rejected_empty_reservoir"] += int(
+                    rejected["empty_reservoir"]
+                )
+                expected_totals["rejected_shift"] += int(rejected["shift"])
+                expected_totals["rejected_weight"] += int(rejected["weight"])
+        if totals != expected_totals:
+            raise ValidationError(
+                "status counts differ from stats; status=%s stats=%s"
+                % (totals, expected_totals)
+            )
+        result["matches_stats"] = True
+    return result
+
+
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sequence", type=Path, help="directory containing RAW files")
@@ -706,6 +849,7 @@ def make_parser() -> argparse.ArgumentParser:
     parser.add_argument("--expected-stats-frames", type=int)
     parser.add_argument("--require-fallback-coverage", action="store_true")
     parser.add_argument("--require-opposite-fusion-order", action="store_true")
+    parser.add_argument("--status-directory", type=Path)
     parser.add_argument("--summary", type=Path)
     return parser
 
@@ -779,16 +923,30 @@ def run(args: argparse.Namespace) -> Mapping[str, object]:
             args.minimum_timing_frames,
             args.skip_timing_frames,
         )
+    stats_summary: Optional[Mapping[str, object]] = None
     if args.stats is not None:
-        summary["stats"] = validate_stats(
+        stats_summary = validate_stats(
             args.stats,
             args.stats_reference,
             args.require_fallback_coverage,
             args.require_opposite_fusion_order,
             args.expected_stats_frames,
         )
+        summary["stats"] = stats_summary
     elif args.stats_reference is not None:
         raise ValidationError("--stats-reference requires --stats")
+    if args.status_directory is not None:
+        if not args.width or not args.height:
+            raise ValidationError(
+                "--width and --height are required with --status-directory"
+            )
+        summary["status"] = validate_status_masks(
+            args.status_directory,
+            args.width,
+            args.height,
+            args.expected_stats_frames or args.expected_frames,
+            stats_summary,
+        )
 
     if not summary:
         raise ValidationError("nothing to validate; pass --sequence, --timing, or --stats")
