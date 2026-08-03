@@ -18,6 +18,16 @@ void rt_pipeline::trace_rays(vk::CommandBuffer buf, uvec3 size)
     );
 }
 
+void rt_pipeline::trace_rays_indirect(
+    vk::CommandBuffer buf,
+    vk::DeviceAddress indirect_device_address
+){
+    buf.traceRaysIndirectKHR(
+        &rgen_sbt, &rmiss_sbt, &rchit_sbt, &rcallable_sbt,
+        indirect_device_address
+    );
+}
+
 void rt_pipeline::init(
     rt_shader_sources src,
     std::vector<tr::descriptor_set_layout*> layout,

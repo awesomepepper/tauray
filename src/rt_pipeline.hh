@@ -22,6 +22,10 @@ public:
     );
 
     void trace_rays(vk::CommandBuffer buf, uvec3 size);
+    void trace_rays_indirect(
+        vk::CommandBuffer buf,
+        vk::DeviceAddress indirect_device_address
+    );
 
 protected:
     vkm<vk::Buffer> sbt_buffer;

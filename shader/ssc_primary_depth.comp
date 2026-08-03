@@ -1,0 +1,87 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_ray_query : enable
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#define SCENE_SET 1
+
+#include "ssc_control.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform readonly uimage2DArray cache_first_hit;
+layout(binding = 2, set = 0, r32ui) uniform uimage2D depth_min;
+layout(binding = 3, set = 0, r32ui) uniform uimage2D depth_max;
+
+#define RAY_TRACING
+#include "rt.glsl"
+#include "sampling.glsl"
+#include "ssc_common.glsl"
+
+layout(
+    local_size_x = DISPATCH_WIDTH,
+    local_size_y = DISPATCH_HEIGHT,
+    local_size_z = 1
+) in;
+
+const uint SSC_NON_SURFACE_DEPTH_BITS = 0x7F800000u;
+
+void mark_non_surface(ivec2 pixel)
+{
+    imageAtomicMax(
+        depth_max, pixel, SSC_NON_SURFACE_DEPTH_BITS
+    );
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    uint slot = gl_GlobalInvocationID.z;
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))) ||
+       slot >= control.slots)
+        return;
+
+    uint mask_value = imageLoad(cache_mask, pixel).x;
+    if(!ssc_is_visible(mask_value, slot))
+        return;
+
+    uvec4 hit = imageLoad(
+        cache_first_hit, ivec3(pixel, int(slot))
+    );
+    if(!ssc_is_mesh(hit))
+    {
+        mark_non_surface(pixel);
+        return;
+    }
+
+    camera_data cam = camera.pairs[control.camera_index].current;
+    vec3 position;
+    vec3 direction;
+    if(!ssc_sample_position(hit, cam, position, direction))
+    {
+        mark_non_surface(pixel);
+        return;
+    }
+
+    float distance_to_sample = length(position - cam.origin.xyz);
+    if(!(distance_to_sample > 0.0f) ||
+       isnan(distance_to_sample) ||
+       isinf(distance_to_sample))
+    {
+        mark_non_surface(pixel);
+        return;
+    }
+
+    // IEEE-754 positive-float bits preserve numerical ordering, allowing
+    // portable 32-bit image atomics without float-atomic extensions.
+    uint depth_bits = floatBitsToUint(distance_to_sample);
+    imageAtomicMin(depth_min, pixel, depth_bits);
+    imageAtomicMax(depth_max, pixel, depth_bits);
+}

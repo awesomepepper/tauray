@@ -1,0 +1,124 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_ray_query : enable
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#define SCENE_SET 1
+
+#include "ssc_control.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform readonly uimage2DArray cache_first_hit;
+layout(binding = 2, set = 0, r32ui) uniform readonly uimage2D depth_min;
+layout(binding = 3, set = 0, r32ui) uniform uimage2D depth_slope;
+
+#define RAY_TRACING
+#include "rt.glsl"
+#include "sampling.glsl"
+#include "ssc_common.glsl"
+
+layout(
+    local_size_x = DISPATCH_WIDTH,
+    local_size_y = DISPATCH_HEIGHT,
+    local_size_z = 1
+) in;
+
+float ssc_pixel_diagonal_angle(ivec2 pixel)
+{
+    ivec2 other = min(
+        pixel + ivec2(1), ivec2(control.display_size) - 1
+    );
+    vec3 origin0;
+    vec3 direction0;
+    vec3 origin1;
+    vec3 direction1;
+    ssc_primary_ray(
+        pixel, vec2(0.5f), origin0, direction0
+    );
+    ssc_primary_ray(
+        other, vec2(0.5f), origin1, direction1
+    );
+    return acos(clamp(
+        dot(direction0, direction1), -1.0f, 1.0f
+    ));
+}
+
+float ssc_normal_slope(
+    camera_data cam,
+    uvec4 hit,
+    float distance_to_sample,
+    float pixel_angle
+){
+    vec3 origin = cam.origin.xyz;
+    vertex_data vd0 = ssc_get_vertex(hit, vec3(0, 0, 1));
+    vec3 toward_camera = normalize(origin - vd0.pos);
+    vertex_data vd = ssc_get_vertex(hit, -toward_camera);
+    float cos_theta = clamp(
+        abs(dot(
+            normalize(vd.smooth_normal), toward_camera
+        )),
+        1e-5f, 1.0f
+    );
+    float theta = acos(cos_theta);
+    float denominator = cos(theta - pixel_angle);
+    if(abs(denominator) < 1e-5f)
+        return distance_to_sample;
+    return distance_to_sample *
+        abs(1.0f - cos_theta / denominator);
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    uint slot = gl_GlobalInvocationID.z;
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))) ||
+       slot >= control.slots)
+        return;
+
+    uint mask_value = imageLoad(cache_mask, pixel).x;
+    if(!ssc_is_visible(mask_value, slot))
+        return;
+
+    uvec4 hit = imageLoad(
+        cache_first_hit, ivec3(pixel, int(slot))
+    );
+    if(!ssc_is_mesh(hit))
+        return;
+
+    camera_data cam = camera.pairs[control.camera_index].current;
+    vec3 position;
+    vec3 direction;
+    if(!ssc_sample_position(hit, cam, position, direction))
+        return;
+
+    float distance_to_sample = length(position - cam.origin.xyz);
+    if(!(distance_to_sample > 0.0f) ||
+       isnan(distance_to_sample) ||
+       isinf(distance_to_sample))
+        return;
+
+    uint depth_bits = floatBitsToUint(distance_to_sample);
+    if(depth_bits != imageLoad(depth_min, pixel).x)
+        return;
+
+    // This pass starts only after depth_min is final. Tied closest samples
+    // conservatively choose the largest slope, so an independently racing
+    // slope write can never become paired with a farther sample.
+    float slope = ssc_normal_slope(
+        cam, hit, distance_to_sample,
+        ssc_pixel_diagonal_angle(pixel)
+    );
+    if(isnan(slope) || isinf(slope) || slope < 0.0f)
+        slope = distance_to_sample;
+    imageAtomicMax(
+        depth_slope, pixel, floatBitsToUint(slope)
+    );
+}

@@ -7,6 +7,9 @@
 #include "misc.hh"
 #include "log.hh"
 
+#include <cstring>
+#include <type_traits>
+
 namespace
 {
 using namespace tr;
@@ -209,6 +212,75 @@ struct temporal_light_data
     uint32_t prev_index;
 };
 
+template<typename T>
+void append_snapshot_value(std::vector<uint8_t>& snapshot, const T& value)
+{
+    static_assert(
+        std::is_trivially_copyable_v<T>,
+        "Scene snapshots only support trivially-copyable values."
+    );
+    const size_t offset = snapshot.size();
+    snapshot.resize(offset + sizeof(T));
+    std::memcpy(snapshot.data() + offset, &value, sizeof(T));
+}
+
+void append_point_light_snapshot(
+    std::vector<uint8_t>& snapshot,
+    const point_light_entry& light
+){
+    append_snapshot_value(snapshot, light.color);
+    append_snapshot_value(snapshot, light.dir);
+    append_snapshot_value(snapshot, light.pos);
+    append_snapshot_value(snapshot, light.radius);
+    append_snapshot_value(snapshot, light.dir_cutoff);
+    append_snapshot_value(snapshot, light.dir_falloff);
+    append_snapshot_value(snapshot, light.cutoff_radius);
+    append_snapshot_value(snapshot, light.spot_radius);
+    append_snapshot_value(snapshot, light.shadow_map_index);
+}
+
+void append_directional_light_snapshot(
+    std::vector<uint8_t>& snapshot,
+    const directional_light_entry& light
+){
+    append_snapshot_value(snapshot, light.color);
+    append_snapshot_value(snapshot, light.shadow_map_index);
+    append_snapshot_value(snapshot, light.dir);
+    append_snapshot_value(snapshot, light.dir_cutoff);
+}
+
+void append_material_snapshot(
+    std::vector<uint8_t>& snapshot,
+    const material& mat,
+    float shadow_terminator_offset
+){
+    append_snapshot_value(snapshot, mat.albedo_factor);
+    append_snapshot_value(snapshot, mat.metallic_factor);
+    append_snapshot_value(snapshot, mat.roughness_factor);
+    append_snapshot_value(snapshot, mat.emission_factor);
+    append_snapshot_value(snapshot, mat.transmittance);
+    append_snapshot_value(snapshot, mat.ior);
+    append_snapshot_value(snapshot, mat.normal_factor);
+
+    const uint8_t double_sided = mat.double_sided ? 1u : 0u;
+    const uint8_t transient = mat.transient ? 1u : 0u;
+    append_snapshot_value(snapshot, double_sided);
+    append_snapshot_value(snapshot, transient);
+
+    const combined_tex_sampler textures[] = {
+        mat.albedo_tex,
+        mat.metallic_roughness_tex,
+        mat.normal_tex,
+        mat.emission_tex
+    };
+    for(const combined_tex_sampler& texture: textures)
+    {
+        append_snapshot_value(snapshot, texture.first);
+        append_snapshot_value(snapshot, texture.second);
+    }
+    append_snapshot_value(snapshot, shadow_terminator_offset);
+}
+
 const quat face_orientations[6] = {
     glm::quatLookAt(vec3(-1,0,0), vec3(0,1,0)),
     glm::quatLookAt(vec3(1,0,0), vec3(0,1,0)),
@@ -235,8 +307,13 @@ scene_stage::scene_stage(device_mask dev, const options& opt)
     envmap_change_counter(1),
     geometry_change_counter(1),
     light_change_counter(1),
+    material_change_counter(1),
+    camera_change_counter(1),
+    descriptor_change_counter(1),
     geometry_outdated(true),
+    geometry_semantic_outdated(false),
     lights_outdated(true),
+    descriptor_sets_initialized(false),
     force_instance_refresh_frames(0),
     cur_scene(nullptr),
     envmap(nullptr),
@@ -382,8 +459,18 @@ void scene_stage::set_scene(scene* target)
 {
     cur_scene = target;
 
-    events[0].emplace(target->subscribe([this](scene&, const add_component<model>&){ geometry_outdated = true; }));
-    events[1].emplace(target->subscribe([this](scene&, const remove_component<model>&){ geometry_outdated = true; }));
+    events[0].emplace(target->subscribe([this](
+        scene&, const add_component<model>&
+    ){
+        geometry_outdated = true;
+        geometry_semantic_outdated = true;
+    }));
+    events[1].emplace(target->subscribe([this](
+        scene&, const remove_component<model>&
+    ){
+        geometry_outdated = true;
+        geometry_semantic_outdated = true;
+    }));
     events[2].emplace(target->subscribe([this](scene&, const add_component<point_light>&){ lights_outdated = true; }));
     events[3].emplace(target->subscribe([this](scene&, const remove_component<point_light>&){ lights_outdated = true; }));
     events[4].emplace(target->subscribe([this](scene&, const add_component<directional_light>&){ lights_outdated = true; }));
@@ -399,6 +486,13 @@ void scene_stage::set_scene(scene* target)
     envmap_change_counter++;
     geometry_change_counter++;
     light_change_counter++;
+    material_change_counter++;
+    camera_change_counter++;
+    environment_content_snapshot.clear();
+    light_content_snapshot.clear();
+    material_content_snapshot.clear();
+    camera_layout_snapshot.clear();
+    geometry_semantic_outdated = false;
     geometry_outdated = true;
     lights_outdated = true;
 }
@@ -416,12 +510,28 @@ bool scene_stage::check_update(uint32_t /*categories*/, uint32_t& prev_counter) 
     /*if (categories & ENVMAP)*/ new_counter += envmap_change_counter;
     /*if (categories & GEOMETRY)*/ new_counter += geometry_change_counter;
     /*if (categories & LIGHT)*/ new_counter += light_change_counter;
+    /*if (categories & MATERIAL)*/ new_counter += material_change_counter;
+    /*if (categories & CAMERA)*/ new_counter += camera_change_counter;
+    // Any scene descriptor replacement invalidates every pre-recorded command
+    // buffer that binds the previous set, regardless of its semantic cause.
+    new_counter += descriptor_change_counter;
     if(prev_counter != new_counter)
     {
         prev_counter = new_counter;
         return true;
     }
     return false;
+}
+
+scene_stage::change_counters scene_stage::get_change_counters() const
+{
+    return {
+        envmap_change_counter,
+        geometry_change_counter,
+        light_change_counter,
+        material_change_counter,
+        camera_change_counter
+    };
 }
 
 bool scene_stage::has_prev_tlas() const
@@ -741,6 +851,7 @@ bool scene_stage::refresh_instance_cache()
                         mat4(0),
                         nullptr,
                         nullptr,
+                        0u,
                         nullptr,
                         frame_counter,
                         flip_winding_order
@@ -760,13 +871,13 @@ bool scene_stage::refresh_instance_cache()
                 if(inst.mat != &vg.mat)
                 {
                     inst.mat = &vg.mat;
-                    inst.prev_transform = mat4(0);
                     inst.last_refresh_frame = frame_counter;
-                    scene_changed = true;
                 }
-                if(inst.m != vg.m)
+                const uint64_t mesh_id = vg.m->get_id();
+                if(inst.m != vg.m || inst.mesh_id != mesh_id)
                 {
                     inst.m = vg.m;
+                    inst.mesh_id = mesh_id;
                     inst.prev_transform = mat4(0);
                     inst.last_refresh_frame = frame_counter;
                     scene_changed = true;
@@ -1028,12 +1139,32 @@ void scene_stage::update(uint32_t frame_index)
     if(!cur_scene) return;
 
     environment_map* new_envmap = tr::get_environment_map(*cur_scene);
-    bool envmap_outdated = false;
-    if(new_envmap != envmap)
+    // Factor/projection changes alter uploaded scene metadata and therefore
+    // the semantic ENVMAP counter, but the descriptor bindings only change
+    // when the environment texture object itself is replaced.
+    const bool envmap_resource_changed = new_envmap != envmap;
+    std::vector<uint8_t> new_environment_snapshot;
+    append_snapshot_value(new_environment_snapshot, new_envmap);
+    const pvec4 uploaded_environment_factor = new_envmap ?
+        pvec4(new_envmap->get_factor(), 1.0f) : pvec4(0.0f);
+    const int32_t uploaded_environment_projection = new_envmap ?
+        int32_t(new_envmap->get_projection()) : -1;
+    append_snapshot_value(
+        new_environment_snapshot, uploaded_environment_factor
+    );
+    append_snapshot_value(
+        new_environment_snapshot, uploaded_environment_projection
+    );
+
+    const bool envmap_outdated =
+        new_environment_snapshot != environment_content_snapshot;
+    envmap = new_envmap;
+    if(envmap_outdated)
     {
-        envmap = new_envmap;
+        environment_content_snapshot = std::move(
+            new_environment_snapshot
+        );
         envmap_change_counter++;
-        envmap_outdated = true;
     }
 
     vec3 new_ambient = tr::get_ambient_light(*cur_scene);
@@ -1043,7 +1174,8 @@ void scene_stage::update(uint32_t frame_index)
         lights_outdated = true;
     }
 
-    geometry_outdated |= refresh_instance_cache();
+    const bool geometry_content_changed = refresh_instance_cache();
+    geometry_outdated |= geometry_content_changed;
     track_shadow_maps(*cur_scene);
 
     uint64_t frame_counter = get_context()->get_frame_counter();
@@ -1055,11 +1187,29 @@ void scene_stage::update(uint32_t frame_index)
     size_t tri_light_count = 0;
     size_t vertex_count = 0;
 
-    if(geometry_outdated)
+    std::vector<uint8_t> new_material_snapshot;
+    for(const instance& inst: instances)
     {
-        // TODO: This won't catch changing materials! The correct solution would
-        // probably be to update the sampler table on every frame, but make it
-        // faster than it currently is and report if there was a change.
+        append_material_snapshot(
+            new_material_snapshot,
+            *inst.mat,
+            inst.mod->get_shadow_terminator_offset()
+        );
+    }
+    const bool material_outdated =
+        new_material_snapshot != material_content_snapshot;
+    if(material_outdated)
+    {
+        material_content_snapshot = std::move(new_material_snapshot);
+        material_change_counter++;
+        // gpu_buffer has one CPU staging allocation per in-flight frame.
+        // Refresh every allocation before static instances become skippable
+        // again.
+        force_instance_refresh_frames = MAX_FRAMES_IN_FLIGHT;
+    }
+
+    if(geometry_outdated || material_outdated)
+    {
         s_table.update_scene(this);
     }
 
@@ -1145,12 +1295,25 @@ void scene_stage::update(uint32_t frame_index)
     camera_data_offsets.clear();
     size_t start_offset = 0;
     std::vector<entity> camera_entities = get_sorted_cameras(*cur_scene);
+    std::vector<uint8_t> new_camera_layout_snapshot;
     for(entity id: camera_entities)
     {
         camera* cam = cur_scene->get<camera>(id);
+        append_snapshot_value(new_camera_layout_snapshot, id);
+        append_snapshot_value(
+            new_camera_layout_snapshot,
+            int32_t(cam->get_projection_type())
+        );
         size_t buf_size = camera::get_projection_type_uniform_buffer_size(cam->get_projection_type()) * 2;
         camera_data_offsets.push_back({start_offset, buf_size});
         start_offset += buf_size;
+    }
+    const bool camera_layout_changed =
+        new_camera_layout_snapshot != camera_layout_snapshot;
+    if(camera_layout_changed)
+    {
+        camera_layout_snapshot = std::move(new_camera_layout_snapshot);
+        camera_change_counter++;
     }
     camera_data.resize(start_offset);
     old_camera_data.resize(start_offset);
@@ -1165,7 +1328,14 @@ void scene_stage::update(uint32_t frame_index)
                 uint8_t* cur_data = data + camera_data_offsets[i].first;
                 size_t buf_size = camera::get_projection_type_uniform_buffer_size(cam->get_projection_type());
                 cam->write_uniform_buffer(*t, cur_data);
-                memcpy(cur_data + buf_size, old_data, buf_size);
+                // A switched/reordered camera has no compatible previous
+                // transform. Pair it with itself for this frame so motion
+                // vectors remain finite while temporal renderers hard-reset.
+                memcpy(
+                    cur_data + buf_size,
+                    camera_layout_changed ? cur_data : old_data,
+                    buf_size
+                );
                 memcpy(old_data, cur_data, buf_size);
                 old_data += buf_size;
                 ++i;
@@ -1275,6 +1445,9 @@ void scene_stage::update(uint32_t frame_index)
     backward_point_light_ids.clear();
 
     size_t point_light_count = cur_scene->count<point_light>() + cur_scene->count<spotlight>();
+    std::vector<uint8_t> new_light_snapshot;
+    append_snapshot_value(new_light_snapshot, ambient);
+    append_snapshot_value(new_light_snapshot, point_light_count);
     lights_outdated |= point_light_data.resize(sizeof(point_light_entry) * point_light_count);
     lights_outdated |= prev_point_light_data.resize(sizeof(point_light_entry) * prev_point_light_count);
 
@@ -1296,6 +1469,7 @@ void scene_stage::update(uint32_t frame_index)
             }
             point_light_entry pe = point_light_entry(t, pl, get_shadow_map_index(&pl));
             point_light_data[i] = pe;
+            append_point_light_snapshot(new_light_snapshot, pe);
             ++i;
         });
         cur_scene->foreach([&](entity id, transformable& t, spotlight& sl, temporal_light_data* td) {
@@ -1311,11 +1485,13 @@ void scene_stage::update(uint32_t frame_index)
             }
             point_light_entry pe = point_light_entry(t, sl, get_shadow_map_index(&sl));
             point_light_data[i] = pe;
+            append_point_light_snapshot(new_light_snapshot, pe);
             ++i;
         });
     });
 
     size_t directional_light_count = cur_scene->count<directional_light>();
+    append_snapshot_value(new_light_snapshot, directional_light_count);
     lights_outdated |= directional_light_data.resize(sizeof(directional_light_entry) * directional_light_count);
     directional_light_data.map<uint8_t>(frame_index, [&](uint8_t* light_data){
         directional_light_entry* directional_light_data =
@@ -1324,10 +1500,20 @@ void scene_stage::update(uint32_t frame_index)
         // Punctual directional lights
         size_t i = 0;
         cur_scene->foreach([&](transformable& t, directional_light& dl) {
-            directional_light_data[i] = directional_light_entry(t, dl, get_shadow_map_index(&dl));
+            directional_light_entry entry(
+                t, dl, get_shadow_map_index(&dl)
+            );
+            directional_light_data[i] = entry;
+            append_directional_light_snapshot(
+                new_light_snapshot, entry
+            );
             ++i;
         });
     });
+    const bool light_content_changed =
+        new_light_snapshot != light_content_snapshot;
+    if(light_content_changed)
+        light_content_snapshot = std::move(new_light_snapshot);
 
     if(opt.gather_emissive_triangles)
         lights_outdated |= tri_light_data.resize(tri_light_count * sizeof(tri_light_entry));
@@ -1340,16 +1526,8 @@ void scene_stage::update(uint32_t frame_index)
             data->point_light_count = point_light_count;
             data->directional_light_count = directional_light_count;
             data->tri_light_count = tri_light_count;
-            if(envmap)
-            {
-                data->environment_factor = vec4(envmap->get_factor(), 1);
-                data->environment_proj = (int)envmap->get_projection();
-            }
-            else
-            {
-                data->environment_factor = vec4(0);
-                data->environment_proj = -1;
-            }
+            data->environment_factor = uploaded_environment_factor;
+            data->environment_proj = uploaded_environment_projection;
         }
     );
 
@@ -1475,10 +1653,18 @@ void scene_stage::update(uint32_t frame_index)
     }
 
     update_temporal_tables(frame_index);
-    if(lights_outdated) light_change_counter++;
-    if(geometry_outdated) geometry_change_counter++;
+    if(light_content_changed || lights_outdated)
+        light_change_counter++;
+    if(geometry_content_changed || geometry_semantic_outdated)
+        geometry_change_counter++;
+    geometry_semantic_outdated = false;
 
-    if(lights_outdated || geometry_outdated || envmap_outdated)
+    if(
+        lights_outdated ||
+        geometry_outdated ||
+        envmap_resource_changed ||
+        material_outdated
+    )
         update_descriptor_set();
 
     if(lights_outdated || geometry_outdated)
@@ -1487,6 +1673,14 @@ void scene_stage::update(uint32_t frame_index)
         prev_was_rebuild = true;
         lights_outdated = false;
         geometry_outdated = false;
+    }
+    else if(material_outdated)
+    {
+        // Material changes can alter the emissive-triangle dispatch list and
+        // texture descriptors, but do not constitute a geometry/topology
+        // discontinuity.
+        record_command_buffers(light_aabb_count, false);
+        prev_was_rebuild = false;
     }
     else if(prev_was_rebuild)
     {
@@ -1761,6 +1955,18 @@ void scene_stage::init_descriptor_set_layout()
 
 void scene_stage::update_descriptor_set()
 {
+    // A scene descriptor is shared by pre-recorded command buffers for every
+    // frame slot. Waiting for only the current slot is therefore insufficient
+    // before replacing it: another slot may still be executing a command that
+    // references the old set (and any resized resources behind it).
+    //
+    // Scene descriptor changes are infrequent lifecycle events. Synchronize
+    // only on replacement; the initial allocation has no prior users.
+    if(descriptor_sets_initialized)
+        get_context()->sync();
+    descriptor_sets_initialized = true;
+    descriptor_change_counter++;
+
     scene_desc.reset(scene_desc.get_mask(), 1);
     scene_desc.set_buffer(0, "instances", instance_data);
     scene_desc.set_buffer(0, "directional_lights", directional_light_data);

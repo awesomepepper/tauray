@@ -156,6 +156,7 @@
         {"dshgi-client", options::DSHGI_CLIENT}, \
         {"restir", options::RESTIR}, \
         {"restir-hybrid", options::RESTIR_HYBRID}, \
+        {"ssc", options::SSC}, \
         {"albedo", feature_stage::ALBEDO}, \
         {"world-normal", feature_stage::WORLD_NORMAL}, \
         {"view-normal", feature_stage::VIEW_NORMAL}, \
@@ -414,7 +415,23 @@
         options::denoiser_type::NONE, \
         {"none", options::denoiser_type::NONE}, \
         {"svgf", options::denoiser_type::SVGF}, \
-        {"bmfr", options::denoiser_type::BMFR} \
+        {"bmfr", options::denoiser_type::BMFR}, \
+        {"wskp", options::denoiser_type::WSKP} \
+    ) \
+    TR_STRING_OPT(wskp_model, \
+        "Path to a RepVGG-fused .wskp model exported with " \
+        "tools/export_wskp.py.", \
+        "data/wskp/classroom.wskp" \
+    ) \
+    TR_STRUCT_OPT(wskp, \
+        "Parameters for WSKP temporal preprocessing. " \
+        "Position and normal limits are squared rejection thresholds; " \
+        "min-alpha limits history accumulation; albedo-epsilon rejects " \
+        "surfaces without a usable diffuse albedo.", \
+        TR_STRUCT_OPT_FLOAT(position_limit_squared, 0.01f, 0.0f, FLT_MAX) \
+        TR_STRUCT_OPT_FLOAT(normal_limit_squared, 1.0f, 0.0f, 4.0f) \
+        TR_STRUCT_OPT_FLOAT(min_alpha, 0.2f, 0.001f, 1.0f) \
+        TR_STRUCT_OPT_FLOAT(albedo_epsilon, 0.001f, 0.000001f, 1.0f) \
     ) \
     TR_STRUCT_OPT(svgf, \
         "Parameters for the SVGF denoiser.\n" \
@@ -560,6 +577,44 @@
         TR_STRUCT_OPT_BOOL(assume_unchanged_acceleration_structures, false) \
         TR_STRUCT_OPT_BOOL(assume_unchanged_reconnection_radiance, false) \
         TR_STRUCT_OPT_BOOL(assume_unchanged_temporal_visibility, false) \
+    ) \
+    TR_STRUCT_OPT(ssc, \
+        "Parameters for stable sample caching.", \
+        TR_STRUCT_OPT_INT(slots, 12, 1, 16) \
+        TR_STRUCT_OPT_FLOAT(target_density, 4.0f, 1.0f, 16.0f) \
+        TR_STRUCT_OPT_FLOAT(density_tolerance, 1.0f, 0.0f, 16.0f) \
+        TR_STRUCT_OPT_ENUM(trace_mode, \
+            options::ssc_trace_mode, \
+            options::ssc_trace_mode::ADAPTIVE, \
+            {"single", options::ssc_trace_mode::SINGLE}, \
+            {"multi", options::ssc_trace_mode::MULTI}, \
+            {"adaptive", options::ssc_trace_mode::ADAPTIVE} \
+        ) \
+        TR_STRUCT_OPT_ENUM(shade_mode, \
+            options::ssc_shade_mode, \
+            options::ssc_shade_mode::ADAPTIVE, \
+            {"single", options::ssc_shade_mode::SINGLE}, \
+            {"multi", options::ssc_shade_mode::MULTI}, \
+            {"adaptive", options::ssc_shade_mode::ADAPTIVE} \
+        ) \
+        TR_STRUCT_OPT_FLOAT(shading_rate, 0.70f, 0.0f, 1.0f) \
+        TR_STRUCT_OPT_ENUM(reprojection_mode, \
+            options::ssc_reprojection_mode, \
+            options::ssc_reprojection_mode::TWO_PASS, \
+            {"single-pass", options::ssc_reprojection_mode::SINGLE_PASS}, \
+            {"two-pass", options::ssc_reprojection_mode::TWO_PASS} \
+        ) \
+        TR_STRUCT_OPT_INT(max_history, 0, 0, INT_MAX) \
+        TR_STRUCT_OPT_ENUM(stereo_mode, \
+            options::ssc_stereo_mode, \
+            options::ssc_stereo_mode::AUTO, \
+            {"auto", options::ssc_stereo_mode::AUTO}, \
+            {"off", options::ssc_stereo_mode::OFF} \
+        ) \
+        TR_STRUCT_OPT_FLOAT(stereo_sharpness, 0.0f, 0.0f, 1.0f) \
+        TR_STRUCT_OPT_FLOAT(visibility_epsilon, 0.001f, 0.0f, FLT_MAX) \
+        TR_STRUCT_OPT_FLOAT(edge_epsilon, 0.005f, 0.0f, FLT_MAX) \
+        TR_STRUCT_OPT_BOOL(debug_stats, false) \
     )
 //==============================================================================
 // END OF OPTIONS
@@ -630,7 +685,34 @@ struct options
     {
         NONE = 0,
         SVGF,
-        BMFR
+        BMFR,
+        WSKP
+    };
+
+    enum class ssc_trace_mode
+    {
+        SINGLE,
+        MULTI,
+        ADAPTIVE
+    };
+
+    enum class ssc_shade_mode
+    {
+        SINGLE,
+        MULTI,
+        ADAPTIVE
+    };
+
+    enum class ssc_reprojection_mode
+    {
+        SINGLE_PASS,
+        TWO_PASS
+    };
+
+    enum class ssc_stereo_mode
+    {
+        AUTO,
+        OFF
     };
 
     enum basic_pipeline_type
@@ -642,7 +724,8 @@ struct options
         DSHGI_SERVER,
         DSHGI_CLIENT,
         RESTIR,
-        RESTIR_HYBRID
+        RESTIR_HYBRID,
+        SSC
     };
     using renderer_option_type = std::variant<
         tr::options::basic_pipeline_type, feature_stage::feature>;

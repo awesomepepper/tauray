@@ -23,3 +23,7 @@ external/packagecache/
 x64/
 .vscode
 vcpkg_installed
+
+result/
+reference/
+tmp/

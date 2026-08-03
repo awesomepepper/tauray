@@ -1,0 +1,161 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#include "ssc_control.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray cache_radiance;
+// Entries 0..12 are logarithmic importance bins. Entry 13 counts the
+// rotating 4x4 baseline samples and entry 14 counts mandatory c_s=0
+// samples. Both classes are excluded from the regular histogram.
+layout(binding = 2, set = 0, r32ui) uniform uimage2D histogram;
+// The previous frame's positive-float bit range maps this frame's bins. This
+// frame atomically gathers the range used on the next frame.
+layout(binding = 3, set = 0, r32ui) uniform readonly uimage2D previous_min;
+layout(binding = 4, set = 0, r32ui) uniform readonly uimage2D previous_max;
+layout(binding = 5, set = 0, r32ui) uniform uimage2D current_min;
+layout(binding = 6, set = 0, r32ui) uniform uimage2D current_max;
+
+layout(
+    local_size_x = DISPATCH_WIDTH,
+    local_size_y = DISPATCH_HEIGHT,
+    local_size_z = 1
+) in;
+
+uint visible_bits(uint mask_value)
+{
+    uint bits = (1u << control.slots) - 1u;
+    return (mask_value & bits) &
+        ((mask_value >> control.slots) & bits);
+}
+
+uint least_shaded_slot(ivec2 pixel, uint candidates)
+{
+    uint best_slot = SSC_INVALID_ID;
+    float best_count = 3.402823466e+38f;
+    for(uint slot = 0u; slot < control.slots; ++slot)
+    {
+        uint bit = 1u << slot;
+        if((candidates & bit) == 0u)
+            continue;
+        float count = imageLoad(
+            cache_radiance, ivec3(pixel, int(slot))
+        ).a;
+        if(count < best_count)
+        {
+            best_count = count;
+            best_slot = slot;
+        }
+    }
+    return best_slot;
+}
+
+float sample_importance(float count)
+{
+    if(isnan(count) || count < 0.0f)
+        count = 0.0f;
+    float importance = 1.0f / (1.0f + max(count, 0.0f));
+    return max(importance, 1.17549435e-38f);
+}
+
+uint importance_bin(float importance)
+{
+    uint minimum_bits = imageLoad(previous_min, ivec2(0)).x;
+    uint maximum_bits = imageLoad(previous_max, ivec2(0)).x;
+    float minimum_value = uintBitsToFloat(minimum_bits);
+    float maximum_value = uintBitsToFloat(maximum_bits);
+    bool valid_range = minimum_bits > 0u &&
+        maximum_bits >= minimum_bits &&
+        !isnan(minimum_value) && !isinf(minimum_value) &&
+        !isnan(maximum_value) && !isinf(maximum_value);
+    if(!valid_range)
+    {
+        minimum_value = exp2(-13.0f);
+        maximum_value = 1.0f;
+    }
+
+    if(maximum_value <= minimum_value * (1.0f + 1e-6f))
+        return importance >= maximum_value ? 0u : 12u;
+
+    float log_high = log2(maximum_value);
+    float log_low = log2(minimum_value);
+    float normalized = clamp(
+        (log_high - log2(clamp(
+            importance, minimum_value, maximum_value
+        ))) / (log_high - log_low),
+        0.0f, 1.0f
+    );
+    return min(uint(floor(normalized * 13.0f)), 12u);
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))))
+        return;
+
+    uint visible = visible_bits(imageLoad(cache_mask, pixel).x);
+    if(visible == 0u)
+        return;
+
+    uint unshaded = 0u;
+    for(uint slot = 0u; slot < control.slots; ++slot)
+    {
+        uint bit = 1u << slot;
+        if((visible & bit) == 0u)
+            continue;
+        vec4 radiance = imageLoad(
+            cache_radiance, ivec3(pixel, int(slot))
+        );
+        if(!(radiance.a > 0.0f) ||
+           any(isnan(radiance)) || any(isinf(radiance)))
+            unshaded |= bit;
+    }
+
+    uint mandatory_count = uint(bitCount(unshaded));
+    if(mandatory_count != 0u)
+        imageAtomicAdd(
+            histogram, ivec2(14, 0), mandatory_count
+        );
+
+    uint baseline_slot = SSC_INVALID_ID;
+    uint block_index =
+        (uint(pixel.y) & 3u) * 4u + (uint(pixel.x) & 3u);
+    if(mandatory_count == 0u &&
+       block_index == control.sample_index % 16u)
+    {
+        baseline_slot = least_shaded_slot(pixel, visible);
+        if(baseline_slot != SSC_INVALID_ID)
+            imageAtomicAdd(histogram, ivec2(13, 0), 1u);
+    }
+
+    for(uint slot = 0u; slot < control.slots; ++slot)
+    {
+        uint bit = 1u << slot;
+        if((visible & bit) == 0u)
+            continue;
+        vec4 radiance = imageLoad(
+            cache_radiance, ivec3(pixel, int(slot))
+        );
+        float count = radiance.a;
+        float importance = sample_importance(count);
+        uint importance_bits = floatBitsToUint(importance);
+        imageAtomicMin(
+            current_min, ivec2(0), importance_bits
+        );
+        imageAtomicMax(
+            current_max, ivec2(0), importance_bits
+        );
+        if(slot == baseline_slot || (unshaded & bit) != 0u)
+            continue;
+        uint bin = importance_bin(importance);
+        imageAtomicAdd(histogram, ivec2(int(bin), 0), 1u);
+    }
+}

@@ -1,0 +1,199 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_ray_query : enable
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#define SCENE_SET 1
+#define TEMPORAL_TABLE_SET 2
+
+#include "ssc_control.glsl"
+#include "ssc_stats.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D src_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform readonly uimage2DArray src_first_hit;
+layout(binding = 2, set = 0, rgba32f) uniform readonly image2DArray src_radiance;
+layout(binding = 3, set = 0, r32ui) uniform uimage2D dst_mask;
+layout(binding = 4, set = 0, rgba32ui) uniform uimage2DArray dst_first_hit;
+layout(binding = 5, set = 0, rgba32f) uniform image2DArray dst_radiance;
+layout(binding = 6, set = 0, r32ui) uniform uimage2DArray owner_map;
+
+#define RAY_TRACING
+#include "rt.glsl"
+#include "temporal_tables.glsl"
+#include "sampling.glsl"
+#include "ssc_common.glsl"
+
+layout(
+    local_size_x = DISPATCH_WIDTH,
+    local_size_y = DISPATCH_HEIGHT,
+    local_size_z = 1
+) in;
+
+bool ssc_map_temporal_hit(inout uvec4 hit)
+{
+    if(ssc_is_mesh(hit))
+    {
+        if(hit.x >= instance_forward_map.array.length())
+            return false;
+        uint mapped = instance_forward_map.array[hit.x];
+        if(mapped == SSC_INVALID_ID)
+            return false;
+        hit.x = mapped;
+    }
+    else if(ssc_is_point_light(hit))
+    {
+        if(hit.y >= point_light_forward_map.array.length())
+            return false;
+        uint mapped = point_light_forward_map.array[hit.y];
+        if(mapped == SSC_INVALID_ID)
+            return false;
+        hit.y = mapped;
+    }
+    return true;
+}
+
+bool ssc_reserve_single_pass(ivec2 pixel, bool visible, out uint slot)
+{
+    for(uint attempt = 0u; attempt < control.slots; ++attempt)
+    {
+        uint old_mask = imageLoad(dst_mask, pixel).x;
+        uint occupied = ssc_occupied(old_mask);
+        uint visibility = ssc_visibility(old_mask);
+        uint available = (~occupied) & ssc_slot_bits();
+        if(available != 0u)
+        {
+            slot = uint(findLSB(available));
+            uint bit = 1u << slot;
+            uint write_bits = bit |
+                (visible ? bit << control.slots : 0u);
+            uint desired_mask = old_mask | write_bits;
+            uint previous = imageAtomicCompSwap(
+                dst_mask, pixel, old_mask, desired_mask
+            );
+            if(previous == old_mask)
+                return true;
+        }
+        else if(visible)
+        {
+            uint invisible = occupied & ~visibility;
+            if(invisible == 0u)
+                return false;
+            slot = uint(findLSB(invisible));
+            uint visible_bit = 1u << (slot + control.slots);
+            uint desired_mask = old_mask | visible_bit;
+            uint previous = imageAtomicCompSwap(
+                dst_mask, pixel, old_mask, desired_mask
+            );
+            if(previous == old_mask)
+                return true;
+        }
+        else
+        {
+            return false;
+        }
+    }
+    return false;
+}
+
+bool ssc_reserve_owner(
+    ivec2 pixel,
+    bool visible,
+    uint source_index,
+    out uint slot
+){
+    uint owner = (source_index + 1u) & 0x7FFFFFFFu;
+    if(visible)
+        owner |= 0x80000000u;
+
+    for(slot = 0u; slot < control.slots; ++slot)
+    {
+        uint previous = imageAtomicCompSwap(
+            owner_map, ivec3(pixel, int(slot)), 0u, owner
+        );
+        if(previous == 0u)
+            return true;
+    }
+
+    if(!visible)
+        return false;
+
+    // A visible source may evict an invisible owner. Reserve the exact value
+    // observed above: if another invocation wins the race, continue looking
+    // instead of overwriting that (possibly visible) winner.
+    for(slot = 0u; slot < control.slots; ++slot)
+    {
+        uint current = imageLoad(owner_map, ivec3(pixel, int(slot))).x;
+        if((current & 0x80000000u) != 0u)
+            continue;
+        uint previous = imageAtomicCompSwap(
+            owner_map, ivec3(pixel, int(slot)), current, owner
+        );
+        if(previous == current)
+            return true;
+    }
+    return false;
+}
+
+void main()
+{
+    ivec2 source_pixel = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(source_pixel, ivec2(control.display_size))))
+        return;
+
+    uint source_mask = imageLoad(src_mask, source_pixel).x;
+    uint occupied = ssc_occupied(source_mask);
+    if(occupied == 0u)
+        return;
+    SSC_STATS_ADD(
+        reprojection_attempts, uint(bitCount(occupied))
+    );
+
+    camera_data cam = camera.pairs[control.camera_index].current;
+    uint pixel_index = uint(source_pixel.y) * control.display_size.x +
+        uint(source_pixel.x);
+
+    for(uint source_slot = 0u; source_slot < control.slots; ++source_slot)
+    {
+        if((occupied & (1u << source_slot)) == 0u)
+            continue;
+
+        ivec3 source_coord = ivec3(source_pixel, int(source_slot));
+        uvec4 hit = imageLoad(src_first_hit, source_coord);
+        if(!ssc_map_temporal_hit(hit))
+            continue;
+
+        ivec2 destination_pixel;
+        if(!ssc_project_sample(hit, cam, destination_pixel))
+            continue;
+
+        bool visible = ssc_is_visible(source_mask, source_slot);
+        uint destination_slot = 0u;
+        if(control.reprojection_mode == SSC_REPROJECT_TWO_PASS)
+        {
+            uint source_index = pixel_index * control.slots + source_slot;
+            ssc_reserve_owner(
+                destination_pixel, visible, source_index, destination_slot
+            );
+        }
+        else if(ssc_reserve_single_pass(
+            destination_pixel, visible, destination_slot
+        )){
+            ivec3 destination_coord =
+                ivec3(destination_pixel, int(destination_slot));
+            imageStore(dst_first_hit, destination_coord, hit);
+            imageStore(
+                dst_radiance, destination_coord,
+                imageLoad(src_radiance, source_coord)
+            );
+            SSC_STATS_INC(reprojected);
+        }
+    }
+}

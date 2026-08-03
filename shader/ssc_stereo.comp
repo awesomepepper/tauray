@@ -1,0 +1,415 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#define SCENE_SET 1
+
+layout(push_constant, scalar) uniform stereo_push_constant_buffer
+{
+    uvec2 display_size;
+    uint left_camera_index;
+    uint right_camera_index;
+    float sharpness;
+    float depth_epsilon;
+    uint slots;
+} control;
+
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2D left_color;
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2D right_color;
+layout(binding = 2, set = 0, r32ui) uniform readonly uimage2D left_cache_mask;
+layout(binding = 3, set = 0, r32ui) uniform readonly uimage2D right_cache_mask;
+layout(binding = 4, set = 0, r32f) uniform readonly image2D left_depth;
+layout(binding = 5, set = 0, r32f) uniform readonly image2D right_depth;
+layout(binding = 6, set = 0, rgba32ui) uniform readonly uimage2D left_hit;
+layout(binding = 7, set = 0, rgba32ui) uniform readonly uimage2D right_hit;
+#ifdef SSC_STEREO_VALIDATE
+layout(binding = 8, set = 0, rgba32f) uniform readonly image2D left_output;
+layout(binding = 9, set = 0, rgba32f) uniform readonly image2D right_output;
+layout(binding = 10, set = 0, rgba32f) uniform readonly
+    image2DArray left_cache_radiance;
+layout(binding = 11, set = 0, rgba32f) uniform readonly
+    image2DArray right_cache_radiance;
+layout(binding = 12, set = 0, scalar) buffer stereo_stats_buffer
+{
+    uint values[];
+} stereo_stats;
+#else
+layout(binding = 8, set = 0, rgba32f) uniform writeonly image2D left_output;
+layout(binding = 9, set = 0, rgba32f) uniform writeonly image2D right_output;
+layout(binding = 10, set = 0, rgba32f) uniform readonly
+    image2DArray left_cache_radiance;
+layout(binding = 11, set = 0, rgba32f) uniform readonly
+    image2DArray right_cache_radiance;
+#endif
+
+#include "scene.glsl"
+
+layout(
+    local_size_x = DISPATCH_WIDTH,
+    local_size_y = DISPATCH_HEIGHT,
+    local_size_z = 1
+) in;
+
+vec4 load_color(uint eye, ivec2 pixel)
+{
+    return eye == 0u ?
+        imageLoad(left_color, pixel) :
+        imageLoad(right_color, pixel);
+}
+
+uint load_cache_mask(uint eye, ivec2 pixel)
+{
+    return eye == 0u ?
+        imageLoad(left_cache_mask, pixel).x :
+        imageLoad(right_cache_mask, pixel).x;
+}
+
+vec4 load_cache_radiance(uint eye, ivec3 coordinate)
+{
+    return eye == 0u ?
+        imageLoad(left_cache_radiance, coordinate) :
+        imageLoad(right_cache_radiance, coordinate);
+}
+
+float load_depth(uint eye, ivec2 pixel)
+{
+    return eye == 0u ?
+        imageLoad(left_depth, pixel).x :
+        imageLoad(right_depth, pixel).x;
+}
+
+uvec4 load_hit(uint eye, ivec2 pixel)
+{
+    return eye == 0u ?
+        imageLoad(left_hit, pixel) :
+        imageLoad(right_hit, pixel);
+}
+
+bool matching_surface_key(uvec4 a, uvec4 b)
+{
+    const uint invalid_id = 0xFFFFFFFFu;
+    bool a_mesh = a.x != invalid_id;
+    bool b_mesh = b.x != invalid_id;
+    if(a_mesh || b_mesh)
+        return a_mesh && b_mesh && all(equal(a.xy, b.xy));
+
+    bool a_point = a.y != invalid_id;
+    bool b_point = b.y != invalid_id;
+    return a_point && b_point && a.y == b.y;
+}
+
+float dodgson_quadratic_weight(float distance, float R)
+{
+    float x = abs(distance);
+    float x2 = x * x;
+    if(x <= 0.5f)
+        return -2.0f * R * x2 + 0.5f * (R + 1.0f);
+    if(x < 1.5f)
+    {
+        return R * x2 - (2.0f * R + 0.5f) * x +
+            0.75f * (R + 1.0f);
+    }
+    return 0.0f;
+}
+
+void dodgson_axis(
+    float coordinate,
+    float R,
+    out int center,
+    out vec3 weights
+)
+{
+    center = int(floor(coordinate + 0.5f));
+    float phase = coordinate - float(center);
+    weights = vec3(
+        dodgson_quadratic_weight(phase + 1.0f, R),
+        dodgson_quadratic_weight(phase, R),
+        dodgson_quadratic_weight(phase - 1.0f, R)
+    );
+}
+
+vec4 dodgson_color(uint eye, vec2 coordinate, float R)
+{
+    int center_x;
+    int center_y;
+    vec3 weight_x;
+    vec3 weight_y;
+    dodgson_axis(coordinate.x, R, center_x, weight_x);
+    dodgson_axis(coordinate.y, R, center_y, weight_y);
+
+    ivec2 maximum = ivec2(control.display_size) - 1;
+    vec4 result = vec4(0.0f);
+    for(int oy = -1; oy <= 1; ++oy)
+    for(int ox = -1; ox <= 1; ++ox)
+    {
+        ivec2 sample_pixel = clamp(
+            ivec2(center_x + ox, center_y + oy),
+            ivec2(0),
+            maximum
+        );
+        result += weight_x[ox + 1] * weight_y[oy + 1] *
+            load_color(eye, sample_pixel);
+    }
+    return max(result, vec4(0.0f));
+}
+
+struct cache_statistics
+{
+    vec3 first_moment;
+    vec3 second_moment;
+    float effective_count;
+};
+
+cache_statistics load_cache_statistics(uint eye, ivec2 pixel)
+{
+    cache_statistics result;
+    result.first_moment = vec3(0.0f);
+    result.second_moment = vec3(0.0f);
+    result.effective_count = 0.0f;
+
+    uint mask_value = load_cache_mask(eye, pixel);
+    uint slot_bits = (1u << control.slots) - 1u;
+    uint occupied = mask_value & slot_bits;
+    uint visible = occupied &
+        ((mask_value >> control.slots) & slot_bits);
+    for(uint slot = 0u; slot < control.slots; ++slot)
+    {
+        if((visible & (1u << slot)) == 0u)
+            continue;
+        vec4 radiance = load_cache_radiance(
+            eye, ivec3(pixel, int(slot))
+        );
+        if(radiance.a <= 0.0f ||
+           any(isnan(radiance)) || any(isinf(radiance)))
+            continue;
+        result.first_moment += radiance.a * radiance.rgb;
+        result.second_moment +=
+            radiance.a * radiance.rgb * radiance.rgb;
+        result.effective_count += radiance.a;
+    }
+    if(result.effective_count > 0.0f)
+    {
+        float normalization = 1.0f / result.effective_count;
+        result.first_moment *= normalization;
+        result.second_moment *= normalization;
+    }
+    return result;
+}
+
+cache_statistics dodgson_cache_statistics(
+    uint eye,
+    vec2 coordinate,
+    float R
+)
+{
+    int center_x;
+    int center_y;
+    vec3 weight_x;
+    vec3 weight_y;
+    dodgson_axis(coordinate.x, R, center_x, weight_x);
+    dodgson_axis(coordinate.y, R, center_y, weight_y);
+
+    cache_statistics result;
+    result.first_moment = vec3(0.0f);
+    result.second_moment = vec3(0.0f);
+    result.effective_count = 0.0f;
+    ivec2 maximum = ivec2(control.display_size) - 1;
+    for(int oy = -1; oy <= 1; ++oy)
+    for(int ox = -1; ox <= 1; ++ox)
+    {
+        ivec2 sample_pixel = clamp(
+            ivec2(center_x + ox, center_y + oy),
+            ivec2(0),
+            maximum
+        );
+        float weight = weight_x[ox + 1] * weight_y[oy + 1];
+        cache_statistics sample_stats =
+            load_cache_statistics(eye, sample_pixel);
+        result.first_moment +=
+            weight * sample_stats.first_moment;
+        result.second_moment +=
+            weight * sample_stats.second_moment;
+        result.effective_count +=
+            weight * sample_stats.effective_count;
+    }
+    result.first_moment = max(result.first_moment, vec3(0.0f));
+    result.second_moment = max(result.second_moment, vec3(0.0f));
+    result.effective_count = max(result.effective_count, 0.0f);
+    return result;
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+#ifdef SSC_STEREO_VALIDATE
+    // The validation pipeline binds every left/right input, camera, and
+    // output in swapped order. Running the same logical-eye code therefore
+    // checks that exchanging the two eyes produces the correspondingly
+    // exchanged result.
+    uint target_eye = gl_GlobalInvocationID.z;
+#else
+    uint target_eye = gl_GlobalInvocationID.z;
+#endif
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))) ||
+       target_eye >= 2u)
+        return;
+
+    uint source_eye = 1u - target_eye;
+    uint target_camera_index = target_eye == 0u ?
+        control.left_camera_index : control.right_camera_index;
+    uint source_camera_index = source_eye == 0u ?
+        control.left_camera_index : control.right_camera_index;
+    vec4 target = load_color(target_eye, pixel);
+    vec4 fused = target;
+    bool correspondence_succeeded = false;
+
+    float target_depth = load_depth(target_eye, pixel);
+    if(target_depth > 0.0f)
+    {
+        camera_data target_camera =
+            camera.pairs[target_camera_index].current;
+        camera_data source_camera =
+            camera.pairs[source_camera_index].current;
+        vec2 center = vec2(pixel) + vec2(0.5f);
+        center.y = float(control.display_size.y) - center.y;
+        vec3 target_origin;
+        vec3 target_direction;
+        get_camera_ray(
+            target_camera,
+            center,
+            vec2(control.display_size),
+            vec2(0.5f),
+            target_origin,
+            target_direction
+        );
+        vec3 world_position =
+            target_origin + target_depth * target_direction;
+        vec3 projection = get_camera_projection(
+            source_camera, world_position
+        );
+        vec2 source_pixel = vec2(
+            projection.x * float(control.display_size.x) - 0.5f,
+            (1.0f - projection.y) *
+                float(control.display_size.y) - 0.5f
+        );
+
+        bool inside = projection.z > 0.0f &&
+            all(greaterThanEqual(source_pixel, vec2(0.0f))) &&
+            all(lessThanEqual(
+                source_pixel, vec2(control.display_size - uvec2(1u))
+            ));
+        if(inside)
+        {
+            ivec2 source_nearest = ivec2(round(source_pixel));
+            float source_depth = load_depth(
+                source_eye, source_nearest
+            );
+            bool same_surface = matching_surface_key(
+                load_hit(target_eye, pixel),
+                load_hit(source_eye, source_nearest)
+            );
+            float expected_source_depth = length(
+                world_position - source_camera.origin.xyz
+            );
+            float depth_tolerance = control.depth_epsilon *
+                max(expected_source_depth, 1e-3f);
+            if(same_surface && source_depth > 0.0f &&
+               abs(source_depth - expected_source_depth) <= depth_tolerance)
+            {
+                // Dodgson's three-point quadratic reconstruction is applied
+                // separably. R=1 is interpolating/sharp; R=0 is the smoother
+                // endpoint used by the SSC paper for its best-quality result.
+                float R = clamp(control.sharpness, 0.0f, 1.0f);
+                vec4 source = dodgson_color(
+                    source_eye, source_pixel, R
+                );
+                cache_statistics source_stats =
+                    dodgson_cache_statistics(
+                    source_eye, source_pixel, R
+                );
+                // Paper Eq. (5-8): raw moments use each stable slot's
+                // effective radiance count c_s. The target estimate is read
+                // directly from its cache pixel; no spatial neighbourhood is
+                // needed, which avoids the blur the sample cache was designed
+                // to eliminate.
+                cache_statistics target_stats =
+                    load_cache_statistics(target_eye, pixel);
+
+                float target_variance = max(
+                    dot(
+                        target_stats.second_moment -
+                            target_stats.first_moment *
+                            target_stats.first_moment,
+                        vec3(1.0f)
+                    ),
+                    0.0f
+                );
+                float denominator = dot(
+                    source_stats.second_moment +
+                        target_stats.second_moment -
+                        2.0f * source_stats.first_moment *
+                            target_stats.first_moment,
+                    vec3(1.0f)
+                );
+                if(source.a > 0.0f &&
+                   source_stats.effective_count > 0.0f &&
+                   target_stats.effective_count > 0.0f &&
+                   !isnan(denominator) &&
+                   !isinf(denominator) &&
+                   denominator > 1e-6f)
+                {
+                    float target_weight = clamp(
+                        1.0f - target_variance / denominator,
+                        0.0f, 1.0f
+                    );
+                    fused.rgb = mix(
+                        source.rgb, target.rgb, target_weight
+                    );
+                    correspondence_succeeded = true;
+                }
+            }
+        }
+    }
+
+#ifdef SSC_STEREO_VALIDATE
+    vec4 stored = target_eye == 0u ?
+        imageLoad(left_output, pixel) :
+        imageLoad(right_output, pixel);
+    // Validation descriptors map logical eye 0 to physical right and logical
+    // eye 1 to physical left. Keep host statistics in physical-eye order.
+    uint eye_offset = 1u - target_eye;
+    atomicAdd(
+        stereo_stats.values[
+            (correspondence_succeeded ? 18u : 16u) + eye_offset
+        ],
+        1u
+    );
+
+    if(!correspondence_succeeded &&
+       any(notEqual(floatBitsToUint(stored), floatBitsToUint(target))))
+    {
+        atomicAdd(stereo_stats.values[20u + eye_offset], 1u);
+    }
+
+    atomicAdd(stereo_stats.values[22u + eye_offset], 1u);
+    vec4 tolerance =
+        1e-6f * max(vec4(1.0f), abs(fused));
+    if(any(isnan(stored)) || any(isinf(stored)) ||
+       any(greaterThan(abs(stored - fused), tolerance)))
+    {
+        atomicAdd(stereo_stats.values[24u + eye_offset], 1u);
+    }
+#else
+    if(target_eye == 0u)
+        imageStore(left_output, pixel, fused);
+    else
+        imageStore(right_output, pixel, fused);
+#endif
+}

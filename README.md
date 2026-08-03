@@ -30,10 +30,16 @@ separate license text files.
 
 - Real-time path tracing (`--renderer=path-tracer`)
   - Accumulation mode (`--accumulation`)
-  - Denoising (`--denoiser=svgf` or `--denoiser=bmfr`)
+  - Denoising (`--denoiser=svgf`, `--denoiser=bmfr`, or
+    `--denoiser=wskp`)
 - ReSTIR DI & PT (`--renderer=restir`)
   - DI is used when (`--max-ray-depth=2`, e.g. single bounce)
   - Supports reconnection shift, random replay shift and hybrid shift
+- Stable Sample Caching (`--renderer=ssc`)
+  - Reprojects and reuses stable visibility and radiance samples over time
+  - Supports one or two views on a single GPU, including stereo fusion
+  - Produces Tauray's standard G-buffer for the existing tonemap, TAA,
+    SVGF, BMFR, and WSKP post-processing stages
 - Offline rendering (`--headless=output_file`)
   - Animations with `--animation`
   - Output file type with `--filetype=[png,exr]`
@@ -43,12 +49,14 @@ separate license text files.
     use the included Blender glTF export plugin and place an irradiance volume!
 - Multi-GPU rendering (real-time and offline!)
   - All compatible GPUs are used by default (you can limit to one with `--devices=0`)
+  - SSC is an exception and requires exactly one selected GPU
 - Light field rendering
   - Real-time for Looking Glass displays: `--display=looking-glass`
   - Offline: `--camera-grid=w,h,x,y` and `--camera-recentering-distance=distance`
 - VR rendering (`--display=openxr`)
 
-And more, [see the user manual for details.](docs/tauray_user_manual.pdf)
+And more, see the user manual in
+[English](docs/MANUAL.md) or [Simplified Chinese](docs/MANUAL.zh-CN.md).
 
 ## Building
 
@@ -76,7 +84,21 @@ To launch a simple interactive path tracing session with the included test model
 build/tauray test/test.glb --preset=accumulation
 ```
 
-[See the user manual for more detailed usage documentation.](docs/tauray_user_manual.pdf)
+To try Stable Sample Caching with its recommended defaults:
+
+```bash
+build/tauray test/test.glb --preset=ssc --devices=0
+```
+
+SSC requires `--samples-per-pixel=1`, exactly one selected GPU, and one or two
+views. Its persistent multi-layer cache uses substantially more device memory
+than the regular path tracer; the exact preflight estimate is printed at
+startup. See the user manual for the `--ssc.*` controls and the
+[Stable Sample Caching paper and supplemental material](https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html).
+
+See the [English](docs/MANUAL.md) or
+[Simplified Chinese](docs/MANUAL.zh-CN.md) user manual for more detailed usage
+documentation.
 
 ## Benchmarking with Tauray
 
@@ -103,7 +125,8 @@ a run can be weird as in-flight frames haven't been queued properly and some
 initialization still runs, so please exclude those if possible.
 `--warmup-frames` can also be used for this purpose.
 
-[See the user manual for more detailed info on configuring Tauray for you benchmark setup.](docs/tauray_user_manual.pdf)
+See the [user manual](docs/MANUAL.md) for more detailed information on
+configuring Tauray for your benchmark setup.
 
 ## Citation
 

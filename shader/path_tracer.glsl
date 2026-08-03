@@ -1,6 +1,13 @@
 #ifndef PATH_TRACER_GLSL
 #define PATH_TRACER_GLSL
 
+#ifndef PT_COUNT_SECONDARY_RAY
+#define PT_COUNT_SECONDARY_RAY(bounce)
+#endif
+#ifndef PT_COUNT_SHADOW_RAY
+#define PT_COUNT_SHADOW_RAY()
+#endif
+
 #ifdef USE_SCREEN_MOTION_TARGET
 #define CALC_PREV_VERTEX_POS
 #endif
@@ -35,6 +42,7 @@ struct intersection_pdf
 float shadow_ray(vec3 pos, float min_dist, vec3 dir, float max_dist)
 {
     shadow_visibility = 1.0f;
+    PT_COUNT_SHADOW_RAY();
     traceRayEXT(
         tlas,
         gl_RayFlagsTerminateOnFirstHitEXT,
@@ -88,7 +96,10 @@ float nee_mis_pdf(float nee_pdf, float bsdf_pdf)
 #endif
 }
 
+// Explicit hit records let callers reconstruct and shade a cached primary hit
+// without first copying it into the ray payload.
 bool get_intersection_info(
+    hit_payload hit,
     vec3 origin,
     vec3 view,
     out pt_vertex_data v,
@@ -103,18 +114,18 @@ bool get_intersection_info(
     mat.metallic = 1;
     mat.albedo = vec4(0);
 
-    if(payload.instance_id >= 0)
+    if(hit.instance_id >= 0)
     {
         float pdf = 0.0f;
         vertex_data vd = get_interpolated_vertex(
-            view, payload.barycentrics,
-            payload.instance_id,
-            payload.primitive_id
+            view, hit.barycentrics,
+            hit.instance_id,
+            hit.primitive_id
 #ifdef NEE_SAMPLE_EMISSIVE_TRIANGLES
             , origin, pdf
 #endif
         );
-        mat = sample_material(payload.instance_id, vd);
+        mat = sample_material(hit.instance_id, vd);
         mat.albedo.a = 1.0; // Alpha blending was handled by the any-hit shader!
 #ifdef NEE_SAMPLE_EMISSIVE_TRIANGLES
         nee_pdf.tri_light_pdf = pdf == 0.0f ? 0.0f : pdf;
@@ -133,9 +144,9 @@ bool get_intersection_info(
         v.instance_id = vd.instance_id;
         return true;
     }
-    else if(payload.primitive_id >= 0)
+    else if(hit.primitive_id >= 0)
     {
-        point_light pl = point_lights.lights[payload.primitive_id];
+        point_light pl = point_lights.lights[hit.primitive_id];
         vec3 color = get_spotlight_intensity(pl, view) * pl.color / (pl.radius * pl.radius * M_PI);
 #ifdef NEE_SAMPLE_POINT_LIGHTS
         mat.emission = vec3(0);
@@ -146,7 +157,7 @@ bool get_intersection_info(
         mat.emission = color;
 #endif
 
-        v.pos = origin + payload.barycentrics.x * view;
+        v.pos = origin + hit.barycentrics.x * view;
         #ifdef CALC_PREV_VERTEX_POS
         v.prev_pos = v.pos; // TODO?
         #endif
@@ -198,6 +209,19 @@ bool get_intersection_info(
 #endif
         return false;
     }
+}
+
+bool get_intersection_info(
+    vec3 origin,
+    vec3 view,
+    out pt_vertex_data v,
+    out intersection_pdf nee_pdf,
+    out sampled_material mat,
+    out vec3 light
+){
+    return get_intersection_info(
+        payload, origin, view, v, nee_pdf, mat, light
+    );
 }
 
 vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out float out_length, out float pdf)
@@ -364,10 +388,12 @@ float clamp_contribution_mul(vec3 contrib)
     return 1;
 }
 
-void evaluate_ray(
+void evaluate_ray_impl(
     inout local_sampler lsampler,
     vec3 pos,
     vec3 view,
+    bool first_hit_known,
+    hit_payload known_first_hit,
     out vec4 diffuse,
     out vec4 reflection,
     out pt_vertex_data first_hit_vertex,
@@ -381,32 +407,41 @@ void evaluate_ray(
     float regularization = 1.0f;
     float bsdf_pdf = 0.0f;
     bsdf_lobes primary_lobes = bsdf_lobes(0,0,0,1);
-    payload.random_seed = pcg4d(lsampler.rs.seed).x;
+    payload.random_seed = first_hit_known ?
+        known_first_hit.random_seed : pcg4d(lsampler.rs.seed).x;
+    hit_payload hit = known_first_hit;
     for(uint bounce = 0; bounce < MAX_BOUNCES; ++bounce)
     {
-        traceRayEXT(
-            tlas,
-            gl_RayFlagsNoneEXT,
+        if(!first_hit_known || bounce != 0)
+        {
+            PT_COUNT_SECONDARY_RAY(bounce);
+            traceRayEXT(
+                tlas,
+                gl_RayFlagsNoneEXT,
 #ifdef HIDE_LIGHTS
-            bounce == 0 ? 0xFF^0x02 : 0xFF,
+                bounce == 0 ? 0xFF^0x02 : 0xFF,
 #else
-            0xFF,
+                0xFF,
 #endif
-            0,
-            0,
-            0,
-            pos,
-            bounce == 0 ? 0.0f : control.min_ray_dist,
-            view,
-            RAY_MAX_DIST,
-            0
-        );
+                0,
+                0,
+                0,
+                pos,
+                bounce == 0 ? 0.0f : control.min_ray_dist,
+                view,
+                RAY_MAX_DIST,
+                0
+            );
+            hit = payload;
+        }
 
         pt_vertex_data v;
         sampled_material mat;
         intersection_pdf nee_pdf;
         vec3 light;
-        bool terminal = !get_intersection_info(pos, view, v, nee_pdf, mat, light) || bounce == MAX_BOUNCES-1;
+        bool terminal = !get_intersection_info(
+            hit, pos, view, v, nee_pdf, mat, light
+        ) || bounce == MAX_BOUNCES-1;
 
         // Get rid of the attenuation by multiplying with bsdf_pdf, and use
         // mis_pdf instead.
@@ -496,6 +531,54 @@ void evaluate_ray(
 #endif
         if(max(attenuation.x, max(attenuation.y, attenuation.z)) <= 0.0f) break;
     }
+}
+
+// Continue a camera path from an already traced primary hit. The hit uses the
+// rt_common_payload ABI; its random_seed must contain the alpha-test stream
+// state that subsequent traced bounces should continue from.
+void evaluate_ray_from_first_hit(
+    inout local_sampler lsampler,
+    vec3 primary_origin,
+    vec3 primary_direction,
+    hit_payload first_hit,
+    out vec4 diffuse,
+    out vec4 reflection,
+    out pt_vertex_data first_hit_vertex,
+    out sampled_material first_hit_material
+){
+    evaluate_ray_impl(
+        lsampler,
+        primary_origin,
+        primary_direction,
+        true,
+        first_hit,
+        diffuse,
+        reflection,
+        first_hit_vertex,
+        first_hit_material
+    );
+}
+
+void evaluate_ray(
+    inout local_sampler lsampler,
+    vec3 pos,
+    vec3 view,
+    out vec4 diffuse,
+    out vec4 reflection,
+    out pt_vertex_data first_hit_vertex,
+    out sampled_material first_hit_material
+){
+    evaluate_ray_impl(
+        lsampler,
+        pos,
+        view,
+        false,
+        hit_payload(0u, -1, -1, vec2(0.0f)),
+        diffuse,
+        reflection,
+        first_hit_vertex,
+        first_hit_material
+    );
 }
 
 #endif

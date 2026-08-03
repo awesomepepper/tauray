@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <chrono>
 #include <iostream>
+#include <stdexcept>
 namespace fs = std::filesystem;
 #ifdef _WIN32
 #define aligned_alloc(alignment, size) _aligned_malloc(size, alignment)
@@ -139,19 +140,28 @@ vkm<vk::Buffer> create_buffer(
     const void* data,
     vk::CommandBuffer shared_cb
 ){
-    vk::Buffer res;
-    VmaAllocation alloc;
+    vk::Buffer res{};
+    VmaAllocation alloc = nullptr;
     VmaAllocationCreateInfo alloc_info = {};
     alloc_info.usage = VMA_MEMORY_USAGE_AUTO;
     alloc_info.flags = flags;
     if(data)
         info.usage |= vk::BufferUsageFlagBits::eTransferDst;
 
-    vmaCreateBuffer(
+    const VkResult result = vmaCreateBuffer(
         dev.allocator, (VkBufferCreateInfo*)&info,
         &alloc_info, reinterpret_cast<VkBuffer*>(&res),
         &alloc, nullptr
     );
+    if(result != VK_SUCCESS)
+    {
+        throw std::runtime_error(
+            "Vulkan buffer allocation failed for " +
+            std::to_string(info.size) + " bytes with VkResult " +
+            std::to_string(int(result)) + "."
+        );
+    }
+    vkm<vk::Buffer> output(dev, res, alloc);
 
     if(data)
     {
@@ -164,7 +174,7 @@ vkm<vk::Buffer> create_buffer(
             staging.destroy();
         }
     }
-    return vkm<vk::Buffer>(dev, res, alloc);
+    return output;
 }
 
 vkm<vk::Buffer> create_buffer_aligned(
@@ -174,19 +184,29 @@ vkm<vk::Buffer> create_buffer_aligned(
     size_t alignment,
     const void* data
 ){
-    vk::Buffer res;
-    VmaAllocation alloc;
+    vk::Buffer res{};
+    VmaAllocation alloc = nullptr;
     VmaAllocationCreateInfo alloc_info = {};
     alloc_info.usage = VMA_MEMORY_USAGE_AUTO;
     alloc_info.flags = flags;
     if(data)
         info.usage |= vk::BufferUsageFlagBits::eTransferDst;
 
-    vmaCreateBufferWithAlignment(
+    const VkResult result = vmaCreateBufferWithAlignment(
         dev.allocator, (VkBufferCreateInfo*)&info,
         &alloc_info, alignment, reinterpret_cast<VkBuffer*>(&res),
         &alloc, nullptr
     );
+    if(result != VK_SUCCESS)
+    {
+        throw std::runtime_error(
+            "Vulkan aligned buffer allocation failed for " +
+            std::to_string(info.size) + " bytes (alignment " +
+            std::to_string(alignment) + ") with VkResult " +
+            std::to_string(int(result)) + "."
+        );
+    }
+    vkm<vk::Buffer> output(dev, res, alloc);
 
     if(data)
     {
@@ -196,7 +216,7 @@ vkm<vk::Buffer> create_buffer_aligned(
         end_command_buffer(dev, cb);
         staging.destroy();
     }
-    return vkm<vk::Buffer>(dev, res, alloc);
+    return output;
 }
 
 vkm<vk::Buffer> create_staging_buffer(
@@ -204,8 +224,8 @@ vkm<vk::Buffer> create_staging_buffer(
     size_t size,
     const void* data
 ){
-    vk::Buffer res;
-    VmaAllocation alloc;
+    vk::Buffer res{};
+    VmaAllocation alloc = nullptr;
     vk::BufferCreateInfo staging_info(
         {}, size, vk::BufferUsageFlagBits::eTransferSrc,
         vk::SharingMode::eExclusive
@@ -214,16 +234,38 @@ vkm<vk::Buffer> create_staging_buffer(
     alloc_info.usage = VMA_MEMORY_USAGE_AUTO;
     alloc_info.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
 
-    vmaCreateBuffer(
+    const VkResult result = vmaCreateBuffer(
         dev.allocator, (VkBufferCreateInfo*)&staging_info,
         &alloc_info, reinterpret_cast<VkBuffer*>(&res),
         &alloc, nullptr
     );
+    if(result != VK_SUCCESS)
+    {
+        throw std::runtime_error(
+            "Vulkan staging-buffer allocation failed for " +
+            std::to_string(size) + " bytes with VkResult " +
+            std::to_string(int(result)) + "."
+        );
+    }
 
     if(data)
     {
         void* mem = nullptr;
-        vmaMapMemory(dev.allocator, alloc, &mem);
+        const VkResult map_result =
+            vmaMapMemory(dev.allocator, alloc, &mem);
+        if(map_result != VK_SUCCESS)
+        {
+            vmaDestroyBuffer(
+                dev.allocator,
+                static_cast<VkBuffer>(res),
+                alloc
+            );
+            throw std::runtime_error(
+                "Vulkan staging-buffer map failed for " +
+                std::to_string(size) + " bytes with VkResult " +
+                std::to_string(int(map_result)) + "."
+            );
+        }
         memcpy(mem, data, size);
         vmaUnmapMemory(dev.allocator, alloc);
     }
@@ -234,8 +276,8 @@ vkm<vk::Buffer> create_download_buffer(
     device& dev,
     size_t size
 ){
-    vk::Buffer res;
-    VmaAllocation alloc;
+    vk::Buffer res{};
+    VmaAllocation alloc = nullptr;
     vk::BufferCreateInfo staging_info(
         {}, size, vk::BufferUsageFlagBits::eTransferDst|vk::BufferUsageFlagBits::eStorageBuffer,
         vk::SharingMode::eExclusive
@@ -244,11 +286,19 @@ vkm<vk::Buffer> create_download_buffer(
     alloc_info.usage = VMA_MEMORY_USAGE_AUTO;
     alloc_info.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
 
-    vmaCreateBuffer(
+    const VkResult result = vmaCreateBuffer(
         dev.allocator, (VkBufferCreateInfo*)&staging_info,
         &alloc_info, reinterpret_cast<VkBuffer*>(&res),
         &alloc, nullptr
     );
+    if(result != VK_SUCCESS)
+    {
+        throw std::runtime_error(
+            "Vulkan download-buffer allocation failed for " +
+            std::to_string(size) + " bytes with VkResult " +
+            std::to_string(int(result)) + "."
+        );
+    }
     return vkm<vk::Buffer>(dev, res, alloc);
 }
 
@@ -394,19 +444,26 @@ vkm<vk::Image> sync_create_gpu_image(
     size_t data_size,
     void* data
 ){
-    vk::Image img;
-    VmaAllocation alloc;
+    vk::Image img{};
+    VmaAllocation alloc = nullptr;
     if(!data)
     {
         VmaAllocationCreateInfo alloc_info = {};
         alloc_info.usage = VMA_MEMORY_USAGE_AUTO;
         alloc_info.flags = VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT;
 
-        vmaCreateImage(
+        const VkResult result = vmaCreateImage(
             dev.allocator, (VkImageCreateInfo*)&info,
             &alloc_info, reinterpret_cast<VkImage*>(&img),
             &alloc, nullptr
         );
+        if(result != VK_SUCCESS)
+        {
+            throw std::runtime_error(
+                "Vulkan image allocation failed with VkResult " +
+                std::to_string(int(result)) + "."
+            );
+        }
 
         vk::CommandBuffer cb = begin_command_buffer(dev);
         transition_image_layout(
@@ -423,11 +480,18 @@ vkm<vk::Image> sync_create_gpu_image(
             vk::ImageUsageFlagBits::eTransferSrc;
 
         VmaAllocationInfo vma_alloc_info;
-        vmaCreateImage(
+        const VkResult result = vmaCreateImage(
             dev.allocator, (VkImageCreateInfo*)&info,
             &alloc_info, reinterpret_cast<VkImage*>(&img),
             &alloc, &vma_alloc_info
         );
+        if(result != VK_SUCCESS)
+        {
+            throw std::runtime_error(
+                "Vulkan image allocation failed with VkResult " +
+                std::to_string(int(result)) + "."
+            );
+        }
 
         vkm<vk::Buffer> staging_buffer = create_staging_buffer(
             dev, data_size, data

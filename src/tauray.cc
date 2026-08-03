@@ -10,9 +10,11 @@
 #include "raster_renderer.hh"
 #include "dshgi_renderer.hh"
 #include "restir_renderer.hh"
+#include "ssc_renderer.hh"
 #include "dshgi_server.hh"
 #include "frame_client.hh"
 #include "rt_renderer.hh"
+#include "wskp_stage.hh"
 #include "scene.hh"
 #include "camera.hh"
 #include "texture.hh"
@@ -23,6 +25,7 @@
 #include "assimp.hh"
 #include "misc.hh"
 #include "load_balancer.hh"
+#include <algorithm>
 #include <chrono>
 #include <iostream>
 #include <thread>
@@ -261,10 +264,26 @@ context* create_context(const options& opt)
     if(opt.display == options::display_type::FRAME_CLIENT)
         return nullptr;
 
+    const auto* renderer_type =
+        std::get_if<options::basic_pipeline_type>(&opt.renderer);
+    const bool ssc_requested =
+        renderer_type && *renderer_type == options::SSC;
+    if(
+        ssc_requested &&
+        (opt.devices.size() > 1u || opt.fake_devices > 1)
+    ){
+        throw std::runtime_error(
+            "The SSC renderer supports exactly one GPU; an explicit "
+            "multi-device selection or fake-device multiplier is not "
+            "supported."
+        );
+    }
+
     context::options ctx_opt;
-    if(auto rtype = std::get_if<options::basic_pipeline_type>(&opt.renderer))
+    if(renderer_type)
     {
-        if(*rtype == options::RASTER || *rtype == options::DSHGI_CLIENT)
+        if(*renderer_type == options::RASTER ||
+           *renderer_type == options::DSHGI_CLIENT)
             ctx_opt.disable_ray_tracing = true;
     }
 #if _WIN32
@@ -453,6 +472,31 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         vec2(0.005, opt.shadow_map_bias*2)
     );
 
+    auto get_wskp_options = [&]()
+    {
+        if(opt.samples_per_pixel != 1)
+        {
+            throw std::runtime_error(
+                "The pretrained WSKP models require "
+                "--samples-per-pixel=1."
+            );
+        }
+        if(opt.accumulation)
+        {
+            throw std::runtime_error(
+                "WSKP performs its own temporal accumulation; use "
+                "--accumulation=off."
+            );
+        }
+        wskp_stage::options result;
+        result.model_path = opt.wskp_model;
+        result.position_limit_squared = opt.wskp.position_limit_squared;
+        result.normal_limit_squared = opt.wskp.normal_limit_squared;
+        result.min_alpha = opt.wskp.min_alpha;
+        result.albedo_epsilon = opt.wskp.albedo_epsilon;
+        return result;
+    };
+
     if(auto rtype = std::get_if<feature_stage::feature>(&opt.renderer))
     {
         feature_renderer::options rt_opt;
@@ -515,6 +559,8 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
                 else if (opt.denoiser == options::denoiser_type::BMFR)
                     rt_opt.post_process.bmfr = bmfr_stage::options{ bmfr_stage::bmfr_settings::DIFFUSE_ONLY };
+                else if(opt.denoiser == options::denoiser_type::WSKP)
+                    rt_opt.post_process.wskp = get_wskp_options();
                 rt_opt.scene_options = scene_options;
                 rt_opt.distribution.strategy = opt.distribution_strategy;
                 if(ctx.get_devices().size() == 1)
@@ -559,6 +605,8 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
                 else if(opt.denoiser == options::denoiser_type::BMFR)
                     rt_opt.post_process.bmfr = bmfr_stage::options{ bmfr_stage::bmfr_settings::DIFFUSE_ONLY };
+                else if(opt.denoiser == options::denoiser_type::WSKP)
+                    rt_opt.post_process.wskp = get_wskp_options();
                 rt_opt.scene_options = scene_options;
                 rt_opt.distribution.strategy = opt.distribution_strategy;
                 if(ctx.get_devices().size() == 1)
@@ -671,6 +719,206 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
 
                 return new restir_renderer(ctx, re_opt);
+            }
+        case options::SSC:
+            {
+                if(opt.samples_per_pixel != 1)
+                {
+                    throw std::runtime_error(
+                        "The SSC renderer requires "
+                        "--samples-per-pixel=1 because its shading budget is "
+                        "defined in paths per output sample."
+                    );
+                }
+                if(opt.max_ray_depth < 1)
+                {
+                    throw std::runtime_error(
+                        "The SSC renderer requires --max-ray-depth>=1 so "
+                        "cached first hits can be shaded."
+                    );
+                }
+
+                const std::vector<entity> ssc_cameras =
+                    get_sorted_cameras(s);
+                const size_t ssc_view_count = ctx.get_display_count();
+                if(
+                    ssc_view_count == 0 ||
+                    ssc_cameras.size() != ssc_view_count
+                )
+                {
+                    throw std::runtime_error(
+                        "The SSC renderer requires exactly one enabled "
+                        "camera per output view; got " +
+                        std::to_string(ssc_cameras.size()) +
+                        " enabled cameras for " +
+                        std::to_string(ssc_view_count) + " views."
+                    );
+                }
+                const camera::projection_type ssc_projection =
+                    s.get<camera>(ssc_cameras.front())->
+                        get_projection_type();
+                for(entity camera_id: ssc_cameras)
+                {
+                    if(s.get<camera>(camera_id)->
+                       get_projection_type() != ssc_projection)
+                    {
+                        throw std::runtime_error(
+                            "All SSC views must use the same camera "
+                            "projection type."
+                        );
+                    }
+                }
+
+                ssc_renderer::options ssc_opt;
+                ssc_opt.scene_options = scene_options;
+                ssc_opt.post_process.tonemap = tonemap;
+                if(opt.temporal_reprojection > 0.0f)
+                {
+                    ssc_opt.post_process.temporal_reprojection =
+                        temporal_reprojection_stage::options{
+                            opt.temporal_reprojection, {}
+                        };
+                }
+                if(opt.spatial_reprojection.size() > 0)
+                {
+                    ssc_opt.post_process.spatial_reprojection =
+                        spatial_reprojection_stage::options{};
+                }
+                if(opt.taa.sequence_length != 0)
+                    ssc_opt.post_process.taa = taa;
+                ssc_opt.post_process.tonemap.reorder =
+                    get_viewport_reorder_mask(
+                        opt.spatial_reprojection,
+                        ctx.get_display_count()
+                    );
+                if(opt.denoiser == options::denoiser_type::SVGF)
+                {
+                    svgf_stage::options svgf_opt{};
+                    svgf_opt.atrous_diffuse_iters =
+                        opt.svgf.atrous_diffuse_iter;
+                    svgf_opt.atrous_spec_iters =
+                        opt.svgf.atrous_spec_iter;
+                    svgf_opt.atrous_kernel_radius =
+                        opt.svgf.atrous_kernel_radius;
+                    svgf_opt.sigma_l = opt.svgf.sigma_l;
+                    svgf_opt.sigma_n = opt.svgf.sigma_n;
+                    svgf_opt.sigma_z = opt.svgf.sigma_z;
+                    svgf_opt.temporal_alpha_color =
+                        opt.svgf.min_alpha_color;
+                    svgf_opt.temporal_alpha_moments =
+                        opt.svgf.min_alpha_moments;
+                    ssc_opt.post_process.svgf_denoiser = svgf_opt;
+                }
+                else if(opt.denoiser == options::denoiser_type::BMFR)
+                {
+                    ssc_opt.post_process.bmfr =
+                        bmfr_stage::options{
+                            bmfr_stage::bmfr_settings::DIFFUSE_ONLY
+                        };
+                }
+                else if(opt.denoiser == options::denoiser_type::WSKP)
+                {
+                    ssc_opt.post_process.wskp = get_wskp_options();
+                }
+
+                ssc_opt.ssc_options.min_ray_dist = opt.min_ray_dist;
+                ssc_opt.ssc_options.max_bounces =
+                    uint32_t(opt.max_ray_depth);
+                ssc_opt.ssc_options.indirect_clamping =
+                    opt.indirect_clamping;
+                ssc_opt.ssc_options.film_radius = opt.film_radius;
+                ssc_opt.ssc_options.russian_roulette_delta =
+                    opt.russian_roulette;
+                ssc_opt.ssc_options.regularization_gamma =
+                    opt.regularization;
+                ssc_opt.ssc_options.hide_lights = opt.hide_lights;
+                ssc_opt.ssc_options.use_shadow_terminator_fix =
+                    opt.shadow_terminator_fix &&
+                    use_shadow_terminator_fix;
+                ssc_opt.ssc_options.slots = uint32_t(opt.ssc.slots);
+                ssc_opt.ssc_options.target_density = std::min(
+                    opt.ssc.target_density,
+                    float(opt.ssc.slots)
+                );
+                if(opt.ssc.target_density > float(opt.ssc.slots))
+                {
+                    TR_WARN(
+                        "ssc.target-density=", opt.ssc.target_density,
+                        " exceeds ssc.slots=", opt.ssc.slots,
+                        "; clamping the effective target density to the "
+                        "slot count."
+                    );
+                }
+                ssc_opt.ssc_options.density_tolerance =
+                    opt.ssc.density_tolerance;
+                switch(opt.ssc.trace_mode)
+                {
+                case options::ssc_trace_mode::SINGLE:
+                    ssc_opt.ssc_options.tracing =
+                        ssc_stage::trace_mode::SINGLE;
+                    break;
+                case options::ssc_trace_mode::MULTI:
+                    ssc_opt.ssc_options.tracing =
+                        ssc_stage::trace_mode::MULTI;
+                    break;
+                case options::ssc_trace_mode::ADAPTIVE:
+                    ssc_opt.ssc_options.tracing =
+                        ssc_stage::trace_mode::ADAPTIVE;
+                    break;
+                }
+                switch(opt.ssc.shade_mode)
+                {
+                case options::ssc_shade_mode::SINGLE:
+                    ssc_opt.ssc_options.shading =
+                        ssc_stage::shade_mode::SINGLE;
+                    break;
+                case options::ssc_shade_mode::MULTI:
+                    ssc_opt.ssc_options.shading =
+                        ssc_stage::shade_mode::MULTI;
+                    break;
+                case options::ssc_shade_mode::ADAPTIVE:
+                    ssc_opt.ssc_options.shading =
+                        ssc_stage::shade_mode::ADAPTIVE;
+                    break;
+                }
+                ssc_opt.ssc_options.shading_rate = opt.ssc.shading_rate;
+                switch(opt.ssc.reprojection_mode)
+                {
+                case options::ssc_reprojection_mode::SINGLE_PASS:
+                    ssc_opt.ssc_options.reprojection =
+                        ssc_stage::reprojection_mode::SINGLE_PASS;
+                    break;
+                case options::ssc_reprojection_mode::TWO_PASS:
+                    ssc_opt.ssc_options.reprojection =
+                        ssc_stage::reprojection_mode::TWO_PASS;
+                    break;
+                }
+                ssc_opt.ssc_options.max_sample_history =
+                    float(opt.ssc.max_history);
+                ssc_opt.ssc_options.visibility_epsilon =
+                    opt.ssc.visibility_epsilon;
+                ssc_opt.ssc_options.edge_epsilon = opt.ssc.edge_epsilon;
+                ssc_opt.ssc_options.debug_stats = opt.ssc.debug_stats;
+                ssc_opt.ssc_options.rng_seed = opt.rng_seed;
+                ssc_opt.ssc_options.projection = ssc_projection;
+                ssc_opt.ssc_options.sampling_weights = sampling_weights;
+                ssc_opt.ssc_options.mis_mode =
+                    opt.multiple_importance_sampling;
+                ssc_opt.ssc_options.bounce_mode = opt.bounce_mode;
+                ssc_opt.ssc_options.tri_light_mode = opt.tri_light_mode;
+
+                switch(opt.ssc.stereo_mode)
+                {
+                case options::ssc_stereo_mode::AUTO:
+                    ssc_opt.stereo = ssc_renderer::stereo_mode::AUTO;
+                    break;
+                case options::ssc_stereo_mode::OFF:
+                    ssc_opt.stereo = ssc_renderer::stereo_mode::OFF;
+                    break;
+                }
+                ssc_opt.stereo_sharpness = opt.ssc.stereo_sharpness;
+
+                return new ssc_renderer(ctx, ssc_opt);
             }
         };
     }

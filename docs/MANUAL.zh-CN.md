@@ -290,6 +290,10 @@ Tauray 有__很多__选项，大多数内容都可以自定义。这里汇总了
 | ddish-gi 和 restir 之间的     |                                                                                        |
 | 混合 renderer。               |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
+| `ssc`：用于时间稳定实时渲染的 |                                                                                        |
+| Stable Sample Caching 默认    |                                                                                        |
+| 配置。                        |                                                                                        |
++-------------------------------+----------------------------------------------------------------------------------------+
 
 预设偶尔会发生小幅变化，因此不要依赖某个非常具体的行为（`reference` 预设除外）。
 
@@ -414,6 +418,9 @@ Table: Tauray 中包含的 renderer 概览。
 | 混合的 ReSTIR。               |                                                                                        |
 |                               |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
+| `ssc`：用于时间样本复用的     |                                                                                        |
+| Stable Sample Caching。       |                                                                                        |
++-------------------------------+----------------------------------------------------------------------------------------+
 | `albedo`：第一次交点的        | ![](images/albedo.png)                                                                 |
 | albedo。                      |                                                                                        |
 |                               |                                                                                        |
@@ -457,7 +464,7 @@ Table: Tauray 中包含的 renderer 概览。
 
 ### 主要 renderer {#primary-renderers}
 
-这些是 `path-tracer`、`restir`、`raster` 和 `dshgi` renderer。很多后续选项只影响
+这些是 `path-tracer`、`restir`、`ssc`、`raster` 和 `dshgi` renderer。很多后续选项只影响
 其中的一部分。
 
 你最可能感兴趣的是其中两个。`restir` 是先进 ReSTIR DI/GI/PT 算法的实现，并且按
@@ -546,6 +553,85 @@ trace 路径剩余部分，对性能有不小帮助。当然，运动或光照�
 `--restir.assume-unchanged-temporal-visibility=<on|off>` 允许 temporal reuse 假设将
 上一帧样本 shift 到新帧时，reconnection 不会被遮挡。同样，它会在有运动时失效，
 有时也会因为选择上一像素时的舍入误差而失效。
+
+### Stable Sample Caching {#stable-sample-caching}
+
+`--renderer=ssc` 选择 Stable Sample Caching renderer。它为每个像素保留多个子像素
+可见性和 radiance sample，将其重投影到下一帧，只验证和 shading 选中的 sample，
+然后从当前可见的 cache entry 重建输出。路径长度仍由普通的
+`--max-ray-depth` 选项控制。实现依据 Philippi、Jensen 与 Frisvad 的论文
+[*Stable Sample Caching for Interactive Stereoscopic Ray
+Tracing*](https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html)。
+
+最快的启用方式是：
+
+```
+tauray scene.glb --preset=ssc --devices=0
+```
+
+SSC 的运行约束比 Tauray 的其他 path tracer 更严格：
+
+* `--samples-per-pixel` 必须严格等于 1。通常的多 SPP 循环由 SSC 自己的
+  shading-rate 控制取代。
+* `--max-ray-depth` 必须至少为 1，并控制从缓存 first hit 继续执行的共享
+  path integrator。
+* 必须只选择一个 GPU。如果 Tauray 在当前系统上会选择多个兼容 GPU，请传入
+  `--devices=0`（或另一个单独设备）。
+* 输出必须包含一个或两个视图。两个视图时默认启用 stereo fusion。暂不支持三个及
+  更多视图，包括典型的 Looking Glass 配置。
+* 支持透视和等距柱状投影相机。当前 stable-hit 验证要求所有像素共享相机原点，
+  因此正交相机会被明确拒绝。
+
+`ssc` 预设会选择该 renderer、每像素一个样本、ray depth 2，以及下表中的默认值。
+该 cache 被有意设计成持久状态：普通的 renderer accumulation reset 不会丢弃它。
+
+SSC 选项如下：
+
+| 选项 | 默认值 | 说明 |
+|:-----|:------:|:-----|
+| `--ssc.slots=<1..16>` | `12` | 每像素最多驻留的 sample 数。显存使用量大致随该值线性增长。 |
+| `--ssc.target-density=<number>` | `4` | 期望平均 cache density。它必须至少为 1 且不能大于 `slots`；使用少于四个 slot 时也要相应降低。 |
+| `--ssc.density-tolerance=<number>` | `1` | 增加或删除 sample 前允许的 density 误差。 |
+| `--ssc.trace-mode=<single|multi|adaptive>` | `adaptive` | `single` 轮换验证一个驻留 sample，`multi` 验证所有驻留 sample，`adaptive` 使用深度/轮廓测试并辅以后台验证。 |
+| `--ssc.shade-mode=<single|multi|adaptive>` | `adaptive` | `single` 为每像素 shading 一个可见 sample，`multi` shading 所有可见 sample，`adaptive` 在全局预算下优先处理历史较少的 sample。 |
+| `--ssc.shading-rate=<0..1>` | `0.70` | 常规 adaptive-shading 预算，单位是每个输出像素的预期 shading invocation 数。强制处理的新 sample 不占该预算，并单独计入 `shade_forced`。 |
+| `--ssc.reprojection-mode=<two-pass|single-pass>` | `two-pass` | 重投影 cache sample。Two-pass 先确定 slot ownership，再复制完整 payload。 |
+| `--ssc.max-history=<integer>` | `0` | radiance history count 上限。0 表示无上限 running average；非零值必须至少为 1。 |
+| `--ssc.stereo-mode=<auto|off>` | `auto` | `auto` 会融合恰好两个视图；`off` 禁用融合。 |
+| `--ssc.stereo-sharpness=<0..1>` | `0` | stereo 重建控制：0 更平滑，1 更锐利并趋向插值。 |
+| `--ssc.visibility-epsilon=<number>` | `0.001` | 验证 cache 中 first hit 时使用的相对容差。 |
+| `--ssc.edge-epsilon=<number>` | `0.005` | adaptive 深度/轮廓检测及 stereo 深度匹配使用的容差。 |
+| `--ssc.debug-stats=<on|off>` | `off` | 启用异步 GPU 计数器，统计 reprojection、tracing、validation、fallback、shading、occupancy、非法 mask/first-hit ID、worklist overflow 和非有限输出，并打印 history invalidation 诊断。受 frames-in-flight 回读环影响，完整 GPU 记录会延迟出现，并以 `gpu_ready=1` 标记。 |
+
+Two-pass reprojection 是面向正确性的默认模式。`single-pass` 会在原子预留 slot 后直接
+写 payload；多个 sample 竞争同一目标时可能发生竞态。选择它会输出警告，因为它是
+实验性的非确定性性能模式；不要把它用于参考图像或要求可复现的比较。
+
+History invalidation 会区分 geometry 与 shading 变化。相机移动和普通 rigid/skinned
+动画会保留 cache，并依赖重投影。替换场景或 geometry/topology 变化会 hard reset
+可见性和 radiance history。material、texture/sampler、light 或 environment 变化会
+保留稳定 first hit，但清除累计 radiance。以新的分辨率、视图布局或 slot 数重新创建
+renderer 时，也会从空 cache 开始。
+
+SSC 会把 native cache resolve 为 Tauray 的标准 G-buffer：color、
+diffuse/specular lighting、albedo、material、normal、position/depth、
+screen motion、instance ID、emission 和 luminance moments。因此现有 tonemap、
+TAA、SVGF 与 BMFR 会通过和普通 path tracer 相同的后处理链消费 SSC 输出。
+Stereo fusion 写入独立的 color image，不会修改任一眼的 native cache 或 feature
+buffer。
+
+由于两个 parity 都要为每个 slot 保留 first-hit（其中打包了 RNG 状态）和 radiance
+数据，该 cache 的 device-memory 开销较高。1920x1080、12 slots 的默认配置下，
+SSC 核心 cache 每个视图约为 1.6 GiB；加上临时分析纹理和 compact worklist 后，
+启动时的整体估算接近 2 GiB，此外还需要 scene 和输出 buffer。stereo 大致会让
+按视图计算的部分翻倍。程序会在分配前打印精确估算值和当前可用的
+device-local memory。如果 preflight 检查失败，请降低 `--ssc.slots`、分辨率或视图数量。
+
+启用 `TAURAY_ENABLE_GPU_TESTS=ON` 后，CTest 会注册奇数分辨率/不同 slot、
+动态场景、environment、stereo 完整性以及固定相机 500 帧 SSC 验收测试。
+长测试让 adaptive SSC 和 multi tracing 共用同一份 64 spp 线性参考，逐帧检查
+shading 预算，并把报告写到临时目录。若要保留 JSON/CSV 报告，请直接运行
+`ssc_benchmark.py` 并指定一个全新的 `--output-dir`。
 
 ### Feature buffer / AOV renderer {#feature-buffer-aov-renderers}
 
@@ -717,7 +803,7 @@ Tauray 中有一些设置需要网络。总是会有一个 server 和一个 clie
 
 ## 去噪 {#denoising}
 
-`--denoiser=<none|svgf|bmfr>`
+`--denoiser=<none|svgf|bmfr|wskp>`
 
 去噪可与 `path-tracer` renderer 一起使用，用来减少图像噪声。通常只有在每像素样本数
 很少、导致大量噪声时才需要它。
@@ -745,6 +831,32 @@ Tauray 中有一些设置需要网络。总是会有一个 server 和一个 clie
 数据的 temporal accumulation 速度，`min-alpha-moments` 控制用于驱动 variance
 guidance 的 moments 的累积速度。
 
+### WSKP 参数 {#wskp-parameters}
+
+`--wskp-model=<path>` 用来选择从 Weight Sharing Kernel Prediction checkpoint
+导出的模型。`data/wskp` 中已包含六个可直接运行的模型，默认使用
+`classroom.wskp`。其他兼容 checkpoint 可按下面的方式导出：
+
+```
+python tools/export_wskp.py checkpoints/classroom/model.pt data/wskp/classroom.wskp
+```
+
+`--wskp=<position-limit-squared,normal-limit-squared,min-alpha,albedo-epsilon>`
+控制时域预处理。前两个值用于剔除世界坐标或 shading normal 差异过大的重投影
+历史；`min-alpha` 限制时域历史的占比；`albedo-epsilon` 用于保护 diffuse 的再调制，
+并剔除没有有效 albedo 的表面。默认值（`0.01,1.0,0.2,0.001`）与
+`classroom.wskp` 匹配；各模型的阈值见 `data/wskp/README.md`。
+
+该 stage 使用原生 Vulkan compute 实现，运行时不需要 PyTorch、CUDA，也不需要
+Vulkan-CUDA 互操作。它直接读取 Tauray G-buffer 中的 1-spp 去调制 diffuse
+irradiance、albedo、世界空间 shading normal、线性 depth、世界坐标和 screen
+motion。reflection 与 emission 会保留在未过滤的 residual 中，并在 WSKP 后加回。
+附带的 checkpoint 使用 BMFR 数据训练，因此当真实场景或材质分布与训练数据差异
+较大时，stage 即使运行正常，去噪质量也可能不理想。
+
+附带模型要求使用 `--samples-per-pixel=1` 和 `--accumulation=off`。WSKP 会自行完成
+时域累积；离线输出时可用 `--warmup-frames` 预先建立历史。
+
 ## 多设备渲染 {#multi-device-rendering}
 
 `--devices=<int,int,...>`
@@ -752,6 +864,8 @@ guidance 的 moments 的累积速度。
 可以用 `--devices` 参数定义使用哪些设备。默认情况下，会使用找到的所有支持光线
 追踪的 GPU。如果只想使用一个 GPU，可以使用 `--devices=-1`（选择默认 GPU）或
 `--devices=0`（选择第一个），依此类推。也可以给出整数列表，定义要使用的 GPU 子集。
+
+`ssc` renderer 是这里所述多设备支持的例外：它要求恰好只选择一个 GPU。
 
 如果只有一个 GPU，但想调试多 GPU 相关内容，可以使用 `--fake-devices=<N>` 选项，
 它会为每个物理设备创建 N 个逻辑设备。
@@ -1287,6 +1401,9 @@ triangle 的 next event estimation。
 
 对于路径追踪，它是采集的 Monte Carlo 样本数。较低数字速度快但噪声大；较高数字
 速度慢但噪声少。
+
+`ssc` renderer 是一个例外：它要求该值为 1，并用 `--ssc.shading-rate` 和
+`--ssc.shade-mode` 控制每帧工作量。
 
 通常，`--samples-per-pixel=4096` 适合使用路径追踪进行离线渲染。默认值是 1，适合
 所有上下文中的实时使用。

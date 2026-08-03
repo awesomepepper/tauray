@@ -53,8 +53,22 @@ public:
     static inline constexpr uint32_t ENVMAP = 1<<0;
     static inline constexpr uint32_t GEOMETRY = 1<<1;
     static inline constexpr uint32_t LIGHT = 1<<2;
+    static inline constexpr uint32_t MATERIAL = 1<<3;
+    static inline constexpr uint32_t CAMERA = 1<<4;
+
+    struct change_counters
+    {
+        uint32_t envmap;
+        uint32_t geometry;
+        uint32_t light;
+        uint32_t material;
+        // Changes only when the enabled camera identity/order or projection
+        // changes. Camera transforms deliberately do not affect this counter.
+        uint32_t camera;
+    };
 
     bool check_update(uint32_t categories, uint32_t& prev_counter) const;
+    change_counters get_change_counters() const;
     bool has_prev_tlas() const;
 
     environment_map* get_environment_map() const;
@@ -67,6 +81,9 @@ public:
         mat4 normal_transform;
         const material* mat;
         const mesh* m;
+        // mesh::refresh_buffers() changes this ID even when the mesh object
+        // address is stable. It is therefore part of topology identity.
+        uint64_t mesh_id;
         const model* mod;
         uint64_t last_refresh_frame;
         bool flip_winding_order;
@@ -128,8 +145,25 @@ private:
     uint32_t envmap_change_counter;
     uint32_t geometry_change_counter;
     uint32_t light_change_counter;
+    uint32_t material_change_counter;
+    uint32_t camera_change_counter;
+    // Tracks descriptor/resource-handle replacement for pre-recorded stages.
+    // It is intentionally separate from the semantic counters above.
+    uint32_t descriptor_change_counter;
     bool geometry_outdated;
+    // Set by model add/remove events so a same-frame equal-count replacement
+    // cannot evade the semantic geometry counter through pointer reuse.
+    bool geometry_semantic_outdated;
     bool lights_outdated;
+    bool descriptor_sets_initialized;
+
+    // Canonical byte snapshots of the values copied into scene GPU buffers.
+    // These deliberately omit animation-only geometry transforms so temporal
+    // renderers can distinguish topology changes from ordinary motion.
+    std::vector<uint8_t> environment_content_snapshot;
+    std::vector<uint8_t> light_content_snapshot;
+    std::vector<uint8_t> material_content_snapshot;
+    std::vector<uint8_t> camera_layout_snapshot;
 
     unsigned force_instance_refresh_frames;
     scene* cur_scene;

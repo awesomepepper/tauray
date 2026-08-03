@@ -126,6 +126,8 @@ add_library(tauray-core STATIC
   src/render_target.cc
   src/restir_stage.cc
   src/restir_renderer.cc
+  src/ssc_stage.cc
+  src/ssc_renderer.cc
   src/rt_camera_stage.cc
   src/rt_common.cc
   src/rt_pipeline.cc
@@ -156,6 +158,7 @@ add_library(tauray-core STATIC
   src/tracing.cc
   src/transformable.cc
   src/vkm.cc
+  src/wskp_stage.cc
   src/window.cc
   src/z_pass_stage.cc
 )
@@ -240,7 +243,7 @@ install(DIRECTORY shader data DESTINATION share/tauray)
 
 if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
     include(CTest)
-    if(BUILD_TESTING AND NOT MSVC)
+    if(BUILD_TESTING)
         add_subdirectory(test)
     endif()
 endif()

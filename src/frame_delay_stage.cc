@@ -54,6 +54,14 @@ frame_delay_stage::frame_delay_stage(
             );
         }
 
+        input_features.visit([&](render_target& target){
+            vk::ImageLayout old_layout = target.layout;
+            target.layout = vk::ImageLayout::eTransferSrcOptimal;
+            target.transition_layout_temporary(
+                cb, vk::ImageLayout::eGeneral
+            );
+            target.layout = old_layout;
+        });
         output_features.visit([&](render_target& target){
             vk::ImageLayout old_layout = target.layout;
             target.layout = vk::ImageLayout::eTransferDstOptimal;
@@ -65,7 +73,10 @@ frame_delay_stage::frame_delay_stage(
         end_compute(cb, i);
     }
     input_features.visit([&](render_target& target){
-        target.layout = vk::ImageLayout::eTransferSrcOptimal;
+        // The copy is an internal implementation detail. Restore the public
+        // feature-buffer contract so next frame's producer and consumers can
+        // consistently use GENERAL.
+        target.layout = vk::ImageLayout::eGeneral;
     });
     output_features.visit([&](render_target& target){
         target.layout = vk::ImageLayout::eGeneral;

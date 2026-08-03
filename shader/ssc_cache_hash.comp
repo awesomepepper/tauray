@@ -1,0 +1,146 @@
+#version 460
+// Debug-only cache integrity validation for the independent GLSL
+// implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_scalar_block_layout : enable
+
+layout(push_constant, scalar) uniform cache_hash_push_constant_buffer
+{
+    uvec2 display_size;
+    uint slots;
+    uint phase;
+} control;
+
+layout(binding = 0, set = 0, r32ui)
+uniform readonly uimage2D left_mask;
+layout(binding = 1, set = 0, r32ui)
+uniform readonly uimage2D right_mask;
+layout(binding = 2, set = 0, rgba32ui)
+uniform readonly uimage2DArray left_first_hit;
+layout(binding = 3, set = 0, rgba32ui)
+uniform readonly uimage2DArray right_first_hit;
+layout(binding = 4, set = 0, rgba32f)
+uniform readonly image2DArray left_radiance;
+layout(binding = 5, set = 0, rgba32f)
+uniform readonly image2DArray right_radiance;
+
+layout(binding = 6, set = 0, scalar) buffer stereo_stats_buffer
+{
+    uint values[];
+} stereo_stats;
+
+layout(
+    local_size_x = DISPATCH_WIDTH,
+    local_size_y = DISPATCH_HEIGHT,
+    local_size_z = 1
+) in;
+
+shared uint workgroup_hash[4];
+
+uint avalanche(uint value)
+{
+    value ^= value >> 16u;
+    value *= 0x7FEB352Du;
+    value ^= value >> 15u;
+    value *= 0x846CA68Bu;
+    value ^= value >> 16u;
+    return value;
+}
+
+void accumulate_word(
+    uint address,
+    uint resource_kind,
+    uint component,
+    uint value
+){
+    uint identity = avalanche(
+        address ^ (resource_kind * 0x9E3779B9u) ^
+        (component * 0x85EBCA6Bu)
+    );
+    uint token0 = avalanche(value ^ identity);
+    uint token1 = avalanche(value + identity + 0x68E31DA4u);
+
+    // First reduce into workgroup shared memory. This avoids forcing every
+    // cache word through the same handful of device-memory atomics, which is
+    // particularly expensive with Vulkan validation enabled.
+    atomicXor(workgroup_hash[0], token0);
+    atomicAdd(workgroup_hash[1], token0);
+    atomicXor(workgroup_hash[2], token1);
+    atomicAdd(workgroup_hash[3], token1);
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    uint layer = gl_GlobalInvocationID.z;
+    if(gl_LocalInvocationIndex < 4u)
+        workgroup_hash[gl_LocalInvocationIndex] = 0u;
+    barrier();
+
+    bool valid =
+        all(lessThan(pixel, ivec2(control.display_size))) &&
+        layer < 2u * control.slots;
+
+    uint eye = layer / control.slots;
+    uint slot = layer - eye * control.slots;
+    uint pixel_index =
+        uint(pixel.y) * control.display_size.x + uint(pixel.x);
+    uint address = pixel_index * control.slots + slot;
+
+    if(valid && slot == 0u)
+    {
+        uint mask = eye == 0u ?
+            imageLoad(left_mask, pixel).x :
+            imageLoad(right_mask, pixel).x;
+        accumulate_word(
+            pixel_index, 0u, 0u, mask
+        );
+    }
+
+    if(valid)
+    {
+        uvec4 hit = eye == 0u ?
+            imageLoad(left_first_hit, ivec3(pixel, int(slot))) :
+            imageLoad(right_first_hit, ivec3(pixel, int(slot)));
+        uvec4 radiance = floatBitsToUint(eye == 0u ?
+            imageLoad(left_radiance, ivec3(pixel, int(slot))) :
+            imageLoad(right_radiance, ivec3(pixel, int(slot))));
+        for(uint component = 0u; component < 4u; ++component)
+        {
+            accumulate_word(
+                address, 1u, component, hit[component]
+            );
+            accumulate_word(
+                address, 2u, component, radiance[component]
+            );
+        }
+    }
+
+    barrier();
+    if(gl_LocalInvocationIndex < 4u)
+    {
+        uint base = ((control.phase * 2u + eye) * 4u);
+        if((gl_LocalInvocationIndex & 1u) == 0u)
+        {
+            atomicXor(
+                stereo_stats.values[
+                    base + gl_LocalInvocationIndex
+                ],
+                workgroup_hash[gl_LocalInvocationIndex]
+            );
+        }
+        else
+        {
+            atomicAdd(
+                stereo_stats.values[
+                    base + gl_LocalInvocationIndex
+                ],
+                workgroup_hash[gl_LocalInvocationIndex]
+            );
+        }
+    }
+}

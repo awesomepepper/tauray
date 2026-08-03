@@ -339,6 +339,10 @@ the `--` and replace the equals-sign with a space.
 | renderer between ddish-gi     |                                                                                        |
 | and restir.                   |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
+| `ssc`: Stable Sample Caching  |                                                                                        |
+| defaults for temporally       |                                                                                        |
+| stable real-time rendering.   |                                                                                        |
++-------------------------------+----------------------------------------------------------------------------------------+
 
 Presets are subject to minor changes every now and then, so don't rely on
 specific behaviour (except for the `reference` preset).
@@ -476,6 +480,9 @@ Table: Summary of renderers included in Tauray.
 | `restir-hybrid`: ReSTIR       | ![](images/restir-hybrid.png)                                                          |
 | hybridized with DDISH-GI.     |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
+| `ssc`: Stable Sample Caching  |                                                                                        |
+| for temporal sample reuse.    |                                                                                        |
++-------------------------------+----------------------------------------------------------------------------------------+
 | `albedo`: Albedo of the first | ![](images/albedo.png)                                                                 |
 | intersection.                 |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
@@ -513,7 +520,7 @@ Table: Summary of renderers included in Tauray.
 
 ### Primary renderers
 
-These are the `path-tracer`, `restir`, `raster` and `dshgi` renderers.
+These are the `path-tracer`, `restir`, `ssc`, `raster` and `dshgi` renderers.
 Many further options only affect some of these renderers.
 
 There's two that you'll most likely be interested in. `restir` is an
@@ -624,6 +631,97 @@ assume that reconnection will not be blocked when shifting previous samples to
 the new frame. Again, this breaks with movement and sometimes also with rounding
 errors from the selection of the previous pixel.
 
+
+### Stable Sample Caching
+
+`--renderer=ssc` selects the Stable Sample Caching renderer. It keeps several
+subpixel visibility and radiance samples per pixel, reprojects them to the next
+frame, selectively validates and shades them, and reconstructs the output from
+the currently visible cache entries. Path length is controlled by the normal
+`--max-ray-depth` option. The implementation follows Philippi, Jensen, and
+Frisvad, [*Stable Sample Caching for Interactive Stereoscopic Ray
+Tracing*](https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html).
+
+The quickest way to use the renderer is:
+
+```
+tauray scene.glb --preset=ssc --devices=0
+```
+
+SSC has stricter runtime requirements than Tauray's other path tracers:
+
+* `--samples-per-pixel` must be exactly 1. SSC's own shading-rate controls
+  replace the usual multi-SPP loop.
+* `--max-ray-depth` must be at least 1 and controls the shared path integrator
+  used after a cached first hit.
+* Exactly one GPU must be selected. On a system where Tauray would select
+  several compatible GPUs, pass `--devices=0` (or another single device).
+* The output must contain one or two views. With two views, stereo fusion is
+  enabled by default. Three or more views, including typical Looking Glass
+  configurations, are not supported.
+* Perspective and equirectangular cameras are supported. Orthographic cameras
+  are rejected because the current stable-hit validation requires a shared
+  camera origin.
+
+The `ssc` preset selects this renderer, one sample per pixel, a ray depth of 2,
+and the defaults below. The cache is intentionally persistent: ordinary
+renderer accumulation resets do not discard it.
+
+SSC options are:
+
+| Option | Default | Description |
+|:-------|:-------:|:------------|
+| `--ssc.slots=<1..16>` | `12` | Maximum resident samples per pixel. Memory use grows approximately linearly with this value. |
+| `--ssc.target-density=<number>` | `4` | Desired average cache density. It must be at least 1 and no greater than `slots`; reduce it when using fewer than four slots. |
+| `--ssc.density-tolerance=<number>` | `1` | Allowed density error before samples are added or removed. |
+| `--ssc.trace-mode=<single|multi|adaptive>` | `adaptive` | `single` rotates through one resident sample, `multi` validates every resident sample, and `adaptive` uses depth/silhouette tests plus background validation. |
+| `--ssc.shade-mode=<single|multi|adaptive>` | `adaptive` | `single` shades one visible sample per pixel, `multi` shades all visible samples, and `adaptive` prioritizes samples with little history under a global budget. |
+| `--ssc.shading-rate=<0..1>` | `0.70` | Regular adaptive-shading budget, expressed as expected shading invocations per output pixel. Mandatory newly created samples are shaded in addition to this budget and reported separately as `shade_forced`. |
+| `--ssc.reprojection-mode=<two-pass|single-pass>` | `two-pass` | Reprojects cached samples. Two-pass first resolves ownership and then copies complete payloads. |
+| `--ssc.max-history=<integer>` | `0` | Maximum radiance history count. Zero means an unbounded running average; nonzero values must be at least 1. |
+| `--ssc.stereo-mode=<auto|off>` | `auto` | `auto` fuses exactly two views; `off` disables fusion. |
+| `--ssc.stereo-sharpness=<0..1>` | `0` | Stereo reconstruction control: 0 is smoother and 1 is sharper/interpolating. |
+| `--ssc.visibility-epsilon=<number>` | `0.001` | Relative tolerance used when validating a cached first hit. |
+| `--ssc.edge-epsilon=<number>` | `0.005` | Tolerance used by adaptive depth/silhouette detection and stereo depth matching. |
+| `--ssc.debug-stats=<on|off>` | `off` | Enables asynchronous GPU counters for reprojection, tracing, validation, fallback, shading, occupancy, illegal masks/first-hit IDs, worklist overflow, and non-finite outputs, together with history-invalidation diagnostics. Completed GPU records are delayed by the frames-in-flight readback ring and are marked with `gpu_ready=1`. |
+
+Two-pass reprojection is the correctness-oriented default. `single-pass` writes
+payloads directly after atomic slot reservation and can race when samples
+compete for a destination. Selecting it prints a warning because it is an
+experimental, non-deterministic performance mode; do not use it for reference
+images or reproducible comparisons.
+
+History invalidation distinguishes geometry from shading changes. Camera
+movement and ordinary rigid or skinned animation retain the cache and rely on
+reprojection. A scene replacement or geometry/topology change performs a hard
+reset of visibility and radiance history. Material, texture/sampler, light, or
+environment changes keep stable first hits but clear accumulated radiance.
+Recreating the renderer with a new resolution, view layout, or slot count also
+starts with an empty cache.
+
+SSC resolves the native cache into Tauray's standard G-buffer contract:
+color, diffuse/specular lighting, albedo, material, normal, position/depth,
+screen motion, instance ID, emission, and luminance moments. Existing tonemap,
+TAA, SVGF, and BMFR stages therefore consume SSC output through the same
+post-processing path as the ordinary path tracer. Stereo fusion writes a
+separate color image and never modifies either eye's native cache or feature
+buffers.
+
+The cache has a high device-memory cost because both parities retain first-hit
+(including packed RNG state) and radiance data for every slot. At 1920x1080
+with 12 slots, the core SSC allocation is roughly 1.6 GiB per view; transient
+analysis and compact-worklist storage bring the startup estimate closer to
+2 GiB, in addition to scene and output buffers. Stereo approximately doubles
+the per-view part. The exact estimate and currently available device-local
+memory are printed before allocation. Lower `--ssc.slots`, resolution, or view
+count if the preflight check fails.
+
+When `TAURAY_ENABLE_GPU_TESTS=ON`, CTest registers the odd-resolution slot,
+dynamic-scene, environment, stereo-integrity, and fixed-camera 500-frame SSC
+acceptance tests. The long test compares adaptive SSC and multi tracing against
+the same 64 spp linear reference, checks the per-frame shading budget, and
+writes its report in a temporary directory. Run `ssc_benchmark.py` directly
+with a fresh `--output-dir` when a persistent JSON/CSV report is desired.
 
 ### Feature buffer / AOV renderers
 
@@ -821,7 +919,7 @@ images.
 
 ## Denoising
 
-`--denoiser=<none|svgf|bmfr>`
+`--denoiser=<none|svgf|bmfr|wskp>`
 
 Denoising can be used with the `path-tracer` renderer in order to reduce noise
 from the images. You basically only want this when very few samples per pixel
@@ -854,6 +952,37 @@ contribution. `atrous-kernel-radius` sets the A-Trous filter size.
 accumulation speed for color data, and `min-alpha-moments` controls the
 accumulation speed for moments used to drive the variance guidance.
 
+### WSKP parameters
+
+`--wskp-model=<path>` selects a model exported from a Weight Sharing Kernel
+Prediction checkpoint. Six ready-to-run models are installed in `data/wskp`;
+`classroom.wskp` is used by default. To export another compatible checkpoint:
+
+```
+python tools/export_wskp.py checkpoints/classroom/model.pt data/wskp/classroom.wskp
+```
+
+`--wskp=<position-limit-squared,normal-limit-squared,min-alpha,albedo-epsilon>`
+controls the temporal preprocessing. The first two values reject reprojected
+history whose world position or shading normal differs too much. `min-alpha`
+limits the amount of temporal history, and `albedo-epsilon` protects the
+diffuse remodulation and rejects surfaces without a usable albedo.
+The defaults (`0.01,1.0,0.2,0.001`) match `classroom.wskp`; model-specific
+thresholds are listed in `data/wskp/README.md`.
+
+The stage is implemented as native Vulkan compute and does not require PyTorch,
+CUDA, or Vulkan-CUDA interop at runtime. It consumes 1-spp demodulated diffuse
+irradiance, albedo, world-space shading normal, linear depth, world position,
+and screen motion from Tauray's G-buffer. Reflection and emission remain in the
+unfiltered residual and are added back after WSKP. The supplied checkpoints
+were trained on BMFR data, so a scene or material distribution that differs
+significantly from the training data can run correctly while still producing
+poor denoising quality.
+
+The supplied models require `--samples-per-pixel=1` and
+`--accumulation=off`. WSKP performs its own temporal accumulation; use
+`--warmup-frames` when offline output should start with initialized history.
+
 ## Multi-device rendering
 
 `--devices=<int,int,...>`
@@ -863,6 +992,9 @@ it uses all ray tracing-capable GPUs that are found. If you only want one GPU,
 you can use `--devices=-1` (which picks the default GPU) or `--devices=0` (which
 picks the first one) and so on. You can also give a list of integers to define
 a subset of GPUs to use.
+
+The `ssc` renderer is an exception to the multi-device support described here:
+it requires exactly one selected GPU.
 
 If only have one GPU, but want to debug multi-GPU stuff, yuo can use the
 `--fake-devices=<N>` option, which creates N logical devices for each physical
@@ -1484,6 +1616,9 @@ it's the number of [anti-aliasing](#anti-aliasing) samples to take per pixel.
 
 For path tracing, it's the number of Monte Carlo samples to take. Lower numbers
 are fast, but noisy. High numbers are slow, but don't have much noise.
+
+The `ssc` renderer is an exception: it requires this value to be 1 and uses
+`--ssc.shading-rate` and `--ssc.shade-mode` to control its per-frame work.
 
 Usually, `--samples-per-pixel=4096` is suitable for offline rendering with path
 tracing. The default value is 1, which is suitable real-time use in all

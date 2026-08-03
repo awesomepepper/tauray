@@ -1,0 +1,165 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_ray_query : enable
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#define SCENE_SET 1
+
+#include "ssc_control.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
+layout(binding = 1, set = 0, r32ui) uniform readonly uimage2D depth_min;
+layout(binding = 2, set = 0, r32ui) uniform readonly uimage2D depth_max;
+layout(binding = 3, set = 0, r32ui) uniform readonly uimage2D depth_slope;
+// x: trace mask; y: signed density delta encoded as uint.
+layout(binding = 4, set = 0, rg32ui) uniform writeonly uimage2D analysis_out;
+
+#define RAY_TRACING
+#include "rt.glsl"
+#include "sampling.glsl"
+#include "ssc_common.glsl"
+
+layout(
+    local_size_x = DISPATCH_WIDTH,
+    local_size_y = DISPATCH_HEIGHT,
+    local_size_z = 1
+) in;
+
+const uint SSC_NON_SURFACE_DEPTH_BITS = 0x7F800000u;
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))))
+        return;
+
+    uint center_mask = imageLoad(cache_mask, pixel).x;
+    uint center_occupied = ssc_occupied(center_mask);
+    uint center_visible = ssc_visible(center_mask);
+    uint trace_mask = 0u;
+
+    if(control.tracing_mode == SSC_TRACE_MULTI)
+    {
+        trace_mask = center_occupied;
+    }
+    else if(control.tracing_mode == SSC_TRACE_SINGLE)
+    {
+        if(center_occupied != 0u)
+        {
+            uint slot = ssc_choose_nth_bit(
+                center_occupied,
+                control.sample_index % bitCount(center_occupied)
+            );
+            trace_mask = 1u << slot;
+        }
+    }
+    else
+    {
+        // One rotating validation per 4x4 pixel block catches changes that do
+        // not originate at a visible edge.
+        uvec2 block_pixel = uvec2(pixel) & uvec2(3u);
+        uint linear_block_pixel = block_pixel.y * 4u + block_pixel.x;
+        if(center_occupied != 0u &&
+           control.sample_index % 16u == linear_block_pixel)
+        {
+            uint slot = ssc_choose_nth_bit(
+                center_occupied,
+                (control.sample_index / 16u) % bitCount(center_occupied)
+            );
+            trace_mask |= 1u << slot;
+        }
+    }
+
+    float density_sum = 0.0f;
+    float density_weight = 0.0f;
+    float min_distance = 3.402823466e+38f;
+    float max_distance = 0.0f;
+    float closest_slope = 0.0f;
+    bool non_surface_sample = false;
+
+    for(int oy = -1; oy <= 1; ++oy)
+    for(int ox = -1; ox <= 1; ++ox)
+    {
+        ivec2 neighbour = pixel + ivec2(ox, oy);
+        if(any(lessThan(neighbour, ivec2(0))) ||
+           any(greaterThanEqual(neighbour, ivec2(control.display_size))))
+            continue;
+
+        uint neighbour_mask = imageLoad(cache_mask, neighbour).x;
+        float density_sample_weight =
+            (ox == 0 && oy == 0) ? 4.0f : 1.0f;
+        density_sum += density_sample_weight *
+            float(bitCount(ssc_occupied(neighbour_mask)));
+        density_weight += density_sample_weight;
+
+        uint minimum_bits = imageLoad(depth_min, neighbour).x;
+        uint maximum_bits = imageLoad(depth_max, neighbour).x;
+        if(maximum_bits == SSC_NON_SURFACE_DEPTH_BITS)
+            non_surface_sample = true;
+
+        if(minimum_bits != SSC_NON_SURFACE_DEPTH_BITS)
+        {
+            float minimum_distance = uintBitsToFloat(
+                minimum_bits
+            );
+            if(maximum_bits != SSC_NON_SURFACE_DEPTH_BITS)
+            {
+                max_distance = max(
+                    max_distance, uintBitsToFloat(maximum_bits)
+                );
+            }
+            if(minimum_distance < min_distance)
+            {
+                min_distance = minimum_distance;
+                closest_slope = uintBitsToFloat(
+                    imageLoad(depth_slope, neighbour).x
+                );
+            }
+        }
+    }
+
+    if(control.tracing_mode == SSC_TRACE_ADAPTIVE &&
+       min_distance < 3.402823466e+38f)
+    {
+        float threshold = (1.0f + control.edge_epsilon) *
+            (min_distance + 2.0f * closest_slope);
+        if(non_surface_sample || max_distance >= threshold)
+            trace_mask |= center_occupied;
+    }
+
+    float desired_density = clamp(
+        control.target_density, 1.0f, float(control.slots)
+    );
+
+    float density = density_weight > 0.0f ?
+        density_sum / density_weight : 0.0f;
+    float density_error = desired_density - density;
+    int delta = 0;
+    if(center_visible == 0u)
+        delta = max(1, int(ceil(max(density_error, 0.0f))));
+    else if(abs(density_error) > control.density_tolerance)
+        delta = int(sign(density_error) * ceil(abs(density_error)));
+
+    int active_count = int(bitCount(ssc_active(center_mask)));
+    int occupied_count = int(bitCount(center_occupied));
+    delta = clamp(
+        delta,
+        min(0, 1 - occupied_count),
+        int(control.slots) - active_count
+    );
+    if(control.tracing_mode == SSC_TRACE_SINGLE)
+        delta = min(delta, 1);
+
+    imageStore(
+        analysis_out, pixel,
+        uvec4(trace_mask, uint(delta), 0u, 0u)
+    );
+}

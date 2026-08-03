@@ -1,0 +1,326 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+#define SCENE_SET 1
+
+#include "ssc_control.glsl"
+#include "ssc_stats.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform uimage2DArray cache_first_hit;
+layout(binding = 2, set = 0, rgba32f) uniform image2DArray cache_radiance;
+layout(binding = 3, set = 0, rg32ui) uniform readonly uimage2D primary_analysis;
+
+#include "path_tracer.glsl"
+#include "ssc_common.glsl"
+
+void ssc_trace_primary(
+    vec3 origin,
+    vec3 direction,
+    float maximum_distance,
+    uint seed
+){
+    payload.random_seed = seed;
+    payload.instance_id = -1;
+    payload.primitive_id = -1;
+    payload.barycentrics = vec2(0.0f);
+    traceRayEXT(
+        tlas,
+        gl_RayFlagsNoneEXT,
+        RAY_MASK,
+        0,
+        0,
+        0,
+        origin,
+        0.0f,
+        direction,
+        maximum_distance,
+        0
+    );
+}
+
+uvec4 ssc_encode_payload(vec3 direction)
+{
+    uvec4 encoded;
+    if(payload.instance_id >= 0)
+    {
+        encoded = ssc_encode_mesh(
+            uint(payload.instance_id),
+            uint(payload.primitive_id),
+            payload.barycentrics
+        );
+    }
+    else if(payload.primitive_id >= 0)
+    {
+        encoded = ssc_encode_point_light(
+            uint(payload.primitive_id), payload.barycentrics.x
+        );
+    }
+    else
+    {
+        encoded = ssc_encode_environment(direction);
+    }
+    return ssc_attach_rng_seed(encoded, payload.random_seed);
+}
+
+void ssc_store_new_sample(
+    ivec2 pixel,
+    uint slot,
+    inout uint mask_value
+){
+    vec2 jitter = clamp(
+        ssc_halton32(pixel, slot),
+        vec2(0.01f), vec2(0.99f)
+    );
+    vec3 origin;
+    vec3 direction;
+    ssc_primary_ray(pixel, jitter, origin, direction);
+
+    uint seed =
+        control.rng_seed ^ control.sample_index * 747796405u ^
+        uint(pixel.x) * 2891336453u ^ uint(pixel.y) * 277803737u ^
+        slot * 1597334677u;
+    seed = pcg(seed);
+    SSC_STATS_INC(primary_new_rays);
+    ssc_trace_primary(origin, direction, RAY_MAX_DIST, seed);
+
+    ivec3 coordinate = ivec3(pixel, int(slot));
+    imageStore(cache_first_hit, coordinate, ssc_encode_payload(direction));
+    imageStore(cache_radiance, coordinate, vec4(0.0f));
+    mask_value = ssc_set_visible(mask_value, slot);
+}
+
+bool ssc_validate_sample(
+    ivec2 pixel,
+    uint slot,
+    inout uvec4 hit,
+    out bool has_replacement,
+    out uvec4 replacement
+)
+{
+    has_replacement = false;
+    replacement = uvec4(SSC_INVALID_ID);
+    camera_data cam = camera.pairs[control.camera_index].current;
+    vec3 origin = cam.origin.xyz;
+    vec3 position;
+    vec3 unit_direction;
+    if(!ssc_sample_position(hit, cam, position, unit_direction))
+        return false;
+
+    float target_distance = RAY_MAX_DIST;
+    vec3 trace_direction = unit_direction;
+    float maximum_distance = RAY_MAX_DIST;
+    if(!ssc_is_environment(hit))
+    {
+        vec3 to_target = position - origin;
+        target_distance = length(to_target);
+        if(target_distance <= control.min_ray_dist)
+            return false;
+        // Parameterize a finite validation ray so that the cached target is
+        // at t=1. This keeps the acceptance test independent of world scale.
+        trace_direction = to_target;
+        maximum_distance = 1.0f + control.visibility_epsilon +
+            control.min_ray_dist / target_distance;
+    }
+
+    uint seed = ssc_extract_rng_seed(hit);
+    SSC_STATS_INC(primary_validation_rays);
+    ssc_trace_primary(
+        origin, trace_direction, maximum_distance, seed
+    );
+    replacement = ssc_encode_payload(unit_direction);
+    has_replacement = true;
+
+    if(ssc_is_environment(hit))
+        return payload.instance_id < 0 && payload.primitive_id < 0;
+
+    if(ssc_is_point_light(hit))
+    {
+        bool valid = payload.instance_id < 0 &&
+            payload.primitive_id == int(hit.y);
+        if(valid)
+            hit.z = floatBitsToUint(payload.barycentrics.x);
+        return valid;
+    }
+
+    if(payload.instance_id < 0)
+        return false;
+
+    hit_payload traced_hit = payload;
+#ifdef NEE_SAMPLE_EMISSIVE_TRIANGLES
+    float traced_triangle_pdf;
+#endif
+    vertex_data traced_vertex = get_interpolated_vertex(
+        unit_direction, traced_hit.barycentrics,
+        traced_hit.instance_id, traced_hit.primitive_id
+#ifdef NEE_SAMPLE_EMISSIVE_TRIANGLES
+        , origin, traced_triangle_pdf
+#endif
+    );
+    float traced_distance = length(traced_vertex.pos - origin);
+    float tolerance = max(
+        control.min_ray_dist,
+        target_distance * control.visibility_epsilon
+    );
+    return abs(traced_distance - target_distance) <= tolerance;
+}
+
+void ssc_apply_density_delta(
+    ivec2 pixel,
+    int delta,
+    inout uint mask_value
+){
+    if(delta > 0)
+    {
+        for(int i = 0; i < delta; ++i)
+        {
+            uint slot = ssc_allocate_slot(
+                mask_value, pixel, uint(i) + 0x1234u
+            );
+            if(slot == SSC_INVALID_ID)
+                break;
+            mask_value = ssc_make_uninitialized(mask_value, slot);
+        }
+    }
+    else if(delta < 0)
+    {
+        for(int i = 0; i < -delta; ++i)
+        {
+            uint occupied = ssc_occupied(mask_value);
+            if(bitCount(occupied) <= 1u)
+                break;
+            uint candidates = occupied & ~ssc_visible(mask_value);
+            if(candidates == 0u)
+                candidates = occupied;
+            uint slot = ssc_choose_random_bit(
+                candidates, pixel, uint(i) + 0x9876u
+            );
+            mask_value = ssc_disable(mask_value, slot);
+            SSC_STATS_INC(evicted);
+        }
+    }
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_LaunchIDEXT.xy);
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))))
+        return;
+
+    uint mask_value = imageLoad(cache_mask, pixel).x;
+    uvec2 analysis = imageLoad(primary_analysis, pixel).xy;
+    ssc_apply_density_delta(pixel, int(analysis.y), mask_value);
+
+    uint occupied = ssc_occupied(mask_value);
+    uint trace_mask;
+    if(control.tracing_mode == SSC_TRACE_SINGLE)
+    {
+        uint candidates = ssc_uninitialized(mask_value);
+        if(candidates == 0u)
+            candidates = analysis.x & occupied;
+        if(candidates == 0u)
+            candidates = occupied;
+        trace_mask = candidates == 0u ? 0u :
+            1u << ssc_choose_random_bit(
+                candidates, pixel, 0x51A61E00u
+            );
+    }
+    else
+    {
+        trace_mask = analysis.x & occupied;
+        trace_mask |= ssc_uninitialized(mask_value);
+        if(control.tracing_mode == SSC_TRACE_MULTI)
+            trace_mask |= occupied;
+    }
+
+    uint primary_rays_used = 0u;
+
+    while(trace_mask != 0u)
+    {
+        uint slot = uint(findLSB(trace_mask));
+        trace_mask &= ~(1u << slot);
+        if(ssc_is_occupied(mask_value, slot))
+        {
+            uvec4 hit = imageLoad(
+                cache_first_hit, ivec3(pixel, int(slot))
+            );
+            bool has_replacement;
+            uvec4 replacement;
+            bool valid = ssc_validate_sample(
+                pixel, slot, hit, has_replacement, replacement
+            );
+            if(has_replacement)
+                ++primary_rays_used;
+            if(valid)
+            {
+                SSC_STATS_INC(validation_passed);
+                imageStore(
+                    cache_first_hit,
+                    ivec3(pixel, int(slot)),
+                    hit
+                );
+                mask_value = ssc_set_visible(mask_value, slot);
+            }
+            else
+            {
+                SSC_STATS_INC(validation_failed);
+                mask_value = ssc_set_invisible(mask_value, slot);
+                // When this was the final visible sample, the validation ray
+                // already provides a current primary hit. Reuse it directly
+                // instead of issuing a second, unrelated fallback ray.
+                if(ssc_visible(mask_value) == 0u &&
+                   has_replacement)
+                {
+                    imageStore(
+                        cache_first_hit,
+                        ivec3(pixel, int(slot)),
+                        replacement
+                    );
+                    imageStore(
+                        cache_radiance,
+                        ivec3(pixel, int(slot)),
+                        vec4(0.0f)
+                    );
+                    mask_value = ssc_set_visible(mask_value, slot);
+                }
+            }
+        }
+        else
+        {
+            ssc_store_new_sample(pixel, slot, mask_value);
+            ++primary_rays_used;
+        }
+    }
+
+    // The reconstruction pass must never observe a pixel with no visible
+    // sample. If all validation rays failed, replace one stale slot now.
+    if(ssc_visible(mask_value) == 0u &&
+       (control.tracing_mode != SSC_TRACE_SINGLE ||
+        primary_rays_used == 0u))
+    {
+        uint candidates = ssc_occupied(mask_value);
+        uint slot;
+        if(candidates != 0u)
+            slot = ssc_choose_random_bit(candidates, pixel, 0xBADC0DEu);
+        else
+        {
+            slot = ssc_allocate_slot(mask_value, pixel, 0xBADC0DEu);
+            if(slot == SSC_INVALID_ID)
+                slot = 0u;
+        }
+        SSC_STATS_INC(fallback_primary_rays);
+        ssc_store_new_sample(pixel, slot, mask_value);
+    }
+
+    imageStore(cache_mask, pixel, uvec4(mask_value, 0u, 0u, 0u));
+}

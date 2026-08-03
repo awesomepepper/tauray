@@ -1,0 +1,167 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+#define SCENE_SET 1
+
+#include "ssc_control.glsl"
+#include "ssc_stats.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform readonly uimage2DArray cache_first_hit;
+layout(binding = 2, set = 0, rgba32f) uniform image2DArray cache_radiance;
+layout(binding = 3, set = 0, r32ui) uniform readonly uimage2D shade_mask;
+#ifdef SSC_COMPACT_SHADE_WORKLIST
+layout(binding = 4, set = 0, scalar) readonly buffer shade_worklist_buffer
+{
+    uint entries[];
+} shade_worklist;
+#endif
+
+#ifdef SSC_DEBUG_STATS
+#define PT_COUNT_SECONDARY_RAY(bounce) \
+    if((bounce) != 0u) SSC_STATS_INC(secondary_rays)
+#define PT_COUNT_SHADOW_RAY() SSC_STATS_INC(shadow_rays)
+#endif
+#include "path_tracer.glsl"
+#include "ssc_common.glsl"
+
+void main()
+{
+#ifdef SSC_COMPACT_SHADE_WORKLIST
+    uint item = gl_LaunchIDEXT.x;
+    if(item >= uint(shade_worklist.entries.length()) ||
+       control.display_size.x == 0u)
+        return;
+    uint work = shade_worklist.entries[item];
+    if(control.slots == 0u)
+        return;
+    uint pixel_index = work / control.slots;
+    uint slot = work % control.slots;
+    uint pixel_count =
+        control.display_size.x * control.display_size.y;
+    if(pixel_index >= pixel_count)
+        return;
+    ivec2 pixel = ivec2(
+        pixel_index % control.display_size.x,
+        pixel_index / control.display_size.x
+    );
+#else
+    ivec2 pixel = ivec2(gl_LaunchIDEXT.xy);
+    uint slot = gl_LaunchIDEXT.z;
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))) ||
+       slot >= control.slots)
+        return;
+
+    uint selected = imageLoad(shade_mask, pixel).x;
+    if((selected & (1u << slot)) == 0u)
+        return;
+#endif
+
+    uint mask_value = imageLoad(cache_mask, pixel).x;
+    if(!ssc_is_visible(mask_value, slot))
+        return;
+
+    ivec3 coordinate = ivec3(pixel, int(slot));
+    uvec4 encoded_hit = imageLoad(cache_first_hit, coordinate);
+    uint random_seed = ssc_extract_rng_seed(encoded_hit);
+    camera_data cam = camera.pairs[control.camera_index].current;
+    vec3 origin = cam.origin.xyz;
+    vec3 direction;
+
+    hit_payload first_hit = hit_payload(
+        random_seed, -1, -1, vec2(0.0f)
+    );
+    if(ssc_is_mesh(encoded_hit))
+    {
+        vec3 position;
+        if(!ssc_sample_position(
+            encoded_hit, cam, position, direction
+        ))
+            return;
+        first_hit.instance_id = int(encoded_hit.x);
+        first_hit.primitive_id = int(encoded_hit.y);
+        first_hit.barycentrics = ssc_barycentrics(encoded_hit);
+    }
+    else if(ssc_is_point_light(encoded_hit))
+    {
+        if(encoded_hit.y >= scene_metadata.point_light_count)
+            return;
+        point_light light = point_lights.lights[encoded_hit.y];
+        vec3 to_light = light.pos - origin;
+        float center_distance = length(to_light);
+        if(isnan(center_distance) || isinf(center_distance) ||
+           center_distance <= 0.0f ||
+           isnan(light.radius) || isinf(light.radius))
+            return;
+        direction = to_light / center_distance;
+        float radius = max(light.radius, 0.0f);
+        float near_t = center_distance - radius;
+        float hit_t = near_t > control.min_ray_dist ?
+            near_t : center_distance + radius;
+        if(isnan(hit_t) || isinf(hit_t) || hit_t <= 0.0f)
+            return;
+        first_hit.primitive_id = int(encoded_hit.y);
+        first_hit.barycentrics.x = hit_t;
+    }
+    else
+    {
+        direction = ssc_environment_direction(encoded_hit);
+    }
+
+    local_sampler lsampler = ssc_init_sampler(pixel, slot);
+    vec4 diffuse;
+    vec4 reflection;
+    pt_vertex_data first_hit_vertex;
+    sampled_material first_hit_material;
+    SSC_STATS_INC(shade_evaluated);
+    evaluate_ray_from_first_hit(
+        lsampler,
+        origin,
+        direction,
+        first_hit,
+        diffuse,
+        reflection,
+        first_hit_vertex,
+        first_hit_material
+    );
+
+    vec3 color = first_hit_material.emission +
+        modulate_color(
+            first_hit_material, diffuse.rgb, reflection.rgb
+        );
+    if(any(isnan(color)) || any(isinf(color)))
+    {
+        SSC_STATS_INC(nonfinite_radiance);
+        color = vec3(0.0f);
+    }
+
+    float material_min_alpha = 0.0f;
+    if(ssc_is_mesh(encoded_hit) &&
+       (first_hit_material.metallic > 1e-3f ||
+        first_hit_material.transmittance > 1e-3f ||
+        first_hit_material.roughness < 0.999f))
+    {
+        float roughness = clamp(
+            first_hit_material.roughness, 0.0f, 1.0f
+        );
+        material_min_alpha =
+            (1.0f - roughness) * 0.5f + roughness * 0.1f;
+    }
+
+    vec4 previous = imageLoad(cache_radiance, coordinate);
+    imageStore(
+        cache_radiance,
+        coordinate,
+        ssc_temporal_filter(previous, color, material_min_alpha)
+    );
+}

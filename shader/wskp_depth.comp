@@ -1,0 +1,44 @@
+#version 460
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_depth;
+layout(binding = 1, set = 0) buffer depth_range_buffer_t
+{
+    uint values[];
+} depth_ranges;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+    uint layer_count;
+    uint reset;
+} control;
+
+void main()
+{
+    uvec3 invocation = gl_GlobalInvocationID;
+    if (control.reset != 0u)
+    {
+        if (invocation.y == 0u && invocation.z == 0u &&
+            invocation.x < control.layer_count)
+        {
+            depth_ranges.values[invocation.x * 2u] = 0x7f800000u;
+            depth_ranges.values[invocation.x * 2u + 1u] = 0u;
+        }
+        return;
+    }
+
+    if (invocation.x >= uint(control.size.x) ||
+        invocation.y >= uint(control.size.y) ||
+        invocation.z >= control.layer_count)
+        return;
+
+    float depth = abs(imageLoad(in_depth, ivec3(invocation)).x);
+    if (!(depth > 0.0f) || isnan(depth) || isinf(depth))
+        return;
+
+    uint bits = floatBitsToUint(depth);
+    atomicMin(depth_ranges.values[invocation.z * 2u], bits);
+    atomicMax(depth_ranges.values[invocation.z * 2u + 1u], bits);
+}

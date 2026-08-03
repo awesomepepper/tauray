@@ -1,0 +1,422 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_ray_query : enable
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#define SCENE_SET 1
+
+#include "ssc_control.glsl"
+#include "ssc_stats.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform readonly uimage2DArray cache_first_hit;
+layout(binding = 2, set = 0, rgba32f) uniform readonly image2DArray cache_radiance;
+layout(binding = 3, set = 0, rgba32f) uniform writeonly image2D output_color;
+layout(binding = 4, set = 0, rgba32f) uniform writeonly image2D output_moments;
+layout(binding = 5, set = 0, r32f) uniform writeonly image2D output_depth;
+layout(binding = 6, set = 0, rgba32ui) uniform writeonly uimage2D output_hit;
+layout(binding = 7, set = 0, rgba16f) uniform writeonly image2D output_albedo;
+layout(binding = 8, set = 0, rg16_snorm) uniform writeonly image2D output_normal;
+layout(binding = 9, set = 0, rgba32f) uniform writeonly image2D output_position;
+layout(binding = 10, set = 0, rgba32f) uniform writeonly image2D output_screen_motion;
+layout(binding = 11, set = 0, r32i) uniform writeonly iimage2D output_instance_id;
+layout(binding = 12, set = 0, rgba32f) uniform writeonly image2D output_linear_depth;
+layout(binding = 13, set = 0, rgba8) uniform writeonly image2D output_material;
+layout(binding = 14, set = 0, rgba16f) uniform writeonly image2D output_diffuse;
+// Binding 15 is reserved by optional SSC GPU statistics.
+layout(binding = 16, set = 0, rgba16f) uniform writeonly image2D output_reflection;
+layout(binding = 17, set = 0, rgba16f) uniform writeonly image2D output_emission;
+layout(binding = 18, set = 0, r32f) uniform writeonly image2D output_projected_depth;
+
+#define CALC_PREV_VERTEX_POS
+#define RAY_TRACING
+#include "rt.glsl"
+#include "sampling.glsl"
+#include "ssc_common.glsl"
+
+layout(
+    local_size_x = DISPATCH_WIDTH,
+    local_size_y = DISPATCH_HEIGHT,
+    local_size_z = 1
+) in;
+
+float ssc_view_depth(camera_data cam, vec3 world_position)
+{
+#if CAMERA_PROJECTION_TYPE == 0 || CAMERA_PROJECTION_TYPE == 1
+    return max(
+        -(cam.view * vec4(world_position, 1.0f)).z,
+        0.0f
+    );
+#else
+    return length(world_position - cam.origin.xyz);
+#endif
+}
+
+float ssc_device_depth(camera_data cam, vec3 world_position)
+{
+#if CAMERA_PROJECTION_TYPE == 0 || CAMERA_PROJECTION_TYPE == 1
+    vec4 clip = cam.view_proj * vec4(world_position, 1.0f);
+    return abs(clip.w) > 1e-8f ? clip.z / clip.w : 1.0f;
+#else
+    // Equirectangular cameras do not have a projective depth buffer.
+    return 1.0f;
+#endif
+}
+
+#ifdef SSC_DEBUG_STATS
+bool ssc_debug_valid_first_hit(uvec4 hit)
+{
+    if(ssc_is_mesh(hit))
+        return ssc_mesh_topology_valid(hit);
+    if(ssc_is_point_light(hit))
+    {
+        float hit_t = ssc_point_light_t(hit);
+        return hit.y < scene_metadata.point_light_count &&
+            hit_t > 0.0f && !isnan(hit_t) && !isinf(hit_t);
+    }
+    vec3 direction = ssc_environment_direction(hit);
+    return !any(isnan(direction)) && !any(isinf(direction));
+}
+#endif
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))))
+        return;
+
+    uint mask_value = imageLoad(cache_mask, pixel).x;
+    uint occupied = ssc_occupied(mask_value);
+    uint visible = ssc_visible(mask_value);
+#ifdef SSC_DEBUG_STATS
+    uint raw_visibility = ssc_visibility(mask_value);
+    uint valid_mask_bits = control.slots == 16u ?
+        0xFFFFFFFFu : (1u << (2u * control.slots)) - 1u;
+    if((raw_visibility & ~occupied) != 0u ||
+       (mask_value & ~valid_mask_bits) != 0u)
+        SSC_STATS_INC(invalid_masks);
+#endif
+    SSC_STATS_ADD(
+        occupied_samples,
+        uint(bitCount(occupied))
+    );
+    SSC_STATS_ADD(
+        visible_samples, uint(bitCount(visible))
+    );
+    vec3 color_sum = vec3(0.0f);
+    vec3 second_moment_sum = vec3(0.0f);
+    float contributing_samples = 0.0f;
+
+    camera_data cam = camera.pairs[control.camera_index].current;
+    float nearest_depth = 3.402823466e+38f;
+    uvec4 nearest_hit = uvec4(SSC_INVALID_ID);
+    uvec4 environment_hit = uvec4(SSC_INVALID_ID);
+    bool has_environment_hit = false;
+
+    for(uint slot = 0u; slot < control.slots; ++slot)
+    {
+        uint bit = 1u << slot;
+        ivec3 coordinate = ivec3(pixel, int(slot));
+#ifdef SSC_DEBUG_STATS
+        vec4 radiance = vec4(0.0f);
+        uvec4 hit = uvec4(SSC_INVALID_ID);
+        if((occupied & bit) != 0u)
+        {
+            radiance = imageLoad(cache_radiance, coordinate);
+            if(any(isnan(radiance)) || any(isinf(radiance)))
+                SSC_STATS_INC(nonfinite_radiance);
+            hit = imageLoad(cache_first_hit, coordinate);
+            if(!ssc_debug_valid_first_hit(hit))
+                SSC_STATS_INC(invalid_first_hits);
+        }
+        if((visible & bit) == 0u)
+            continue;
+#else
+        if((visible & bit) == 0u)
+            continue;
+        vec4 radiance = imageLoad(cache_radiance, coordinate);
+        uvec4 hit = imageLoad(cache_first_hit, coordinate);
+#endif
+        bool valid_radiance = ssc_valid_radiance(radiance);
+        if(valid_radiance)
+        {
+            // Spatial reconstruction is an equal-weight average over stable
+            // samples. radiance.a controls only the temporal running mean of
+            // this slot; using it here would bias pixels toward slots that
+            // happened to receive more shading invocations.
+            color_sum += radiance.rgb;
+            second_moment_sum += radiance.rgb * radiance.rgb;
+            contributing_samples += 1.0f;
+        }
+        else
+        {
+            // Feature buffers must describe a sample that contributed to the
+            // reconstructed color. In particular, after the masked 1 spp
+            // fallback this makes its current-frame primary hit authoritative
+            // over visible-but-unshaded cache records.
+            continue;
+        }
+
+        if(ssc_is_environment(hit))
+        {
+            if(!has_environment_hit)
+            {
+                environment_hit = hit;
+                has_environment_hit = true;
+            }
+            continue;
+        }
+
+        float depth;
+        if(ssc_is_point_light(hit))
+        {
+            if(hit.y >= scene_metadata.point_light_count)
+                continue;
+            point_light light = point_lights.lights[hit.y];
+            float center_distance =
+                length(light.pos - cam.origin.xyz);
+            if(isnan(center_distance) || isinf(center_distance) ||
+               center_distance <= 0.0f ||
+               isnan(light.radius) || isinf(light.radius))
+                continue;
+            float radius = max(light.radius, 0.0f);
+            float near_t = center_distance - radius;
+            depth = near_t > control.min_ray_dist ?
+                near_t : center_distance + radius;
+            if(isnan(depth) || isinf(depth) || depth <= 0.0f)
+                continue;
+            // Keep the resolved known-hit payload current even if the cache
+            // record was reprojected from an earlier light position.
+            hit.z = floatBitsToUint(depth);
+            hit.w = 0u;
+        }
+        else
+        {
+            vec3 position;
+            vec3 direction;
+            if(!ssc_sample_position(hit, cam, position, direction))
+                continue;
+            depth = length(position - cam.origin.xyz);
+        }
+
+        if(depth > 0.0f && depth < nearest_depth)
+        {
+            nearest_depth = depth;
+            nearest_hit = hit;
+        }
+    }
+
+    vec3 color = contributing_samples > 0.0f ?
+        color_sum / contributing_samples : vec3(0.0f);
+    vec3 second_moment = contributing_samples > 0.0f ?
+        second_moment_sum / contributing_samples : vec3(0.0f);
+    if(nearest_depth >= 3.402823466e+38f &&
+       has_environment_hit)
+        nearest_hit = environment_hit;
+#ifdef SSC_DEBUG_STATS
+    bool finite_resolve =
+        !any(isnan(color)) && !any(isinf(color)) &&
+        !any(isnan(second_moment)) &&
+        !any(isinf(second_moment)) &&
+        !isnan(contributing_samples) && !isinf(contributing_samples);
+    if(!finite_resolve)
+    {
+        SSC_STATS_INC(nonfinite_radiance);
+        color = vec3(0.0f);
+        second_moment = vec3(0.0f);
+        contributing_samples = 0.0f;
+    }
+    if(contributing_samples <= 0.0f)
+        SSC_STATS_INC(empty_resolve_pixels);
+#endif
+
+    imageStore(
+        output_color, pixel,
+        vec4(color, contributing_samples > 0.0f ? 1.0f : 0.0f)
+    );
+    imageStore(
+        output_moments, pixel,
+        vec4(second_moment, contributing_samples)
+    );
+    imageStore(
+        output_depth, pixel,
+        vec4(nearest_depth < 3.402823466e+38f ? nearest_depth : 0.0f)
+    );
+    imageStore(output_hit, pixel, nearest_hit);
+
+    vec4 feature_albedo = vec4(0.0f);
+    vec4 feature_material = vec4(0.0f, 1.0f, 0.25f, 0.0f);
+    vec3 feature_normal = vec3(0.0f, 0.0f, 1.0f);
+    vec3 feature_position = cam.origin.xyz;
+    vec3 feature_previous_projection = vec3(0.0f);
+    vec3 feature_emission = vec3(0.0f);
+    vec3 demodulated_diffuse = vec3(0.0f);
+    vec3 demodulated_reflection = color;
+    float feature_linear_depth = 0.0f;
+    float feature_projected_depth = 1.0f;
+    int feature_instance_id = -1;
+
+    if(ssc_is_mesh(nearest_hit))
+    {
+        vec3 position;
+        vec3 direction;
+        if(ssc_sample_position(
+            nearest_hit, cam, position, direction
+        )){
+            vertex_data vertex = ssc_get_vertex(
+                nearest_hit, direction
+            );
+            sampled_material material = sample_material(
+                int(nearest_hit.x), vertex
+            );
+            feature_albedo = material.albedo;
+            feature_material = vec4(
+                material.metallic,
+                material.roughness,
+                0.25f * material.ior_out /
+                    max(material.ior_in, 1e-6f),
+                material.transmittance
+            );
+            feature_normal = vertex.mapped_normal;
+            feature_position = vertex.pos;
+            feature_previous_projection = get_camera_projection(
+                camera.pairs[control.camera_index].previous,
+                vertex.prev_pos
+            );
+            feature_previous_projection.z = ssc_view_depth(
+                camera.pairs[control.camera_index].previous,
+                vertex.prev_pos
+            );
+            feature_emission = material.emission;
+            feature_linear_depth = ssc_view_depth(cam, vertex.pos);
+            feature_projected_depth =
+                ssc_device_depth(cam, vertex.pos);
+            feature_instance_id = int(nearest_hit.x);
+
+            // The paper stores one total-radiance estimate per slot, while
+            // Tauray's SVGF interface expects demodulated diffuse/specular
+            // channels. Route the estimate through the dominant material
+            // lobe and invert the same modulation used by Tauray so the
+            // remodulated result remains energy-preserving.
+            vec3 diffuse_modulation =
+                material.albedo.rgb * (1.0f - material.metallic);
+            vec3 reflection_modulation =
+                mix(
+                    vec3(0.02f), material.albedo.rgb,
+                    material.metallic
+                ) / mix(0.02f, 1.0f, material.metallic);
+            if(max(
+                diffuse_modulation.r,
+                max(diffuse_modulation.g, diffuse_modulation.b)
+            ) > 0.05f)
+            {
+                demodulated_diffuse = color /
+                    max(diffuse_modulation, vec3(1e-3f));
+                demodulated_reflection = vec3(0.0f);
+            }
+            else
+            {
+                demodulated_reflection = color /
+                    max(reflection_modulation, vec3(1e-3f));
+            }
+        }
+    }
+    else if(ssc_is_point_light(nearest_hit) &&
+            nearest_hit.y < scene_metadata.point_light_count)
+    {
+        point_light light = point_lights.lights[nearest_hit.y];
+        vec3 to_light = light.pos - cam.origin.xyz;
+        float center_distance = length(to_light);
+        vec3 direction = center_distance > 0.0f ?
+            to_light / center_distance : vec3(0.0f, 0.0f, -1.0f);
+        feature_position =
+            cam.origin.xyz + max(nearest_depth, 0.0f) * direction;
+        feature_normal = normalize(feature_position - light.pos);
+        feature_previous_projection = get_camera_projection(
+            camera.pairs[control.camera_index].previous,
+            feature_position
+        );
+        feature_previous_projection.z = ssc_view_depth(
+            camera.pairs[control.camera_index].previous,
+            feature_position
+        );
+        feature_linear_depth = ssc_view_depth(
+            cam, feature_position
+        );
+        feature_projected_depth =
+            ssc_device_depth(cam, feature_position);
+        feature_emission = color;
+    }
+    else if(ssc_is_environment(nearest_hit))
+    {
+        vec3 direction = ssc_environment_direction(nearest_hit);
+        feature_normal = -direction;
+        feature_previous_projection = vec3(
+            get_camera_projection(
+                camera.pairs[control.camera_index].previous,
+                camera.pairs[control.camera_index].previous.origin.xyz +
+                    direction * 1e6f
+            ).xy,
+            1.0f
+        );
+        feature_emission = color;
+    }
+
+    if(any(isnan(feature_normal)) || any(isinf(feature_normal)))
+        feature_normal = vec3(0.0f, 0.0f, 1.0f);
+    if(any(isnan(feature_position)) || any(isinf(feature_position)))
+        feature_position = cam.origin.xyz;
+    if(any(isnan(feature_previous_projection)) ||
+       any(isinf(feature_previous_projection)))
+        feature_previous_projection = vec3(0.0f);
+    if(isnan(feature_projected_depth) ||
+       isinf(feature_projected_depth))
+        feature_projected_depth = 1.0f;
+
+    imageStore(output_albedo, pixel, feature_albedo);
+    imageStore(
+        output_normal, pixel,
+        vec4(pack_gbuffer_normal(normalize(feature_normal)), 0.0f, 0.0f)
+    );
+    imageStore(
+        output_position, pixel,
+        vec4(feature_position, 0.0f)
+    );
+    imageStore(
+        output_screen_motion, pixel,
+        vec4(feature_previous_projection, 0.0f)
+    );
+    imageStore(
+        output_instance_id, pixel,
+        ivec4(feature_instance_id, 0, 0, 0)
+    );
+    imageStore(
+        output_linear_depth, pixel,
+        vec4(feature_linear_depth, 0.0f, 0.0f, 0.0f)
+    );
+    imageStore(output_material, pixel, feature_material);
+    imageStore(
+        output_diffuse, pixel,
+        vec4(demodulated_diffuse, 0.0f)
+    );
+    imageStore(
+        output_reflection, pixel,
+        vec4(demodulated_reflection, 0.0f)
+    );
+    imageStore(
+        output_emission, pixel,
+        vec4(feature_emission, 0.0f)
+    );
+    imageStore(
+        output_projected_depth, pixel,
+        vec4(clamp(feature_projected_depth, 0.0f, 1.0f))
+    );
+}

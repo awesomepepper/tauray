@@ -1,0 +1,173 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+#define SCENE_SET 1
+
+#include "ssc_control.glsl"
+#include "ssc_stats.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform uimage2DArray cache_first_hit;
+layout(binding = 2, set = 0, rgba32f) uniform image2DArray cache_radiance;
+
+#ifdef SSC_DEBUG_STATS
+#define PT_COUNT_SECONDARY_RAY(bounce) \
+    if((bounce) != 0u) SSC_STATS_INC(secondary_rays)
+#define PT_COUNT_SHADOW_RAY() SSC_STATS_INC(shadow_rays)
+#endif
+#include "path_tracer.glsl"
+#include "ssc_common.glsl"
+
+bool ssc_pixel_has_radiance(ivec2 pixel, uint visible)
+{
+    for(uint slot = 0u; slot < control.slots; ++slot)
+    {
+        if((visible & (1u << slot)) == 0u)
+            continue;
+        if(ssc_valid_radiance(imageLoad(
+            cache_radiance, ivec3(pixel, int(slot))
+        )))
+            return true;
+    }
+    return false;
+}
+
+uint ssc_fallback_slot(ivec2 pixel, uint mask_value)
+{
+    uint slot = ssc_allocate_slot(
+        mask_value, pixel, 0xFA11BACCu
+    );
+    if(slot != SSC_INVALID_ID)
+        return slot;
+
+    // A full cache containing only visible, unshaded samples has no slot that
+    // ssc_allocate_slot may replace. Overwrite one deterministically: none of
+    // those records contributes to this frame's resolve.
+    uint occupied = ssc_occupied(mask_value);
+    if(occupied != 0u)
+        return ssc_choose_random_bit(
+            occupied, pixel, 0xFA11BACCu
+        );
+    return 0u;
+}
+
+uvec4 ssc_encode_fallback_hit(vec3 direction)
+{
+    uvec4 hit;
+    if(payload.instance_id >= 0)
+    {
+        hit = ssc_encode_mesh(
+            uint(payload.instance_id),
+            uint(payload.primitive_id),
+            payload.barycentrics
+        );
+    }
+    else if(payload.primitive_id >= 0)
+    {
+        hit = ssc_encode_point_light(
+            uint(payload.primitive_id), payload.barycentrics.x
+        );
+    }
+    else
+    {
+        hit = ssc_encode_environment(direction);
+    }
+    return ssc_attach_rng_seed(hit, payload.random_seed);
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_LaunchIDEXT.xy);
+    if(any(greaterThanEqual(pixel, ivec2(control.display_size))))
+        return;
+
+    uint mask_value = imageLoad(cache_mask, pixel).x;
+    if(ssc_pixel_has_radiance(pixel, ssc_visible(mask_value)))
+        return;
+
+    uint slot = ssc_fallback_slot(pixel, mask_value);
+    vec2 jitter = clamp(
+        ssc_halton32(pixel, slot + control.slots),
+        vec2(0.01f), vec2(0.99f)
+    );
+    vec3 origin;
+    vec3 direction;
+    ssc_primary_ray(pixel, jitter, origin, direction);
+
+    local_sampler lsampler = ssc_init_sampler(
+        pixel, slot + control.slots
+    );
+    uint primary_seed =
+        control.rng_seed ^
+        control.sample_index * 747796405u ^
+        uint(pixel.x) * 2891336453u ^
+        uint(pixel.y) * 277803737u ^
+        slot * 1597334677u ^
+        0xFA11BACCu;
+    payload.random_seed = pcg(primary_seed);
+    payload.instance_id = -1;
+    payload.primitive_id = -1;
+    payload.barycentrics = vec2(0.0f);
+    SSC_STATS_INC(fallback_primary_rays);
+    traceRayEXT(
+        tlas,
+        gl_RayFlagsNoneEXT,
+        RAY_MASK,
+        0,
+        0,
+        0,
+        origin,
+        0.0f,
+        direction,
+        RAY_MAX_DIST,
+        0
+    );
+
+    // Preserve the primary payload before the shared continuation integrator
+    // reuses the global payload for later bounces.
+    hit_payload first_hit = payload;
+    uvec4 encoded_hit = ssc_encode_fallback_hit(direction);
+    vec4 diffuse;
+    vec4 reflection;
+    pt_vertex_data first_hit_vertex;
+    sampled_material first_hit_material;
+    evaluate_ray_from_first_hit(
+        lsampler,
+        origin,
+        direction,
+        first_hit,
+        diffuse,
+        reflection,
+        first_hit_vertex,
+        first_hit_material
+    );
+
+    vec3 color = first_hit_material.emission +
+        modulate_color(
+            first_hit_material, diffuse.rgb, reflection.rgb
+        );
+    if(any(isnan(color)) || any(isinf(color)))
+    {
+        SSC_STATS_INC(nonfinite_radiance);
+        color = vec3(0.0f);
+    }
+
+    ivec3 coordinate = ivec3(pixel, int(slot));
+    imageStore(cache_first_hit, coordinate, encoded_hit);
+    // A finite zero-valued path is still a valid 1 spp estimate.
+    imageStore(cache_radiance, coordinate, vec4(color, 1.0f));
+    imageStore(
+        cache_mask, pixel,
+        uvec4(ssc_set_visible(mask_value, slot), 0u, 0u, 0u)
+    );
+}

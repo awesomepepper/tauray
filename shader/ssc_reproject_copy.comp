@@ -1,0 +1,99 @@
+#version 460
+// Independent GLSL implementation based on Philippi, Jensen, and Frisvad,
+// "Stable Sample Caching for Interactive Stereoscopic Ray Tracing",
+// Pacific Graphics 2025:
+// https://people.compute.dtu.dk/jerf/papers/abstracts/stablesample.html
+// No reference HLSL source is reproduced here.
+
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_ray_query : enable
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#define SCENE_SET 1
+#define TEMPORAL_TABLE_SET 2
+
+#include "ssc_control.glsl"
+#include "ssc_stats.glsl"
+
+layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D src_mask;
+layout(binding = 1, set = 0, rgba32ui) uniform readonly uimage2DArray src_first_hit;
+layout(binding = 2, set = 0, rgba32f) uniform readonly image2DArray src_radiance;
+layout(binding = 3, set = 0, r32ui) uniform uimage2D dst_mask;
+layout(binding = 4, set = 0, rgba32ui) uniform uimage2DArray dst_first_hit;
+layout(binding = 5, set = 0, rgba32f) uniform image2DArray dst_radiance;
+layout(binding = 6, set = 0, r32ui) uniform readonly uimage2DArray owner_map;
+
+#define RAY_TRACING
+#include "rt.glsl"
+#include "temporal_tables.glsl"
+#include "sampling.glsl"
+#include "ssc_common.glsl"
+
+layout(
+    local_size_x = DISPATCH_WIDTH,
+    local_size_y = DISPATCH_HEIGHT,
+    local_size_z = 1
+) in;
+
+bool ssc_map_temporal_hit(inout uvec4 hit)
+{
+    if(ssc_is_mesh(hit))
+    {
+        if(hit.x >= instance_forward_map.array.length())
+            return false;
+        hit.x = instance_forward_map.array[hit.x];
+        return hit.x != SSC_INVALID_ID;
+    }
+    if(ssc_is_point_light(hit))
+    {
+        if(hit.y >= point_light_forward_map.array.length())
+            return false;
+        hit.y = point_light_forward_map.array[hit.y];
+        return hit.y != SSC_INVALID_ID;
+    }
+    return true;
+}
+
+void main()
+{
+    ivec2 destination_pixel = ivec2(gl_GlobalInvocationID.xy);
+    uint destination_slot = gl_GlobalInvocationID.z;
+    if(any(greaterThanEqual(destination_pixel, ivec2(control.display_size))) ||
+       destination_slot >= control.slots)
+        return;
+
+    ivec3 destination_coord =
+        ivec3(destination_pixel, int(destination_slot));
+    uint owner = imageLoad(owner_map, destination_coord).x;
+    if(owner == 0u)
+        return;
+
+    bool visible = (owner & 0x80000000u) != 0u;
+    uint source_index = (owner & 0x7FFFFFFFu) - 1u;
+    uint source_slot = source_index % control.slots;
+    uint source_pixel_index = source_index / control.slots;
+    ivec2 source_pixel = ivec2(
+        int(source_pixel_index % control.display_size.x),
+        int(source_pixel_index / control.display_size.x)
+    );
+    if(any(greaterThanEqual(source_pixel, ivec2(control.display_size))))
+        return;
+
+    ivec3 source_coord = ivec3(source_pixel, int(source_slot));
+    uvec4 hit = imageLoad(src_first_hit, source_coord);
+    if(!ssc_map_temporal_hit(hit))
+        return;
+
+    imageStore(dst_first_hit, destination_coord, hit);
+    imageStore(
+        dst_radiance, destination_coord,
+        imageLoad(src_radiance, source_coord)
+    );
+
+    uint bit = 1u << destination_slot;
+    uint mask_bits = bit | (visible ? bit << control.slots : 0u);
+    imageAtomicOr(dst_mask, destination_pixel, mask_bits);
+    SSC_STATS_INC(reprojected);
+}

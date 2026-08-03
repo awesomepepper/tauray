@@ -1,0 +1,90 @@
+#ifndef TAURAY_WSKP_STAGE_HH
+#define TAURAY_WSKP_STAGE_HH
+
+#include "compute_pipeline.hh"
+#include "descriptor_set.hh"
+#include "gbuffer.hh"
+#include "gpu_buffer.hh"
+#include "stage.hh"
+#include "timer.hh"
+
+#include <array>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace tr
+{
+
+class wskp_stage: public single_device_stage
+{
+public:
+    struct options
+    {
+        std::string model_path = "data/wskp/classroom.wskp";
+        float position_limit_squared = 0.01f;
+        float normal_limit_squared = 1.0f;
+        float min_alpha = 0.2f;
+        float albedo_epsilon = 0.001f;
+    };
+
+    wskp_stage(
+        device& dev,
+        gbuffer_target& current_features,
+        gbuffer_target& previous_features,
+        const options& opt
+    );
+    wskp_stage(const wskp_stage& other) = delete;
+    wskp_stage(wskp_stage&& other) = delete;
+
+    virtual void update(uint32_t frame_index) override;
+
+private:
+    struct layer_description
+    {
+        uint32_t input_channels;
+        uint32_t output_channels;
+        uint32_t kernel_size;
+        uint32_t weight_offset;
+    };
+
+    struct model_data
+    {
+        std::array<layer_description, 6> layers;
+        std::vector<float> weights;
+    };
+
+    static model_data load_model(const std::string& path);
+    void init_resources(const model_data& model);
+    void record_command_buffers();
+
+    push_descriptor_set depth_desc;
+    compute_pipeline depth_comp;
+    push_descriptor_set preprocess_desc;
+    compute_pipeline preprocess_comp;
+    push_descriptor_set conv_desc;
+    compute_pipeline conv_comp;
+    push_descriptor_set reconstruct_desc;
+    compute_pipeline reconstruct_comp;
+
+    gbuffer_target current_features;
+    gbuffer_target previous_features;
+    options opt;
+    std::array<layer_description, 6> layers;
+
+    std::array<std::unique_ptr<texture>, 4> network_input_textures;
+    std::array<render_target, 4> network_input;
+    std::array<std::array<std::unique_ptr<texture>, 4>, 2> activation_textures;
+    std::array<std::array<render_target, 4>, 2> activations;
+    std::array<std::unique_ptr<texture>, 2> history_textures;
+    std::array<render_target, 2> history;
+
+    vkm<vk::Buffer> weight_buffer;
+    vkm<vk::Buffer> depth_range_buffer;
+    gpu_buffer runtime_buffer;
+    timer stage_timer;
+};
+
+} // namespace tr
+
+#endif // TAURAY_WSKP_STAGE_HH
