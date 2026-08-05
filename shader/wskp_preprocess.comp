@@ -117,7 +117,7 @@ void main()
 #endif
     vec3 current_irradiance = valid_surface ?
         max(imageLoad(in_irradiance, p).rgb, vec3(0.0f)) : vec3(0.0f);
-#ifdef WSKP_RADIANCE_INPUT
+#if defined(WSKP_RADIANCE_INPUT) && !defined(WSKP_DEMODULATED_INPUT)
     // ReSTIR writes final radiance rather than a demodulated diffuse buffer.
     // Divide only where albedo is usable; reconstruct preserves the remainder
     // as a residual, including specular/emissive energy and zero-albedo

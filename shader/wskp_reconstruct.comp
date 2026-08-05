@@ -17,6 +17,10 @@ layout(binding = 5, set = 0, rgba16f) uniform image2DArray out_color;
 layout(binding = 4, set = 0, rgba16f) uniform readonly image2DArray current_irradiance;
 layout(binding = 5, set = 0, rgba32f) uniform image2DArray out_color;
 #endif
+#ifdef WSKP_DEMODULATED_INPUT
+layout(binding = 6, set = 0, rgba16f) uniform readonly image2DArray in_reflection;
+layout(binding = 7, set = 0, rgba8) uniform readonly image2DArray in_material;
+#endif
 
 layout(push_constant) uniform push_constant_buffer_t
 {
@@ -48,7 +52,11 @@ void main()
 #else
     if (any(isnan(position)) ||
 #endif
+#ifndef WSKP_DEMODULATED_INPUT
         max(max(albedo.r, albedo.g), albedo.b) <= control.albedo_epsilon)
+#else
+        false)
+#endif
     {
         imageStore(out_color, p, original_color);
         return;
@@ -96,12 +104,31 @@ void main()
     }
 
     vec3 noisy_irradiance = imageLoad(current_irradiance, p).rgb;
-#ifdef WSKP_RADIANCE_INPUT
+#if defined(WSKP_RADIANCE_INPUT) && !defined(WSKP_DEMODULATED_INPUT)
     noisy_irradiance /= max(albedo, vec3(control.albedo_epsilon));
 #endif
+#ifdef WSKP_DEMODULATED_INPUT
+    float metallic = imageLoad(in_material, p).r;
+    const float approx_fresnel = 0.02f;
+    vec3 specular_modulation =
+        mix(vec3(approx_fresnel), albedo, metallic) /
+        mix(approx_fresnel, 1.0f, metallic);
+    vec3 reflection = imageLoad(in_reflection, p).rgb;
+    vec3 unfiltered_color =
+        noisy_irradiance * albedo * (1.0f - metallic) +
+        reflection * specular_modulation;
+    output_color =
+        output_color * albedo * (1.0f - metallic) +
+        reflection * specular_modulation;
+#else
     vec3 residual = original_color.rgb - noisy_irradiance * albedo;
     output_color = output_color * albedo + residual;
+#endif
     if (any(isnan(output_color)) || any(isinf(output_color)))
+#ifdef WSKP_DEMODULATED_INPUT
+        output_color = unfiltered_color;
+#else
         output_color = original_color.rgb;
+#endif
     imageStore(out_color, p, vec4(output_color, original_color.a));
 }

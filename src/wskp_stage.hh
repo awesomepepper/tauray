@@ -28,11 +28,12 @@ public:
         float min_alpha = 0.2f;
         float albedo_epsilon = 0.001f;
 
-        // Path/direct tracing already provides a demodulated diffuse buffer.
-        // ReSTIR renderers instead provide their final radiance.  In that
-        // case WSKP derives a diffuse-irradiance approximation by dividing by
-        // albedo and keeps the unexplained part as an unfiltered residual.
+        // Use screen-space depth instead of world position/linear depth.
         bool radiance_input = false;
+
+        // ReSTIR can provide separate demodulated diffuse and reflection
+        // buffers. WSKP filters only diffuse and remodulates/recombines both.
+        bool demodulated_input = false;
     };
 
     wskp_stage(

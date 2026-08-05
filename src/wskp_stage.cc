@@ -143,6 +143,8 @@ wskp_stage::wskp_stage(
         std::map<std::string, std::string> defines;
         if(opt.radiance_input)
             defines["WSKP_RADIANCE_INPUT"];
+        if(opt.demodulated_input)
+            defines["WSKP_DEMODULATED_INPUT"];
         shader_source source("shader/wskp_preprocess.comp", defines);
         preprocess_desc.add(source);
         preprocess_comp.init(source, {&preprocess_desc});
@@ -156,6 +158,8 @@ wskp_stage::wskp_stage(
         std::map<std::string, std::string> defines;
         if(opt.radiance_input)
             defines["WSKP_RADIANCE_INPUT"];
+        if(opt.demodulated_input)
+            defines["WSKP_DEMODULATED_INPUT"];
         shader_source source("shader/wskp_reconstruct.comp", defines);
         reconstruct_desc.add(source);
         reconstruct_comp.init(source, {&reconstruct_desc});
@@ -384,8 +388,9 @@ void wskp_stage::record_command_buffers()
         compute_barrier(cb);
 
         preprocess_comp.bind(cb);
-        const render_target& current_irradiance = opt.radiance_input ?
-            current_features.color : current_features.diffuse;
+        const render_target& current_irradiance = opt.demodulated_input ?
+            current_features.diffuse :
+            (opt.radiance_input ? current_features.color : current_features.diffuse);
         preprocess_desc.set_image(dev->id, "in_irradiance", {{
             {}, current_irradiance.view, vk::ImageLayout::eGeneral
         }});
@@ -514,6 +519,17 @@ void wskp_stage::record_command_buffers()
         reconstruct_desc.set_image(dev->id, "out_color", {{
             {}, current_features.color.view, vk::ImageLayout::eGeneral
         }});
+        if(opt.demodulated_input)
+        {
+            reconstruct_desc.set_image(dev->id, "in_reflection", {{
+                {}, current_features.reflection.view,
+                vk::ImageLayout::eGeneral
+            }});
+            reconstruct_desc.set_image(dev->id, "in_material", {{
+                {}, current_features.material.view,
+                vk::ImageLayout::eGeneral
+            }});
+        }
         reconstruct_comp.push_descriptors(cb, reconstruct_desc, 0);
         reconstruct_push_constants reconstruct_control{
             size, opt.albedo_epsilon

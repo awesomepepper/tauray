@@ -45,7 +45,8 @@ $repoRoot = $PSScriptRoot
 $executable = Join-Path $repoRoot "build/$Configuration/tauray.exe"
 
 # The renderer is intentionally fixed. The pipeline is independent ReSTIR PT
-# at 1 spp -> spatial-only WSKP radiance-input path -> filmic tonemap -> PNG.
+# at 1 spp -> demodulated diffuse/reflection -> spatial-only WSKP on diffuse
+# -> material remodulation/recomposition -> filmic tonemap -> PNG.
 $sceneCatalog = [ordered]@{
     "test" = [pscustomobject]@{
         Path = Join-Path $repoRoot "test/test.glb"
@@ -328,11 +329,14 @@ try {
         samples_per_pixel = 1
         accumulation = "off"
         denoiser = "wskp"
-        wskp_input_mode = "radiance"
+        wskp_input_mode = "demodulated-diffuse"
+        wskp_reflection_filtering = $false
         wskp_temporal_accumulation = $false
         pipeline = @(
             "independent-restir-pt-1spp",
-            "wskp-radiance-input-spatial-only",
+            "restir-demodulated-diffuse-reflection",
+            "wskp-diffuse-spatial-only",
+            "material-remodulation-and-reflection-recomposition",
             "filmic-tonemap",
             "png"
         )

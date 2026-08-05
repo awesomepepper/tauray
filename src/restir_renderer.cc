@@ -42,7 +42,7 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
 
     gbuffer_spec gs;
     gs.color_present = true;
-    if(opt.svgf_options)
+    if(opt.svgf_options || opt.wskp_options)
     {
         gs.diffuse_present = true;
         gs.reflection_present = true;
@@ -153,7 +153,8 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
         cur.color.layout = vk::ImageLayout::eGeneral;
 
         this->opt.restir_options.max_bounces = max(this->opt.restir_options.max_bounces, 1u);
-        this->opt.restir_options.demodulated_output = opt.svgf_options.has_value();
+        this->opt.restir_options.demodulated_output =
+            opt.svgf_options.has_value() || opt.wskp_options.has_value();
         this->opt.restir_options.camera_index = i;
         this->opt.restir_options.expect_taa_jitter = has_taa;
         //this->opt.restir_options.shift_map = restir_stage::RANDOM_REPLAY_SHIFT;
@@ -191,6 +192,7 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
             );
             wskp_stage::options wskp_opt = *this->opt.wskp_options;
             wskp_opt.radiance_input = true;
+            wskp_opt.demodulated_input = true;
             pv.wskp.emplace(
                 devices[device_index], cur, prev, wskp_opt
             );
