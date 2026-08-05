@@ -1,0 +1,93 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_features[4];
+layout(binding = 1, set = 0, rgba32f) uniform writeonly image2DArray out_features[4];
+layout(binding = 2, set = 0) readonly buffer weight_buffer_t
+{
+    float values[];
+} weights;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+    uint input_channels;
+    uint output_channels;
+    uint weight_offset;
+    uint apply_activation;
+} control;
+
+float load_feature(ivec3 p, uint channel)
+{
+    vec4 packed = imageLoad(in_features[channel >> 2u], p);
+    return packed[channel & 3u];
+}
+
+float load_weight(
+    uint output_channel,
+    uint input_channel,
+    int x,
+    int y
+){
+    uint index = control.weight_offset +
+        (output_channel * control.input_channels + input_channel) * 25u +
+        uint((y + 2) * 5 + x + 2);
+    return weights.values[index];
+}
+
+void main()
+{
+    uvec3 invocation = gl_GlobalInvocationID;
+    uint output_group_count = (control.output_channels + 3u) / 4u;
+    uint array_layer = invocation.z / output_group_count;
+    uint output_group = invocation.z % output_group_count;
+    if (invocation.x >= uint(control.size.x) ||
+        invocation.y >= uint(control.size.y) ||
+        array_layer >= uint(imageSize(in_features[0]).z))
+        return;
+
+    ivec2 pixel = ivec2(invocation.xy);
+    vec4 result = vec4(0.0f);
+    for (int y = -2; y <= 2; ++y)
+    for (int x = -2; x <= 2; ++x)
+    {
+        ivec2 q = pixel + ivec2(x, y);
+        if (any(lessThan(q, ivec2(0))) ||
+            any(greaterThanEqual(q, control.size)))
+            continue;
+        for (uint input_channel = 0u;
+            input_channel < control.input_channels;
+            ++input_channel)
+        {
+            float input_value = load_feature(
+                ivec3(q, int(array_layer)),
+                input_channel
+            );
+            for (uint component = 0u; component < 4u; ++component)
+            {
+                uint output_channel = output_group * 4u + component;
+                if (output_channel < control.output_channels)
+                {
+                    result[component] += input_value * load_weight(
+                        output_channel,
+                        input_channel,
+                        x,
+                        y
+                    );
+                }
+            }
+        }
+    }
+
+    if (control.apply_activation != 0u)
+    {
+        result = max(result, vec4(0.0f)) +
+            0.1f * min(result, vec4(0.0f));
+    }
+    imageStore(
+        out_features[output_group],
+        ivec3(pixel, int(array_layer)),
+        result
+    );
+}

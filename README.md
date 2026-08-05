@@ -30,7 +30,8 @@ separate license text files.
 
 - Real-time path tracing (`--renderer=path-tracer`)
   - Accumulation mode (`--accumulation`)
-  - Denoising (`--denoiser=svgf` or `--denoiser=bmfr`)
+  - Denoising (`--denoiser=svgf`, `--denoiser=bmfr`, or
+    `--denoiser=wskp`)
 - ReSTIR DI & PT (`--renderer=restir`)
   - DI is used when (`--max-ray-depth=2`, e.g. single bounce)
   - Supports reconnection shift, random replay shift and hybrid shift

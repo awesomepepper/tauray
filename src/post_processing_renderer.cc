@@ -59,6 +59,16 @@ void post_processing_renderer::set_gbuffer_spec(gbuffer_spec& spec) const
         spec.diffuse_present = true;
     }
 
+    if(opt.wskp.has_value())
+    {
+        spec.normal_present = true;
+        spec.pos_present = true;
+        spec.screen_motion_present = true;
+        spec.albedo_present = true;
+        spec.diffuse_present = true;
+        spec.linear_depth_present = true;
+    }
+
     if(opt.taa.has_value())
         spec.screen_motion_present = true;
 }
@@ -94,6 +104,9 @@ dependencies post_processing_renderer::render(dependencies deps)
     if (bmfr)
         deps = bmfr->run(deps);
 
+    if(wskp)
+        deps = wskp->run(deps);
+
     dependencies out_deps = tonemap->run(deps);
 
     if(taa)
@@ -125,7 +138,9 @@ void post_processing_renderer::init_pipelines()
     render_target in_color = input_target.color;
     render_target out_color = input_target.color;
 
-    bool need_temporal = opt.temporal_reprojection.has_value() || opt.svgf_denoiser.has_value() || opt.bmfr.has_value();
+    bool need_temporal = opt.temporal_reprojection.has_value() ||
+        opt.svgf_denoiser.has_value() || opt.bmfr.has_value() ||
+        opt.wskp.has_value();
     gbuffer_target prev_gbuffer;
     if(need_temporal)
     {
@@ -198,6 +213,15 @@ void post_processing_renderer::init_pipelines()
             opt.bmfr.value()
         ));
     }
+    if(opt.wskp.has_value())
+    {
+        wskp.reset(new wskp_stage(
+            *dev,
+            input_target,
+            prev_gbuffer,
+            opt.wskp.value()
+        ));
+    }
 
     if(opt.taa.has_value())
     {
@@ -242,6 +266,7 @@ void post_processing_renderer::deinit_pipelines()
     temporal_reprojection.reset();
     spatial_reprojection.reset();
     svgf.reset();
+    wskp.reset();
     taa.reset();
     tonemap.reset();
 

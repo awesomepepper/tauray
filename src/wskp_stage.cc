@@ -1,0 +1,533 @@
+#include "wskp_stage.hh"
+
+#include "misc.hh"
+
+#include <algorithm>
+#include <array>
+#include <cstring>
+#include <fstream>
+#include <map>
+#include <stdexcept>
+
+namespace
+{
+using namespace tr;
+
+constexpr uint32_t WSKP_MODEL_VERSION = 1;
+constexpr std::array<char, 8> WSKP_MODEL_MAGIC = {
+    'T', 'R', 'W', 'S', 'K', 'P', '\0', '\0'
+};
+
+struct depth_push_constants
+{
+    pivec2 size;
+    uint32_t layer_count;
+    uint32_t reset;
+};
+
+struct preprocess_push_constants
+{
+    pivec2 size;
+};
+
+struct conv_push_constants
+{
+    pivec2 size;
+    uint32_t input_channels;
+    uint32_t output_channels;
+    uint32_t weight_offset;
+    uint32_t apply_activation;
+};
+
+struct reconstruct_push_constants
+{
+    pivec2 size;
+    float albedo_epsilon;
+};
+
+struct runtime_data
+{
+    uint32_t frame_counter;
+    float position_limit_squared;
+    float normal_limit_squared;
+    float min_alpha;
+    float albedo_epsilon;
+};
+
+static_assert(sizeof(depth_push_constants) <= 128);
+static_assert(sizeof(preprocess_push_constants) <= 128);
+static_assert(sizeof(conv_push_constants) <= 128);
+static_assert(sizeof(reconstruct_push_constants) <= 128);
+
+std::vector<vk::DescriptorImageInfo> image_infos(
+    const render_target* targets,
+    size_t count
+){
+    std::vector<vk::DescriptorImageInfo> result;
+    result.reserve(count);
+    for(size_t i = 0; i < count; ++i)
+    {
+        result.push_back({
+            {}, targets[i].view, vk::ImageLayout::eGeneral
+        });
+    }
+    return result;
+}
+
+void compute_barrier(vk::CommandBuffer cb)
+{
+    vk::MemoryBarrier barrier{
+        vk::AccessFlagBits::eShaderWrite,
+        vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eShaderWrite
+    };
+    cb.pipelineBarrier(
+        vk::PipelineStageFlagBits::eComputeShader,
+        vk::PipelineStageFlagBits::eComputeShader,
+        {}, barrier, {}, {}
+    );
+}
+
+} // namespace
+
+namespace tr
+{
+
+wskp_stage::wskp_stage(
+    device& dev,
+    gbuffer_target& current_features,
+    gbuffer_target& previous_features,
+    const options& opt
+):  single_device_stage(dev),
+    nearest_sampler(
+        dev,
+        vk::Filter::eNearest,
+        vk::Filter::eNearest,
+        vk::SamplerAddressMode::eClampToEdge,
+        vk::SamplerAddressMode::eClampToEdge,
+        vk::SamplerMipmapMode::eNearest,
+        0,
+        true,
+        false
+    ),
+    depth_desc(dev),
+    depth_comp(dev),
+    preprocess_desc(dev),
+    preprocess_comp(dev),
+    conv_desc(dev),
+    conv_comp(dev),
+    reconstruct_desc(dev),
+    reconstruct_comp(dev),
+    current_features(current_features),
+    previous_features(previous_features),
+    opt(opt),
+    runtime_buffer(
+        dev,
+        sizeof(runtime_data),
+        vk::BufferUsageFlagBits::eStorageBuffer
+    ),
+    stage_timer(
+        dev,
+        "wskp (" + std::to_string(current_features.get_layer_count()) +
+        " viewports)"
+    )
+{
+    {
+        std::map<std::string, std::string> defines;
+        if(opt.radiance_input)
+            defines["WSKP_RADIANCE_INPUT"];
+        shader_source source("shader/wskp_depth.comp", defines);
+        depth_desc.add(source);
+        depth_comp.init(source, {&depth_desc});
+    }
+    {
+        std::map<std::string, std::string> defines;
+        if(opt.radiance_input)
+            defines["WSKP_RADIANCE_INPUT"];
+        shader_source source("shader/wskp_preprocess.comp", defines);
+        preprocess_desc.add(source);
+        preprocess_comp.init(source, {&preprocess_desc});
+    }
+    {
+        shader_source source("shader/wskp_conv.comp");
+        conv_desc.add(source);
+        conv_comp.init(source, {&conv_desc});
+    }
+    {
+        std::map<std::string, std::string> defines;
+        if(opt.radiance_input)
+            defines["WSKP_RADIANCE_INPUT"];
+        shader_source source("shader/wskp_reconstruct.comp", defines);
+        reconstruct_desc.add(source);
+        reconstruct_comp.init(source, {&reconstruct_desc});
+    }
+
+    model_data model = load_model(opt.model_path);
+    layers = model.layers;
+    init_resources(model);
+    record_command_buffers();
+}
+
+wskp_stage::model_data wskp_stage::load_model(const std::string& path)
+{
+    std::string resolved_path = get_resource_path(path);
+    std::ifstream input(resolved_path, std::ios::binary | std::ios::ate);
+    if(!input)
+        throw std::runtime_error("Unable to open WSKP model " + resolved_path);
+
+    std::streamsize file_size = input.tellg();
+    input.seekg(0, std::ios::beg);
+    if(file_size < 16)
+        throw std::runtime_error("WSKP model is truncated: " + resolved_path);
+    std::vector<char> bytes(static_cast<size_t>(file_size));
+    if(!input.read(bytes.data(), file_size))
+        throw std::runtime_error("Unable to read WSKP model " + resolved_path);
+
+    size_t cursor = 0;
+    auto read_u32 = [&]()
+    {
+        if(cursor + sizeof(uint32_t) > bytes.size())
+        {
+            throw std::runtime_error(
+                "WSKP model header is truncated: " + resolved_path
+            );
+        }
+        uint32_t value = 0;
+        std::memcpy(&value, bytes.data() + cursor, sizeof(value));
+        cursor += sizeof(value);
+        return value;
+    };
+
+    if(!std::equal(
+        WSKP_MODEL_MAGIC.begin(), WSKP_MODEL_MAGIC.end(), bytes.begin()
+    ))
+        throw std::runtime_error("Invalid WSKP model magic: " + resolved_path);
+    cursor += WSKP_MODEL_MAGIC.size();
+    uint32_t version = read_u32();
+    uint32_t layer_count = read_u32();
+    if(version != WSKP_MODEL_VERSION || layer_count != 6)
+    {
+        throw std::runtime_error(
+            "Unsupported WSKP model version or layer count: " + resolved_path
+        );
+    }
+
+    model_data result;
+    for(layer_description& layer: result.layers)
+    {
+        layer.input_channels = read_u32();
+        layer.output_channels = read_u32();
+        layer.kernel_size = read_u32();
+        layer.weight_offset = read_u32();
+    }
+
+    if((bytes.size() - cursor) % sizeof(float) != 0)
+    {
+        throw std::runtime_error(
+            "Invalid WSKP weight payload size: " + resolved_path
+        );
+    }
+    result.weights.resize((bytes.size() - cursor) / sizeof(float));
+    std::memcpy(
+        result.weights.data(),
+        bytes.data() + cursor,
+        result.weights.size() * sizeof(float)
+    );
+
+    constexpr std::array<std::array<uint32_t, 2>, 6> expected_shapes = {{
+        {{10, 14}}, {{14, 14}}, {{14, 14}},
+        {{14, 14}}, {{14, 14}}, {{14, 12}}
+    }};
+    for(size_t i = 0; i < result.layers.size(); ++i)
+    {
+        const layer_description& layer = result.layers[i];
+        uint64_t count = uint64_t(layer.input_channels) *
+            layer.output_channels * layer.kernel_size * layer.kernel_size;
+        if(layer.input_channels != expected_shapes[i][0] ||
+           layer.output_channels != expected_shapes[i][1] ||
+           layer.kernel_size != 5 ||
+           uint64_t(layer.weight_offset) + count > result.weights.size())
+        {
+            throw std::runtime_error(
+                "WSKP model architecture does not match Tauray's "
+                "implementation: " + resolved_path
+            );
+        }
+    }
+    return result;
+}
+
+void wskp_stage::init_resources(const model_data& model)
+{
+    const uvec2 size = current_features.get_size();
+    const uint32_t layer_count = current_features.get_layer_count();
+    auto make_tensor_texture = [&]()
+    {
+        return std::make_unique<texture>(
+            *dev,
+            size,
+            layer_count,
+            vk::Format::eR32G32B32A32Sfloat,
+            0,
+            nullptr,
+            vk::ImageTiling::eOptimal,
+            vk::ImageUsageFlagBits::eStorage,
+            vk::ImageLayout::eGeneral,
+            vk::SampleCountFlagBits::e1
+        );
+    };
+
+    for(size_t i = 0; i < network_input.size(); ++i)
+    {
+        network_input_textures[i] = make_tensor_texture();
+        network_input[i] =
+            network_input_textures[i]->get_array_render_target(dev->id);
+    }
+    for(size_t ping = 0; ping < activations.size(); ++ping)
+    for(size_t group = 0; group < activations[ping].size(); ++group)
+    {
+        activation_textures[ping][group] = make_tensor_texture();
+        activations[ping][group] =
+            activation_textures[ping][group]->
+                get_array_render_target(dev->id);
+    }
+    for(size_t i = 0; i < history.size(); ++i)
+    {
+        history_textures[i] = make_tensor_texture();
+        history[i] = history_textures[i]->get_array_render_target(dev->id);
+    }
+
+    weight_buffer = create_buffer(
+        *dev,
+        vk::BufferCreateInfo(
+            {},
+            model.weights.size() * sizeof(float),
+            vk::BufferUsageFlagBits::eStorageBuffer,
+            vk::SharingMode::eExclusive
+        ),
+        VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT,
+        model.weights.data()
+    );
+    depth_range_buffer = create_buffer(
+        *dev,
+        vk::BufferCreateInfo(
+            {},
+            layer_count * 2 * sizeof(uint32_t),
+            vk::BufferUsageFlagBits::eStorageBuffer,
+            vk::SharingMode::eExclusive
+        ),
+        VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT
+    );
+}
+
+void wskp_stage::update(uint32_t frame_index)
+{
+    runtime_data data{
+        dev->ctx->get_frame_counter(),
+        opt.position_limit_squared,
+        opt.normal_limit_squared,
+        opt.min_alpha,
+        opt.albedo_epsilon
+    };
+    runtime_buffer.update(frame_index, &data, 0, sizeof(data));
+}
+
+void wskp_stage::record_command_buffers()
+{
+    clear_commands();
+    const uint32_t layer_count = current_features.get_layer_count();
+    const pivec2 size = current_features.get_size();
+
+    for(uint32_t frame_index = 0;
+        frame_index < MAX_FRAMES_IN_FLIGHT;
+        ++frame_index)
+    {
+        vk::CommandBuffer cb = begin_compute();
+        stage_timer.begin(cb, dev->id, frame_index);
+
+        runtime_buffer.upload(dev->id, frame_index, cb);
+        vk::MemoryBarrier upload_barrier{
+            vk::AccessFlagBits::eTransferWrite,
+            vk::AccessFlagBits::eShaderRead
+        };
+        cb.pipelineBarrier(
+            vk::PipelineStageFlagBits::eTransfer,
+            vk::PipelineStageFlagBits::eComputeShader,
+            {}, upload_barrier, {}, {}
+        );
+
+        depth_comp.bind(cb);
+        const render_target& current_depth = opt.radiance_input ?
+            current_features.depth : current_features.linear_depth;
+        vk::Sampler current_depth_sampler = opt.radiance_input ?
+            nearest_sampler.get_sampler(dev->id) : vk::Sampler{};
+        depth_desc.set_image(dev->id, "in_depth", {{
+            current_depth_sampler, current_depth.view,
+            current_depth.layout
+        }});
+        depth_desc.set_buffer(dev->id, "depth_ranges", {{
+            depth_range_buffer, 0, VK_WHOLE_SIZE
+        }});
+        depth_comp.push_descriptors(cb, depth_desc, 0);
+
+        depth_push_constants depth_control{size, layer_count, 1};
+        depth_comp.push_constants(cb, depth_control);
+        cb.dispatch((layer_count + 15u) / 16u, 1, 1);
+        compute_barrier(cb);
+
+        depth_control.reset = 0;
+        depth_comp.push_constants(cb, depth_control);
+        cb.dispatch(
+            (uint32_t(size.x) + 15u) / 16u,
+            (uint32_t(size.y) + 15u) / 16u,
+            layer_count
+        );
+        compute_barrier(cb);
+
+        preprocess_comp.bind(cb);
+        const render_target& current_irradiance = opt.radiance_input ?
+            current_features.color : current_features.diffuse;
+        preprocess_desc.set_image(dev->id, "in_irradiance", {{
+            {}, current_irradiance.view, vk::ImageLayout::eGeneral
+        }});
+        preprocess_desc.set_image(dev->id, "in_albedo", {{
+            {}, current_features.albedo.view, vk::ImageLayout::eGeneral
+        }});
+        preprocess_desc.set_image(dev->id, "in_normal", {{
+            {}, current_features.normal.view, vk::ImageLayout::eGeneral
+        }});
+        const render_target& current_geometry = opt.radiance_input ?
+            current_features.depth : current_features.pos;
+        const render_target& previous_geometry = opt.radiance_input ?
+            previous_features.depth : previous_features.pos;
+        preprocess_desc.set_image(dev->id, "in_pos", {{
+            current_depth_sampler, current_geometry.view,
+            current_geometry.layout
+        }});
+        preprocess_desc.set_image(dev->id, "in_screen_motion", {{
+            {}, current_features.screen_motion.view,
+            vk::ImageLayout::eGeneral
+        }});
+        preprocess_desc.set_image(dev->id, "previous_normal", {{
+            {}, previous_features.normal.view, vk::ImageLayout::eGeneral
+        }});
+        preprocess_desc.set_image(dev->id, "previous_pos", {{
+            current_depth_sampler, previous_geometry.view,
+            previous_geometry.layout
+        }});
+        preprocess_desc.set_image(dev->id, "previous_history", {{
+            {}, history[(frame_index + 1) % MAX_FRAMES_IN_FLIGHT].view,
+            vk::ImageLayout::eGeneral
+        }});
+        preprocess_desc.set_image(dev->id, "current_history", {{
+            {}, history[frame_index].view, vk::ImageLayout::eGeneral
+        }});
+        preprocess_desc.set_image(
+            dev->id,
+            "network_input",
+            image_infos(network_input.data(), network_input.size())
+        );
+        preprocess_desc.set_image(dev->id, "in_depth", {{
+            current_depth_sampler, current_depth.view,
+            current_depth.layout
+        }});
+        preprocess_desc.set_buffer(dev->id, "depth_ranges", {{
+            depth_range_buffer, 0, VK_WHOLE_SIZE
+        }});
+        preprocess_desc.set_buffer(dev->id, "runtime", {{
+            runtime_buffer[dev->id], 0, VK_WHOLE_SIZE
+        }});
+        preprocess_comp.push_descriptors(cb, preprocess_desc, 0);
+        preprocess_push_constants preprocess_control{size};
+        preprocess_comp.push_constants(cb, preprocess_control);
+        cb.dispatch(
+            (uint32_t(size.x) + 15u) / 16u,
+            (uint32_t(size.y) + 15u) / 16u,
+            layer_count
+        );
+        compute_barrier(cb);
+
+        const render_target* layer_input = network_input.data();
+        for(size_t layer_index = 0;
+            layer_index < layers.size();
+            ++layer_index)
+        {
+            size_t output_ping = layer_index % 2;
+            render_target* layer_output = activations[output_ping].data();
+            conv_comp.bind(cb);
+            conv_desc.set_image(
+                dev->id,
+                "in_features",
+                image_infos(layer_input, 4)
+            );
+            conv_desc.set_image(
+                dev->id,
+                "out_features",
+                image_infos(layer_output, 4)
+            );
+            conv_desc.set_buffer(dev->id, "weights", {{
+                weight_buffer, 0, VK_WHOLE_SIZE
+            }});
+            conv_comp.push_descriptors(cb, conv_desc, 0);
+
+            const layer_description& layer = layers[layer_index];
+            conv_push_constants conv_control{
+                size,
+                layer.input_channels,
+                layer.output_channels,
+                layer.weight_offset,
+                layer_index + 1 < layers.size() ? 1u : 0u
+            };
+            conv_comp.push_constants(cb, conv_control);
+            cb.dispatch(
+                (uint32_t(size.x) + 7u) / 8u,
+                (uint32_t(size.y) + 7u) / 8u,
+                layer_count * ((layer.output_channels + 3u) / 4u)
+            );
+            compute_barrier(cb);
+            layer_input = layer_output;
+        }
+
+        reconstruct_comp.bind(cb);
+        reconstruct_desc.set_image(
+            dev->id,
+            "logits",
+            image_infos(activations[1].data(), activations[1].size())
+        );
+        reconstruct_desc.set_image(
+            dev->id,
+            "accumulated_irradiance",
+            {{
+                {}, history[frame_index].view,
+                vk::ImageLayout::eGeneral
+            }}
+        );
+        reconstruct_desc.set_image(dev->id, "in_albedo", {{
+            {}, current_features.albedo.view, vk::ImageLayout::eGeneral
+        }});
+        reconstruct_desc.set_image(dev->id, "in_pos", {{
+            current_depth_sampler, current_geometry.view,
+            current_geometry.layout
+        }});
+        reconstruct_desc.set_image(dev->id, "current_irradiance", {{
+            {}, current_irradiance.view, vk::ImageLayout::eGeneral
+        }});
+        reconstruct_desc.set_image(dev->id, "out_color", {{
+            {}, current_features.color.view, vk::ImageLayout::eGeneral
+        }});
+        reconstruct_comp.push_descriptors(cb, reconstruct_desc, 0);
+        reconstruct_push_constants reconstruct_control{
+            size, opt.albedo_epsilon
+        };
+        reconstruct_comp.push_constants(cb, reconstruct_control);
+        cb.dispatch(
+            (uint32_t(size.x) + 7u) / 8u,
+            (uint32_t(size.y) + 7u) / 8u,
+            layer_count
+        );
+
+        stage_timer.end(cb, dev->id, frame_index);
+        end_compute(cb, frame_index);
+    }
+}
+
+} // namespace tr

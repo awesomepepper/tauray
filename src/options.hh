@@ -437,7 +437,23 @@
         options::denoiser_type::NONE, \
         {"none", options::denoiser_type::NONE}, \
         {"svgf", options::denoiser_type::SVGF}, \
-        {"bmfr", options::denoiser_type::BMFR} \
+        {"bmfr", options::denoiser_type::BMFR}, \
+        {"wskp", options::denoiser_type::WSKP} \
+    ) \
+    TR_STRING_OPT(wskp_model, \
+        "Path to a RepVGG-fused .wskp model exported with " \
+        "tools/export_wskp.py.", \
+        "data/wskp/classroom.wskp" \
+    ) \
+    TR_STRUCT_OPT(wskp, \
+        "Parameters for WSKP temporal preprocessing. " \
+        "Position and normal limits are squared rejection thresholds; " \
+        "min-alpha limits history accumulation; albedo-epsilon rejects " \
+        "surfaces without a usable diffuse albedo.", \
+        TR_STRUCT_OPT_FLOAT(position_limit_squared, 0.01f, 0.0f, FLT_MAX) \
+        TR_STRUCT_OPT_FLOAT(normal_limit_squared, 1.0f, 0.0f, 4.0f) \
+        TR_STRUCT_OPT_FLOAT(min_alpha, 0.2f, 0.001f, 1.0f) \
+        TR_STRUCT_OPT_FLOAT(albedo_epsilon, 0.001f, 0.000001f, 1.0f) \
     ) \
     TR_STRUCT_OPT(svgf, \
         "Parameters for the SVGF denoiser.\n" \
@@ -660,7 +676,8 @@ struct options
     {
         NONE = 0,
         SVGF,
-        BMFR
+        BMFR,
+        WSKP
     };
 
     enum basic_pipeline_type

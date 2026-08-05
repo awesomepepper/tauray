@@ -1,0 +1,107 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray logits[4];
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray accumulated_irradiance;
+layout(binding = 2, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
+#ifdef WSKP_RADIANCE_INPUT
+layout(binding = 3, set = 0) uniform sampler2DArray in_pos;
+#else
+layout(binding = 3, set = 0, rgba32f) uniform readonly image2DArray in_pos;
+#endif
+#ifdef WSKP_RADIANCE_INPUT
+layout(binding = 4, set = 0, rgba16f) uniform readonly image2DArray current_irradiance;
+layout(binding = 5, set = 0, rgba16f) uniform image2DArray out_color;
+#else
+layout(binding = 4, set = 0, rgba16f) uniform readonly image2DArray current_irradiance;
+layout(binding = 5, set = 0, rgba32f) uniform image2DArray out_color;
+#endif
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+    float albedo_epsilon;
+} control;
+
+float load_logit(ivec3 p, uint channel)
+{
+    return imageLoad(logits[channel >> 2u], p)[channel & 3u];
+}
+
+void main()
+{
+    ivec3 p = ivec3(gl_GlobalInvocationID);
+    if (p.x >= control.size.x || p.y >= control.size.y ||
+        p.z >= imageSize(out_color).z)
+        return;
+
+    vec4 original_color = imageLoad(out_color, p);
+#ifdef WSKP_RADIANCE_INPUT
+    float position = texelFetch(in_pos, p, 0).r;
+#else
+    vec3 position = imageLoad(in_pos, p).xyz;
+#endif
+    vec3 albedo = max(imageLoad(in_albedo, p).rgb, vec3(0.0f));
+#ifdef WSKP_RADIANCE_INPUT
+    if (isnan(position) || position >= 1.0f ||
+#else
+    if (any(isnan(position)) ||
+#endif
+        max(max(albedo.r, albedo.g), albedo.b) <= control.albedo_epsilon)
+    {
+        imageStore(out_color, p, original_color);
+        return;
+    }
+
+    float max_alpha_logit = load_logit(p, 6u);
+    for (uint kernel_index = 1u; kernel_index < 6u; ++kernel_index)
+    {
+        max_alpha_logit = max(
+            max_alpha_logit,
+            load_logit(p, 6u + kernel_index)
+        );
+    }
+    float alpha_sum = 0.0f;
+    float alpha[6];
+    for (uint kernel_index = 0u; kernel_index < 6u; ++kernel_index)
+    {
+        alpha[kernel_index] = exp(
+            load_logit(p, 6u + kernel_index) - max_alpha_logit
+        );
+        alpha_sum += alpha[kernel_index];
+    }
+
+    vec3 output_color = vec3(0.0f);
+    for (uint kernel_index = 0u; kernel_index < 6u; ++kernel_index)
+    {
+        int radius = int(kernel_index) + 1;
+        vec3 weighted_irradiance = vec3(0.0f);
+        float guide_sum = 0.0f;
+        for (int y = -radius; y <= radius; ++y)
+        for (int x = -radius; x <= radius; ++x)
+        {
+            ivec2 q2 = p.xy + ivec2(x, y);
+            if (any(lessThan(q2, ivec2(0))) ||
+                any(greaterThanEqual(q2, control.size)))
+                continue;
+            ivec3 q = ivec3(q2, p.z);
+            float guide = exp(load_logit(q, kernel_index));
+            weighted_irradiance += guide *
+                imageLoad(accumulated_irradiance, q).rgb;
+            guide_sum += guide;
+        }
+        vec3 filtered = weighted_irradiance / max(guide_sum, 1e-12f);
+        output_color += alpha[kernel_index] / alpha_sum * filtered;
+    }
+
+    vec3 noisy_irradiance = imageLoad(current_irradiance, p).rgb;
+#ifdef WSKP_RADIANCE_INPUT
+    noisy_irradiance /= max(albedo, vec3(control.albedo_epsilon));
+#endif
+    vec3 residual = original_color.rgb - noisy_irradiance * albedo;
+    output_color = output_color * albedo + residual;
+    if (any(isnan(output_color)) || any(isinf(output_color)))
+        output_color = original_color.rgb;
+    imageStore(out_color, p, vec4(output_color, original_color.a));
+}

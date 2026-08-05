@@ -487,8 +487,9 @@ probe 和 punctual light 收集光照。直接显式光照也会使用 shadow ma
 `stereo-restir-v2.1` 先运行两条相互独立的原生 ReSTIR PT 链，仅在两个 native
 reservoir 均完成后执行对称的同帧跨眼复用。请将 `stereo-restir-v2.1` preset 与双视图
 水平 camera grid、固定的 `--camera-recentering-distance` 一起使用。首版严格限定离线、
-单 GPU 模式；不受支持的 display、denoising、accumulation 和相机 rig 会直接报错，而
-不会静默降级。`--stereo-restir-v21.stereo-reuse=<on|off>` 控制跨眼复用，
+单 GPU 模式；不受支持的 display、accumulation、WSKP 之外的 denoiser 和相机 rig 会
+直接报错，而不会静默降级。选择 WSKP 时，它会在跨眼 reservoir 融合之后运行。
+`--stereo-restir-v21.stereo-reuse=<on|off>` 控制跨眼复用，
 `--stereo-restir-v21.stats-output=<path>` 启用 JSONL 诊断。
 `--stereo-restir-v21.status-output=<directory>` 还可逐眼、逐帧写出每像素 uint32
 状态 mask。它只用于离线实验，默认关闭。
@@ -735,7 +736,7 @@ Tauray 中有一些设置需要网络。总是会有一个 server 和一个 clie
 
 ## 去噪 {#denoising}
 
-`--denoiser=<none|svgf|bmfr>`
+`--denoiser=<none|svgf|bmfr|wskp>`
 
 去噪可与 `path-tracer` renderer 一起使用，用来减少图像噪声。通常只有在每像素样本数
 很少、导致大量噪声时才需要它。
@@ -762,6 +763,30 @@ Tauray 中有一些设置需要网络。总是会有一个 server 和一个 clie
 `sigma-z` 控制 depth 权重，`sigma-n` 控制 normal 权重。`min-alpha-color` 控制颜色
 数据的 temporal accumulation 速度，`min-alpha-moments` 控制用于驱动 variance
 guidance 的 moments 的累积速度。
+
+### WSKP 参数 {#wskp-parameters}
+
+`--wskp-model=<path>` 用来选择从 Weight Sharing Kernel Prediction checkpoint
+导出的模型。`data/wskp` 中已包含六个可直接运行的模型，默认使用
+`classroom.wskp`。其他兼容 checkpoint 可按下面的方式导出：
+
+```
+python tools/export_wskp.py checkpoints/classroom/model.pt data/wskp/classroom.wskp
+```
+
+`--wskp=<position-limit-squared,normal-limit-squared,min-alpha,albedo-epsilon>`
+控制时域预处理。默认值（`0.01,1.0,0.2,0.001`）与 `classroom.wskp` 匹配；
+各模型的阈值见 `data/wskp/README.md`。
+
+该 stage 使用原生 Vulkan compute，运行时不需要 PyTorch 或 CUDA。它直接读取
+Tauray G-buffer 中的 1-spp 去调制 diffuse irradiance、albedo、世界空间 shading
+normal、线性 depth、世界坐标和 screen motion。reflection 与 emission 会保留在
+未过滤的 residual 中，并在 WSKP 后加回。
+
+附带的 BMFR 预训练模型要求 `--samples-per-pixel=1` 和
+`--accumulation=off`。WSKP 会自行完成时域累积；离线输出可使用
+`--warmup-frames`。当前接线支持 `path-tracer` 和 `direct` renderer；ReSTIR 与专用
+双目 ReSTIR renderer 保持各自独立的去噪管线。
 
 ## 多设备渲染 {#multi-device-rendering}
 

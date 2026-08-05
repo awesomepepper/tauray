@@ -1,0 +1,41 @@
+flowchart LR
+  CLI["render_wskp_results.ps1<br/>model path + thresholds<br/>1 spp, accumulation off"]
+  MODEL[("RepVGG-fused .wskp weights")]
+
+  subgraph IND["Independent ReSTIR"]
+    IENV["Per-eye envmap"] --> IGB["Per-eye raster G-buffer"]
+    IGB --> IR["Per-eye native ReSTIR PT<br/>final radiance in color"]
+    IR --> IW["Per-eye WSKP stage<br/>one image-array layer"]
+    IW --> IT["Per-eye tonemap / optional TAA"]
+    IT --> IC["Copy geometry to previous G-buffer"]
+  end
+
+  subgraph ST["Stereo ReSTIR PT v2.1"]
+    L["Left envmap + G-buffer + native ReSTIR"]
+    R["Right envmap + G-buffer + native ReSTIR"]
+    L --> SF["Same-frame cross-eye reservoir fusion"]
+    R --> SF
+    SF --> SW["One WSKP stage<br/>two image-array layers"]
+    SW --> STONE["Two-layer tonemap / optional TAA"]
+    STONE --> SC["Copy each eye geometry to previous G-buffer"]
+  end
+
+  subgraph CORE["WSKP radiance-input mode"]
+    P["Final radiance / albedo approximation<br/>temporal reprojection by motion + depth + normal"]
+    D["Per-layer depth min/max normalization"]
+    N["10-channel network input"]
+    C["6 fused 5x5 convolutions<br/>10 to 14 to 14 x4 to 12"]
+    K["6 guide maps + 6 alpha logits"]
+    O["3/5/7/9/11/13 guided reconstruction<br/>write filtered color in place"]
+    P --> N
+    D --> N
+    N --> C --> K --> O
+  end
+
+  CLI --> IR
+  CLI --> L
+  CLI --> R
+  MODEL --> C
+  IW -. "implements" .-> P
+  SW -. "implements" .-> P
+

@@ -18,6 +18,7 @@
 #include "dshgi_server.hh"
 #include "frame_client.hh"
 #include "rt_renderer.hh"
+#include "wskp_stage.hh"
 #include "scene.hh"
 #include "camera.hh"
 #include "texture.hh"
@@ -472,6 +473,48 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         vec2(0.005, opt.shadow_map_bias*2)
     );
 
+    auto get_wskp_options = [&]()
+    {
+        if(opt.samples_per_pixel != 1)
+        {
+            throw std::runtime_error(
+                "The pretrained WSKP models require "
+                "--samples-per-pixel=1."
+            );
+        }
+        if(opt.accumulation)
+        {
+            throw std::runtime_error(
+                "WSKP performs its own temporal accumulation; use "
+                "--accumulation=off."
+            );
+        }
+        wskp_stage::options result;
+        result.model_path = opt.wskp_model;
+        result.position_limit_squared = opt.wskp.position_limit_squared;
+        result.normal_limit_squared = opt.wskp.normal_limit_squared;
+        result.min_alpha = opt.wskp.min_alpha;
+        result.albedo_epsilon = opt.wskp.albedo_epsilon;
+        return result;
+    };
+
+    if(opt.denoiser == options::denoiser_type::WSKP)
+    {
+        const auto* renderer_type =
+            std::get_if<options::basic_pipeline_type>(&opt.renderer);
+        if(!renderer_type ||
+           (*renderer_type != options::PATH_TRACER &&
+            *renderer_type != options::DIRECT &&
+            *renderer_type != options::RESTIR &&
+            *renderer_type != options::STEREO_RESTIR_V21))
+        {
+            throw std::runtime_error(
+                "WSKP is supported only by the path-tracer, direct, "
+                "independent ReSTIR, and Stereo ReSTIR PT v2.1 renderers."
+            );
+        }
+    }
+
     if(auto rtype = std::get_if<feature_stage::feature>(&opt.renderer))
     {
         feature_renderer::options rt_opt;
@@ -534,6 +577,8 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
                 else if (opt.denoiser == options::denoiser_type::BMFR)
                     rt_opt.post_process.bmfr = bmfr_stage::options{ bmfr_stage::bmfr_settings::DIFFUSE_ONLY };
+                else if(opt.denoiser == options::denoiser_type::WSKP)
+                    rt_opt.post_process.wskp = get_wskp_options();
                 rt_opt.scene_options = scene_options;
                 rt_opt.distribution.strategy = opt.distribution_strategy;
                 if(ctx.get_devices().size() == 1)
@@ -578,6 +623,8 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
                 else if(opt.denoiser == options::denoiser_type::BMFR)
                     rt_opt.post_process.bmfr = bmfr_stage::options{ bmfr_stage::bmfr_settings::DIFFUSE_ONLY };
+                else if(opt.denoiser == options::denoiser_type::WSKP)
+                    rt_opt.post_process.wskp = get_wskp_options();
                 rt_opt.scene_options = scene_options;
                 rt_opt.distribution.strategy = opt.distribution_strategy;
                 if(ctx.get_devices().size() == 1)
@@ -689,6 +736,8 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                     svgf_opt.temporal_alpha_moments = opt.svgf.min_alpha_moments;
                     re_opt.svgf_options = svgf_opt;
                 }
+                else if(opt.denoiser == options::denoiser_type::WSKP)
+                    re_opt.wskp_options = get_wskp_options();
 
                 return new restir_renderer(ctx, re_opt);
             }
@@ -705,10 +754,13 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                         "camera-grid=2,1,IPD,0 with roll 0 and no viewport reordering"
                     );
                 }
-                if(opt.denoiser != options::denoiser_type::NONE || opt.accumulation)
+                if((opt.denoiser != options::denoiser_type::NONE &&
+                    opt.denoiser != options::denoiser_type::WSKP) ||
+                   opt.accumulation)
                 {
                     throw std::runtime_error(
-                        "Stereo ReSTIR PT v2.1 does not support denoising or accumulation"
+                        "Stereo ReSTIR PT v2.1 supports only WSKP denoising "
+                        "and does not support accumulation"
                     );
                 }
                 if(opt.restir.shift_mapping_type != restir_stage::HYBRID_SHIFT)
@@ -759,6 +811,9 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.status_output = opt.stereo_restir_v21.status_output;
                 re_opt.global_seed = uint32_t(opt.rng_seed);
                 re_opt.recentering_distance = opt.camera_recentering_distance;
+
+                if(opt.denoiser == options::denoiser_type::WSKP)
+                    re_opt.wskp_options = get_wskp_options();
 
                 if(opt.taa.sequence_length > 1)
                     re_opt.taa_options = taa;

@@ -326,7 +326,9 @@ void rt_renderer<Pipeline>::init_resources()
         raster_opt.filter.pcf_samples = 0;
         raster_opt.filter.pcss_samples = 0;
         raster_opt.output_layout = vk::ImageLayout::eGeneral;
-        raster_opt.force_alpha_to_coverage = opt.post_process.bmfr || opt.post_process.svgf_denoiser ? true : false;
+        raster_opt.force_alpha_to_coverage =
+            opt.post_process.bmfr || opt.post_process.svgf_denoiser ||
+            opt.post_process.wskp ? true : false;
 
         // We take out the things that the path tracer should produce.
         std::vector<gbuffer_target> gbuffer_block_targets;

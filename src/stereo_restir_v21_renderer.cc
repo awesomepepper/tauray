@@ -185,6 +185,16 @@ stereo_restir_v21_renderer::stereo_restir_v21_renderer(
     std::vector<render_target> display = ctx.get_array_render_target();
     gbuffer_target current_array =
         current_gbuffer.get_array_target(render_device->id);
+    if(this->opt.wskp_options)
+    {
+        gbuffer_target previous_array =
+            previous_gbuffer.get_array_target(render_device->id);
+        wskp_stage::options wskp_opt = *this->opt.wskp_options;
+        wskp_opt.radiance_input = true;
+        wskp.emplace(
+            *render_device, current_array, previous_array, wskp_opt
+        );
+    }
     if(has_taa)
     {
         render_target taa_target =
@@ -365,6 +375,8 @@ void stereo_restir_v21_renderer::render()
     if(stereo)
         deps = stereo->run(deps);
 
+    if(wskp)
+        deps = wskp->run(deps);
     deps = tonemap->run(deps);
     if(taa)
         deps = taa->run(deps);

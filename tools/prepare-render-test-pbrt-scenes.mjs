@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const SCENES = [
+    "kitchen",
     "dining-room",
     "living-room",
     "staircase",
@@ -80,7 +81,7 @@ function convertMaterialBlocks(text) {
         if(blockText.includes('"string type" [ "diffusetransmission" ]')) {
             const name = /MakeNamedMaterial\s+"([^"]+)"/.exec(blockText)[1];
             block = block
-                .filter(line => !/"texture transmittance"|"float scale"/.test(line))
+                .filter(line => !/"(?:texture|rgb|spectrum) transmittance"|"float scale"/.test(line))
                 .map(line => line.replace(
                     '"string type" [ "diffusetransmission" ]',
                     '"string type" [ "diffuse" ]',
@@ -524,5 +525,20 @@ if(rootArgument >= 0) {
         throw new Error("--scene-root requires a value");
     sceneRoot = process.argv[rootArgument + 1];
 }
-for(const sceneName of SCENES)
+
+const sceneArguments = [];
+for(let index = 2; index < process.argv.length; ++index) {
+    if(process.argv[index] !== "--scene")
+        continue;
+    if(index + 1 >= process.argv.length)
+        throw new Error("--scene requires a value");
+    sceneArguments.push(process.argv[++index]);
+}
+const selectedScenes = sceneArguments.length ? sceneArguments : SCENES;
+for(const sceneName of selectedScenes) {
+    if(!SCENES.includes(sceneName))
+        throw new Error(
+            `Unknown scene '${sceneName}'. Available scenes: ${SCENES.join(", ")}`,
+        );
     prepareScene(sceneRoot, sceneName);
+}

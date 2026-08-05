@@ -552,8 +552,9 @@ performance and isn't always noticeable if PCSS is configured properly.
 symmetric, same-frame cross-eye reuse only after both native reservoirs are
 complete. Use the `stereo-restir-v2.1` preset with a two-view horizontal camera
 grid and a fixed `--camera-recentering-distance`. Its first implementation is a
-strict offline, single-GPU mode; unsupported display, denoising, accumulation,
-and camera-rig configurations are rejected instead of silently degraded.
+strict offline, single-GPU mode; unsupported display, accumulation, denoisers
+other than WSKP, and camera-rig configurations are rejected instead of silently
+degraded. WSKP, when selected, runs after cross-eye reservoir fusion.
 `--stereo-restir-v21.stereo-reuse=<on|off>` controls cross-eye reuse, while
 `--stereo-restir-v21.stats-output=<path>` enables JSONL diagnostics.
 `--stereo-restir-v21.status-output=<directory>` additionally writes one uint32
@@ -843,7 +844,7 @@ images.
 
 ## Denoising
 
-`--denoiser=<none|svgf|bmfr>`
+`--denoiser=<none|svgf|bmfr|wskp>`
 
 Denoising can be used with the `path-tracer` renderer in order to reduce noise
 from the images. You basically only want this when very few samples per pixel
@@ -875,6 +876,33 @@ contribution. `atrous-kernel-radius` sets the A-Trous filter size.
 `sigma-n` controls the normal weight. `min-alpha-color` controls the temporal
 accumulation speed for color data, and `min-alpha-moments` controls the
 accumulation speed for moments used to drive the variance guidance.
+
+### WSKP parameters
+
+`--wskp-model=<path>` selects a model exported from a Weight Sharing Kernel
+Prediction checkpoint. Six ready-to-run models are installed in `data/wskp`;
+`classroom.wskp` is used by default. To export another compatible checkpoint:
+
+```
+python tools/export_wskp.py checkpoints/classroom/model.pt data/wskp/classroom.wskp
+```
+
+`--wskp=<position-limit-squared,normal-limit-squared,min-alpha,albedo-epsilon>`
+controls temporal preprocessing. The defaults (`0.01,1.0,0.2,0.001`) match
+`classroom.wskp`; model-specific thresholds are listed in
+`data/wskp/README.md`.
+
+The stage uses native Vulkan compute and requires neither PyTorch nor CUDA at
+runtime. It reads 1-spp demodulated diffuse irradiance, albedo, world-space
+shading normal, linear depth, world position, and screen motion from Tauray's
+G-buffer. Reflection and emission stay in the unfiltered residual and are
+added back after WSKP.
+
+The supplied BMFR-trained models require `--samples-per-pixel=1` and
+`--accumulation=off`. WSKP performs temporal accumulation itself; use
+`--warmup-frames` for offline output. This integration is available for the
+`path-tracer` and `direct` renderers. ReSTIR and specialized stereo ReSTIR
+renderers retain their separate denoising pipelines.
 
 ## Multi-device rendering
 

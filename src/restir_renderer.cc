@@ -181,6 +181,20 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
                 *this->opt.svgf_options
             );
         }
+        else if(opt.wskp_options)
+        {
+            cur = data.current_gbuffer.get_render_target(
+                devices[device_index].id, view
+            );
+            prev = data.prev_gbuffer.get_render_target(
+                devices[device_index].id, view
+            );
+            wskp_stage::options wskp_opt = *this->opt.wskp_options;
+            wskp_opt.radiance_input = true;
+            pv.wskp.emplace(
+                devices[device_index], cur, prev, wskp_opt
+            );
+        }
 
         cur = data.current_gbuffer.get_array_target(devices[device_index].id);
         prev = data.prev_gbuffer.get_array_target(devices[device_index].id);
@@ -367,6 +381,7 @@ void restir_renderer::render()
         deps = pv.gbuffer_rasterizer->run(deps);
         deps = pv.restir->run(deps);
         if(pv.svgf) deps = pv.svgf->run(deps);
+        if(pv.wskp) deps = pv.wskp->run(deps);
         deps = pv.tonemap->run(deps);
         if(pv.taa) deps = pv.taa->run(deps);
         deps = pv.copy->run(deps);

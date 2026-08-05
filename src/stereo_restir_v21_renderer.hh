@@ -12,6 +12,7 @@
 #include "stereo_restir_v21_stage.hh"
 #include "taa_stage.hh"
 #include "tonemap_stage.hh"
+#include "wskp_stage.hh"
 
 namespace tr
 {
@@ -23,6 +24,7 @@ public:
     {
         scene_stage::options scene_options;
         restir_stage::options restir_options;
+        std::optional<wskp_stage::options> wskp_options;
         std::optional<taa_stage::options> taa_options;
         tonemap_stage::options tonemap_options;
         shadow_map_filter sm_filter;
@@ -65,6 +67,7 @@ private:
     per_view_stages per_view[2];
     gbuffer_target view_buffers[2];
     std::optional<stereo_restir_v21_stage> stereo;
+    std::optional<wskp_stage> wskp;
     std::optional<texture> taa_input_target;
     std::optional<tonemap_stage> tonemap;
     std::optional<taa_stage> taa;
