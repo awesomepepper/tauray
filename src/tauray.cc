@@ -599,12 +599,16 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         result.normal_limit_squared = opt.wskp.normal_limit_squared;
         result.min_alpha = opt.wskp.min_alpha;
         result.albedo_epsilon = opt.wskp.albedo_epsilon;
+        result.temporal = opt.wskp_temporal;
         result.radiance_albedo_input =
             opt.wskp_input == options::wskp_input_mode::RADIANCE_ALBEDO;
         result.bmfr_albedo_removed_input =
             opt.wskp_input == options::wskp_input_mode::BMFR_ALBEDO_REMOVED;
+        result.strict_irradiance_input =
+            opt.wskp_input == options::wskp_input_mode::STRICT_IRRADIANCE;
         result.rt_feature_guides = result.radiance_albedo_input ||
-            result.bmfr_albedo_removed_input;
+            result.bmfr_albedo_removed_input ||
+            result.strict_irradiance_input;
         switch(opt.wskp_output)
         {
         case options::wskp_output_mode::FULL:
@@ -612,6 +616,9 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
             break;
         case options::wskp_output_mode::FILTERED_DIFFUSE:
             result.output = wskp_stage::output_mode::FILTERED_DIFFUSE;
+            break;
+        case options::wskp_output_mode::FILTERED_IRRADIANCE:
+            result.output = wskp_stage::output_mode::FILTERED_IRRADIANCE;
             break;
         case options::wskp_output_mode::RESIDUAL:
             result.output = wskp_stage::output_mode::RESIDUAL;
@@ -651,6 +658,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
     {
         switch(*rtype)
         {
+        case options::STRICT_IRRADIANCE:
         case options::PATH_TRACER:
             {
                 path_tracer_renderer::options rt_opt;
@@ -659,6 +667,8 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                     opt.shadow_terminator_fix && use_shadow_terminator_fix;
                 rt_opt.use_white_albedo_on_first_bounce =
                     opt.use_white_albedo_on_first_bounce;
+                rt_opt.strict_irradiance_only =
+                    *rtype == options::STRICT_IRRADIANCE;
                 rt_opt.film = opt.film;
                 rt_opt.mis_mode = opt.multiple_importance_sampling;
                 rt_opt.film_radius = opt.film_radius;

@@ -23,7 +23,11 @@ from pathlib import Path
 
 
 MAGIC = b"TRWSKP\0\0"
-VERSION = 1
+VERSION = 2
+SIGNAL_CONTRACTS = {
+    "legacy-bmfr": 0,
+    "strict-irradiance": 1,
+}
 
 
 class _FloatStorage:
@@ -101,6 +105,7 @@ class _Checkpoint:
         root = _CheckpointUnpickler(io.BytesIO(metadata)).load()
         if not isinstance(root, dict) or "model_state_dict" not in root:
             raise ValueError("checkpoint does not contain model_state_dict")
+        self.signal_contract = root.get("signal_contract", "legacy-bmfr")
         self.state = root["model_state_dict"]
 
     def close(self) -> None:
@@ -177,9 +182,19 @@ def _fuse_layer(
     return input_channels, output_channels, fused
 
 
-def export_checkpoint(input_path: Path, output_path: Path) -> None:
+def export_checkpoint(
+    input_path: Path,
+    output_path: Path,
+    signal_contract_override: str | None = None,
+) -> None:
     checkpoint = _Checkpoint(input_path)
     try:
+        signal_contract = signal_contract_override or checkpoint.signal_contract
+        if signal_contract not in SIGNAL_CONTRACTS:
+            raise ValueError(
+                f"unsupported signal contract {signal_contract!r}; "
+                f"expected one of {tuple(SIGNAL_CONTRACTS)}"
+            )
         layers = [
             _fuse_layer(checkpoint, "conv1", False),
             _fuse_layer(checkpoint, "conv2", True),
@@ -212,7 +227,15 @@ def export_checkpoint(input_path: Path, output_path: Path) -> None:
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("wb") as output:
-        output.write(struct.pack("<8sII", MAGIC, VERSION, len(layers)))
+        output.write(
+            struct.pack(
+                "<8sIII",
+                MAGIC,
+                VERSION,
+                len(layers),
+                SIGNAL_CONTRACTS[signal_contract],
+            )
+        )
         for description in descriptions:
             output.write(struct.pack("<IIII", *description))
         output.write(
@@ -221,7 +244,7 @@ def export_checkpoint(input_path: Path, output_path: Path) -> None:
 
     print(
         f"Exported {input_path} -> {output_path} "
-        f"({len(flat_weights)} fused weights)"
+        f"({len(flat_weights)} fused weights, contract={signal_contract})"
     )
 
 
@@ -237,8 +260,14 @@ def main() -> None:
         type=Path,
         help="output .wskp file",
     )
+    parser.add_argument(
+        "--signal-contract",
+        choices=tuple(SIGNAL_CONTRACTS),
+        default=None,
+        help="Override checkpoint metadata (primarily for legacy checkpoints)",
+    )
     args = parser.parse_args()
-    export_checkpoint(args.checkpoint, args.output)
+    export_checkpoint(args.checkpoint, args.output, args.signal_contract)
 
 
 if __name__ == "__main__":

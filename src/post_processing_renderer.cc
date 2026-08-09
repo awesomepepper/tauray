@@ -69,6 +69,12 @@ void post_processing_renderer::set_gbuffer_spec(gbuffer_spec& spec) const
             spec.albedo_format = vk::Format::eR32G32B32A32Sfloat;
         spec.diffuse_present = true;
         spec.linear_depth_present = true;
+        if(opt.wskp->strict_irradiance_input)
+        {
+            spec.irradiance_present = true;
+            spec.diffuse_only_present = true;
+            spec.material_present = true;
+        }
     }
 
     if(opt.taa.has_value())

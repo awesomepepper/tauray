@@ -22,6 +22,10 @@
     TR_GBUFFER_ENTRY(diffuse, vk::Format::eR16G16B16A16Sfloat)\
     /* RGB: reflected light in linear color space. */\
     TR_GBUFFER_ENTRY(reflection, vk::Format::eR16G16B16A16Sfloat)\
+    /* RGB: strict first-hit irradiance divided by pi. A marks valid surfaces. */\
+    TR_GBUFFER_ENTRY(irradiance, vk::Format::eR32G32B32A32Sfloat)\
+    /* RGB: demodulated contribution from the primary diffuse lobe only. */\
+    TR_GBUFFER_ENTRY(diffuse_only, vk::Format::eR16G16B16A16Sfloat)\
     /* RG: diffuse and specular temporal gradients. */\
     TR_GBUFFER_ENTRY(temporal_gradient, vk::Format::eR8G8Unorm)\
     /* R: sampling confidence. */\

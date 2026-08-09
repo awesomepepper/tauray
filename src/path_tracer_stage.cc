@@ -55,6 +55,9 @@ path_tracer_stage::path_tracer_stage(
     if(opt.use_white_albedo_on_first_bounce)
         defines["USE_WHITE_ALBEDO_ON_FIRST_BOUNCE"];
 
+    if(opt.strict_irradiance_only)
+        defines["STRICT_IRRADIANCE_ONLY"];
+
     if(opt.hide_lights)
         defines["HIDE_LIGHTS"];
 

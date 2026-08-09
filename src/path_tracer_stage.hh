@@ -14,6 +14,8 @@ public:
     {
         bool use_shadow_terminator_fix = false;
         bool use_white_albedo_on_first_bounce = false;
+        // Render E/pi only, using a material-independent Lambertian first hit.
+        bool strict_irradiance_only = false;
         bool hide_lights = false;
         film_filter film = film_filter::BLACKMAN_HARRIS;
         multiple_importance_sampling_mode mis_mode =

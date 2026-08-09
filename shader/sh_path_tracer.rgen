@@ -79,10 +79,13 @@ void main()
         pt_vertex_data first_hit_vertex;
         sampled_material first_hit_material;
         vec4 diffuse, reflection;
+        vec3 diffuse_only;
 
         evaluate_ray(
             ls, global_pos, global_ray_dir,
-            diffuse, reflection, first_hit_vertex, first_hit_material
+            false,
+            diffuse, reflection, diffuse_only,
+            first_hit_vertex, first_hit_material
         );
 
         // There is no need to be able to represent distances further than one

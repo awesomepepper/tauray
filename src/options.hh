@@ -172,6 +172,7 @@
         "renderers.", \
         options::PATH_TRACER, \
         {"path-tracer", options::PATH_TRACER}, \
+        {"strict-irradiance", options::STRICT_IRRADIANCE}, \
         {"direct", options::DIRECT}, \
         {"raster", options::RASTER}, \
         {"dshgi", options::DSHGI}, \
@@ -455,17 +456,23 @@
         "tools/export_wskp.py.", \
         "data/wskp/classroom.wskp" \
     ) \
+    TR_BOOL_OPT(wskp_temporal, \
+        "Enable WSKP temporal reprojection and accumulation.", \
+        true \
+    ) \
     TR_ENUM_OPT(wskp_input, options::wskp_input_mode, \
         "Selects the Path Tracer signal supplied to WSKP. renderer-default " \
         "preserves the existing diffuse-buffer path; radiance-albedo uses " \
         "full linear radiance divided by first-hit albedo and preserves a " \
         "residual; bmfr-albedo-removed follows the paper pipeline by dividing " \
         "full linear radiance by first-hit albedo and reconstructing only " \
-        "filtered irradiance multiplied by albedo, without a residual.", \
+        "filtered irradiance multiplied by albedo, without a residual; " \
+        "strict-irradiance consumes a material-independent E/pi AOV.", \
         options::wskp_input_mode::RENDERER_DEFAULT, \
         {"renderer-default", options::wskp_input_mode::RENDERER_DEFAULT}, \
         {"radiance-albedo", options::wskp_input_mode::RADIANCE_ALBEDO}, \
-        {"bmfr-albedo-removed", options::wskp_input_mode::BMFR_ALBEDO_REMOVED} \
+        {"bmfr-albedo-removed", options::wskp_input_mode::BMFR_ALBEDO_REMOVED}, \
+        {"strict-irradiance", options::wskp_input_mode::STRICT_IRRADIANCE} \
     ) \
     TR_ENUM_OPT(wskp_output, options::wskp_output_mode, \
         "Selects the WSKP reconstruction component written to the output. " \
@@ -473,6 +480,7 @@
         options::wskp_output_mode::FULL, \
         {"full", options::wskp_output_mode::FULL}, \
         {"filtered-diffuse", options::wskp_output_mode::FILTERED_DIFFUSE}, \
+        {"filtered-irradiance", options::wskp_output_mode::FILTERED_IRRADIANCE}, \
         {"residual", options::wskp_output_mode::RESIDUAL} \
     ) \
     TR_STRUCT_OPT(wskp, \
@@ -714,6 +722,7 @@ struct options
     {
         FULL = 0,
         FILTERED_DIFFUSE,
+        FILTERED_IRRADIANCE,
         RESIDUAL
     };
 
@@ -721,12 +730,14 @@ struct options
     {
         RENDERER_DEFAULT = 0,
         RADIANCE_ALBEDO,
-        BMFR_ALBEDO_REMOVED
+        BMFR_ALBEDO_REMOVED,
+        STRICT_IRRADIANCE
     };
 
     enum basic_pipeline_type
     {
         PATH_TRACER = 0,
+        STRICT_IRRADIANCE,
         DIRECT,
         RASTER,
         DSHGI,

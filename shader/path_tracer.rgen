@@ -64,6 +64,14 @@
 #define LINEAR_DEPTH_TARGET_BINDING 12
 #endif
 
+#ifdef USE_IRRADIANCE_TARGET
+#define IRRADIANCE_TARGET_BINDING 13
+#endif
+
+#ifdef USE_DIFFUSE_ONLY_TARGET
+#define DIFFUSE_ONLY_TARGET_BINDING 14
+#endif
+
 layout(push_constant, scalar) uniform push_constant_buffer
 {
     uint samples;
@@ -85,12 +93,15 @@ void main()
     vec3 sum_color = vec3(0,0,0);
     vec4 sum_diffuse = vec4(0,0,0,0);
     vec4 sum_reflection = vec4(0,0,0,0);
+    vec4 sum_irradiance = vec4(0,0,0,0);
+    vec4 sum_diffuse_only = vec4(0,0,0,0);
 #if SAMPLES_PER_PASS != 1
     for(int i = 0; i < SAMPLES_PER_PASS; ++i)
 #else
     const int i = 0;
 #endif
     {
+#ifndef STRICT_IRRADIANCE_ONLY
         local_sampler lsampler = init_local_sampler(
             uvec4(
                 get_pixel_pos(),
@@ -104,9 +115,11 @@ void main()
         get_world_camera_ray(lsampler, origin, dir);
 
         vec4 diffuse, reflection;
+        vec3 diffuse_only;
         evaluate_ray(
             lsampler, origin, dir,
-            diffuse, reflection,
+            false,
+            diffuse, reflection, diffuse_only,
             first_hit_vertex, first_hit_material
         );
 #ifdef USE_WHITE_ALBEDO_ON_FIRST_BOUNCE
@@ -116,15 +129,74 @@ void main()
         sum_color += first_hit_material.emission + modulate_color(first_hit_material, diffuse.rgb, reflection.rgb);
         sum_diffuse += diffuse;
         sum_reflection += reflection;
+        sum_diffuse_only += vec4(diffuse_only, 0.0f);
 #ifdef USE_WHITE_ALBEDO_ON_FIRST_BOUNCE
         first_hit_material.albedo.rgb = old_color;
 #endif
+#endif
+
+#if defined(USE_IRRADIANCE_TARGET) || defined(STRICT_IRRADIANCE_ONLY)
+        // Keep the auxiliary signal independent from the beauty RNG stream.
+        local_sampler irradiance_sampler = init_local_sampler(
+            uvec4(
+                get_pixel_pos(),
+                gl_LaunchIDEXT.z,
+                control.previous_samples + uint(i) + 0x9e3779b9u
+            )
+        );
+        vec3 irradiance_origin;
+        vec3 irradiance_direction;
+        get_world_camera_ray(
+            irradiance_sampler, irradiance_origin, irradiance_direction
+        );
+#ifndef STRICT_IRRADIANCE_ONLY
+        // Consume the auxiliary camera dimensions above so its path RNG stays
+        // identical to strict-only dataset rendering, but trace the exact
+        // beauty primary ray. This keeps E/pi aligned with the native G-buffer
+        // even when a stochastic film filter or depth of field is enabled.
+        irradiance_origin = origin;
+        irradiance_direction = dir;
+#endif
+        vec4 irradiance_sample;
+        vec4 unused_reflection;
+        vec3 unused_diffuse_only;
+        pt_vertex_data irradiance_first_hit;
+        sampled_material irradiance_first_material;
+        evaluate_ray(
+            irradiance_sampler,
+            irradiance_origin,
+            irradiance_direction,
+            true,
+            irradiance_sample,
+            unused_reflection,
+            unused_diffuse_only,
+            irradiance_first_hit,
+            irradiance_first_material
+        );
+        float valid_surface = dot(
+            irradiance_first_hit.mapped_normal,
+            irradiance_first_hit.mapped_normal
+        ) > 0.25f ? 1.0f : 0.0f;
+        sum_irradiance += vec4(
+            irradiance_sample.rgb * valid_surface,
+            valid_surface
+        );
+#ifdef STRICT_IRRADIANCE_ONLY
+        first_hit_vertex = irradiance_first_hit;
+        first_hit_material = irradiance_first_material;
+#endif
+#endif
     }
 
+#ifdef STRICT_IRRADIANCE_ONLY
+    sum_color = sum_irradiance.rgb;
+#endif
     write_all_outputs(
         sum_color.rgb / SAMPLES_PER_PASS,
         sum_diffuse.rgba / SAMPLES_PER_PASS,
         sum_reflection.rgba / SAMPLES_PER_PASS,
+        sum_irradiance.rgba / SAMPLES_PER_PASS,
+        sum_diffuse_only.rgba / SAMPLES_PER_PASS,
         first_hit_vertex,
         first_hit_material
     );

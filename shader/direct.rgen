@@ -125,6 +125,8 @@ void main()
         color,
         diffuse,
         reflection,
+        vec4(0.0f),
+        vec4(0.0f),
         first_hit_vertex,
         first_hit_material
     );

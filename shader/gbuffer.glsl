@@ -149,6 +149,68 @@ vec4 read_gbuffer_reflection(ivec3 pos) { return vec4(0); }
 
 #endif
 
+//==============================================================================
+// Strict irradiance (E / pi)
+//==============================================================================
+#ifdef IRRADIANCE_TARGET_BINDING
+layout(binding = IRRADIANCE_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray irradiance_target;
+
+void accumulate_gbuffer_irradiance(
+    vec4 irradiance, ivec3 pos, uint samples, uint previous_samples
+){
+    if(previous_samples != 0)
+    {
+        vec4 previous = imageLoad(irradiance_target, pos);
+        uint total = samples + previous_samples;
+        irradiance = mix(
+            irradiance,
+            previous,
+            float(previous_samples) / float(total)
+        );
+    }
+    imageStore(irradiance_target, pos, irradiance);
+}
+
+vec4 read_gbuffer_irradiance(ivec3 pos)
+{
+    return imageLoad(irradiance_target, pos);
+}
+#else
+void accumulate_gbuffer_irradiance(
+    vec4 irradiance, ivec3 pos, uint samples, uint previous_samples
+) {}
+vec4 read_gbuffer_irradiance(ivec3 pos) { return vec4(0); }
+#endif
+
+//==============================================================================
+// Primary diffuse lobe only
+//==============================================================================
+#ifdef DIFFUSE_ONLY_TARGET_BINDING
+layout(binding = DIFFUSE_ONLY_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray diffuse_only_target;
+
+void accumulate_gbuffer_diffuse_only(
+    vec4 light, ivec3 pos, uint samples, uint previous_samples
+){
+    if(previous_samples != 0)
+    {
+        vec4 previous = imageLoad(diffuse_only_target, pos);
+        uint total = samples + previous_samples;
+        light = mix(light, previous, float(previous_samples) / float(total));
+    }
+    imageStore(diffuse_only_target, pos, light);
+}
+
+vec4 read_gbuffer_diffuse_only(ivec3 pos)
+{
+    return imageLoad(diffuse_only_target, pos);
+}
+#else
+void accumulate_gbuffer_diffuse_only(
+    vec4 light, ivec3 pos, uint samples, uint previous_samples
+) {}
+vec4 read_gbuffer_diffuse_only(ivec3 pos) { return vec4(0); }
+#endif
+
 
 //==============================================================================
 // Albedo

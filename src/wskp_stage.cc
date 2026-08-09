@@ -13,7 +13,8 @@ namespace
 {
 using namespace tr;
 
-constexpr uint32_t WSKP_MODEL_VERSION = 1;
+constexpr uint32_t WSKP_MODEL_VERSION_LEGACY = 1;
+constexpr uint32_t WSKP_MODEL_VERSION_CONTRACT = 2;
 constexpr std::array<char, 8> WSKP_MODEL_MAGIC = {
     'T', 'R', 'W', 'S', 'K', 'P', '\0', '\0'
 };
@@ -139,12 +140,24 @@ wskp_stage::wskp_stage(
             "paper-compatible BMFR input."
         );
     }
-    if(opt.bmfr_albedo_removed_input &&
-       (opt.radiance_albedo_input || opt.demodulated_input))
+    unsigned input_mode_count =
+        unsigned(opt.radiance_albedo_input) +
+        unsigned(opt.bmfr_albedo_removed_input) +
+        unsigned(opt.demodulated_input) +
+        unsigned(opt.strict_irradiance_input);
+    if(input_mode_count > 1)
     {
         throw std::runtime_error(
-            "Paper-compatible BMFR input is mutually exclusive with the "
-            "other WSKP input modes."
+            "WSKP input modes are mutually exclusive."
+        );
+    }
+    if(opt.strict_irradiance_input &&
+       opt.output != output_mode::FULL &&
+       opt.output != output_mode::FILTERED_IRRADIANCE)
+    {
+        throw std::runtime_error(
+            "Strict irradiance input supports only full or "
+            "filtered-irradiance output."
         );
     }
 
@@ -170,6 +183,10 @@ wskp_stage::wskp_stage(
             defines["WSKP_BMFR_ALBEDO_REMOVED_INPUT"];
         if(opt.demodulated_input)
             defines["WSKP_DEMODULATED_INPUT"];
+        if(opt.strict_irradiance_input)
+            defines["WSKP_STRICT_IRRADIANCE_INPUT"];
+        if(!opt.temporal)
+            defines["WSKP_TEMPORAL_OFF"];
         shader_source source("shader/wskp_preprocess.comp", defines);
         preprocess_desc.add(source);
         preprocess_comp.init(source, {&preprocess_desc});
@@ -191,8 +208,12 @@ wskp_stage::wskp_stage(
             defines["WSKP_BMFR_ALBEDO_REMOVED_INPUT"];
         if(opt.demodulated_input)
             defines["WSKP_DEMODULATED_INPUT"];
+        if(opt.strict_irradiance_input)
+            defines["WSKP_STRICT_IRRADIANCE_INPUT"];
         if(opt.output == output_mode::FILTERED_DIFFUSE)
             defines["WSKP_OUTPUT_FILTERED_DIFFUSE"];
+        else if(opt.output == output_mode::FILTERED_IRRADIANCE)
+            defines["WSKP_OUTPUT_FILTERED_IRRADIANCE"];
         else if(opt.output == output_mode::RESIDUAL)
             defines["WSKP_OUTPUT_RESIDUAL"];
         shader_source source("shader/wskp_reconstruct.comp", defines);
@@ -201,6 +222,18 @@ wskp_stage::wskp_stage(
     }
 
     model_data model = load_model(opt.model_path);
+    bool model_is_strict =
+        model.contract == model_data::input_contract::STRICT_IRRADIANCE;
+    if(model_is_strict != opt.strict_irradiance_input)
+    {
+        throw std::runtime_error(
+            model_is_strict ?
+                "Strict-irradiance WSKP model requires "
+                "--wskp-input=strict-irradiance." :
+                "Legacy WSKP model cannot consume strict irradiance; export "
+                "a checkpoint trained with signal_contract=strict-irradiance."
+        );
+    }
     layers = model.layers;
     init_resources(model);
     record_command_buffers();
@@ -243,7 +276,8 @@ wskp_stage::model_data wskp_stage::load_model(const std::string& path)
     cursor += WSKP_MODEL_MAGIC.size();
     uint32_t version = read_u32();
     uint32_t layer_count = read_u32();
-    if(version != WSKP_MODEL_VERSION || layer_count != 6)
+    if((version != WSKP_MODEL_VERSION_LEGACY &&
+        version != WSKP_MODEL_VERSION_CONTRACT) || layer_count != 6)
     {
         throw std::runtime_error(
             "Unsupported WSKP model version or layer count: " + resolved_path
@@ -251,6 +285,17 @@ wskp_stage::model_data wskp_stage::load_model(const std::string& path)
     }
 
     model_data result;
+    if(version >= WSKP_MODEL_VERSION_CONTRACT)
+    {
+        uint32_t contract = read_u32();
+        if(contract > uint32_t(model_data::input_contract::STRICT_IRRADIANCE))
+        {
+            throw std::runtime_error(
+                "Unsupported WSKP input contract: " + resolved_path
+            );
+        }
+        result.contract = model_data::input_contract(contract);
+    }
     for(layer_description& layer: result.layers)
     {
         layer.input_channels = read_u32();
@@ -425,10 +470,11 @@ void wskp_stage::record_command_buffers()
         compute_barrier(cb);
 
         preprocess_comp.bind(cb);
-        const render_target& current_irradiance = opt.demodulated_input ?
-            current_features.diffuse :
+        const render_target& current_irradiance =
+            opt.strict_irradiance_input ? current_features.irradiance :
+            (opt.demodulated_input ? current_features.diffuse :
             (opt.radiance_albedo_input || opt.bmfr_albedo_removed_input ?
-                current_features.color : current_features.diffuse);
+                current_features.color : current_features.diffuse));
         preprocess_desc.set_image(dev->id, "in_irradiance", {{
             {}, current_irradiance.view, vk::ImageLayout::eGeneral
         }});
@@ -578,6 +624,17 @@ void wskp_stage::record_command_buffers()
             }});
             reconstruct_desc.set_image(dev->id, "in_material", {{
                 {}, current_features.material.view,
+                vk::ImageLayout::eGeneral
+            }});
+        }
+        else if(opt.strict_irradiance_input)
+        {
+            reconstruct_desc.set_image(dev->id, "in_material", {{
+                {}, current_features.material.view,
+                vk::ImageLayout::eGeneral
+            }});
+            reconstruct_desc.set_image(dev->id, "in_diffuse_only", {{
+                {}, current_features.diffuse_only.view,
                 vk::ImageLayout::eGeneral
             }});
         }

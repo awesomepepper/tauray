@@ -24,6 +24,9 @@ layout(binding = 5, set = 0, rgba16f) uniform image2DArray out_color;
 #ifdef WSKP_DEMODULATED_INPUT
 layout(binding = 6, set = 0, rgba16f) uniform readonly image2DArray in_reflection;
 layout(binding = 7, set = 0, rgba8) uniform readonly image2DArray in_material;
+#elif defined(WSKP_STRICT_IRRADIANCE_INPUT)
+layout(binding = 6, set = 0, rgba8) uniform readonly image2DArray in_material;
+layout(binding = 7, set = 0, rgba16f) uniform readonly image2DArray in_diffuse_only;
 #endif
 
 layout(push_constant) uniform push_constant_buffer_t
@@ -63,7 +66,7 @@ void main()
     albedo = usable_albedo ? source_albedo : vec3(1.0f);
 #else
     if (!valid_surface ||
-#ifndef WSKP_DEMODULATED_INPUT
+#if !defined(WSKP_DEMODULATED_INPUT) && !defined(WSKP_STRICT_IRRADIANCE_INPUT)
         max(max(source_albedo.r, source_albedo.g), source_albedo.b) <=
             control.albedo_epsilon)
 #else
@@ -121,7 +124,24 @@ void main()
 #if defined(WSKP_RADIANCE_ALBEDO_INPUT) && !defined(WSKP_DEMODULATED_INPUT)
     noisy_irradiance /= max(albedo, vec3(control.albedo_epsilon));
 #endif
-#ifdef WSKP_BMFR_ALBEDO_REMOVED_INPUT
+#ifdef WSKP_STRICT_IRRADIANCE_INPUT
+#ifdef WSKP_OUTPUT_FILTERED_IRRADIANCE
+    // The strict checkpoint predicts material-independent E/pi directly.
+    // Keep this diagnostic in the same linear HDR units as its input/target.
+#else
+    vec4 packed_material = imageLoad(in_material, p);
+    float metallic = packed_material.r;
+    float transmittance = packed_material.a;
+    bool diffuse_dominant = metallic <= 0.05f && transmittance <= 0.05f;
+    vec3 native_diffuse = imageLoad(in_diffuse_only, p).rgb *
+        albedo * (1.0f - metallic);
+    vec3 native_residual = original_color.rgb - native_diffuse;
+    vec3 lambertian_replacement = output_color * albedo *
+        (1.0f - metallic) * (1.0f - transmittance);
+    output_color = diffuse_dominant ?
+        native_residual + lambertian_replacement : original_color.rgb;
+#endif
+#elif defined(WSKP_BMFR_ALBEDO_REMOVED_INPUT)
     // The same A_eff rule as preprocessing: multiply the filtered signal by
     // usable RGB first-hit albedo, or by one for misses/unusable albedo. No
     // unfiltered beauty residual or post-hoc pass-through is added.
@@ -152,6 +172,8 @@ void main()
     if (any(isnan(output_color)) || any(isinf(output_color)))
 #ifdef WSKP_DEMODULATED_INPUT
         output_color = unfiltered_color;
+#elif defined(WSKP_STRICT_IRRADIANCE_INPUT) && defined(WSKP_OUTPUT_FILTERED_IRRADIANCE)
+        output_color = noisy_irradiance;
 #else
         output_color = original_color.rgb;
 #endif

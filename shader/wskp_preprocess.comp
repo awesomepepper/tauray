@@ -159,6 +159,7 @@ void main()
     float previous_spp = 0.0f;
     float total_weight = 0.0f;
 
+#ifndef WSKP_TEMPORAL_OFF
     if (runtime.frame_counter > 1u && valid_surface)
     {
         vec2 previous_pixel = imageLoad(in_screen_motion, p).xy;
@@ -187,6 +188,7 @@ void main()
             }
         }
     }
+#endif
 
     float alpha = 1.0f;
     if (total_weight > 1e-6f)
@@ -211,8 +213,12 @@ void main()
         vec4(accumulated, accumulated_spp)
     );
 
+    vec3 predictor_color = accumulated;
+#ifndef WSKP_STRICT_IRRADIANCE_INPUT
+    predictor_color *= albedo;
+#endif
     vec3 visible_color = pow(
-        clamp(accumulated * albedo, vec3(0.0f), vec3(1.0f)),
+        clamp(predictor_color, vec3(0.0f), vec3(1.0f)),
         vec3(0.454545f)
     );
     vec3 encoded_normal = current_normal * 0.5f + 0.5f;

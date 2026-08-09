@@ -72,4 +72,15 @@ void add_demodulated_color(
     reflected += light_color * (primary_bsdf.dielectric_reflection + primary_bsdf.metallic_reflection);
 }
 
+void add_demodulated_color_split(
+    bsdf_lobes primary_bsdf,
+    vec3 light_color,
+    inout vec3 diffuse,
+    inout vec3 reflected,
+    inout vec3 diffuse_only
+){
+    add_demodulated_color(primary_bsdf, light_color, diffuse, reflected);
+    diffuse_only += light_color * primary_bsdf.diffuse;
+}
+
 #endif

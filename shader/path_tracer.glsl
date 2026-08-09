@@ -341,6 +341,56 @@ vec3 next_event_estimation(
     return vec3(0);
 }
 
+// Estimate direct E/pi at the camera-visible surface with a unit Lambertian
+// response. The BSDF value multiplied by cosine and its sampling PDF are both
+// cos(theta)/pi, so this target is independent of the actual first material.
+vec3 next_event_estimation_lambertian(
+    uvec4 rand_uint,
+    mat3 tbn,
+    pt_vertex_data v,
+    out bsdf_lobes lobes
+){
+    lobes = bsdf_lobes(0, 0, 0, 0);
+#if defined(NEE_SAMPLE_POINT_LIGHTS) || defined(NEE_SAMPLE_DIRECTIONAL_LIGHTS) || defined(NEE_SAMPLE_EMISSIVE_TRIANGLES) || defined(NEE_SAMPLE_ENVMAP)
+    if(false
+#ifdef NEE_SAMPLE_POINT_LIGHTS
+        || scene_metadata.point_light_count > 0
+#endif
+#ifdef NEE_SAMPLE_DIRECTIONAL_LIGHTS
+        || scene_metadata.directional_light_count > 0
+#endif
+#ifdef NEE_SAMPLE_EMISSIVE_TRIANGLES
+        || scene_metadata.tri_light_count > 0
+#endif
+#ifdef NEE_SAMPLE_ENVMAP
+        || scene_metadata.environment_proj >= 0
+#endif
+    ){
+        vec3 out_dir;
+        float out_length = 0.0f;
+        float light_pdf;
+        vec3 contribution = sample_explicit_light(
+            rand_uint, v.pos, out_dir, out_length, light_pdf
+        );
+        vec3 tangent_light = out_dir * tbn;
+        float cosine = max(tangent_light.z, 0.0f);
+        float bsdf_pdf = cosine / M_PI;
+        if(dot(out_dir, v.hard_normal) <= 0.0f)
+            bsdf_pdf = 0.0f;
+        lobes.diffuse = bsdf_pdf;
+        if(any(greaterThan(contribution, vec3(0.0001f))))
+        {
+            contribution *= shadow_ray(
+                v.pos, control.min_ray_dist, out_dir, out_length
+            );
+        }
+        contribution /= nee_mis_pdf(light_pdf, bsdf_pdf);
+        return contribution;
+    }
+#endif
+    return vec3(0.0f);
+}
+
 // This is used to remove invalid ray directions, which are caused by normal
 // mapping.
 float ray_visibility(vec3 view, pt_vertex_data v)
@@ -366,8 +416,10 @@ void evaluate_ray(
     inout local_sampler lsampler,
     vec3 pos,
     vec3 view,
+    bool strict_irradiance,
     out vec4 diffuse,
     out vec4 reflection,
+    out vec3 diffuse_only,
     out pt_vertex_data first_hit_vertex,
     out sampled_material first_hit_material
 ){
@@ -375,10 +427,12 @@ void evaluate_ray(
 
     diffuse = vec4(0,0,0,0);
     reflection = vec4(0,0,0,0);
+    diffuse_only = vec3(0.0f);
 
     float regularization = 1.0f;
     float bsdf_pdf = 0.0f;
-    bsdf_lobes primary_lobes = bsdf_lobes(0,0,0,1);
+    bsdf_lobes primary_lobes = strict_irradiance ?
+        bsdf_lobes(0,0,0,0) : bsdf_lobes(0,0,0,1);
     payload.random_seed = pcg4d(lsampler.rs.seed).x;
     for(uint bounce = 0; bounce < MAX_BOUNCES; ++bounce)
     {
@@ -404,7 +458,22 @@ void evaluate_ray(
         sampled_material mat;
         intersection_pdf nee_pdf;
         vec3 light;
-        bool terminal = !get_intersection_info(pos, view, v, nee_pdf, mat, light) || bounce == MAX_BOUNCES-1;
+        bool surface_hit = get_intersection_info(
+            pos, view, v, nee_pdf, mat, light
+        );
+        bool terminal = !surface_hit || bounce == MAX_BOUNCES-1;
+
+        // Irradiance is defined only at a camera-visible surface. A camera ray
+        // that reaches the environment or a light primitive has no first-hit
+        // surface and is represented as an invalid zero sample.
+        if(strict_irradiance && bounce == 0 && !surface_hit)
+        {
+            first_hit_vertex = v;
+            first_hit_material = mat;
+            first_hit_material.albedo = vec4(0.0f);
+            first_hit_material.emission = vec3(0.0f);
+            break;
+        }
 
         // Get rid of the attenuation by multiplying with bsdf_pdf, and use
         // mis_pdf instead.
@@ -416,20 +485,28 @@ void evaluate_ray(
             mis_weight = bsdf_pdf / mis_pdf;
         }
 
-        light = attenuation * mis_weight * (mat.emission + light);
+        light = strict_irradiance && bounce == 0 ?
+            vec3(0.0f) : attenuation * mis_weight * (mat.emission + light);
 #ifndef INDIRECT_CLAMP_FIRST_BOUNCE
         if(bounce != 0)
 #endif
         {
             light *= clamp_contribution_mul(light);
         }
-        add_demodulated_color(primary_lobes, light, diffuse.rgb, reflection.rgb);
+        add_demodulated_color_split(
+            primary_lobes,
+            light,
+            diffuse.rgb,
+            reflection.rgb,
+            diffuse_only
+        );
 
         if(bounce == 0)
         {
             first_hit_vertex = v;
             first_hit_material = mat;
-            first_hit_material.emission = light;
+            first_hit_material.emission = strict_irradiance ?
+                vec3(0.0f) : light;
         }
 
 #ifdef PATH_SPACE_REGULARIZATION
@@ -448,10 +525,27 @@ void evaluate_ray(
         {
             // Do NEE ray
             bsdf_lobes lobes = bsdf_lobes(0,0,0,0);
-            vec3 radiance = attenuation * next_event_estimation(
-                generate_ray_sample_uint(lsampler, bounce*2), tbn, shading_view,
-                mat, v, lobes
-            );
+            vec3 radiance;
+            if(strict_irradiance && bounce == 0)
+            {
+                radiance = attenuation * next_event_estimation_lambertian(
+                    generate_ray_sample_uint(lsampler, bounce*2),
+                    tbn,
+                    v,
+                    lobes
+                );
+            }
+            else
+            {
+                radiance = attenuation * next_event_estimation(
+                    generate_ray_sample_uint(lsampler, bounce*2),
+                    tbn,
+                    shading_view,
+                    mat,
+                    v,
+                    lobes
+                );
+            }
             if(bounce != 0)
             {
                 radiance *= modulate_bsdf(mat, lobes);
@@ -464,7 +558,13 @@ void evaluate_ray(
                 radiance *= clamp_contribution_mul(radiance);
 #endif
             }
-            add_demodulated_color(primary_lobes, radiance, diffuse.rgb, reflection.rgb);
+            add_demodulated_color_split(
+                primary_lobes,
+                radiance,
+                diffuse.rgb,
+                reflection.rgb,
+                diffuse_only
+            );
             if(bounce == 1)
                 diffuse.a = reflection.a = 1.0f / length(v.pos - pos);
         }
@@ -474,8 +574,20 @@ void evaluate_ray(
         // Lastly, figure out the next ray and assign proper attenuation for it.
         bsdf_lobes lobes = bsdf_lobes(0,0,0,0);
         vec4 ray_sample = generate_ray_sample(lsampler, bounce*2+1);
-        material_bsdf_sample(ray_sample, shading_view, mat, view, lobes, bsdf_pdf);
-        view = tbn * view;
+        if(strict_irradiance && bounce == 0)
+        {
+            vec3 tangent_direction = sample_cosine_hemisphere(ray_sample.xy);
+            bsdf_pdf = pdf_cosine_hemisphere(tangent_direction);
+            lobes.diffuse = bsdf_pdf;
+            view = tbn * tangent_direction;
+        }
+        else
+        {
+            material_bsdf_sample(
+                ray_sample, shading_view, mat, view, lobes, bsdf_pdf
+            );
+            view = tbn * view;
+        }
 
         correct_lobes_for_normal_map(v.hard_normal, view, lobes);
 
@@ -534,6 +646,8 @@ void write_all_outputs(
     vec3 color,
     vec4 diffuse,
     vec4 reflection,
+    vec4 irradiance,
+    vec4 diffuse_only,
     pt_vertex_data first_hit_vertex,
     sampled_material first_hit_material
 ){
@@ -581,6 +695,12 @@ void write_all_outputs(
         accumulate_gbuffer_color(vec4(color, alpha), p, control.samples, prev_samples);
         accumulate_gbuffer_diffuse(diffuse, p, control.samples, prev_samples);
         accumulate_gbuffer_reflection(reflection, p, control.samples, prev_samples);
+        accumulate_gbuffer_irradiance(
+            irradiance, p, control.samples, prev_samples
+        );
+        accumulate_gbuffer_diffuse_only(
+            diffuse_only, p, control.samples, prev_samples
+        );
     }
 }
 
