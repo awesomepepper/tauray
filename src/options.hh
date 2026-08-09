@@ -101,6 +101,10 @@
         "Writes the camera parameter log (projection matrix + per-frame view " \
         "matrices in JSON)", "" \
     )\
+    TR_STRING_OPT(camera_replay, \
+        "Replays per-frame camera view matrices from a JSON camera log. " \
+        "The logged projection must match the selected scene camera.", "" \
+    )\
     TR_STRUCT_OPT(camera_grid, \
         "Replaces the camera with a grid of cameras, W for horizontal size " \
         "of the grid and H for the vertical size. X and Y specify the " \
@@ -208,6 +212,12 @@
         "extremely high SPP counts. Too high values can cause driver " \
         "timeouts. ", \
         1, 1, 128) \
+    TR_INT_OPT(rng_frame_period, \
+        "Repeats the renderer's per-frame RNG sample-counter sequence after " \
+        "this many frames. Zero disables repetition. This is useful for " \
+        "replaying data rendered in fixed-size process chunks without " \
+        "resetting temporal post-processing history.", \
+        0, 0, INT_MAX) \
     TR_BOOL_OPT(shadow_terminator_fix, \
         "Enables support for a workaround for the shadow terminator issue, " \
         "compatible with the method used in Blender 2.90. This does not " \
@@ -444,6 +454,18 @@
         "Path to a RepVGG-fused .wskp model exported with " \
         "tools/export_wskp.py.", \
         "data/wskp/classroom.wskp" \
+    ) \
+    TR_ENUM_OPT(wskp_input, options::wskp_input_mode, \
+        "Selects the Path Tracer signal supplied to WSKP. renderer-default " \
+        "preserves the existing diffuse-buffer path; radiance-albedo uses " \
+        "full linear radiance divided by first-hit albedo and preserves a " \
+        "residual; bmfr-albedo-removed follows the paper pipeline by dividing " \
+        "full linear radiance by first-hit albedo and reconstructing only " \
+        "filtered irradiance multiplied by albedo, without a residual.", \
+        options::wskp_input_mode::RENDERER_DEFAULT, \
+        {"renderer-default", options::wskp_input_mode::RENDERER_DEFAULT}, \
+        {"radiance-albedo", options::wskp_input_mode::RADIANCE_ALBEDO}, \
+        {"bmfr-albedo-removed", options::wskp_input_mode::BMFR_ALBEDO_REMOVED} \
     ) \
     TR_ENUM_OPT(wskp_output, options::wskp_output_mode, \
         "Selects the WSKP reconstruction component written to the output. " \
@@ -693,6 +715,13 @@ struct options
         FULL = 0,
         FILTERED_DIFFUSE,
         RESIDUAL
+    };
+
+    enum class wskp_input_mode
+    {
+        RENDERER_DEFAULT = 0,
+        RADIANCE_ALBEDO,
+        BMFR_ALBEDO_REMOVED
     };
 
     enum basic_pipeline_type

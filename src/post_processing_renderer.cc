@@ -65,6 +65,8 @@ void post_processing_renderer::set_gbuffer_spec(gbuffer_spec& spec) const
         spec.pos_present = true;
         spec.screen_motion_present = true;
         spec.albedo_present = true;
+        if(opt.wskp->rt_feature_guides)
+            spec.albedo_format = vk::Format::eR32G32B32A32Sfloat;
         spec.diffuse_present = true;
         spec.linear_depth_present = true;
     }

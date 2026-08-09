@@ -32,6 +32,7 @@ public:
         float min_ray_dist = 0.001f;
 
         int rng_seed = 0;
+        int rng_frame_period = 0;
         sampler_type local_sampler  = sampler_type::UNIFORM_RANDOM;
 
         // Small values add overhead but allow more detailed progression

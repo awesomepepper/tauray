@@ -78,7 +78,10 @@ void rt_stage::update(uint32_t frame_index)
     sampling_data.map<sampling_data_buffer>(
         frame_index,
         [&](sampling_data_buffer* suni){
-            suni->sample_counter = frame_counter * sample_count_multiplier;
+            uint32_t rng_frame = frame_counter;
+            if(opt.rng_frame_period > 0)
+                rng_frame %= uint32_t(opt.rng_frame_period);
+            suni->sample_counter = rng_frame * sample_count_multiplier;
             suni->rng_seed = opt.rng_seed != 0 ? pcg(opt.rng_seed) : 0;
         }
     );

@@ -822,6 +822,12 @@ VR and light field setups.
 You can write a log of camera matrices from an animation using this flag. The
 data will be in the JSON format.
 
+`--camera-replay=<path-to-log>` reads the same JSON format and applies its
+projection and per-frame view matrices to the selected camera. `--skip-frames`
+uses absolute replay indices, so long sequences can be rendered in resumable
+chunks. A replay file must contain at least as many entries as the requested
+absolute frame range and currently requires exactly one enabled camera.
+
 ## Networking
 
 There are certain setups in Tauray that require networking. There's always a
@@ -892,11 +898,20 @@ controls temporal preprocessing. The defaults (`0.01,1.0,0.2,0.001`) match
 `classroom.wskp`; model-specific thresholds are listed in
 `data/wskp/README.md`.
 
+`--wskp-input=renderer-default|radiance-albedo` selects the Path Tracer signal.
+The default preserves the original lobe-split diffuse input. `radiance-albedo`
+divides full linear Path Tracer radiance by first-hit albedo, while keeping
+world position, shading normal, normalized NDC depth, and screen motion as
+independent geometry guides. In this mode the Path Tracer writes the albedo,
+uncompressed shading normal, world position, NDC depth, and motion from the
+same first ray; Tauray bypasses its usual raster G-buffer so these features
+match BMFR-contract training AOVs. Components that cannot be represented by
+this modulation are added back as an unfiltered residual.
+
 The stage uses native Vulkan compute and requires neither PyTorch nor CUDA at
-runtime. It reads 1-spp demodulated diffuse irradiance, albedo, world-space
-shading normal, linear depth, world position, and screen motion from Tauray's
-G-buffer. Reflection and emission stay in the unfiltered residual and are
-added back after WSKP.
+runtime. In the default mode it reads 1-spp demodulated diffuse irradiance,
+albedo, world-space shading normal, linear depth, world position, and screen
+motion from Tauray's G-buffer.
 
 The supplied BMFR-trained models require `--samples-per-pixel=1` and
 `--accumulation=off`. WSKP performs temporal accumulation itself; use
@@ -1432,6 +1447,11 @@ to barely avoid shadow acne in each case.
 Typically, Tauray renders are reproducible in that the RNG seed will always be
 the same. If you want to have different noise in the otherwise same render,
 you should set the random number generator seed with `--rng-seed`.
+
+`--rng-frame-period=<integer>` repeats the renderer's per-frame RNG
+sample-counter sequence after the requested number of frames. Zero disables
+repetition. It is intended for reproducing data that was generated in fixed
+process chunks while keeping temporal post-processing history continuous.
 
 ### Sampler
 

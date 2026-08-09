@@ -31,7 +31,8 @@ rt_renderer<Pipeline>::rt_renderer(context& ctx, const options& opt)
 
     if(
         (opt.projection == camera::PERSPECTIVE ||
-         opt.projection == camera::ORTHOGRAPHIC)
+         opt.projection == camera::ORTHOGRAPHIC) &&
+        !opt.use_rt_gbuffer
     ) use_raster_gbuffer = true;
 
     std::vector<device>& devices = ctx.get_devices();

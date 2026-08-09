@@ -131,25 +131,43 @@ wskp_stage::wskp_stage(
         " viewports)"
     )
 {
-    if(opt.demodulated_input && opt.output != output_mode::FULL)
+    if((opt.demodulated_input || opt.bmfr_albedo_removed_input) &&
+       opt.output != output_mode::FULL)
     {
         throw std::runtime_error(
-            "WSKP diagnostic output modes do not support demodulated input."
+            "WSKP diagnostic output modes do not support demodulated or "
+            "paper-compatible BMFR input."
+        );
+    }
+    if(opt.bmfr_albedo_removed_input &&
+       (opt.radiance_albedo_input || opt.demodulated_input))
+    {
+        throw std::runtime_error(
+            "Paper-compatible BMFR input is mutually exclusive with the "
+            "other WSKP input modes."
         );
     }
 
     {
         std::map<std::string, std::string> defines;
-        if(opt.radiance_input)
-            defines["WSKP_RADIANCE_INPUT"];
+        if(opt.screen_space_depth)
+            defines["WSKP_SCREEN_SPACE_DEPTH"];
         shader_source source("shader/wskp_depth.comp", defines);
         depth_desc.add(source);
         depth_comp.init(source, {&depth_desc});
     }
     {
         std::map<std::string, std::string> defines;
-        if(opt.radiance_input)
-            defines["WSKP_RADIANCE_INPUT"];
+        if(opt.screen_space_geometry)
+            defines["WSKP_SCREEN_SPACE_GEOMETRY"];
+        if(opt.screen_space_depth)
+            defines["WSKP_SCREEN_SPACE_DEPTH"];
+        if(opt.rt_feature_guides)
+            defines["WSKP_RT_FEATURE_GUIDES"];
+        if(opt.radiance_albedo_input)
+            defines["WSKP_RADIANCE_ALBEDO_INPUT"];
+        if(opt.bmfr_albedo_removed_input)
+            defines["WSKP_BMFR_ALBEDO_REMOVED_INPUT"];
         if(opt.demodulated_input)
             defines["WSKP_DEMODULATED_INPUT"];
         shader_source source("shader/wskp_preprocess.comp", defines);
@@ -163,8 +181,14 @@ wskp_stage::wskp_stage(
     }
     {
         std::map<std::string, std::string> defines;
-        if(opt.radiance_input)
-            defines["WSKP_RADIANCE_INPUT"];
+        if(opt.screen_space_geometry)
+            defines["WSKP_SCREEN_SPACE_GEOMETRY"];
+        if(opt.rt_feature_guides)
+            defines["WSKP_RT_FEATURE_GUIDES"];
+        if(opt.radiance_albedo_input)
+            defines["WSKP_RADIANCE_ALBEDO_INPUT"];
+        if(opt.bmfr_albedo_removed_input)
+            defines["WSKP_BMFR_ALBEDO_REMOVED_INPUT"];
         if(opt.demodulated_input)
             defines["WSKP_DEMODULATED_INPUT"];
         if(opt.output == output_mode::FILTERED_DIFFUSE)
@@ -371,9 +395,11 @@ void wskp_stage::record_command_buffers()
         );
 
         depth_comp.bind(cb);
-        const render_target& current_depth = opt.radiance_input ?
+        const render_target& current_depth = opt.screen_space_depth ?
             current_features.depth : current_features.linear_depth;
-        vk::Sampler current_depth_sampler = opt.radiance_input ?
+        vk::Sampler current_depth_sampler = opt.screen_space_depth ?
+            nearest_sampler.get_sampler(dev->id) : vk::Sampler{};
+        vk::Sampler current_geometry_sampler = opt.screen_space_geometry ?
             nearest_sampler.get_sampler(dev->id) : vk::Sampler{};
         depth_desc.set_image(dev->id, "in_depth", {{
             current_depth_sampler, current_depth.view,
@@ -401,33 +427,40 @@ void wskp_stage::record_command_buffers()
         preprocess_comp.bind(cb);
         const render_target& current_irradiance = opt.demodulated_input ?
             current_features.diffuse :
-            (opt.radiance_input ? current_features.color : current_features.diffuse);
+            (opt.radiance_albedo_input || opt.bmfr_albedo_removed_input ?
+                current_features.color : current_features.diffuse);
         preprocess_desc.set_image(dev->id, "in_irradiance", {{
             {}, current_irradiance.view, vk::ImageLayout::eGeneral
         }});
         preprocess_desc.set_image(dev->id, "in_albedo", {{
             {}, current_features.albedo.view, vk::ImageLayout::eGeneral
         }});
-        preprocess_desc.set_image(dev->id, "in_normal", {{
-            {}, current_features.normal.view, vk::ImageLayout::eGeneral
-        }});
-        const render_target& current_geometry = opt.radiance_input ?
+        if(!opt.rt_feature_guides)
+        {
+            preprocess_desc.set_image(dev->id, "in_normal", {{
+                {}, current_features.normal.view, vk::ImageLayout::eGeneral
+            }});
+        }
+        const render_target& current_geometry = opt.screen_space_geometry ?
             current_features.depth : current_features.pos;
-        const render_target& previous_geometry = opt.radiance_input ?
+        const render_target& previous_geometry = opt.screen_space_geometry ?
             previous_features.depth : previous_features.pos;
         preprocess_desc.set_image(dev->id, "in_pos", {{
-            current_depth_sampler, current_geometry.view,
+            current_geometry_sampler, current_geometry.view,
             current_geometry.layout
         }});
         preprocess_desc.set_image(dev->id, "in_screen_motion", {{
             {}, current_features.screen_motion.view,
             vk::ImageLayout::eGeneral
         }});
-        preprocess_desc.set_image(dev->id, "previous_normal", {{
-            {}, previous_features.normal.view, vk::ImageLayout::eGeneral
-        }});
+        if(!opt.rt_feature_guides)
+        {
+            preprocess_desc.set_image(dev->id, "previous_normal", {{
+                {}, previous_features.normal.view, vk::ImageLayout::eGeneral
+            }});
+        }
         preprocess_desc.set_image(dev->id, "previous_pos", {{
-            current_depth_sampler, previous_geometry.view,
+            current_geometry_sampler, previous_geometry.view,
             previous_geometry.layout
         }});
         preprocess_desc.set_image(dev->id, "previous_history", {{
@@ -452,6 +485,13 @@ void wskp_stage::record_command_buffers()
         preprocess_desc.set_buffer(dev->id, "runtime", {{
             runtime_buffer[dev->id], 0, VK_WHOLE_SIZE
         }});
+        if(opt.rt_feature_guides)
+        {
+            preprocess_desc.set_image(dev->id, "previous_depth", {{
+                {}, previous_features.linear_depth.view,
+                vk::ImageLayout::eGeneral
+            }});
+        }
         preprocess_comp.push_descriptors(cb, preprocess_desc, 0);
         preprocess_push_constants preprocess_control{size};
         preprocess_comp.push_constants(cb, preprocess_control);
@@ -521,7 +561,7 @@ void wskp_stage::record_command_buffers()
             {}, current_features.albedo.view, vk::ImageLayout::eGeneral
         }});
         reconstruct_desc.set_image(dev->id, "in_pos", {{
-            current_depth_sampler, current_geometry.view,
+            current_geometry_sampler, current_geometry.view,
             current_geometry.layout
         }});
         reconstruct_desc.set_image(dev->id, "current_irradiance", {{

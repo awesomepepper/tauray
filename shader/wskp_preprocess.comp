@@ -5,21 +5,26 @@
 
 layout(local_size_x = 16, local_size_y = 16) in;
 
-#ifdef WSKP_RADIANCE_INPUT
-layout(binding = 0, set = 0, rgba16f) uniform readonly image2DArray in_irradiance;
+#ifdef WSKP_RT_FEATURE_GUIDES
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_irradiance;
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray in_albedo;
 #else
 layout(binding = 0, set = 0, rgba16f) uniform readonly image2DArray in_irradiance;
-#endif
 layout(binding = 1, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
+#endif
+#ifndef WSKP_RT_FEATURE_GUIDES
 layout(binding = 2, set = 0, rg16_snorm) uniform readonly image2DArray in_normal;
-#ifdef WSKP_RADIANCE_INPUT
+#endif
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
 layout(binding = 3, set = 0) uniform sampler2DArray in_pos;
 #else
 layout(binding = 3, set = 0, rgba32f) uniform readonly image2DArray in_pos;
 #endif
 layout(binding = 4, set = 0, rgba32f) uniform readonly image2DArray in_screen_motion;
+#ifndef WSKP_RT_FEATURE_GUIDES
 layout(binding = 5, set = 0, rg16_snorm) uniform readonly image2DArray previous_normal;
-#ifdef WSKP_RADIANCE_INPUT
+#endif
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
 layout(binding = 6, set = 0) uniform sampler2DArray previous_pos;
 #else
 layout(binding = 6, set = 0, rgba32f) uniform readonly image2DArray previous_pos;
@@ -27,7 +32,7 @@ layout(binding = 6, set = 0, rgba32f) uniform readonly image2DArray previous_pos
 layout(binding = 7, set = 0, rgba32f) uniform readonly image2DArray previous_history;
 layout(binding = 8, set = 0, rgba32f) uniform writeonly image2DArray current_history;
 layout(binding = 9, set = 0, rgba32f) uniform writeonly image2DArray network_input[4];
-#ifdef WSKP_RADIANCE_INPUT
+#ifdef WSKP_SCREEN_SPACE_DEPTH
 layout(binding = 10, set = 0) uniform sampler2DArray in_depth;
 #else
 layout(binding = 10, set = 0, rgba32f) uniform readonly image2DArray in_depth;
@@ -44,6 +49,9 @@ layout(binding = 12, set = 0) readonly buffer control_buffer_t
     float min_alpha;
     float albedo_epsilon;
 } runtime;
+#ifdef WSKP_RT_FEATURE_GUIDES
+layout(binding = 13, set = 0, rgba32f) uniform readonly image2DArray previous_depth;
+#endif
 
 layout(push_constant) uniform push_constant_buffer_t
 {
@@ -58,7 +66,7 @@ bool inside(ivec2 p)
 
 bool valid_history_sample(
     ivec3 sample_pos,
-#ifdef WSKP_RADIANCE_INPUT
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
     float current_pos,
 #else
     vec3 current_pos,
@@ -67,21 +75,25 @@ bool valid_history_sample(
 ){
     if (!inside(sample_pos.xy))
         return false;
-#ifdef WSKP_RADIANCE_INPUT
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
     float old_pos = texelFetch(previous_pos, sample_pos, 0).r;
 #else
     vec3 old_pos = imageLoad(previous_pos, sample_pos).xyz;
 #endif
+#ifdef WSKP_RT_FEATURE_GUIDES
+    vec3 old_normal = imageLoad(previous_depth, sample_pos).gba;
+#else
     vec3 old_normal = unpack_gbuffer_normal(
         imageLoad(previous_normal, sample_pos).xy
     );
-#ifdef WSKP_RADIANCE_INPUT
+#endif
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
     float position_delta = current_pos - old_pos;
 #else
     vec3 position_delta = current_pos - old_pos;
 #endif
     vec3 normal_delta = current_normal - old_normal;
-#ifdef WSKP_RADIANCE_INPUT
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
     return !isnan(old_pos) && old_pos < 1.0f &&
         position_delta * position_delta <
             runtime.position_limit_squared &&
@@ -99,29 +111,47 @@ void main()
     if (!inside(p.xy) || p.z >= imageSize(in_irradiance).z)
         return;
 
-    vec3 albedo = max(imageLoad(in_albedo, p).rgb, vec3(0.0f));
-#ifdef WSKP_RADIANCE_INPUT
+    vec3 source_albedo = max(imageLoad(in_albedo, p).rgb, vec3(0.0f));
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
     float current_pos = texelFetch(in_pos, p, 0).r;
 #else
     vec3 current_pos = imageLoad(in_pos, p).xyz;
 #endif
+#ifdef WSKP_RT_FEATURE_GUIDES
+    vec3 current_normal = imageLoad(in_depth, p).gba;
+#else
     vec3 current_normal = unpack_gbuffer_normal(
         imageLoad(in_normal, p).xy
     );
-#ifdef WSKP_RADIANCE_INPUT
-    bool valid_surface = !isnan(current_pos) && current_pos < 1.0f &&
-        max(max(albedo.r, albedo.g), albedo.b) > runtime.albedo_epsilon;
-#else
-    bool valid_surface = !any(isnan(current_pos)) &&
-        max(max(albedo.r, albedo.g), albedo.b) > runtime.albedo_epsilon;
 #endif
-    vec3 current_irradiance = valid_surface ?
-        max(imageLoad(in_irradiance, p).rgb, vec3(0.0f)) : vec3(0.0f);
-#if defined(WSKP_RADIANCE_INPUT) && !defined(WSKP_DEMODULATED_INPUT)
-    // ReSTIR writes final radiance rather than a demodulated diffuse buffer.
-    // Divide only where albedo is usable; reconstruct preserves the remainder
-    // as a residual, including specular/emissive energy and zero-albedo
-    // channels.
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
+    bool valid_surface = !isnan(current_pos) && current_pos < 1.0f;
+#elif defined(WSKP_RT_FEATURE_GUIDES)
+    bool valid_surface = !any(isnan(current_pos)) &&
+        dot(current_normal, current_normal) > 0.25f;
+#else
+    bool valid_surface = !any(isnan(current_pos));
+#endif
+    vec3 albedo = source_albedo;
+#ifdef WSKP_BMFR_ALBEDO_REMOVED_INPUT
+    bool usable_albedo = valid_surface &&
+        all(greaterThan(source_albedo, vec3(runtime.albedo_epsilon)));
+    albedo = usable_albedo ? source_albedo : vec3(1.0f);
+#endif
+    vec3 current_irradiance = max(
+        imageLoad(in_irradiance, p).rgb,
+        vec3(0.0f)
+    );
+#ifndef WSKP_BMFR_ALBEDO_REMOVED_INPUT
+    if (!valid_surface)
+        current_irradiance = vec3(0.0f);
+#endif
+#if (defined(WSKP_RADIANCE_ALBEDO_INPUT) || \
+     defined(WSKP_BMFR_ALBEDO_REMOVED_INPUT)) && \
+    !defined(WSKP_DEMODULATED_INPUT)
+    // Strict WSKP input contract: A_eff is usable RGB first-hit albedo or unit
+    // modulation. Therefore C = Beauty / A_eff is defined for every pixel and
+    // C * A_eff exactly reconstructs Beauty without a residual.
     current_irradiance /= max(albedo, vec3(runtime.albedo_epsilon));
 #endif
 
@@ -132,7 +162,6 @@ void main()
     if (runtime.frame_counter > 1u && valid_surface)
     {
         vec2 previous_pixel = imageLoad(in_screen_motion, p).xy;
-        previous_pixel.y = 1.0f - previous_pixel.y;
         previous_pixel = previous_pixel * vec2(control.size) - vec2(0.5f);
         ivec2 top_left = ivec2(floor(previous_pixel));
         vec2 fraction = previous_pixel - vec2(top_left);
@@ -192,7 +221,7 @@ void main()
     uint max_bits = depth_ranges.values[uint(p.z) * 2u + 1u];
     float min_depth = uintBitsToFloat(min_bits);
     float max_depth = uintBitsToFloat(max_bits);
-#ifdef WSKP_RADIANCE_INPUT
+#ifdef WSKP_SCREEN_SPACE_DEPTH
     float depth = texelFetch(in_depth, p, 0).r;
 #else
     float depth = abs(imageLoad(in_depth, p).x);
@@ -206,7 +235,6 @@ void main()
             1.0f
         );
     }
-
     imageStore(network_input[0], p, vec4(visible_color, albedo.r));
     imageStore(
         network_input[1],

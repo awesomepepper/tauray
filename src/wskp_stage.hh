@@ -35,8 +35,27 @@ public:
         float min_alpha = 0.2f;
         float albedo_epsilon = 0.001f;
 
-        // Use screen-space depth instead of world position/linear depth.
-        bool radiance_input = false;
+        // Use screen-space depth as the temporal position guide instead of
+        // world position. This remains an internal renderer choice.
+        bool screen_space_geometry = false;
+
+        // Normalize NDC z/w depth instead of linear view-space depth for the
+        // network's scalar depth channel. BMFR-contract data uses NDC depth.
+        bool screen_space_depth = false;
+
+        // The path tracer stores BMFR-compatible NDC depth and an uncompressed
+        // first-hit normal together in the linear-depth target. This avoids
+        // raster/RT feature disagreement and octahedral normal quantization.
+        bool rt_feature_guides = false;
+
+        // Divide full linear radiance by first-hit albedo before temporal and
+        // spatial filtering, then remodulate it during reconstruction.
+        bool radiance_albedo_input = false;
+
+        // Remove first-bounce albedo from full Path Tracer radiance, filter the
+        // HDR signal, and multiply albedo back exactly as in the WSKP
+        // paper/reference implementation; do not preserve a beauty residual.
+        bool bmfr_albedo_removed_input = false;
 
         // ReSTIR can provide separate demodulated diffuse and reflection
         // buffers. WSKP filters only diffuse and remodulates/recombines both.

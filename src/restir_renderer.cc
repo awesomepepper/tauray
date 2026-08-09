@@ -191,7 +191,9 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
                 devices[device_index].id, view
             );
             wskp_stage::options wskp_opt = *this->opt.wskp_options;
-            wskp_opt.radiance_input = true;
+            wskp_opt.screen_space_geometry = true;
+            wskp_opt.screen_space_depth = true;
+            wskp_opt.radiance_albedo_input = true;
             wskp_opt.demodulated_input = true;
             pv.wskp.emplace(
                 devices[device_index], cur, prev, wskp_opt

@@ -717,6 +717,11 @@ renderer 中被裁剪/剔除。
 
 可以用该 flag 从动画中写出相机矩阵日志。数据会采用 JSON 格式。
 
+`--camera-replay=<相机日志路径>` 读取相同的 JSON 格式，把其中的 projection 和逐帧
+view 矩阵应用到选中的相机。`--skip-frames` 使用 replay 中的绝对帧下标，因此长序列
+可以分片渲染并断点续跑。replay 文件必须覆盖请求的绝对帧范围，且目前要求场景中恰好
+启用一个相机。
+
 ## 网络 {#networking}
 
 Tauray 中有一些设置需要网络。总是会有一个 server 和一个 client。server 会绑定到
@@ -778,10 +783,17 @@ python tools/export_wskp.py checkpoints/classroom/model.pt data/wskp/classroom.w
 控制时域预处理。默认值（`0.01,1.0,0.2,0.001`）与 `classroom.wskp` 匹配；
 各模型的阈值见 `data/wskp/README.md`。
 
-该 stage 使用原生 Vulkan compute，运行时不需要 PyTorch 或 CUDA。它直接读取
+`--wskp-input=renderer-default|radiance-albedo` 选择 Path Tracer 提供的信号。
+默认值保留原有的 lobe-split diffuse 输入；`radiance-albedo` 将完整的线性 Path
+Tracer radiance 除以首交点 albedo，同时继续独立使用 world position、shading
+normal、归一化 NDC depth 和 screen motion 作为几何 guide。在该模式下，Path Tracer
+从同一条首发射线直接写出 albedo、未压缩 shading normal、world position、NDC depth
+和 motion；Tauray 会绕过通常使用的 raster G-buffer，使这些特征与 BMFR 契约训练 AOV
+一致。无法用这种调制关系安全表示的分量会作为未过滤 residual 加回。
+
+该 stage 使用原生 Vulkan compute，运行时不需要 PyTorch 或 CUDA。默认模式直接读取
 Tauray G-buffer 中的 1-spp 去调制 diffuse irradiance、albedo、世界空间 shading
-normal、线性 depth、世界坐标和 screen motion。reflection 与 emission 会保留在
-未过滤的 residual 中，并在 WSKP 后加回。
+normal、线性 depth、世界坐标和 screen motion。
 
 附带的 BMFR 预训练模型要求 `--samples-per-pixel=1` 和
 `--accumulation=off`。WSKP 会自行完成时域累积；离线输出可使用
@@ -1242,6 +1254,10 @@ shadow acne。
 
 通常，Tauray 渲染是可复现的，因为 RNG seed 始终相同。如果你想在其他条件相同的
 渲染中获得不同噪声，应使用 `--rng-seed` 设置随机数生成器种子。
+
+`--rng-frame-period=<integer>` 会让 renderer 的逐帧 RNG sample-counter 序列按指定
+帧数重复；零表示不重复。它用于复现按固定进程分片生成的数据，同时保持时域后处理历史
+连续。
 
 ### Sampler {#sampler}
 

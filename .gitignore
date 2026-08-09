@@ -27,3 +27,7 @@ vcpkg_installed
 tmp/
 result/
 reference/
+
+# Generated denoiser models and accidental duplicated camera exports.
+data/wskp/tauray-*.wskp
+data/camera/*.json.json

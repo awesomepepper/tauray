@@ -34,6 +34,12 @@ public:
         scene_stage::options scene_options = {};
         post_processing_renderer::options post_process = {};
         bool accumulate = false;
+
+        // Let the ray-tracing pipeline populate all requested G-Buffer
+        // features. Perspective renderers normally use the raster G-Buffer,
+        // but data-driven post-processors may require the exact first-hit
+        // features produced by the path tracer.
+        bool use_rt_gbuffer = false;
     };
 
     rt_renderer(context& ctx, const options& opt);
@@ -53,7 +59,7 @@ private:
     context* ctx;
     options opt;
     std::optional<post_processing_renderer> post_processing;
-    bool use_raster_gbuffer = true;
+    bool use_raster_gbuffer = false;
     unsigned accumulated_frames = 0;
 
     gbuffer_texture gbuffer;

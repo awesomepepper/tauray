@@ -2,7 +2,7 @@
 
 layout(local_size_x = 16, local_size_y = 16) in;
 
-#ifdef WSKP_RADIANCE_INPUT
+#ifdef WSKP_SCREEN_SPACE_DEPTH
 layout(binding = 0, set = 0) uniform sampler2DArray in_depth;
 #else
 layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_depth;
@@ -38,13 +38,20 @@ void main()
         invocation.z >= control.layer_count)
         return;
 
-#ifdef WSKP_RADIANCE_INPUT
+#ifdef WSKP_SCREEN_SPACE_DEPTH
     float depth = texelFetch(in_depth, ivec3(invocation), 0).r;
 #else
     float depth = abs(imageLoad(in_depth, ivec3(invocation)).x);
 #endif
     if (!(depth > 0.0f) || isnan(depth) || isinf(depth))
         return;
+#ifdef WSKP_SCREEN_SPACE_DEPTH
+    // The raster depth attachment is cleared to the far plane. BMFR computes
+    // its per-frame range over valid surfaces only, so exclude that clear
+    // value from the atomic maximum.
+    if (depth >= 1.0f)
+        return;
+#endif
 
     uint bits = floatBitsToUint(depth);
     atomicMin(depth_ranges.values[invocation.z * 2u], bits);

@@ -190,7 +190,9 @@ stereo_restir_v21_renderer::stereo_restir_v21_renderer(
         gbuffer_target previous_array =
             previous_gbuffer.get_array_target(render_device->id);
         wskp_stage::options wskp_opt = *this->opt.wskp_options;
-        wskp_opt.radiance_input = true;
+        wskp_opt.screen_space_geometry = true;
+        wskp_opt.screen_space_depth = true;
+        wskp_opt.radiance_albedo_input = true;
         wskp.emplace(
             *render_device, current_array, previous_array, wskp_opt
         );

@@ -181,11 +181,11 @@ bool get_intersection_info(
 #endif
         }
         v.instance_id = -1;
-        v.pos = origin;
+        v.pos = vec3(0.0f);
         #ifdef CALC_PREV_VERTEX_POS
         v.prev_pos = v.pos;
         #endif
-        v.mapped_normal = -view;
+        v.mapped_normal = vec3(0.0f);
         mat.albedo = vec4(0);
 
 #ifdef NEE_SAMPLE_ENVMAP
@@ -552,6 +552,17 @@ void write_all_outputs(
             write_gbuffer_material(first_hit_material, p);
             write_gbuffer_normal(first_hit_vertex.mapped_normal, p);
             write_gbuffer_pos(first_hit_vertex.pos, p);
+            vec4 projected_pos = get_camera().view_proj *
+                vec4(first_hit_vertex.pos, 1.0f);
+            float ndc_depth =
+                dot(first_hit_vertex.mapped_normal,
+                    first_hit_vertex.mapped_normal) > 0.25f ?
+                projected_pos.z / projected_pos.w : 0.0f;
+            write_gbuffer_linear_depth(
+                ndc_depth,
+                first_hit_vertex.mapped_normal,
+                p
+            );
             #ifdef CALC_PREV_VERTEX_POS
             write_gbuffer_screen_motion(
                 get_camera_projection(get_prev_camera(), first_hit_vertex.prev_pos),

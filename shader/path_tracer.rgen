@@ -60,6 +60,10 @@
 #define REFLECTION_TARGET_BINDING 11
 #endif
 
+#ifdef USE_LINEAR_DEPTH_TARGET
+#define LINEAR_DEPTH_TARGET_BINDING 12
+#endif
+
 layout(push_constant, scalar) uniform push_constant_buffer
 {
     uint samples;

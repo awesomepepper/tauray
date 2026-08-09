@@ -607,6 +607,11 @@ void write_gbuffer_linear_depth(ivec3 pos)
     imageStore(linear_depth_target, pos, vec4(0.0, 0.0, 0.0, 1.0));
 }
 
+void write_gbuffer_linear_depth(float depth, vec3 normal, ivec3 pos)
+{
+    imageStore(linear_depth_target, pos, vec4(depth, normal));
+}
+
 vec3 read_gbuffer_linear_depth(ivec3 pos)
 {
     return imageLoad(linear_depth_target, pos).rgb;
@@ -624,9 +629,16 @@ void write_gbuffer_linear_depth()
     linear_depth_target = vec4(linear_depth, grad, 0.0);
 }
 
+
+void write_gbuffer_linear_depth(float depth, vec3 normal, ivec3 pos)
+{
+    linear_depth_target = vec4(depth, normal);
+}
+
 #else
 
 void write_gbuffer_linear_depth(ivec3 pos) {}
+void write_gbuffer_linear_depth(float depth, vec3 normal, ivec3 pos) {}
 void write_gbuffer_linear_depth() {}
 vec3 read_gbuffer_linear_depth(ivec3 pos) { return vec3(0.0); }
 

@@ -4,18 +4,22 @@ layout(local_size_x = 8, local_size_y = 8) in;
 
 layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray logits[4];
 layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray accumulated_irradiance;
+#ifdef WSKP_RT_FEATURE_GUIDES
+layout(binding = 2, set = 0, rgba32f) uniform readonly image2DArray in_albedo;
+#else
 layout(binding = 2, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
-#ifdef WSKP_RADIANCE_INPUT
+#endif
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
 layout(binding = 3, set = 0) uniform sampler2DArray in_pos;
 #else
 layout(binding = 3, set = 0, rgba32f) uniform readonly image2DArray in_pos;
 #endif
-#ifdef WSKP_RADIANCE_INPUT
-layout(binding = 4, set = 0, rgba16f) uniform readonly image2DArray current_irradiance;
-layout(binding = 5, set = 0, rgba16f) uniform image2DArray out_color;
+#ifdef WSKP_RT_FEATURE_GUIDES
+layout(binding = 4, set = 0, rgba32f) uniform readonly image2DArray current_irradiance;
+layout(binding = 5, set = 0, rgba32f) uniform image2DArray out_color;
 #else
 layout(binding = 4, set = 0, rgba16f) uniform readonly image2DArray current_irradiance;
-layout(binding = 5, set = 0, rgba32f) uniform image2DArray out_color;
+layout(binding = 5, set = 0, rgba16f) uniform image2DArray out_color;
 #endif
 #ifdef WSKP_DEMODULATED_INPUT
 layout(binding = 6, set = 0, rgba16f) uniform readonly image2DArray in_reflection;
@@ -41,19 +45,27 @@ void main()
         return;
 
     vec4 original_color = imageLoad(out_color, p);
-#ifdef WSKP_RADIANCE_INPUT
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
     float position = texelFetch(in_pos, p, 0).r;
 #else
     vec3 position = imageLoad(in_pos, p).xyz;
 #endif
-    vec3 albedo = max(imageLoad(in_albedo, p).rgb, vec3(0.0f));
-#ifdef WSKP_RADIANCE_INPUT
-    if (isnan(position) || position >= 1.0f ||
+    vec3 source_albedo = max(imageLoad(in_albedo, p).rgb, vec3(0.0f));
+#ifdef WSKP_SCREEN_SPACE_GEOMETRY
+    bool valid_surface = !isnan(position) && position < 1.0f;
 #else
-    if (any(isnan(position)) ||
+    bool valid_surface = !any(isnan(position));
 #endif
+    vec3 albedo = source_albedo;
+#ifdef WSKP_BMFR_ALBEDO_REMOVED_INPUT
+    bool usable_albedo = valid_surface &&
+        all(greaterThan(source_albedo, vec3(control.albedo_epsilon)));
+    albedo = usable_albedo ? source_albedo : vec3(1.0f);
+#else
+    if (!valid_surface ||
 #ifndef WSKP_DEMODULATED_INPUT
-        max(max(albedo.r, albedo.g), albedo.b) <= control.albedo_epsilon)
+        max(max(source_albedo.r, source_albedo.g), source_albedo.b) <=
+            control.albedo_epsilon)
 #else
         false)
 #endif
@@ -61,6 +73,7 @@ void main()
         imageStore(out_color, p, original_color);
         return;
     }
+#endif
 
     float max_alpha_logit = load_logit(p, 6u);
     for (uint kernel_index = 1u; kernel_index < 6u; ++kernel_index)
@@ -105,10 +118,15 @@ void main()
     }
 
     vec3 noisy_irradiance = imageLoad(current_irradiance, p).rgb;
-#if defined(WSKP_RADIANCE_INPUT) && !defined(WSKP_DEMODULATED_INPUT)
+#if defined(WSKP_RADIANCE_ALBEDO_INPUT) && !defined(WSKP_DEMODULATED_INPUT)
     noisy_irradiance /= max(albedo, vec3(control.albedo_epsilon));
 #endif
-#ifdef WSKP_DEMODULATED_INPUT
+#ifdef WSKP_BMFR_ALBEDO_REMOVED_INPUT
+    // The same A_eff rule as preprocessing: multiply the filtered signal by
+    // usable RGB first-hit albedo, or by one for misses/unusable albedo. No
+    // unfiltered beauty residual or post-hoc pass-through is added.
+    output_color *= albedo;
+#elif defined(WSKP_DEMODULATED_INPUT)
     float metallic = imageLoad(in_material, p).r;
     const float approx_fresnel = 0.02f;
     vec3 specular_modulation =

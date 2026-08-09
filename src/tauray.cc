@@ -30,7 +30,9 @@
 #include "pbrt.hh"
 #include "misc.hh"
 #include "load_balancer.hh"
+#include "json.hpp"
 #include <chrono>
+#include <fstream>
 #include <iostream>
 #include <thread>
 #include <numeric>
@@ -40,6 +42,107 @@ namespace fs = std::filesystem;
 
 namespace tr
 {
+
+namespace
+{
+
+struct camera_replay_data
+{
+    mat4 projection;
+    std::vector<mat4> views;
+};
+
+mat4 json_to_camera_matrix(
+    const nlohmann::json& value,
+    const std::string& field
+){
+    if(!value.is_array() || value.size() != 16)
+    {
+        throw std::runtime_error(
+            "Camera replay field '" + field + "' must contain 16 numbers."
+        );
+    }
+
+    mat4 result(1.0f);
+    for(size_t column = 0; column < 4; ++column)
+    for(size_t row = 0; row < 4; ++row)
+    {
+        const nlohmann::json& element = value[column * 4 + row];
+        if(!element.is_number())
+        {
+            throw std::runtime_error(
+                "Camera replay field '" + field + "' contains a non-number."
+            );
+        }
+        result[column][row] = element.get<float>();
+    }
+    return result;
+}
+
+camera_replay_data load_camera_replay(const std::string& path)
+{
+    std::ifstream input(path);
+    if(!input)
+        throw std::runtime_error("Unable to open camera replay " + path);
+
+    nlohmann::json root;
+    input >> root;
+    if(!root.is_object() || !root.contains("projection") ||
+       !root.contains("frames") || !root["frames"].is_array())
+    {
+        throw std::runtime_error(
+            "Camera replay must contain projection and frames fields: " + path
+        );
+    }
+
+    camera_replay_data result;
+    result.projection = json_to_camera_matrix(
+        root["projection"], "projection"
+    );
+    for(size_t i = 0; i < root["frames"].size(); ++i)
+    {
+        const nlohmann::json& frame = root["frames"][i];
+        if(!frame.is_object() || !frame.contains("view"))
+        {
+            throw std::runtime_error(
+                "Camera replay frame " + std::to_string(i) +
+                " is missing its view matrix."
+            );
+        }
+        result.views.push_back(json_to_camera_matrix(
+            frame["view"], "frames[" + std::to_string(i) + "].view"
+        ));
+    }
+    if(result.views.empty())
+        throw std::runtime_error("Camera replay has no frames: " + path);
+    return result;
+}
+
+void apply_camera_view(transformable& transform, const mat4& view)
+{
+    mat4 global = inverse(view);
+    transform.set_global_position(get_matrix_translation(global));
+    transform.set_global_orientation(get_matrix_orientation(global));
+    transform.set_global_scaling(get_matrix_scaling(global));
+}
+
+void validate_camera_projection(const camera& cam, const mat4& expected)
+{
+    mat4 actual = cam.get_projection_matrix();
+    float max_error = 0.0f;
+    for(size_t column = 0; column < 4; ++column)
+    for(size_t row = 0; row < 4; ++row)
+        max_error = std::max(max_error, abs(actual[column][row] - expected[column][row]));
+    if(max_error > 1e-4f)
+    {
+        throw std::runtime_error(
+            "Camera replay projection does not match the selected scene "
+            "camera (maximum absolute error " + std::to_string(max_error) + ")."
+        );
+    }
+}
+
+} // namespace
 
 struct throttler
 {
@@ -419,6 +522,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         ((opt.samples_per_pixel + rc_opt.samples_per_pass - 1)
          / rc_opt.samples_per_pass) * rc_opt.samples_per_pass;
     rc_opt.rng_seed = opt.rng_seed;
+    rc_opt.rng_frame_period = opt.rng_frame_period;
     rc_opt.local_sampler = opt.sampler;
     rc_opt.transparent_background = opt.transparent_background;
     rc_opt.active_viewport_count =
@@ -495,6 +599,12 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         result.normal_limit_squared = opt.wskp.normal_limit_squared;
         result.min_alpha = opt.wskp.min_alpha;
         result.albedo_epsilon = opt.wskp.albedo_epsilon;
+        result.radiance_albedo_input =
+            opt.wskp_input == options::wskp_input_mode::RADIANCE_ALBEDO;
+        result.bmfr_albedo_removed_input =
+            opt.wskp_input == options::wskp_input_mode::BMFR_ALBEDO_REMOVED;
+        result.rt_feature_guides = result.radiance_albedo_input ||
+            result.bmfr_albedo_removed_input;
         switch(opt.wskp_output)
         {
         case options::wskp_output_mode::FULL:
@@ -590,7 +700,12 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 else if (opt.denoiser == options::denoiser_type::BMFR)
                     rt_opt.post_process.bmfr = bmfr_stage::options{ bmfr_stage::bmfr_settings::DIFFUSE_ONLY };
                 else if(opt.denoiser == options::denoiser_type::WSKP)
+                {
                     rt_opt.post_process.wskp = get_wskp_options();
+                    rt_opt.use_rt_gbuffer =
+                        opt.wskp_input !=
+                        options::wskp_input_mode::RENDERER_DEFAULT;
+                }
                 rt_opt.scene_options = scene_options;
                 rt_opt.distribution.strategy = opt.distribution_strategy;
                 if(ctx.get_devices().size() == 1)
@@ -1328,6 +1443,30 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
             camera_logs.emplace_back(&t, &cam);
     });
 
+    std::optional<camera_replay_data> camera_replay;
+    transformable* replay_transform = nullptr;
+    if(!opt.camera_replay.empty())
+    {
+        size_t enabled_camera_count = 0;
+        camera* replay_camera = nullptr;
+        s.foreach([&](transformable& t, camera& current, camera_metadata& md){
+            if(md.enabled)
+            {
+                ++enabled_camera_count;
+                replay_transform = &t;
+                replay_camera = &current;
+            }
+        });
+        if(enabled_camera_count != 1)
+        {
+            throw std::runtime_error(
+                "--camera-replay requires exactly one enabled camera."
+            );
+        }
+        camera_replay = load_camera_replay(opt.camera_replay);
+        validate_camera_projection(*replay_camera, camera_replay->projection);
+    }
+
     s.foreach([&](camera_metadata& md){
         md.actively_rendered = opt.spatial_reprojection.count(md.index);
     });
@@ -1340,7 +1479,16 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
 
     size_t frame_count = opt.frames ? opt.frames : -1;
     bool is_animated = is_playing(s);
-    if(!opt.frames && !is_animated) frame_count = 1;
+    if(!opt.frames && camera_replay)
+        frame_count = camera_replay->views.size();
+    else if(!opt.frames && !is_animated)
+        frame_count = 1;
+    if(camera_replay && frame_count > camera_replay->views.size())
+    {
+        throw std::runtime_error(
+            "Requested frame count exceeds the camera replay length."
+        );
+    }
 
     if(opt.progress && frame_count != size_t(-1))
     {
@@ -1353,6 +1501,9 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
     {
         if(!opt.frames && is_animated && !is_playing(s))
             break;
+
+        if(camera_replay)
+            apply_camera_view(*replay_transform, camera_replay->views[i]);
 
         if(!rr)
         {
@@ -1378,6 +1529,8 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
         // First frame should not update time.
         time_ticks dt = i == 0 ? 0 : update_dt;
         update(s, dt, true);
+        if(camera_replay)
+            apply_camera_view(*replay_transform, camera_replay->views[i]);
         for(camera_log& clog: camera_logs)
             clog.frame(dt);
 
