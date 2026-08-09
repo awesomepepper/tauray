@@ -20,6 +20,13 @@ namespace tr
 class wskp_stage: public single_device_stage
 {
 public:
+    enum class output_mode
+    {
+        FULL = 0,
+        FILTERED_DIFFUSE,
+        RESIDUAL
+    };
+
     struct options
     {
         std::string model_path = "data/wskp/classroom.wskp";
@@ -34,6 +41,9 @@ public:
         // ReSTIR can provide separate demodulated diffuse and reflection
         // buffers. WSKP filters only diffuse and remodulates/recombines both.
         bool demodulated_input = false;
+
+        // Diagnostic selection for non-demodulated reconstruction.
+        output_mode output = output_mode::FULL;
     };
 
     wskp_stage(

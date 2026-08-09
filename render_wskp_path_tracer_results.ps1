@@ -241,6 +241,7 @@ try {
         "--denoiser=wskp"
         "--wskp-model=$($selectedModel.Path)"
         "--wskp=$($selectedModel.Parameters)"
+        "--wskp-output=full"
         "--samples-per-pixel=1"
         "--accumulation=off"
         "--display=headless"
@@ -327,7 +328,14 @@ try {
         samples_per_pixel = 1
         accumulation = "off"
         denoiser = "wskp"
-        pipeline = @("path-tracer-1spp", "wskp", "filmic-tonemap", "png")
+        wskp_output = "full"
+        wskp_temporal_accumulation = $true
+        pipeline = @(
+            "path-tracer-1spp",
+            "wskp-temporal-accumulation-and-spatial-filtering",
+            "filmic-tonemap",
+            "png"
+        )
         wskp_model = $selectedModelName
         wskp_model_path = $selectedModel.Path
         wskp_parameters = $selectedModel.Parameters

@@ -495,6 +495,18 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         result.normal_limit_squared = opt.wskp.normal_limit_squared;
         result.min_alpha = opt.wskp.min_alpha;
         result.albedo_epsilon = opt.wskp.albedo_epsilon;
+        switch(opt.wskp_output)
+        {
+        case options::wskp_output_mode::FULL:
+            result.output = wskp_stage::output_mode::FULL;
+            break;
+        case options::wskp_output_mode::FILTERED_DIFFUSE:
+            result.output = wskp_stage::output_mode::FILTERED_DIFFUSE;
+            break;
+        case options::wskp_output_mode::RESIDUAL:
+            result.output = wskp_stage::output_mode::RESIDUAL;
+            break;
+        }
         return result;
     };
 

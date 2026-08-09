@@ -125,15 +125,61 @@ void main()
     current_irradiance /= max(albedo, vec3(runtime.albedo_epsilon));
 #endif
 
-    // Spatial-only inference: do not reproject or blend WSKP history. ReSTIR's
-    // own reservoir reuse is unchanged; only WSKP temporal accumulation is
-    // disabled. Keep writing current_history so the existing descriptor and
-    // resource layout remains compatible with wskp_stage.
-    vec3 accumulated = current_irradiance;
+    vec3 previous_irradiance = vec3(0.0f);
+    float previous_spp = 0.0f;
+    float total_weight = 0.0f;
+
+    if (runtime.frame_counter > 1u && valid_surface)
+    {
+        vec2 previous_pixel = imageLoad(in_screen_motion, p).xy;
+        previous_pixel.y = 1.0f - previous_pixel.y;
+        previous_pixel = previous_pixel * vec2(control.size) - vec2(0.5f);
+        ivec2 top_left = ivec2(floor(previous_pixel));
+        vec2 fraction = previous_pixel - vec2(top_left);
+        vec4 weights = vec4(
+            (1.0f - fraction.x) * (1.0f - fraction.y),
+            fraction.x * (1.0f - fraction.y),
+            (1.0f - fraction.x) * fraction.y,
+            fraction.x * fraction.y
+        );
+        const ivec2 offsets[4] = ivec2[4](
+            ivec2(0, 0), ivec2(1, 0),
+            ivec2(0, 1), ivec2(1, 1)
+        );
+        for (int i = 0; i < 4; ++i)
+        {
+            ivec3 q = ivec3(top_left + offsets[i], p.z);
+            if (valid_history_sample(q, current_pos, current_normal))
+            {
+                vec4 old_history = imageLoad(previous_history, q);
+                previous_irradiance += weights[i] * old_history.rgb;
+                previous_spp += weights[i] * old_history.a;
+                total_weight += weights[i];
+            }
+        }
+    }
+
+    float alpha = 1.0f;
+    if (total_weight > 1e-6f)
+    {
+        previous_irradiance /= total_weight;
+        previous_spp /= total_weight;
+        alpha = max(
+            1.0f / (previous_spp + 1.0f),
+            runtime.min_alpha
+        );
+    }
+
+    vec3 accumulated = mix(
+        previous_irradiance,
+        current_irradiance,
+        alpha
+    );
+    float accumulated_spp = alpha < 1.0f ? previous_spp + 1.0f : 1.0f;
     imageStore(
         current_history,
         p,
-        vec4(accumulated, 1.0f)
+        vec4(accumulated, accumulated_spp)
     );
 
     vec3 visible_color = pow(

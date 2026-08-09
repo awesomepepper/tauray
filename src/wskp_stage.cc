@@ -131,6 +131,13 @@ wskp_stage::wskp_stage(
         " viewports)"
     )
 {
+    if(opt.demodulated_input && opt.output != output_mode::FULL)
+    {
+        throw std::runtime_error(
+            "WSKP diagnostic output modes do not support demodulated input."
+        );
+    }
+
     {
         std::map<std::string, std::string> defines;
         if(opt.radiance_input)
@@ -160,6 +167,10 @@ wskp_stage::wskp_stage(
             defines["WSKP_RADIANCE_INPUT"];
         if(opt.demodulated_input)
             defines["WSKP_DEMODULATED_INPUT"];
+        if(opt.output == output_mode::FILTERED_DIFFUSE)
+            defines["WSKP_OUTPUT_FILTERED_DIFFUSE"];
+        else if(opt.output == output_mode::RESIDUAL)
+            defines["WSKP_OUTPUT_RESIDUAL"];
         shader_source source("shader/wskp_reconstruct.comp", defines);
         reconstruct_desc.add(source);
         reconstruct_comp.init(source, {&reconstruct_desc});

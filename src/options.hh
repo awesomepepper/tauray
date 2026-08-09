@@ -445,6 +445,14 @@
         "tools/export_wskp.py.", \
         "data/wskp/classroom.wskp" \
     ) \
+    TR_ENUM_OPT(wskp_output, options::wskp_output_mode, \
+        "Selects the WSKP reconstruction component written to the output. " \
+        "The diagnostic modes apply to non-demodulated inputs only.", \
+        options::wskp_output_mode::FULL, \
+        {"full", options::wskp_output_mode::FULL}, \
+        {"filtered-diffuse", options::wskp_output_mode::FILTERED_DIFFUSE}, \
+        {"residual", options::wskp_output_mode::RESIDUAL} \
+    ) \
     TR_STRUCT_OPT(wskp, \
         "Parameters for WSKP temporal preprocessing. " \
         "Position and normal limits are squared rejection thresholds; " \
@@ -678,6 +686,13 @@ struct options
         SVGF,
         BMFR,
         WSKP
+    };
+
+    enum class wskp_output_mode
+    {
+        FULL = 0,
+        FILTERED_DIFFUSE,
+        RESIDUAL
     };
 
     enum basic_pipeline_type

@@ -86,13 +86,14 @@ void main()
         int radius = int(kernel_index) + 1;
         vec3 weighted_irradiance = vec3(0.0f);
         float guide_sum = 0.0f;
-        for (int y = -radius; y <= radius; ++y)
-        for (int x = -radius; x <= radius; ++x)
+        int min_y = max(-radius, -p.y);
+        int max_y = min(radius, control.size.y - 1 - p.y);
+        int min_x = max(-radius, -p.x);
+        int max_x = min(radius, control.size.x - 1 - p.x);
+        for (int y = min_y; y <= max_y; ++y)
+        for (int x = min_x; x <= max_x; ++x)
         {
             ivec2 q2 = p.xy + ivec2(x, y);
-            if (any(lessThan(q2, ivec2(0))) ||
-                any(greaterThanEqual(q2, control.size)))
-                continue;
             ivec3 q = ivec3(q2, p.z);
             float guide = exp(load_logit(q, kernel_index));
             weighted_irradiance += guide *
@@ -122,7 +123,13 @@ void main()
         reflection * specular_modulation;
 #else
     vec3 residual = original_color.rgb - noisy_irradiance * albedo;
+#ifdef WSKP_OUTPUT_FILTERED_DIFFUSE
+    output_color = output_color * albedo;
+#elif defined(WSKP_OUTPUT_RESIDUAL)
+    output_color = residual;
+#else
     output_color = output_color * albedo + residual;
+#endif
 #endif
     if (any(isnan(output_color)) || any(isinf(output_color)))
 #ifdef WSKP_DEMODULATED_INPUT
