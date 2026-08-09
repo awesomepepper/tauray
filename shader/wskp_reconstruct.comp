@@ -59,6 +59,10 @@ void main()
 #else
     bool valid_surface = !any(isnan(position));
 #endif
+#ifdef WSKP_STRICT_IRRADIANCE_INPUT
+    valid_surface = valid_surface &&
+        imageLoad(current_irradiance, p).a > 0.5f;
+#endif
     vec3 albedo = source_albedo;
 #ifdef WSKP_BMFR_ALBEDO_REMOVED_INPUT
     bool usable_albedo = valid_surface &&
@@ -73,7 +77,11 @@ void main()
         false)
 #endif
     {
+#if defined(WSKP_STRICT_IRRADIANCE_INPUT) && defined(WSKP_OUTPUT_FILTERED_IRRADIANCE)
+        imageStore(out_color, p, vec4(0.0f, 0.0f, 0.0f, original_color.a));
+#else
         imageStore(out_color, p, original_color);
+#endif
         return;
     }
 #endif
