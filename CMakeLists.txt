@@ -70,6 +70,7 @@ find_package(libcbor QUIET)
 find_package(Vulkan REQUIRED)
 find_package(assimp REQUIRED)
 find_package(ZLIB REQUIRED)
+find_package(pugixml CONFIG REQUIRED)
 
 add_library(tauray-core STATIC
   external/stb_image.c
@@ -106,6 +107,7 @@ add_library(tauray-core STATIC
   src/gltf.cc
   src/gpu_buffer.cc
   src/headless.cc
+  src/imported_scene_loader.cc
   src/light.cc
   src/load_balancer.cc
   src/log.cc
@@ -116,6 +118,7 @@ add_library(tauray-core STATIC
   src/mesh.cc
   src/misc.cc
   src/model.cc
+  src/mitsuba.cc
   src/assimp.cc
   src/openxr.cc
   src/options.cc
@@ -201,7 +204,7 @@ target_include_directories(tauray-core PUBLIC SYSTEM
     "external/SPIRV-Headers/include"
     "external/Vulkan-Headers/include"
 )
-target_link_libraries(tauray-core PUBLIC SDL2::SDL2 glm::glm glslang SPIRV openxr_loader Vulkan::Vulkan vk-radix-sort assimp::assimp ZLIB::ZLIB)
+target_link_libraries(tauray-core PUBLIC SDL2::SDL2 glm::glm glslang SPIRV openxr_loader Vulkan::Vulkan vk-radix-sort assimp::assimp ZLIB::ZLIB pugixml::pugixml)
 target_link_libraries(tauray PUBLIC tauray-core SDL2::SDL2main)
 
 if(MSVC)

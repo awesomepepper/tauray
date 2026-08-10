@@ -8,6 +8,7 @@
     "nng",
     "libcbor",
     "assimp",
+    "pugixml",
     "zlib",
     "vulkan",
     "openxr-loader",

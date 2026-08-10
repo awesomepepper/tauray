@@ -6,6 +6,11 @@ target_link_libraries(pbrt_cpu_test PUBLIC tauray-core ZLIB::ZLIB)
 target_include_directories(pbrt_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
 add_test(NAME pbrt_cpu_test COMMAND pbrt_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+add_executable(mitsuba_cpu_test mitsuba_cpu_test.cc)
+target_link_libraries(mitsuba_cpu_test PUBLIC tauray-core)
+target_include_directories(mitsuba_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
+add_test(NAME mitsuba_cpu_test COMMAND mitsuba_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 add_executable(options_cpu_test options_cpu_test.cc)
 target_link_libraries(options_cpu_test PUBLIC tauray-core)
 target_include_directories(options_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
@@ -39,6 +44,17 @@ add_test(NAME pbrt_path_tracer_smoke
         --headless=${CMAKE_BINARY_DIR}/pbrt-path --filetype=none --frames=1
         --width=64 --height=64 ${CMAKE_CURRENT_SOURCE_DIR}/pbrt/features.pbrt
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+add_test(NAME mitsuba_path_tracer_smoke
+    COMMAND tauray --renderer=path-tracer --display=headless
+        --headless=${CMAKE_BINARY_DIR}/mitsuba-path --filetype=none --frames=1
+        --width=64 --height=64 ${CMAKE_CURRENT_SOURCE_DIR}/mitsuba/scene.xml
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+add_test(NAME mitsuba_restir_smoke
+    COMMAND tauray --renderer=restir --display=headless
+        --headless=${CMAKE_BINARY_DIR}/mitsuba-restir --filetype=none --frames=2
+        --width=64 --height=64 --max-ray-depth=3
+        ${CMAKE_CURRENT_SOURCE_DIR}/mitsuba/scene.xml
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 add_test(NAME pbrt_restir_smoke
     COMMAND tauray --renderer=restir --display=headless
         --headless=${CMAKE_BINARY_DIR}/pbrt-restir --filetype=none --frames=2
@@ -54,6 +70,14 @@ if(TAURAY_ENABLE_LEGACY_STEREO)
             ${CMAKE_CURRENT_SOURCE_DIR}/pbrt/features.pbrt
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()
+add_test(NAME mitsuba_stereo_restir_v21_smoke
+    COMMAND tauray --renderer=stereo-restir-v2.1 --display=headless
+        --headless=${CMAKE_BINARY_DIR}/mitsuba-stereo-v21 --filetype=none --frames=2
+        --width=64 --height=64 --camera-grid=2,1,0.064,0
+        --camera-recentering-distance=1 --max-ray-depth=3
+        --restir.shift-mapping-type=hybrid-shift
+        ${CMAKE_CURRENT_SOURCE_DIR}/mitsuba/scene.xml
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endif()
 
 if(TAURAY_ENABLE_GPU_TESTS)

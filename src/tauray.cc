@@ -28,6 +28,7 @@
 #include "gltf.hh"
 #include "assimp.hh"
 #include "pbrt.hh"
+#include "mitsuba.hh"
 #include "misc.hh"
 #include "load_balancer.hh"
 #include "json.hpp"
@@ -254,6 +255,12 @@ scene_data load_scenes(context& ctx, const options& opt)
         if(has_suffix(".pbrt") || has_suffix(".pbrt.gz"))
         {
             sa=load_pbrt(dev,*data.s,path);
+        }
+        else if(has_suffix(".xml") && mitsuba::is_scene_xml(path))
+        {
+            float output_aspect = opt.aspect_ratio > 0 ?
+                opt.aspect_ratio : opt.width / float(opt.height);
+            sa = load_mitsuba(dev, *data.s, path, output_aspect);
         }
         else if(fsp.extension() == ".gltf" || fsp.extension() == ".glb")
         {

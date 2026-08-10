@@ -12,8 +12,9 @@
 namespace tr
 {
 
-// CPU-only scene representation used by the PBRT importer. References are
-// stable vector indices; no Vulkan object is created while parsing/validating.
+// CPU-only scene representation shared by strict scene importers. References
+// are stable vector indices; no Vulkan object is created while parsing or
+// validating a source scene.
 struct imported_source_location
 {
     std::string file;
@@ -25,7 +26,7 @@ struct imported_source_location
 struct imported_texture
 {
     enum class kind { CONSTANT_FLOAT, CONSTANT_RGB, IMAGEMAP };
-    enum class wrap { REPEAT, CLAMP, BLACK };
+    enum class wrap { REPEAT, MIRROR, CLAMP, BLACK };
     enum class filter { POINT, BILINEAR, TRILINEAR };
 
     std::string name;
@@ -51,6 +52,7 @@ struct imported_material
     float roughness = 1.0f;
     float ior = 1.5f;
     float transmittance = 0.0f;
+    bool double_sided = true;
     uint32_t albedo_texture = no_texture;
     uint32_t normal_texture = no_texture;
     imported_source_location source;
@@ -104,6 +106,8 @@ struct imported_point_light
     vec3 to = vec3(0, 0, 1);
     float cone_angle = 30.0f;
     float cone_delta = 5.0f;
+    float radius = 0.0f;
+    std::string name;
     imported_source_location source;
 };
 
@@ -116,17 +120,26 @@ struct imported_directional_light
 
 struct imported_environment
 {
+    enum class projection { LAT_LONG, EQUAL_AREA };
+
     bool present = false;
     std::string filename;
     vec3 radiance = vec3(1);
     mat4 environment_to_world = mat4(1);
+    projection mapping = projection::LAT_LONG;
+    bool require_square = false;
     imported_source_location source;
 };
 
 struct imported_camera
 {
+    enum class fov_axis { VERTICAL, HORIZONTAL, DIAGONAL, SMALLER, LARGER };
+
     bool present = false;
     float fov_degrees = 90.0f;
+    fov_axis axis = fov_axis::VERTICAL;
+    float near_clip = 0.01f;
+    float far_clip = std::numeric_limits<float>::infinity();
     mat4 camera_from_world = mat4(1);
     imported_source_location source;
 };

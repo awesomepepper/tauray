@@ -1,13 +1,6 @@
 #include "pbrt.hh"
-#include "camera.hh"
-#include "environment_map.hh"
-#include "light.hh"
+#include "imported_scene_loader.hh"
 #include "log.hh"
-#include "material.hh"
-#include "mesh.hh"
-#include "model.hh"
-#include "sampler.hh"
-#include "texture.hh"
 #include "tinyply.h"
 
 #include <zlib.h>
@@ -887,6 +880,8 @@ private:
             fail(directive.source,"Infinite light images must use a linear EXR or HDR encoding.");
         output.environment.radiance = rgb(params,"l",vec3(1))*color_scale(params,"scale");
         output.environment.environment_to_world = state.ctm;
+        output.environment.mapping = imported_environment::projection::EQUAL_AREA;
+        output.environment.require_square = true;
         output.environment.source = directive.source;
     }
 
@@ -1140,245 +1135,19 @@ imported_scene parse(const std::string& path)
 
 namespace tr
 {
-namespace
-{
-
-vk::SamplerAddressMode sampler_address(imported_texture::wrap wrap)
-{
-    if(wrap == imported_texture::wrap::REPEAT) return vk::SamplerAddressMode::eRepeat;
-    if(wrap == imported_texture::wrap::CLAMP) return vk::SamplerAddressMode::eClampToEdge;
-    return vk::SamplerAddressMode::eClampToBorder;
-}
-
-material convert_material(
-    const imported_material& source,
-    const std::vector<texture*>& textures,
-    const std::vector<sampler*>& samplers
-){
-    material result;
-    result.name = source.name;
-    result.albedo_factor = vec4(source.albedo, 1);
-    result.metallic_factor = source.metallic;
-    result.roughness_factor = source.roughness;
-    result.ior = source.ior;
-    result.transmittance = source.transmittance;
-    result.double_sided = true;
-    if(source.albedo_texture != imported_material::no_texture)
-        result.albedo_tex = {textures[source.albedo_texture], samplers[source.albedo_texture]};
-    if(source.normal_texture != imported_material::no_texture)
-        result.normal_tex = {textures[source.normal_texture], samplers[source.normal_texture]};
-    return result;
-}
-
-std::unique_ptr<mesh> convert_mesh(
-    device_mask dev,
-    const imported_mesh& source
-){
-    std::vector<mesh::vertex> vertices(source.vertices.size());
-    mat3 normal_matrix = transpose(inverse(mat3(source.local_transform)));
-    for(size_t i=0;i<source.vertices.size();++i)
-    {
-        const imported_vertex& input=source.vertices[i];
-        mesh::vertex& output=vertices[i];
-        output.pos=pvec3(source.local_transform*vec4(input.position,1));
-        vec3 normal=normal_matrix*vec3(input.normal);
-        output.normal=pvec3(length2(normal)>0?normalize(normal):vec3(0));
-        output.uv=input.uv;
-        vec3 tangent=mat3(source.local_transform)*vec3(input.tangent);
-        output.tangent=pvec4(length2(tangent)>0?normalize(tangent):vec3(0),input.tangent.w);
-    }
-    std::vector<uint32_t> indices=source.indices;
-    bool swaps_handedness=determinant(mat3(source.local_transform))<0;
-    if(source.reverse_orientation != swaps_handedness)
-    {
-        for(size_t i=0;i<indices.size();i+=3) std::swap(indices[i+1],indices[i+2]);
-        for(auto& vertex:vertices)
-        {
-            vertex.normal=-vertex.normal;
-            vertex.tangent.w=-vertex.tangent.w;
-        }
-    }
-    auto result=std::make_unique<mesh>(dev,std::move(vertices),std::move(indices));
-    if(!source.has_normals) result->calculate_normals();
-    if(!source.has_tangents) result->calculate_tangents();
-    result->refresh_buffers();
-    return result;
-}
-
-void add_model_entity(scene& s, const std::string& name, model&& value, const mat4& transform=mat4(1))
-{
-    transformable node;
-    node.set_transform(transform);
-    node.set_static(true);
-    s.add(std::move(node),std::move(value),name_component{name});
-}
-
-void validate_environment_transform(const imported_environment& environment)
-{
-    if(length(vec3(environment.environment_to_world[3]))>1e-5f)
-        pbrt::fail(environment.source,"Infinite light transform must be a pure rotation without translation.");
-    mat3 rotation(environment.environment_to_world);
-    for(int i=0;i<3;++i)
-    {
-        if(std::abs(length(rotation[i])-1.0f)>1e-4f)
-            pbrt::fail(environment.source,"Infinite light transform must be a rigid orthogonal rotation.");
-        for(int j=i+1;j<3;++j)
-            if(std::abs(dot(rotation[i],rotation[j]))>1e-4f)
-                pbrt::fail(environment.source,"Infinite light transform must be a rigid orthogonal rotation.");
-    }
-    if(std::abs(std::abs(determinant(rotation))-1.0f)>1e-4f)
-        pbrt::fail(environment.source,"Infinite light transform may not contain scale or shear.");
-}
-
-} // namespace
 
 scene_assets load_pbrt(device_mask dev, scene& s, const std::string& path)
 {
-    TR_LOG("Started loading PBRT v4 scene from ",path);
-    imported_scene imported=pbrt::parse(path);
-    scene_assets assets;
-
-    std::vector<texture*> texture_ptrs(imported.textures.size(),nullptr);
-    std::vector<sampler*> sampler_ptrs(imported.textures.size(),nullptr);
-    for(size_t i=0;i<imported.textures.size();++i)
-    {
-        const imported_texture& source=imported.textures[i];
-        if(source.type!=imported_texture::kind::IMAGEMAP) continue;
-        if(!fs::exists(source.filename))
-            pbrt::fail(source.source,"Texture file does not exist: '"+source.filename+"'.");
-        auto tex=std::make_unique<texture>(dev,source.filename);
-        texture_ptrs[i]=tex.get();
-        assets.textures.push_back(std::move(tex));
-
-        vk::Filter filter=source.filtering==imported_texture::filter::POINT?
-            vk::Filter::eNearest:vk::Filter::eLinear;
-        bool mipmaps=source.filtering==imported_texture::filter::TRILINEAR;
-        vk::SamplerMipmapMode mip=mipmaps?vk::SamplerMipmapMode::eLinear:vk::SamplerMipmapMode::eNearest;
-        vk::SamplerAddressMode address=sampler_address(source.wrapping);
-        auto sample=std::make_unique<sampler>(dev,filter,filter,address,address,mip,1,true,mipmaps);
-        sampler_ptrs[i]=sample.get();
-        assets.samplers.push_back(std::move(sample));
-    }
-
-    std::vector<material> materials;
-    materials.reserve(imported.materials.size());
-    for(const imported_material& source:imported.materials)
-        materials.push_back(convert_material(source,texture_ptrs,sampler_ptrs));
-
-    std::vector<mesh*> mesh_ptrs(imported.meshes.size(),nullptr);
-    size_t skipped_empty_mesh_count=0;
-    for(size_t i=0;i<imported.meshes.size();++i)
-    {
-        const imported_mesh& source=imported.meshes[i];
-        if(source.vertices.empty() || source.indices.size()<3)
-        {
-            skipped_empty_mesh_count++;
-            continue;
-        }
-        auto value=convert_mesh(dev,source);
-        mesh_ptrs[i]=value.get();
-        assets.meshes.push_back(std::move(value));
-    }
-    if(skipped_empty_mesh_count!=0)
-        TR_WARN("Skipped ",skipped_empty_mesh_count,
-            " PBRT mesh(es) with no triangles.");
-
-    for(uint32_t mesh_index:imported.world_meshes)
-    {
-        if(mesh_ptrs[mesh_index]==nullptr) continue;
-        const imported_mesh& source=imported.meshes[mesh_index];
-        material mat=materials[source.material];
-        if(source.emissive) mat.emission_factor=source.emission;
-        add_model_entity(s,source.name,model(mat,mesh_ptrs[mesh_index]));
-    }
-
-    for(const imported_instance& instance:imported.instances)
-    {
-        model value;
-        for(uint32_t mesh_index:imported.objects[instance.object].meshes)
-        {
-            if(mesh_ptrs[mesh_index]==nullptr) continue;
-            const imported_mesh& source=imported.meshes[mesh_index];
-            material mat=materials[source.material];
-            if(source.emissive) mat.emission_factor=source.emission;
-            value.add_vertex_group(mat,mesh_ptrs[mesh_index]);
-        }
-        if(value.group_count()!=0)
-            add_model_entity(s,instance.name,std::move(value),instance.transform);
-    }
-
-    for(size_t i=0;i<imported.point_lights.size();++i)
-    {
-        const imported_point_light& source=imported.point_lights[i];
-        transformable transform;
-        transform.set_position(source.from);
-        if(source.type==imported_point_light::kind::POINT)
-            s.add(std::move(transform),point_light(source.intensity,0),name_component{"PBRT point light "+std::to_string(i)});
-        else
-        {
-            if(length2(source.to-source.from)<1e-12f) pbrt::fail(source.source,"Spot light from/to points are degenerate.");
-            transform.set_direction(normalize(source.to-source.from));
-            spotlight light(source.intensity,source.cone_angle+source.cone_delta,1,0);
-            light.set_inner_angle(source.cone_angle);
-            s.add(std::move(transform),std::move(light),name_component{"PBRT spot light "+std::to_string(i)});
-        }
-    }
-    for(size_t i=0;i<imported.directional_lights.size();++i)
-    {
-        const imported_directional_light& source=imported.directional_lights[i];
-        transformable transform;
-        transform.set_direction(source.direction);
-        s.add(std::move(transform),directional_light(source.radiance,0),name_component{"PBRT distant light "+std::to_string(i)});
-    }
-
-    if(imported.environment.present)
-    {
-        validate_environment_transform(imported.environment);
-        entity id=s.add(name_component{"PBRT infinite light"});
-        environment_map* env=nullptr;
-        if(imported.environment.filename.empty())
-            s.emplace<environment_map>(id,dev,imported.environment.radiance,environment_map::EQUAL_AREA);
-        else
-        {
-            if(!fs::exists(imported.environment.filename)) pbrt::fail(imported.environment.source,"Environment map does not exist: '"+imported.environment.filename+"'.");
-            s.emplace<environment_map>(id,dev,imported.environment.filename,environment_map::EQUAL_AREA,imported.environment.radiance);
-        }
-        env=s.get<environment_map>(id);
-        if(!imported.environment.filename.empty() && env->texture::get_size().x!=env->texture::get_size().y)
-            pbrt::fail(imported.environment.source,"PBRT equal-area infinite light images must be square.");
-        mat4 rotation=imported.environment.environment_to_world;
-        rotation[3]=vec4(0,0,0,1);
-        env->set_transform(rotation);
-    }
-
-    if(imported.camera.present)
-    {
-        mat4 camera_to_world=inverse(imported.camera.camera_from_world);
-        vec3 position=vec3(camera_to_world[3]);
-        vec3 forward=normalize(vec3(camera_to_world[2]));
-        vec3 up=normalize(vec3(camera_to_world[1]));
-        transformable transform;
-        transform.set_position(position);
-        transform.lookat(position+forward,up);
-        camera cam;
-        cam.perspective(imported.camera.fov_degrees,1.0f,0.01f,INFINITY);
-        s.add(std::move(transform),std::move(cam),name_component{"PBRT camera"});
-    }
-
-    std::unordered_map<std::string,size_t> warning_counts;
-    for(const std::string& warning:imported.warnings) warning_counts[warning]++;
-    for(const auto& [warning,count]:warning_counts)
-        TR_WARN(warning,count>1?" (":"",count>1?std::to_string(count):"",count>1?" occurrences)":"");
-    size_t triangle_count=0;
-    for(const imported_mesh& value:imported.meshes) triangle_count+=value.indices.size()/3;
-    TR_LOG("Finished loading PBRT scene: ",
-        imported.meshes.size()-skipped_empty_mesh_count," non-empty meshes, ",
-        skipped_empty_mesh_count," empty mesh(es) skipped, ",
-        imported.objects.size()," object prototype(s), ",imported.instances.size(),
-        " instances, ",triangle_count," unique triangles, ",
-        imported.point_lights.size()+imported.directional_lights.size(),
-        " finite lights, environment=",imported.environment.present?"yes":"no",".");
-    return assets;
+    TR_LOG("Started loading PBRT v4 scene from ", path);
+    imported_scene imported = pbrt::parse(path);
+    imported_scene_load_options options;
+    options.format_name = "PBRT";
+    options.entity_prefix = "PBRT";
+    // PBRT's importer historically created a vertical-FOV camera at aspect 1;
+    // Tauray applies the selected display aspect afterwards. Preserve that
+    // behavior exactly through the shared converter.
+    options.output_aspect = 1.0f;
+    return load_imported_scene(dev, s, imported, options);
 }
 
 } // namespace tr

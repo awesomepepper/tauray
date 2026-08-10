@@ -1,0 +1,35 @@
+<scene>
+  <shape type="obj" id="diffuseTriangle">
+    <string name="filename" value="triangle.obj"/>
+    <ref id="diffuseAlias"/>
+  </shape>
+  <shape type="obj" id="plasticTriangle">
+    <string name="filename" value="triangle.obj"/>
+    <transform name="to_world">
+      <translate x="1" y="0" z="0"/>
+      <scale x="2" y="2" z="2"/>
+    </transform>
+    <boolean name="face_normals" value="true"/>
+    <ref id="matPlastic"/>
+  </shape>
+  <shape type="obj" id="metalTriangle">
+    <string name="filename" value="triangle.obj"/>
+    <boolean name="flip_tex_coords" value="false"/>
+    <ref id="matMetal"/>
+  </shape>
+  <shape type="obj" id="glassTriangle">
+    <string name="filename" value="triangle.obj"/>
+    <ref id="matGlass"/>
+    <medium type="homogeneous" name="interior">
+      <rgb name="albedo" value="0, 0, 0"/>
+      <rgb name="sigma_t" value="0.1, 0.2, 0.3"/>
+      <float name="scale" value="2"/>
+    </medium>
+  </shape>
+  <shape type="sphere" id="fixtureLight">
+    <float name="radius" value="0.5"/>
+    <point name="center" value="0, 2, 0"/>
+    <bsdf type="twosided"><bsdf type="diffuse"><rgb name="reflectance" value="0,0,0"/></bsdf></bsdf>
+    <emitter type="area"><rgb name="radiance" value="4, 8, 12"/></emitter>
+  </shape>
+</scene>

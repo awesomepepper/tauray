@@ -1,0 +1,49 @@
+<scene version="3.0.0">
+  <default name="texture_file" value="tiny.ppm"/>
+  <path value="."/>
+  <integrator type="path">
+    <integer name="max_depth" value="12"/>
+  </integrator>
+  <sensor type="perspective">
+    <float name="fov" value="60"/>
+    <string name="fov_axis" value="x"/>
+    <float name="near_clip" value="0.05"/>
+    <float name="far_clip" value="100"/>
+    <transform name="to_world">
+      <lookat origin="0, 0, -3" target="0, 0, 0" up="0, 1, 0"/>
+    </transform>
+    <sampler type="independent"><integer name="sample_count" value="4"/></sampler>
+    <film type="hdrfilm"><integer name="width" value="64"/><rfilter type="box"/></film>
+  </sensor>
+
+  <bsdf type="twosided" id="matDiffuse">
+    <bsdf type="diffuse">
+      <texture name="reflectance" type="bitmap">
+        <string name="filename" value="$texture_file"/>
+        <string name="filter_type" value="nearest"/>
+        <string name="wrap_mode" value="mirror"/>
+      </texture>
+    </bsdf>
+  </bsdf>
+  <alias id="matDiffuse" as="diffuseAlias"/>
+  <bsdf type="roughplastic" id="matPlastic">
+    <float name="alpha" value="0.25"/>
+    <string name="distribution" value="beckmann"/>
+    <float name="int_ior" value="1.5"/>
+    <float name="ext_ior" value="1"/>
+    <rgb name="diffuse_reflectance" value="0.2, 0.3, 0.4"/>
+  </bsdf>
+  <bsdf type="roughconductor" id="matMetal">
+    <float name="alpha" value="0.16"/>
+    <string name="distribution" value="ggx"/>
+    <rgb name="eta" value="0.2, 0.9, 1.1"/>
+    <rgb name="k" value="3.9, 2.5, 2.1"/>
+    <rgb name="specular_reflectance" value="0.5, 0.5, 0.5"/>
+  </bsdf>
+  <bsdf type="dielectric" id="matGlass">
+    <float name="int_ior" value="1.5"/>
+    <float name="ext_ior" value="1"/>
+  </bsdf>
+
+  <include filename="shapes.xml"/>
+</scene>
