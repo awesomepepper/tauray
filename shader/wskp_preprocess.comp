@@ -163,6 +163,12 @@ void main()
     if (runtime.frame_counter > 1u && valid_surface)
     {
         vec2 previous_pixel = imageLoad(in_screen_motion, p).xy;
+#ifdef WSKP_FLIP_REPROJECTION_Y
+        // Path Tracer camera projection UV uses the opposite vertical
+        // orientation from storage-image row coordinates.  Convert the UV
+        // before fetching previous world-position/normal/history pixels.
+        previous_pixel.y = 1.0f - previous_pixel.y;
+#endif
         previous_pixel = previous_pixel * vec2(control.size) - vec2(0.5f);
         ivec2 top_left = ivec2(floor(previous_pixel));
         vec2 fraction = previous_pixel - vec2(top_left);
@@ -222,6 +228,14 @@ void main()
         vec3(0.454545f)
     );
     vec3 encoded_normal = current_normal * 0.5f + 0.5f;
+#ifdef WSKP_STRICT_IRRADIANCE_INPUT
+    // Match the strict Python input contract exactly.  Invalid surface pixels
+    // are zero in every guide channel; leaving an encoded (0.5, 0.5, 0.5)
+    // normal here lets the five convolution layers bleed a false boundary
+    // signal into nearby valid pixels.
+    if (!valid_surface)
+        encoded_normal = vec3(0.0f);
+#endif
 
     uint min_bits = depth_ranges.values[uint(p.z) * 2u];
     uint max_bits = depth_ranges.values[uint(p.z) * 2u + 1u];

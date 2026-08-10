@@ -5,6 +5,7 @@ param(
     [ValidateSet("on", "off")]
     [string]$Temporal = "on",
     [int]$Frames = 60,
+    [int]$SkipFrames = 0,
     [int]$Width = 1280,
     [int]$Height = 720,
     [int]$RngSeed = 20260804,
@@ -55,6 +56,7 @@ $common = @(
     "--format=rgb32"
     "--compression=zip"
     "--frames=$Frames"
+    "--skip-frames=$SkipFrames"
     "--rng-seed=$RngSeed"
     "--rng-frame-period=0"
     "--width=$Width"

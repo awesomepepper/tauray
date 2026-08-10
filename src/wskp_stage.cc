@@ -173,6 +173,8 @@ wskp_stage::wskp_stage(
         std::map<std::string, std::string> defines;
         if(opt.screen_space_geometry)
             defines["WSKP_SCREEN_SPACE_GEOMETRY"];
+        else
+            defines["WSKP_FLIP_REPROJECTION_Y"];
         if(opt.screen_space_depth)
             defines["WSKP_SCREEN_SPACE_DEPTH"];
         if(opt.rt_feature_guides)
