@@ -77,13 +77,22 @@ void main()
         false)
 #endif
     {
-#if defined(WSKP_STRICT_IRRADIANCE_INPUT) && defined(WSKP_OUTPUT_FILTERED_IRRADIANCE)
+#if defined(WSKP_STRICT_IRRADIANCE_INPUT) && \
+    (defined(WSKP_OUTPUT_FILTERED_IRRADIANCE) || \
+     defined(WSKP_OUTPUT_ACCUMULATED_IRRADIANCE))
         imageStore(out_color, p, vec4(0.0f, 0.0f, 0.0f, original_color.a));
 #else
         imageStore(out_color, p, original_color);
 #endif
         return;
     }
+#endif
+
+#ifdef WSKP_OUTPUT_ACCUMULATED_IRRADIANCE
+    // Preserve history.a in the exported alpha channel so temporal audits can
+    // compare the accumulated sample count as well as RGB.
+    imageStore(out_color, p, imageLoad(accumulated_irradiance, p));
+    return;
 #endif
 
     float max_alpha_logit = load_logit(p, 6u);

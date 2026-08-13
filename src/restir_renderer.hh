@@ -30,6 +30,9 @@ public:
         // If shade_fake_indirect is set and scene contains SH grids, hybrid
         // DDISH-GI rendering is used.
         restir_stage::options restir_options;
+        // Resolved CLI value. ReSTIR only allocates/writes diffuse and
+        // reflection when this is true; otherwise color is full radiance.
+        bool demodulated_output = false;
         std::optional<svgf_stage::options> svgf_options;
         std::optional<wskp_stage::options> wskp_options;
         std::optional<taa_stage::options> taa_options;

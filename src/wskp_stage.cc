@@ -153,11 +153,12 @@ wskp_stage::wskp_stage(
     }
     if(opt.strict_irradiance_input &&
        opt.output != output_mode::FULL &&
-       opt.output != output_mode::FILTERED_IRRADIANCE)
+       opt.output != output_mode::FILTERED_IRRADIANCE &&
+       opt.output != output_mode::ACCUMULATED_IRRADIANCE)
     {
         throw std::runtime_error(
             "Strict irradiance input supports only full or "
-            "filtered-irradiance output."
+            "filtered-irradiance or accumulated-irradiance output."
         );
     }
 
@@ -216,6 +217,8 @@ wskp_stage::wskp_stage(
             defines["WSKP_OUTPUT_FILTERED_DIFFUSE"];
         else if(opt.output == output_mode::FILTERED_IRRADIANCE)
             defines["WSKP_OUTPUT_FILTERED_IRRADIANCE"];
+        else if(opt.output == output_mode::ACCUMULATED_IRRADIANCE)
+            defines["WSKP_OUTPUT_ACCUMULATED_IRRADIANCE"];
         else if(opt.output == output_mode::RESIDUAL)
             defines["WSKP_OUTPUT_RESIDUAL"];
         shader_source source("shader/wskp_reconstruct.comp", defines);

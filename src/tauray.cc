@@ -265,7 +265,8 @@ scene_data load_scenes(context& ctx, const options& opt)
         else if(fsp.extension() == ".gltf" || fsp.extension() == ".glb")
         {
             sa = load_gltf(
-                dev, *data.s, path, opt.force_single_sided, opt.force_double_sided
+                dev, *data.s, path, opt.force_single_sided,
+                opt.force_double_sided, opt.gltf_pbrt_metadata_lights
             );
         }
         else
@@ -627,6 +628,9 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::wskp_output_mode::FILTERED_IRRADIANCE:
             result.output = wskp_stage::output_mode::FILTERED_IRRADIANCE;
             break;
+        case options::wskp_output_mode::ACCUMULATED_IRRADIANCE:
+            result.output = wskp_stage::output_mode::ACCUMULATED_IRRADIANCE;
+            break;
         case options::wskp_output_mode::RESIDUAL:
             result.output = wskp_stage::output_mode::RESIDUAL;
             break;
@@ -882,6 +886,38 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
                 else if(opt.denoiser == options::denoiser_type::WSKP)
                     re_opt.wskp_options = get_wskp_options();
+
+                switch(opt.restir.demodulated_output)
+                {
+                case options::restir_demodulated_output_mode::ON:
+                    re_opt.demodulated_output = true;
+                    break;
+                case options::restir_demodulated_output_mode::OFF:
+                    re_opt.demodulated_output = false;
+                    break;
+                case options::restir_demodulated_output_mode::AUTO:
+                    re_opt.demodulated_output =
+                        re_opt.svgf_options.has_value() ||
+                        (re_opt.wskp_options.has_value() &&
+                         opt.wskp_input == options::wskp_input_mode::RENDERER_DEFAULT);
+                    break;
+                }
+
+                if(re_opt.svgf_options && !re_opt.demodulated_output)
+                    throw std::runtime_error(
+                        "SVGF requires --restir.demodulated-output=on."
+                    );
+                if(re_opt.wskp_options)
+                {
+                    const bool renderer_default = opt.wskp_input ==
+                        options::wskp_input_mode::RENDERER_DEFAULT;
+                    if(renderer_default != re_opt.demodulated_output)
+                        throw std::runtime_error(
+                            "WSKP renderer-default requires "
+                            "--restir.demodulated-output=on; radiance-albedo, "
+                            "bmfr-albedo-removed and strict-irradiance require off."
+                        );
+                }
 
                 return new restir_renderer(ctx, re_opt);
             }

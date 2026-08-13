@@ -408,9 +408,16 @@ void load_gltf_node(
 
         if(c.type == "perspective")
         {
+            // In glTF, omitting zfar selects an infinite projection.  TinyGLTF
+            // represents the missing optional value as zero, which would put
+            // the far plane behind znear and clip the entire scene in Tauray.
+            float far = c.perspective.zfar > c.perspective.znear ?
+                c.perspective.zfar : INFINITY;
+            float aspect = c.perspective.aspectRatio > 0.0 ?
+                c.perspective.aspectRatio : 1.0f;
             cam.perspective(
-                glm::degrees(c.perspective.yfov), c.perspective.aspectRatio,
-                c.perspective.znear, c.perspective.zfar
+                glm::degrees(c.perspective.yfov), aspect,
+                c.perspective.znear, far
             );
         }
         else if(c.type == "orthographic")
@@ -514,7 +521,8 @@ scene_assets load_gltf(
     scene& s,
     const std::string& path,
     bool force_single_sided,
-    bool force_double_sided
+    bool force_double_sided,
+    bool import_pbrt_metadata_lights
 ){
     TR_LOG("Started loading glTF scene from ", path);
     scene_assets md;

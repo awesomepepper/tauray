@@ -11,7 +11,8 @@ scene_assets load_gltf(
     scene& s,
     const std::string& path,
     bool force_single_sided = false,
-    bool force_double_sided = false
+    bool force_double_sided = false,
+    bool import_pbrt_metadata_lights = false
 );
 
 }

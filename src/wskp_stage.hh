@@ -25,6 +25,7 @@ public:
         FULL = 0,
         FILTERED_DIFFUSE,
         FILTERED_IRRADIANCE,
+        ACCUMULATED_IRRADIANCE,
         RESIDUAL
     };
 

@@ -146,6 +146,9 @@
         "are not playing during the warmup frames.", \
         0, 0, INT_MAX) \
     TR_STRING_OPT(envmap, "Path to a lat-long .hdr environment map.", "") \
+    TR_BOOL_OPT(gltf_pbrt_metadata_lights, \
+        "Imports metadata-only PBRT distant and infinite lights stored in " \
+        "glTF extras.pbrt.light_sources.", false) \
     TR_FLAG_STRING_OPT(animation, \
         "Play the given animation for all objects in the scene, excluding " \
         "camera in interactive mode. If specified as a flag, the first found " \
@@ -481,6 +484,7 @@
         {"full", options::wskp_output_mode::FULL}, \
         {"filtered-diffuse", options::wskp_output_mode::FILTERED_DIFFUSE}, \
         {"filtered-irradiance", options::wskp_output_mode::FILTERED_IRRADIANCE}, \
+        {"accumulated-irradiance", options::wskp_output_mode::ACCUMULATED_IRRADIANCE}, \
         {"residual", options::wskp_output_mode::RESIDUAL} \
     ) \
     TR_STRUCT_OPT(wskp, \
@@ -619,6 +623,13 @@
         "Parameters for ReSTIR", \
         TR_STRUCT_OPT_FLOAT(max_confidence, 16, 0, FLT_MAX) \
         TR_STRUCT_OPT_BOOL(temporal_reuse, true) \
+        TR_STRUCT_OPT_ENUM(demodulated_output, \
+            options::restir_demodulated_output_mode, \
+            options::restir_demodulated_output_mode::AUTO, \
+            {"auto", options::restir_demodulated_output_mode::AUTO}, \
+            {"on", options::restir_demodulated_output_mode::ON}, \
+            {"off", options::restir_demodulated_output_mode::OFF} \
+        ) \
         TR_STRUCT_OPT_INT(canonical_samples, 1, 1, INT_MAX) \
         TR_STRUCT_OPT_INT(spatial_samples, 2, 0, 16) \
         TR_STRUCT_OPT_INT(passes, 1, 0, INT_MAX) \
@@ -723,6 +734,7 @@ struct options
         FULL = 0,
         FILTERED_DIFFUSE,
         FILTERED_IRRADIANCE,
+        ACCUMULATED_IRRADIANCE,
         RESIDUAL
     };
 
@@ -732,6 +744,13 @@ struct options
         RADIANCE_ALBEDO,
         BMFR_ALBEDO_REMOVED,
         STRICT_IRRADIANCE
+    };
+
+    enum class restir_demodulated_output_mode
+    {
+        AUTO = 0,
+        ON,
+        OFF
     };
 
     enum basic_pipeline_type
