@@ -100,6 +100,25 @@ int main()
         "command-line status output has incorrect value"
     )) return 1;
 
+    tr::options nrd_options;
+    if(!require(
+        tr::parse_command(
+            "denoiser nrd\n"
+            "nrd.denoising-range 1234.5\n"
+            "nrd.max-history-frames 17\n"
+            "nrd.validation on\n",
+            nrd_options
+        ),
+        "failed to parse NRD options"
+    )) return 1;
+    if(!require(
+        nrd_options.denoiser == tr::options::denoiser_type::NRD &&
+        nrd_options.nrd.denoising_range == 1234.5f &&
+        nrd_options.nrd.max_history_frames == 17 &&
+        nrd_options.nrd.validation,
+        "NRD options have incorrect values"
+    )) return 1;
+
     tr::options legacy_options;
 #ifdef TAURAY_ENABLE_LEGACY_STEREO
     if(!require(

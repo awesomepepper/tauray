@@ -26,6 +26,9 @@ public:
 
     projection_type get_projection_type() const;
     mat4 get_projection_matrix() const;
+    // NRD and other temporal reconstruction algorithms consume camera jitter
+    // separately from the projection matrix.
+    mat4 get_unjittered_projection_matrix() const;
 
     void set_near(float near);
     void set_far(float far);

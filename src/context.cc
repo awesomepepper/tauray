@@ -379,6 +379,12 @@ void context::init_devices()
         VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME,
         VK_EXT_CALIBRATED_TIMESTAMPS_EXTENSION_NAME,
         VK_EXT_ROBUSTNESS_2_EXTENSION_NAME,
+#ifdef TAURAY_ENABLE_NRD
+        VK_KHR_COPY_COMMANDS_2_EXTENSION_NAME,
+        VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME,
+        VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME,
+        VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME,
+#endif
     };
 
     if(opt.enable_vulkan_validation)
@@ -438,6 +444,11 @@ void context::init_devices()
             vk::PhysicalDeviceFeatures2,
             vk::PhysicalDeviceVulkan11Features,
             vk::PhysicalDeviceVulkan12Features,
+#ifdef TAURAY_ENABLE_NRD
+            vk::PhysicalDeviceDynamicRenderingFeaturesKHR,
+            vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT,
+            vk::PhysicalDeviceSynchronization2FeaturesKHR,
+#endif
             // The rest are needed for ray tracing
             vk::PhysicalDeviceRayTracingPipelineFeaturesKHR,
             vk::PhysicalDeviceAccelerationStructureFeaturesKHR,
@@ -447,6 +458,18 @@ void context::init_devices()
         auto& feats = feats_pack.get<vk::PhysicalDeviceFeatures2>();
         auto& vulkan_11_feats = feats_pack.get<vk::PhysicalDeviceVulkan11Features>();
         auto& vulkan_12_feats = feats_pack.get<vk::PhysicalDeviceVulkan12Features>();
+#ifdef TAURAY_ENABLE_NRD
+        auto& dynamic_rendering_feats =
+            feats_pack.get<vk::PhysicalDeviceDynamicRenderingFeaturesKHR>();
+        auto& extended_dynamic_state_feats =
+            feats_pack.get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>();
+        auto& synchronization_2_feats =
+            feats_pack.get<vk::PhysicalDeviceSynchronization2FeaturesKHR>();
+        bool has_dynamic_rendering = dynamic_rendering_feats.dynamicRendering;
+        bool has_extended_dynamic_state =
+            extended_dynamic_state_feats.extendedDynamicState;
+        bool has_synchronization_2 = synchronization_2_feats.synchronization2;
+#endif
         auto& rt_feats =
             feats_pack.get<vk::PhysicalDeviceRayTracingPipelineFeaturesKHR>();
         auto& rq_feats =
@@ -470,10 +493,19 @@ void context::init_devices()
         vulkan_11_feats.multiview = true;
         vulkan_12_feats.bufferDeviceAddress = true;
         robustness_feats.nullDescriptor = VK_TRUE;
+#ifdef TAURAY_ENABLE_NRD
+        dynamic_rendering_feats.dynamicRendering = VK_TRUE;
+        extended_dynamic_state_feats.extendedDynamicState = VK_TRUE;
+        synchronization_2_feats.synchronization2 = VK_TRUE;
+#endif
 
         // If we're not ray tracing, cut off the ray tracing features.
         if(opt.disable_ray_tracing)
+#ifdef TAURAY_ENABLE_NRD
+            synchronization_2_feats.pNext = nullptr;
+#else
             vulkan_12_feats.pNext = nullptr;
+#endif
 
         device dev_data;
         for(uint32_t i = 0; i < queue_family_props.size(); ++i)
@@ -546,6 +578,11 @@ void context::init_devices()
         if(
             has_extensions(required_device_extensions, available_extensions) &&
             dev_data.has_graphics && dev_data.has_compute
+#ifdef TAURAY_ENABLE_NRD
+            && has_synchronization_2
+            && has_dynamic_rendering
+            && has_extended_dynamic_state
+#endif
         ){
             TR_LOG("Using device: ", props.deviceName);
 

@@ -672,6 +672,26 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         }
     }
 
+    if(opt.denoiser == options::denoiser_type::NRD)
+    {
+        const auto* renderer_type =
+            std::get_if<options::basic_pipeline_type>(&opt.renderer);
+        if(!renderer_type ||
+           (*renderer_type != options::RESTIR &&
+            *renderer_type != options::RESTIR_HYBRID))
+        {
+            throw std::runtime_error(
+                "NRD is supported only by the ReSTIR and ReSTIR hybrid "
+                "renderers."
+            );
+        }
+#ifndef TAURAY_ENABLE_NRD
+        throw std::runtime_error(
+            "This tauray build was configured without NRD support."
+        );
+#endif
+    }
+
     if(auto rtype = std::get_if<feature_stage::feature>(&opt.renderer))
     {
         feature_renderer::options rt_opt;
@@ -921,6 +941,21 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
                 else if(opt.denoiser == options::denoiser_type::WSKP)
                     re_opt.wskp_options = get_wskp_options();
+                else if(opt.denoiser == options::denoiser_type::NRD)
+                {
+#ifdef TAURAY_ENABLE_NRD
+                    nrd_stage::options nrd_opt;
+                    nrd_opt.denoising_range = opt.nrd.denoising_range;
+                    nrd_opt.max_history_frames =
+                        uint32_t(opt.nrd.max_history_frames);
+                    nrd_opt.validation = opt.nrd.validation;
+                    re_opt.nrd_options = nrd_opt;
+#else
+                    throw std::runtime_error(
+                        "This tauray build was configured without NRD support."
+                    );
+#endif
+                }
 
                 switch(opt.restir.demodulated_output)
                 {
@@ -935,6 +970,10 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                         re_opt.svgf_options.has_value() ||
                         (re_opt.wskp_options.has_value() &&
                          opt.wskp_input == options::wskp_input_mode::RENDERER_DEFAULT);
+#ifdef TAURAY_ENABLE_NRD
+                    re_opt.demodulated_output = re_opt.demodulated_output ||
+                        re_opt.nrd_options.has_value();
+#endif
                     break;
                 }
 
@@ -942,6 +981,12 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                     throw std::runtime_error(
                         "SVGF requires --restir.demodulated-output=on."
                     );
+#ifdef TAURAY_ENABLE_NRD
+                if(re_opt.nrd_options && !re_opt.demodulated_output)
+                    throw std::runtime_error(
+                        "NRD requires --restir.demodulated-output=on."
+                    );
+#endif
                 if(re_opt.wskp_options)
                 {
                     const bool renderer_default = opt.wskp_input ==
@@ -1491,6 +1536,9 @@ void interactive_viewer(context& ctx, scene_data& sd, options& opt)
             else if(looking_glass* lkg = dynamic_cast<looking_glass*>(&ctx))
                 lkg->recreate_swapchains();
             else break;
+            // Renderer-owned G-buffers and temporal histories, including NRD,
+            // are sized to the swapchain. Recreate them on the next loop.
+            recreate_renderer = true;
         }
         if(opt.timing) ctx.get_timing().print_last_trace(opt.trace);
 

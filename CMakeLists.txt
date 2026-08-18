@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 
+# The bundled glslang revision still uses FindPythonInterp, which CMake 3.30
+# only exposes under the compatibility policy.
+if(POLICY CMP0148)
+  cmake_policy(SET CMP0148 OLD)
+  set(CMAKE_POLICY_DEFAULT_CMP0148 OLD)
+endif()
+
 project(Tauray LANGUAGES C CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "" FORCE)
@@ -8,6 +15,12 @@ option(TAURAY_ENABLE_LEGACY_STEREO
   "Build the known-incorrect legacy Stereo ReSTIR v1/v2 renderers" ON)
 option(TAURAY_ENABLE_GPU_TESTS
   "Register opt-in Vulkan GPU smoke tests (requires a ray-tracing GPU)" OFF)
+option(TAURAY_ENABLE_NRD
+  "Build NVIDIA Real-Time Denoisers support for ReSTIR PT" OFF)
+
+if(TAURAY_ENABLE_NRD AND CMAKE_VERSION VERSION_LESS 3.30)
+  message(FATAL_ERROR "TAURAY_ENABLE_NRD requires CMake 3.30 or newer (NRI requirement)")
+endif()
 
 find_package(Threads)
 
@@ -61,6 +74,30 @@ string(LENGTH "${TAURAY_PROJECT_ROOT}/" TAURAY_PROJECT_ROOT_PATH_SIZE)
 add_compile_definitions("TAURAY_PROJECT_ROOT_PATH_SIZE=${TAURAY_PROJECT_ROOT_PATH_SIZE}")
 
 add_subdirectory(external/fuchsia_radix_sort)
+
+if(TAURAY_ENABLE_NRD)
+  # NRD is static and the NRI integration is Vulkan-only. RGBA16F normal /
+  # roughness guides avoid an extra lossy packing step in tauray's adapter.
+  set(NRD_STATIC_LIBRARY ON CACHE BOOL "" FORCE)
+  set(NRD_NRI ON CACHE BOOL "" FORCE)
+  set(NRD_EMBEDS_SPIRV_SHADERS ON CACHE BOOL "" FORCE)
+  set(NRD_EMBEDS_DXIL_SHADERS OFF CACHE BOOL "" FORCE)
+  set(NRD_EMBEDS_DXBC_SHADERS OFF CACHE BOOL "" FORCE)
+  set(NRD_NORMAL_ENCODING "4" CACHE STRING "" FORCE)
+  set(NRD_ROUGHNESS_ENCODING "1" CACHE STRING "" FORCE)
+  set(NRI_ENABLE_VK_SUPPORT ON CACHE BOOL "" FORCE)
+  # NRI and tauray both embed VMA implementations. Keep NRI in its supported
+  # shared-library form to avoid duplicate VMA symbols in a static link.
+  set(NRI_STATIC_LIBRARY OFF CACHE BOOL "" FORCE)
+  set(NRI_ENABLE_D3D11_SUPPORT OFF CACHE BOOL "" FORCE)
+  set(NRI_ENABLE_D3D12_SUPPORT OFF CACHE BOOL "" FORCE)
+  set(NRI_ENABLE_NONE_SUPPORT OFF CACHE BOOL "" FORCE)
+  set(NRI_ENABLE_NVAPI OFF CACHE BOOL "" FORCE)
+  set(NRI_ENABLE_AMDAGS OFF CACHE BOOL "" FORCE)
+  set(NRI_ENABLE_NVTX_SUPPORT OFF CACHE BOOL "" FORCE)
+  set(NRI_ENABLE_VALIDATION_SUPPORT ON CACHE BOOL "" FORCE)
+  add_subdirectory(external/NRD EXCLUDE_FROM_ALL)
+endif()
 
 find_package(SDL2 REQUIRED)
 find_package(glm REQUIRED)
@@ -206,6 +243,15 @@ target_include_directories(tauray-core PUBLIC SYSTEM
     "external/Vulkan-Headers/include"
 )
 target_link_libraries(tauray-core PUBLIC SDL2::SDL2 glm::glm glslang SPIRV openxr_loader Vulkan::Vulkan vk-radix-sort assimp::assimp ZLIB::ZLIB pugixml::pugixml)
+if(TAURAY_ENABLE_NRD)
+  target_sources(tauray-core PRIVATE src/nrd_stage.cc)
+  target_link_libraries(tauray-core PRIVATE NRD NRI NRDIntegration)
+  target_compile_definitions(tauray-core PUBLIC TAURAY_ENABLE_NRD=1)
+  add_custom_command(TARGET tauray POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "$<TARGET_FILE:NRI>" "$<TARGET_FILE_DIR:tauray>"
+    VERBATIM)
+endif()
 target_link_libraries(tauray PUBLIC tauray-core SDL2::SDL2main)
 
 if(MSVC)
@@ -272,6 +318,15 @@ set_property(TARGET tauray PROPERTY CXX_EXTENSIONS OFF)
 install(TARGETS tauray stereo-v21-metrics
     RUNTIME DESTINATION bin
 )
+if(TAURAY_ENABLE_NRD)
+    install(TARGETS NRI
+        RUNTIME DESTINATION bin
+        LIBRARY DESTINATION lib
+    )
+    if(UNIX)
+        set_property(TARGET tauray APPEND PROPERTY INSTALL_RPATH "$ORIGIN/../lib")
+    endif()
+endif()
 install(DIRECTORY shader data DESTINATION share/tauray)
 
 if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)

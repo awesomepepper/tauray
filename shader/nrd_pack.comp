@@ -1,0 +1,135 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+#include "math.glsl"
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, set = 0) uniform sampler2DArray in_depth;
+layout(binding = 1, set = 0, rg16_snorm) uniform readonly image2DArray in_normal;
+layout(binding = 2, set = 0, rgba8) uniform readonly image2DArray in_material;
+layout(binding = 3, set = 0, rgba32f) uniform readonly image2DArray in_screen_motion;
+layout(binding = 4, set = 0, rgba16f) uniform readonly image2DArray in_diffuse;
+layout(binding = 5, set = 0, rgba16f) uniform readonly image2DArray in_specular;
+
+// NRD is compiled with NormalEncoding::RGBA16_SNORM and
+// RoughnessEncoding::LINEAR. A floating-point texture is valid for that normal
+// encoding and avoids another lossy pack/unpack round trip.
+layout(binding = 6, set = 0, rgba16f) uniform writeonly image2D out_normal_roughness;
+layout(binding = 7, set = 0, r32f) uniform writeonly image2D out_viewz;
+layout(binding = 8, set = 0, rgba16f) uniform writeonly image2D out_motion;
+layout(binding = 9, set = 0, rgba16f) uniform writeonly image2D out_diffuse;
+layout(binding = 10, set = 0, rgba16f) uniform writeonly image2D out_specular;
+
+layout(push_constant) uniform push_constant_buffer
+{
+    // Tauray stores projection jitter in NDC units. xy is current, zw previous.
+    vec4 jitter;
+    // P22, P32, P23 and P33 from the non-jittered projection matrix.
+    vec4 projection_z;
+    // xyz is reserved for REBLUR hit-distance parameters; w is denoising range.
+    vec4 nrd_params;
+    uvec2 size;
+    uint flags;
+    uint padding;
+} pc;
+
+const uint FLAG_PERSPECTIVE = 1u;
+const float FP16_MAX = 65504.0f;
+
+bool finite_float(float v)
+{
+    return !isnan(v) && !isinf(v);
+}
+
+vec3 sanitize_radiance(vec3 value)
+{
+    if(any(isnan(value)) || any(isinf(value)))
+        return vec3(0.0f);
+    return clamp(value, vec3(0.0f), vec3(FP16_MAX));
+}
+
+float linear_view_depth(float device_depth)
+{
+    // depth = (P22 * z + P32) / (P23 * z + P33)
+    float denominator = device_depth * pc.projection_z.z - pc.projection_z.x;
+    if(abs(denominator) < 1e-20f)
+        return pc.nrd_params.w + 1.0f;
+    return abs((pc.projection_z.y - device_depth * pc.projection_z.w) / denominator);
+}
+
+float unpack_hit_distance(float inverse_hit_distance)
+{
+    if(!finite_float(inverse_hit_distance) || inverse_hit_distance <= 0.0f)
+        return 0.0f;
+    return clamp(1.0f / inverse_hit_distance, 0.0f, FP16_MAX);
+}
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(p, ivec2(pc.size))))
+        return;
+
+    ivec3 source_p = ivec3(p, 0);
+    float device_depth = texelFetch(in_depth, source_p, 0).r;
+    bool sky = !finite_float(device_depth) || device_depth >= 1.0f;
+
+    if(sky)
+    {
+        imageStore(out_normal_roughness, p, vec4(0.0f, 0.0f, 1.0f, 1.0f));
+        imageStore(out_viewz, p, vec4(pc.nrd_params.w + 1.0f));
+        imageStore(out_motion, p, vec4(0.0f));
+        imageStore(out_diffuse, p, vec4(0.0f));
+        imageStore(out_specular, p, vec4(0.0f));
+        return;
+    }
+
+    vec3 normal = octahedral_unpack(imageLoad(in_normal, source_p).xy);
+    if(any(isnan(normal)) || any(isinf(normal)) || dot(normal, normal) < 1e-8f)
+        normal = vec3(0.0f, 0.0f, 1.0f);
+    normal = normalize(normal);
+    normal /= max(max(abs(normal.x), abs(normal.y)), max(abs(normal.z), 1e-6f));
+
+    vec4 material = imageLoad(in_material, source_p);
+    float linear_roughness = sqrt(clamp(material.g, 0.0f, 1.0f));
+    imageStore(out_normal_roughness, p, vec4(normal, linear_roughness));
+
+    float view_z = linear_view_depth(device_depth);
+    imageStore(out_viewz, p, vec4(view_z));
+
+    vec4 stored_motion = imageLoad(in_screen_motion, source_p);
+    vec2 current_uv = (vec2(p) + 0.5f) / vec2(pc.size);
+    // The raster G-buffer stores coordinates produced by jittered projection
+    // matrices in bottom-left UV coordinates, while storage images use
+    // top-left coordinates. Convert both the UV and jitter orientation and
+    // undo the projection offset so NRD receives non-jittered MVs.
+    vec2 current_jitter = vec2(pc.jitter.x, -pc.jitter.y);
+    vec2 previous_jitter = vec2(pc.jitter.z, -pc.jitter.w);
+    vec2 current_uv_unjittered = current_uv + current_jitter * 0.5f;
+    vec2 previous_uv_unjittered =
+        vec2(stored_motion.x, 1.0f - stored_motion.y) +
+        previous_jitter * 0.5f;
+    vec2 motion_pixels = (previous_uv_unjittered - current_uv_unjittered) * vec2(pc.size);
+
+    float motion_z = 0.0f;
+    if((pc.flags & FLAG_PERSPECTIVE) != 0u && finite_float(stored_motion.z))
+        motion_z = abs(stored_motion.z) - view_z;
+    if(any(isnan(motion_pixels)) || any(isinf(motion_pixels)) || !finite_float(motion_z))
+    {
+        motion_pixels = vec2(0.0f);
+        motion_z = 0.0f;
+    }
+    motion_pixels = clamp(motion_pixels, vec2(-FP16_MAX), vec2(FP16_MAX));
+    motion_z = clamp(motion_z, -FP16_MAX, FP16_MAX);
+    imageStore(out_motion, p, vec4(motion_pixels, motion_z, 0.0f));
+
+    vec4 diffuse = imageLoad(in_diffuse, source_p);
+    vec4 specular = imageLoad(in_specular, source_p);
+    imageStore(out_diffuse, p, vec4(
+        sanitize_radiance(diffuse.rgb), unpack_hit_distance(diffuse.a)
+    ));
+    imageStore(out_specular, p, vec4(
+        sanitize_radiance(specular.rgb), unpack_hit_distance(specular.a)
+    ));
+}

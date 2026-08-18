@@ -452,7 +452,8 @@
         {"none", options::denoiser_type::NONE}, \
         {"svgf", options::denoiser_type::SVGF}, \
         {"bmfr", options::denoiser_type::BMFR}, \
-        {"wskp", options::denoiser_type::WSKP} \
+        {"wskp", options::denoiser_type::WSKP}, \
+        {"nrd", options::denoiser_type::NRD} \
     ) \
     TR_STRING_OPT(wskp_model, \
         "Path to a RepVGG-fused .wskp model exported with " \
@@ -517,6 +518,13 @@
         TR_STRUCT_OPT_FLOAT(sigma_n, 128.0f, 0.0f, FLT_MAX) \
         TR_STRUCT_OPT_FLOAT(min_alpha_color, 0.02f, 0.001f, 1.0f) \
         TR_STRUCT_OPT_FLOAT(min_alpha_moments, 0.2f, 0.001f, 1.0f) \
+    )\
+    TR_STRUCT_OPT(nrd, \
+        "Parameters for NVIDIA NRD RELAX. The validation option replaces " \
+        "the resolved image with NRD's validation overlay.", \
+        TR_STRUCT_OPT_FLOAT(denoising_range, 500000.0f, 0.001f, FLT_MAX) \
+        TR_STRUCT_OPT_INT(max_history_frames, 30, 0, 255) \
+        TR_STRUCT_OPT_BOOL(validation, false) \
     )\
     TR_BOOL_OPT(accumulation, \
         "Whether to accumulate samples from multiple frames or not. " \
@@ -731,7 +739,8 @@ struct options
         NONE = 0,
         SVGF,
         BMFR,
-        WSKP
+        WSKP,
+        NRD
     };
 
     enum class wskp_output_mode

@@ -35,6 +35,7 @@ separate license text files.
 - ReSTIR DI & PT (`--renderer=restir`)
   - DI is used when (`--max-ray-depth=2`, e.g. single bounce)
   - Supports reconnection shift, random replay shift and hybrid shift
+  - Optional NVIDIA NRD RELAX denoising (`--denoiser=nrd`)
 - Offline rendering (`--headless=output_file`)
   - Animations with `--animation`
   - Output file type with `--filetype=[png,exr]`
@@ -68,6 +69,21 @@ Building with Windows is also possible but not recommended. You can use the
 CMakeLists.txt with Visual Studio. A vcpkg.json is provided in this repository
 to handle dependencies with Windows builds. Note that multi-GPU rendering is not
 supported on Windows.
+
+### Optional NVIDIA NRD support
+
+The ReSTIR PT renderer can use the pinned NVIDIA NRD v4.17.3 RELAX denoiser.
+NRD support requires CMake 3.30 or newer and is enabled explicitly:
+
+```bash
+cmake -S . -B build -DTAURAY_ENABLE_NRD=ON
+cmake --build build --config Release
+build/tauray --renderer=restir --denoiser=nrd my_scene.glb
+```
+
+`--restir.demodulated-output=auto` selects the required diffuse/specular signal
+layout automatically. Run `build/tauray --help` for the `--nrd` history,
+denoising-range and validation-overlay settings.
 
 ## Usage
 

@@ -306,6 +306,51 @@ if(TAURAY_ENABLE_GPU_TESTS)
         --restir.spatial-samples=2
         --taa.sequence-length=8
         --stereo-restir-v21.stereo-reuse=on)
+
+    if(TAURAY_ENABLE_NRD)
+        set(NRD_GPU_ROOT "${CMAKE_BINARY_DIR}/nrd-gpu")
+        set(NRD_GPU_PREFIX "${NRD_GPU_ROOT}/frame_")
+        file(MAKE_DIRECTORY "${NRD_GPU_ROOT}")
+
+        add_test(NAME nrd_gpu_relax
+            COMMAND $<TARGET_FILE:tauray>
+                --renderer=restir
+                --display=headless
+                --devices=0
+                --width=64
+                --height=64
+                --frames=4
+                --validation=on
+                --rng-seed=17
+                --accumulation=off
+                --denoiser=nrd
+                --max-ray-depth=3
+                --restir.temporal-reuse=on
+                --restir.spatial-samples=2
+                --restir.assume-unchanged-acceleration-structures=on
+                --taa.sequence-length=8
+                --filetype=raw
+                --headless=${NRD_GPU_PREFIX}
+                ${STEREO_V21_GPU_SCENE}
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(nrd_gpu_relax PROPERTIES
+            FIXTURES_SETUP nrd_gpu_output
+            LABELS "gpu;nrd"
+            RESOURCE_LOCK tauray_gpu
+            TIMEOUT 300)
+
+        add_test(NAME nrd_gpu_relax_check
+            COMMAND ${PYTHON_PROG}
+                ${CMAKE_CURRENT_SOURCE_DIR}/validate_nrd.py
+                --prefix=${NRD_GPU_PREFIX}
+                --width=64
+                --height=64
+                --frames=4
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(nrd_gpu_relax_check PROPERTIES
+            FIXTURES_REQUIRED nrd_gpu_output
+            LABELS "gpu;nrd")
+    endif()
 endif()
 
 if(NOT MSVC)

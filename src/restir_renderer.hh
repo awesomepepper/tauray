@@ -14,6 +14,9 @@
 #include "taa_stage.hh"
 #include "wskp_stage.hh"
 #include "restir_capture_stage.hh"
+#ifdef TAURAY_ENABLE_NRD
+#include "nrd_stage.hh"
+#endif
 #include "device_transfer.hh"
 #include "sh_renderer.hh"
 #include <variant>
@@ -40,6 +43,9 @@ public:
         float capture_albedo_epsilon = 0.001f;
         std::optional<svgf_stage::options> svgf_options;
         std::optional<wskp_stage::options> wskp_options;
+#ifdef TAURAY_ENABLE_NRD
+        std::optional<nrd_stage::options> nrd_options;
+#endif
         std::optional<taa_stage::options> taa_options;
         tonemap_stage::options tonemap_options;
         sh_renderer::options sh_options; // For raster hybrid
@@ -85,6 +91,9 @@ private:
         std::optional<restir_capture_stage> capture;
         std::optional<svgf_stage> svgf;
         std::optional<wskp_stage> wskp;
+#ifdef TAURAY_ENABLE_NRD
+        std::optional<nrd_stage> nrd;
+#endif
         std::vector<std::unique_ptr<device_transfer_interface>> transfer;
         std::optional<tonemap_stage> tonemap;
         std::optional<taa_stage> taa;

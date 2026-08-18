@@ -13,3 +13,6 @@
 [submodule "external/fuchsia_radix_sort"]
 	path = external/fuchsia_radix_sort
 	url = https://github.com/juliusikkala/fuchsia_radix_sort.git
+[submodule "external/NRD"]
+	path = external/NRD
+	url = https://github.com/NVIDIA-RTX/NRD.git

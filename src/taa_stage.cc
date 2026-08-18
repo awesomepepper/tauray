@@ -53,9 +53,13 @@ taa_stage::taa_stage(
 {
     init();
 
+    // These fields communicate the layouts left behind by this stage to
+    // stages constructed afterwards. The command buffer restores the motion
+    // and depth inputs to General after sampling them, while the color input
+    // remains shader-readable.
     src.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
-    motion.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
-    depth.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
+    motion.layout = vk::ImageLayout::eGeneral;
+    depth.layout = vk::ImageLayout::eGeneral;
     dst.layout = vk::ImageLayout::eGeneral;
 }
 
@@ -88,9 +92,11 @@ taa_stage::taa_stage(
 {
     init();
 
+    // Match the final transitions recorded in update(); downstream stages
+    // must not assume motion or depth remain shader-readable.
     src.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
-    motion.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
-    depth.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
+    motion.layout = vk::ImageLayout::eGeneral;
+    depth.layout = vk::ImageLayout::eGeneral;
     for(render_target& tgt: swapchain_dst)
         tgt.layout = dev.ctx->get_expected_display_layout();
 }

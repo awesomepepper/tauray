@@ -1,0 +1,68 @@
+#version 460
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, set = 0) uniform sampler2DArray in_depth;
+layout(binding = 1, set = 0, rgba16f) uniform image2DArray inout_color;
+layout(binding = 2, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
+layout(binding = 3, set = 0, rgba8) uniform readonly image2DArray in_material;
+layout(binding = 4, set = 0, rgba16f) uniform readonly image2D denoised_diffuse;
+layout(binding = 5, set = 0, rgba16f) uniform readonly image2D denoised_specular;
+layout(binding = 6, set = 0, rgba8) uniform readonly image2D validation_output;
+
+layout(push_constant) uniform push_constant_buffer
+{
+    uvec2 size;
+    uint show_validation;
+    uint padding;
+} pc;
+
+const float FP16_MAX = 65504.0f;
+
+vec3 sanitize_color(vec3 value)
+{
+    if(any(isnan(value)) || any(isinf(value)))
+        return vec3(0.0f);
+    return clamp(value, vec3(0.0f), vec3(FP16_MAX));
+}
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(p, ivec2(pc.size))))
+        return;
+
+    ivec3 source_p = ivec3(p, 0);
+    if(pc.show_validation != 0u)
+    {
+        imageStore(inout_color, source_p, vec4(imageLoad(validation_output, p).rgb, 1.0f));
+        return;
+    }
+
+    vec4 base_color = imageLoad(inout_color, source_p);
+    float depth = texelFetch(in_depth, source_p, 0).r;
+    if(isnan(depth) || isinf(depth) || depth >= 1.0f)
+    {
+        // Sky and miss shading are already present in the additive raster /
+        // environment color and deliberately bypass NRD.
+        imageStore(inout_color, source_p, vec4(sanitize_color(base_color.rgb), 1.0f));
+        return;
+    }
+
+    vec3 albedo = max(imageLoad(in_albedo, source_p).rgb, vec3(0.0f));
+    float metallic = clamp(imageLoad(in_material, source_p).r, 0.0f, 1.0f);
+    vec3 diffuse = sanitize_color(imageLoad(denoised_diffuse, p).rgb);
+    vec3 specular = sanitize_color(imageLoad(denoised_specular, p).rgb);
+
+    // This is the exact inverse of tauray's ReSTIR primary-lobe demodulation
+    // contract (material.glsl::modulate_color), so an unfiltered NRD signal
+    // resolves to the same linear HDR radiance as the existing SVGF/WSKP path.
+    const float dielectric_scale = 0.02f;
+    vec3 specular_factor = mix(vec3(dielectric_scale), albedo, metallic) /
+        mix(dielectric_scale, 1.0f, metallic);
+    vec3 resolved = sanitize_color(base_color.rgb) +
+        diffuse * albedo * (1.0f - metallic) +
+        specular * specular_factor;
+
+    imageStore(inout_color, source_p, vec4(sanitize_color(resolved), 1.0f));
+}

@@ -77,6 +77,17 @@ mat4 camera::get_projection_matrix() const
     }
 }
 
+mat4 camera::get_unjittered_projection_matrix() const
+{
+    mat4 projection = get_projection_matrix();
+    if(type == PERSPECTIVE && !jitter_sequence.empty())
+    {
+        projection[2][0] -= jitter_sequence[jitter_index].x;
+        projection[2][1] -= jitter_sequence[jitter_index].y;
+    }
+    return projection;
+}
+
 void camera::set_near(float near)
 {
     switch(type)
