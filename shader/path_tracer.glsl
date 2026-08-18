@@ -493,20 +493,26 @@ void evaluate_ray(
         {
             light *= clamp_contribution_mul(light);
         }
-        add_demodulated_color_split(
-            primary_lobes,
-            light,
-            diffuse.rgb,
-            reflection.rgb,
-            diffuse_only
-        );
-
         if(bounce == 0)
         {
             first_hit_vertex = v;
             first_hit_material = mat;
             first_hit_material.emission = strict_irradiance ?
                 vec3(0.0f) : light;
+        }
+        else
+        {
+            // A light hit by the camera ray is the first-hit emission term.
+            // It is reconstructed separately in path_tracer.rgen and must not
+            // also enter the demodulated reflection AOV. Light reached after a
+            // BSDF bounce still belongs to the first-hit material lobe split.
+            add_demodulated_color_split(
+                primary_lobes,
+                light,
+                diffuse.rgb,
+                reflection.rgb,
+                diffuse_only
+            );
         }
 
 #ifdef PATH_SPACE_REGULARIZATION

@@ -18,7 +18,9 @@ void main()
     vec2 uv;
     int instance_id = gl_InstanceCustomIndexEXT + gl_GeometryIndexEXT;
     get_interpolated_vertex_light(view, attribs, instance_id, gl_PrimitiveID, uv);
-    float alpha_cutoff = generate_single_uniform_random(payload.random_seed);
+    float alpha_cutoff = stable_candidate_alpha_cutoff(
+        payload.random_seed, uint(instance_id), uint(gl_PrimitiveID)
+    );
     if(is_material_skippable(instance_id, uv, alpha_cutoff))
         ignoreIntersectionEXT;
 }

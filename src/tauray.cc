@@ -38,6 +38,7 @@
 #include <thread>
 #include <numeric>
 #include <filesystem>
+#include <sstream>
 
 namespace fs = std::filesystem;
 
@@ -608,6 +609,22 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         result.min_alpha = opt.wskp.min_alpha;
         result.albedo_epsilon = opt.wskp.albedo_epsilon;
         result.temporal = opt.wskp_temporal;
+        result.capture_directory = opt.wskp.capture_directory;
+        if(!opt.wskp.capture_frames.empty())
+        {
+            std::stringstream frames(opt.wskp.capture_frames);
+            std::string token;
+            while(std::getline(frames, token, ','))
+            {
+                size_t consumed = 0;
+                unsigned long value = std::stoul(token, &consumed);
+                if(consumed != token.size())
+                    throw std::runtime_error(
+                        "Invalid --wskp-capture-frames value: " + token
+                    );
+                result.capture_frames.insert(uint32_t(value));
+            }
+        }
         result.radiance_albedo_input =
             opt.wskp_input == options::wskp_input_mode::RADIANCE_ALBEDO;
         result.bmfr_albedo_removed_input =
@@ -854,6 +871,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
                 re_opt.restir_options.canonical_samples = opt.restir.canonical_samples;
                 re_opt.restir_options.spatial_samples = opt.restir.spatial_samples;
+                re_opt.restir_options.opaque_only = opt.restir.opaque_only;
                 re_opt.restir_options.spatial_sample_oriented_disk = opt.restir.sample_spatial_disk;
                 re_opt.restir_options.shift_map = opt.restir.shift_mapping_type;
                 re_opt.restir_options.passes = opt.restir.passes;
@@ -867,6 +885,23 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.rng_seed = uint32_t(opt.rng_seed);
                 re_opt.restir_options.shade_all_explicit_lights = *rtype == options::RESTIR_HYBRID;
                 re_opt.restir_options.shade_fake_indirect = *rtype == options::RESTIR_HYBRID && has_sh_grids;
+                re_opt.capture_directory = opt.restir.capture_directory;
+                re_opt.capture_albedo_epsilon = opt.wskp.albedo_epsilon;
+                if(!opt.restir.capture_frames.empty())
+                {
+                    std::stringstream frames(opt.restir.capture_frames);
+                    std::string token;
+                    while(std::getline(frames, token, ','))
+                    {
+                        size_t consumed = 0;
+                        unsigned long value = std::stoul(token, &consumed);
+                        if(consumed != token.size())
+                            throw std::runtime_error(
+                                "Invalid --restir.capture-frames value: " + token
+                            );
+                        re_opt.capture_frames.insert(uint32_t(value));
+                    }
+                }
 
                 if(opt.taa.sequence_length > 1)
                     re_opt.taa_options = taa;
@@ -968,6 +1003,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
                 re_opt.restir_options.canonical_samples = opt.restir.canonical_samples;
                 re_opt.restir_options.spatial_samples = opt.restir.spatial_samples;
+                re_opt.restir_options.opaque_only = opt.restir.opaque_only;
                 re_opt.restir_options.spatial_sample_oriented_disk =
                     opt.restir.sample_spatial_disk;
                 re_opt.restir_options.shift_map = restir_stage::HYBRID_SHIFT;
@@ -1016,6 +1052,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
                 re_opt.restir_options.canonical_samples = opt.restir.canonical_samples;
                 re_opt.restir_options.spatial_samples = opt.restir.spatial_samples;
+                re_opt.restir_options.opaque_only = opt.restir.opaque_only;
                 re_opt.restir_options.spatial_sample_oriented_disk = opt.restir.sample_spatial_disk;
                 re_opt.restir_options.shift_map =
                     static_cast<stereo_restir_stage::shift_mapping_type>(
@@ -1064,6 +1101,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
                 re_opt.restir_options.canonical_samples = opt.restir.canonical_samples;
                 re_opt.restir_options.spatial_samples = opt.restir.spatial_samples;
+                re_opt.restir_options.opaque_only = opt.restir.opaque_only;
                 re_opt.restir_options.spatial_sample_oriented_disk = opt.restir.sample_spatial_disk;
                 re_opt.restir_options.shift_map =
                     static_cast<stereo_restir_v2_native_stage::shift_mapping_type>(

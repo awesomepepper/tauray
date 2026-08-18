@@ -1,12 +1,17 @@
 #include "wskp_stage.hh"
+#include "scene_stage.hh"
 
+#include "log.hh"
 #include "misc.hh"
+#include "tinyexr.h"
 
 #include <algorithm>
 #include <array>
 #include <cstring>
 #include <fstream>
+#include <iomanip>
 #include <map>
+#include <sstream>
 #include <stdexcept>
 
 namespace
@@ -29,6 +34,8 @@ struct depth_push_constants
 struct preprocess_push_constants
 {
     pivec2 size;
+    int32_t base_camera_index;
+    int32_t pad;
 };
 
 struct conv_push_constants
@@ -46,6 +53,11 @@ struct reconstruct_push_constants
     float albedo_epsilon;
 };
 
+struct capture_push_constants
+{
+    pivec2 size;
+};
+
 struct runtime_data
 {
     uint32_t frame_counter;
@@ -59,6 +71,7 @@ static_assert(sizeof(depth_push_constants) <= 128);
 static_assert(sizeof(preprocess_push_constants) <= 128);
 static_assert(sizeof(conv_push_constants) <= 128);
 static_assert(sizeof(reconstruct_push_constants) <= 128);
+static_assert(sizeof(capture_push_constants) <= 128);
 
 std::vector<vk::DescriptorImageInfo> image_infos(
     const render_target* targets,
@@ -97,7 +110,9 @@ wskp_stage::wskp_stage(
     device& dev,
     gbuffer_target& current_features,
     gbuffer_target& previous_features,
-    const options& opt
+    const options& opt,
+    scene_stage* scene_data,
+    unsigned base_camera_index
 ):  single_device_stage(dev),
     nearest_sampler(
         dev,
@@ -118,9 +133,15 @@ wskp_stage::wskp_stage(
     conv_comp(dev),
     reconstruct_desc(dev),
     reconstruct_comp(dev),
+    capture_desc(dev),
+    capture_comp(dev),
     current_features(current_features),
     previous_features(previous_features),
     opt(opt),
+    scene_data(scene_data),
+    base_camera_index(base_camera_index),
+    bound_camera_buffer(),
+    capture_pixel_count(0),
     runtime_buffer(
         dev,
         sizeof(runtime_data),
@@ -132,12 +153,29 @@ wskp_stage::wskp_stage(
         " viewports)"
     )
 {
-    if((opt.demodulated_input || opt.bmfr_albedo_removed_input) &&
-       opt.output != output_mode::FULL)
+    if(opt.reconstruct_world_geometry_from_depth &&
+       (!opt.screen_space_geometry || !scene_data))
     {
         throw std::runtime_error(
-            "WSKP diagnostic output modes do not support demodulated or "
-            "paper-compatible BMFR input."
+            "WSKP world-position reconstruction requires raster depth and "
+            "a scene stage with camera matrices."
+        );
+    }
+    if(!opt.capture_directory.empty() &&
+       current_features.get_layer_count() != 1)
+    {
+        throw std::runtime_error(
+            "WSKP FP32 accumulated-C capture requires exactly one view."
+        );
+    }
+    if((opt.demodulated_input && opt.output != output_mode::FULL) ||
+       (opt.bmfr_albedo_removed_input &&
+        opt.output != output_mode::FULL &&
+        opt.output != output_mode::ACCUMULATED_IRRADIANCE))
+    {
+        throw std::runtime_error(
+            "The selected WSKP diagnostic output is not supported by the "
+            "active input contract."
         );
     }
     unsigned input_mode_count =
@@ -174,7 +212,10 @@ wskp_stage::wskp_stage(
         std::map<std::string, std::string> defines;
         if(opt.screen_space_geometry)
             defines["WSKP_SCREEN_SPACE_GEOMETRY"];
-        else
+        if(opt.reconstruct_world_geometry_from_depth)
+            defines["WSKP_RECONSTRUCT_WORLD_GEOMETRY"];
+        if(!opt.screen_space_geometry ||
+           opt.reconstruct_world_geometry_from_depth)
             defines["WSKP_FLIP_REPROJECTION_Y"];
         if(opt.screen_space_depth)
             defines["WSKP_SCREEN_SPACE_DEPTH"];
@@ -225,6 +266,16 @@ wskp_stage::wskp_stage(
         reconstruct_desc.add(source);
         reconstruct_comp.init(source, {&reconstruct_desc});
     }
+    if(!opt.capture_directory.empty())
+    {
+        std::filesystem::create_directories(opt.capture_directory);
+        shader_source source("shader/wskp_capture.comp");
+        capture_desc.add(source);
+        capture_comp.init(source, {&capture_desc});
+        capture_pixel_count = size_t(current_features.get_size().x) *
+            size_t(current_features.get_size().y) *
+            size_t(current_features.get_layer_count());
+    }
 
     model_data model = load_model(opt.model_path);
     bool model_is_strict =
@@ -241,7 +292,16 @@ wskp_stage::wskp_stage(
     }
     layers = model.layers;
     init_resources(model);
-    record_command_buffers();
+    if(!opt.reconstruct_world_geometry_from_depth)
+        record_command_buffers();
+}
+
+wskp_stage::~wskp_stage()
+{
+    if(opt.capture_directory.empty()) return;
+    dev->logical.waitIdle();
+    for(uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
+        consume_capture(i);
 }
 
 wskp_stage::model_data wskp_stage::load_model(const std::string& path)
@@ -384,6 +444,12 @@ void wskp_stage::init_resources(const model_data& model)
         history_textures[i] = make_tensor_texture();
         history[i] = history_textures[i]->get_array_render_target(dev->id);
     }
+    if(!opt.capture_directory.empty())
+    {
+        const size_t byte_count = capture_pixel_count * sizeof(vec4);
+        for(capture_slot& slot: capture_slots)
+            slot.buffer = create_download_buffer(*dev, byte_count);
+    }
 
     weight_buffer = create_buffer(
         *dev,
@@ -410,14 +476,87 @@ void wskp_stage::init_resources(const model_data& model)
 
 void wskp_stage::update(uint32_t frame_index)
 {
+    if(!opt.capture_directory.empty())
+    {
+        consume_capture(frame_index);
+        capture_slot& slot = capture_slots[frame_index];
+        slot.frame_number = dev->ctx->get_displayed_frame_counter();
+        slot.pending = dev->ctx->get_displaying() &&
+            (opt.capture_frames.empty() ||
+             opt.capture_frames.count(slot.frame_number) != 0);
+    }
+
     runtime_data data{
-        dev->ctx->get_frame_counter(),
+        // Hidden renderer warmup is for ReSTIR reservoirs only. Keep WSKP at
+        // logical frame one until the first displayed frame has completed, so
+        // displayed frame zero is raw and frame one is the first one allowed
+        // to consume WSKP history.
+        dev->ctx->get_displayed_frame_counter() + 1u,
         opt.position_limit_squared,
         opt.normal_limit_squared,
         opt.min_alpha,
         opt.albedo_epsilon
     };
     runtime_buffer.update(frame_index, &data, 0, sizeof(data));
+
+    if(opt.reconstruct_world_geometry_from_depth)
+    {
+        const gpu_buffer& camera_data =
+            scene_data->get_camera_data_buffer();
+        vk::Buffer camera_buffer = camera_data[dev->id];
+        if(camera_buffer != bound_camera_buffer)
+        {
+            bound_camera_buffer = camera_buffer;
+            record_command_buffers();
+        }
+    }
+}
+
+void wskp_stage::save_capture_exr(
+    const std::filesystem::path& path,
+    const float* rgba
+) const {
+    const char* error = nullptr;
+    const int result = SaveEXR(
+        rgba,
+        int(current_features.get_size().x),
+        int(current_features.get_size().y),
+        4,
+        0,
+        path.string().c_str(),
+        &error
+    );
+    if(result != TINYEXR_SUCCESS)
+    {
+        const std::string detail = error ? error : "unknown TinyEXR error";
+        if(error) FreeEXRErrorMessage(error);
+        throw std::runtime_error(
+            "Unable to write WSKP accumulated-C capture " +
+            path.string() + ": " + detail
+        );
+    }
+}
+
+void wskp_stage::consume_capture(uint32_t frame_index)
+{
+    capture_slot& slot = capture_slots[frame_index];
+    if(!slot.pending) return;
+
+    void* mapped = nullptr;
+    vmaMapMemory(dev->allocator, slot.buffer.get_allocation(), &mapped);
+    vmaInvalidateAllocation(
+        dev->allocator, slot.buffer.get_allocation(), 0, VK_WHOLE_SIZE
+    );
+
+    std::ostringstream name;
+    name << "accumulated-" << slot.frame_number << ".exr";
+    save_capture_exr(
+        opt.capture_directory / name.str(),
+        static_cast<const float*>(mapped)
+    );
+
+    vmaUnmapMemory(dev->allocator, slot.buffer.get_allocation());
+    slot.pending = false;
 }
 
 void wskp_stage::record_command_buffers()
@@ -543,8 +682,16 @@ void wskp_stage::record_command_buffers()
                 vk::ImageLayout::eGeneral
             }});
         }
+        if(opt.reconstruct_world_geometry_from_depth)
+        {
+            preprocess_desc.set_buffer(dev->id, "camera", {{
+                bound_camera_buffer, 0, VK_WHOLE_SIZE
+            }});
+        }
         preprocess_comp.push_descriptors(cb, preprocess_desc, 0);
-        preprocess_push_constants preprocess_control{size};
+        preprocess_push_constants preprocess_control{
+            size, int32_t(base_camera_index), 0
+        };
         preprocess_comp.push_constants(cb, preprocess_control);
         cb.dispatch(
             (uint32_t(size.x) + 15u) / 16u,
@@ -655,6 +802,39 @@ void wskp_stage::record_command_buffers()
         );
 
         stage_timer.end(cb, dev->id, frame_index);
+        if(!opt.capture_directory.empty())
+        {
+            compute_barrier(cb);
+            capture_comp.bind(cb);
+            capture_desc.set_image(dev->id, "in_history", {{
+                {}, history[frame_index].view,
+                vk::ImageLayout::eGeneral
+            }});
+            capture_desc.set_buffer(dev->id, "capture", {{
+                *capture_slots[frame_index].buffer, 0, VK_WHOLE_SIZE
+            }});
+            capture_comp.push_descriptors(cb, capture_desc, 0);
+            capture_comp.push_constants(cb, capture_push_constants{size});
+            cb.dispatch(
+                (uint32_t(size.x) + 15u) / 16u,
+                (uint32_t(size.y) + 15u) / 16u,
+                layer_count
+            );
+            vk::BufferMemoryBarrier host_read_barrier{
+                vk::AccessFlagBits::eShaderWrite,
+                vk::AccessFlagBits::eHostRead,
+                VK_QUEUE_FAMILY_IGNORED,
+                VK_QUEUE_FAMILY_IGNORED,
+                *capture_slots[frame_index].buffer,
+                0,
+                VK_WHOLE_SIZE
+            };
+            cb.pipelineBarrier(
+                vk::PipelineStageFlagBits::eComputeShader,
+                vk::PipelineStageFlagBits::eHost,
+                {}, {}, host_read_barrier, {}
+            );
+        }
         end_compute(cb, frame_index);
     }
 }

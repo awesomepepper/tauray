@@ -1,0 +1,28 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_history;
+layout(binding = 1, set = 0) writeonly buffer capture_buffer_t
+{
+    vec4 values[];
+} capture;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+} control;
+
+void main()
+{
+    ivec3 p = ivec3(gl_GlobalInvocationID);
+    if(any(greaterThanEqual(p.xy, control.size)) ||
+       p.z >= imageSize(in_history).z)
+        return;
+
+    const int pixels_per_layer = control.size.x * control.size.y;
+    const int pixel = p.z * pixels_per_layer +
+        p.y * control.size.x + p.x;
+    capture.values[pixel] = imageLoad(in_history, p);
+}

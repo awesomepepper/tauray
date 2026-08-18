@@ -143,6 +143,24 @@ bool is_material_skippable(int instance_id, vec2 uv, float alpha_cutoff)
     return (albedo.a <= alpha_cutoff);
 }
 
+// Ray-query and any-hit candidate traversal order is implementation-defined.
+// Deriving alpha decisions by advancing one RNG stream per visited candidate
+// therefore makes an otherwise identical ray choose different intersections.
+// Hash the immutable ray seed together with the candidate identity instead.
+float stable_candidate_alpha_cutoff(
+    uint ray_seed,
+    uint instance_id,
+    uint primitive_id
+){
+    uvec4 hash_state = uvec4(
+        ray_seed, instance_id, primitive_id, 0x9E3779B9u
+    );
+    uvec4 random_value = pcg4d(hash_state);
+    // Use the high 24 bits so the converted float is strictly below 1. A
+    // rounded cutoff of exactly 1 would occasionally reject opaque alpha=1.
+    return float(random_value.x >> 8u) * (1.0f / 16777216.0f);
+}
+
 // A workaround for the shadow terminator problem, the idea is from
 // the Appleseed renderer. This is not physically based, so it's easy to
 // disable. It shouldn't do anything if mul == 1, which should be the default
@@ -263,7 +281,13 @@ vec3 sample_environment_map(
         int i = int(ip.x + ip.y * size.x);
         alias_table_entry at = environment_map_alias_table.entries[i];
         pdf = at.pdf;
-        if(rand.z > at.probability)
+        // The encoded threshold is inclusive at the upper end, so using `>`
+        // gives a zero-probability primary entry one outcome (rand.z == 0).
+        // On black environment texels that produces color == 0 and pdf == 0,
+        // which later turns into 0/0 and poisons the accumulated pixel.  Make
+        // the zero-probability case truly unreachable.  Full-probability
+        // entries alias to themselves, so the UINT_MAX endpoint remains safe.
+        if(rand.z >= at.probability)
         {
             i = int(at.alias_id);
             pdf = at.alias_pdf;

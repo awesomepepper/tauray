@@ -248,6 +248,11 @@ void ggx_bsdf_sample_core(
     out float mis_pdf, // A different PDF is needed for the MIS computation, if eval_all_lobes = false.
     out uint selected_lobe
 ){
+    // GLSL `out` parameters are undefined on function entry; initializing the
+    // caller's variable does not carry through. Every exit path must therefore
+    // define the MIS PDF explicitly.
+    mis_pdf = 0.0f;
+
     const bool zero_roughness = mat.roughness < 0.001f;
     vec3 h = zero_roughness ? vec3(0,0,1) : ggx_vndf_sample(view_dir, mat.roughness, uniform_random.x, uniform_random.y);
     float cos_d = dot(view_dir, h);
@@ -364,6 +369,11 @@ void ggx_bsdf_sample_core(
 
             bsdf.transmission += abs(cos_d * cos_o) * mat.transmittance * (1.0f - mat.metallic) * (1.0f - fresnel) * G2 * D / (denom * denom * abs(cos_v));
             pdf = (abs(cos_d * cos_o) * G1 * D) / (denom * denom * abs(cos_v)) * transmissive_probability;
+            // Reflection can mix with diffuse in the same hemisphere, while
+            // transmission has no competing lobe here. Its MIS PDF is the
+            // sampled transmission PDF. Preserve it before the delta case
+            // below replaces `pdf` with the pre-divided sentinel zero.
+            mis_pdf = pdf;
 
             if(zero_roughness)
             {

@@ -361,7 +361,13 @@ void deduce_layout_access_stage(
         break;
     case vk::ImageLayout::eShaderReadOnlyOptimal:
         access = vk::AccessFlagBits::eShaderRead;
-        stage = vk::PipelineStageFlagBits::eFragmentShader;
+        // The image layout alone does not identify which shader stage consumes
+        // the resource. ReSTIR, WSKP and several post-process stages read these
+        // images from compute shaders, while ray-tracing and raster paths may
+        // use other stages. Restricting this dependency to FragmentShader makes
+        // the layout transition ineffective for those readers and permits the
+        // next frame's attachment clear/write to race their reads.
+        stage = vk::PipelineStageFlagBits::eAllCommands;
         break;
     case vk::ImageLayout::eColorAttachmentOptimal:
         access =

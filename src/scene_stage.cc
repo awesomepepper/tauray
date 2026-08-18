@@ -456,6 +456,11 @@ descriptor_set& scene_stage::get_descriptors()
     return scene_desc;
 }
 
+const gpu_buffer& scene_stage::get_camera_data_buffer() const
+{
+    return camera_data;
+}
+
 descriptor_set& scene_stage::get_raster_descriptors()
 {
     return scene_raster_desc;

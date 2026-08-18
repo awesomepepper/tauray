@@ -254,10 +254,11 @@ private:
     std::optional<texture> spatial_mis_data;
     std::optional<texture> spatial_candidate_color;
 
-    // Present if accumulation is used. Otherwise, this data is placed
-    // temporarily in the gbuffer instead. Not supported with demodulation,
-    // which disables accumulation anyway.
-    std::optional<texture> cached_sample_color;
+    // Sample colors must be ping-ponged across spatial gather. Binding one
+    // storage image through separate input/output descriptors is an alias that
+    // does not establish a defined imageLoad-before-imageStore order.
+    std::optional<texture> cached_sample_color[2];
+    int cached_sample_color_parity;
 
     // Even though textures are a bit clumsy, we pack our reservoir data there
     // to benefit from the locality-preserving curve that is likely used in

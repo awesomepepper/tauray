@@ -217,6 +217,7 @@ restir_stage::restir_stage(
     gather_timer(dev, opt.timer_prefix + " gather")
 {
     reservoir_data_parity = 0,
+    cached_sample_color_parity = 0,
     accumulated_samples = 0;
     valid_history_frame = UINT64_MAX;
 
@@ -257,17 +258,20 @@ restir_stage::restir_stage(
     assert(this->opt.demodulated_output || (c.emission && p.emission));
 
     uvec2 size = current_buffers.color.size;
-    cached_sample_color.emplace(
-        dev,
-        size,
-        1,
-        vk::Format::eR32G32B32A32Sfloat,
-        0, nullptr,
-        vk::ImageTiling::eOptimal,
-        vk::ImageUsageFlagBits::eStorage,
-        vk::ImageLayout::eGeneral,
-        vk::SampleCountFlagBits::e1
-    );
+    for(std::optional<texture>& sample_color: cached_sample_color)
+    {
+        sample_color.emplace(
+            dev,
+            size,
+            1,
+            vk::Format::eR32G32B32A32Sfloat,
+            0, nullptr,
+            vk::ImageTiling::eOptimal,
+            vk::ImageUsageFlagBits::eStorage,
+            vk::ImageLayout::eGeneral,
+            vk::SampleCountFlagBits::e1
+        );
+    }
 
     for(int i = 0; i < 2; ++i)
     {
@@ -546,7 +550,9 @@ restir_stage::get_native_reservoir_view() const noexcept
 
 const texture* restir_stage::get_native_sample_color() const noexcept
 {
-    return cached_sample_color ? &*cached_sample_color : nullptr;
+    const std::optional<texture>& active =
+        cached_sample_color[cached_sample_color_parity];
+    return active ? &*active : nullptr;
 }
 
 void restir_stage::barrier_native_reservoir_for_read(vk::CommandBuffer cmd) const
@@ -616,9 +622,9 @@ void restir_stage::update(uint32_t frame_index)
 
 #define sample_color_barrier(happens_before, happens_after) \
     { \
-        vk::ImageMemoryBarrier barriers[3]; \
+        vk::ImageMemoryBarrier barriers[4]; \
         uint32_t barrier_count = 0; \
-        if(!opt.demodulated_output) \
+        for(const std::optional<texture>& sample_color: cached_sample_color) \
         { \
             barriers[barrier_count++] = vk::ImageMemoryBarrier{ \
                 happens_before, \
@@ -627,7 +633,7 @@ void restir_stage::update(uint32_t frame_index)
                 vk::ImageLayout::eGeneral, \
                 VK_QUEUE_FAMILY_IGNORED, \
                 VK_QUEUE_FAMILY_IGNORED, \
-                cached_sample_color->get_image(dev->id), \
+                sample_color->get_image(dev->id), \
                 { \
                     vk::ImageAspectFlagBits::eColor, \
                     0, VK_REMAINING_MIP_LEVELS, \
@@ -635,7 +641,7 @@ void restir_stage::update(uint32_t frame_index)
                 } \
             }; \
         } \
-        else \
+        if(opt.demodulated_output) \
         { \
             barriers[barrier_count++] = vk::ImageMemoryBarrier{ \
                 happens_before, \
@@ -778,6 +784,44 @@ void restir_stage::update(uint32_t frame_index)
         ); \
     }
 
+    // The two reservoir sets and the native sample-color cache are shared by
+    // every frame-in-flight. Establish a memory dependency from all accesses
+    // in the previous frame before canonical starts reading or overwriting
+    // either set in this frame. Queue submission order alone is not a memory
+    // dependency in Vulkan.
+    for(reservoir_textures& data: reservoir_data)
+    {
+        reservoir_barrier(
+            data,
+            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite
+        );
+    }
+    sample_color_barrier(
+        vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
+        vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite
+    );
+    if(opt.spatial_samples > 0)
+    {
+        // Spatial trace overwrites these single-instance scratch images while
+        // the previous frame's gather may still be reading them.
+        image_barrier(
+            cmd, spatial_mis_data,
+            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderWrite
+        );
+        image_barrier(
+            cmd, spatial_candidate_color,
+            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderWrite
+        );
+        image_barrier(
+            cmd, selection_data,
+            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderWrite
+        );
+    }
+
 
     for(uint32_t i = 0; i < opt.passes; ++i)
     {
@@ -787,6 +831,13 @@ void restir_stage::update(uint32_t frame_index)
             reservoir_textures& out_reservoir_data = reservoir_data[1-reservoir_data_parity];
             reservoir_barrier(in_reservoir_data, vk::AccessFlagBits::eShaderWrite, vk::AccessFlagBits::eShaderRead);
             reservoir_barrier(out_reservoir_data, vk::AccessFlagBits::eShaderRead, vk::AccessFlagBits::eShaderWrite);
+            // The previous gather pass writes the sample cache (and, in
+            // demodulated mode, intermediate output attachments). The next
+            // canonical/gather pass may read or overwrite those same images.
+            sample_color_barrier(
+                vk::AccessFlagBits::eShaderWrite,
+                vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite
+            );
         }
 
         if(i == 0 || opt.do_canonical_samples_for_passes)
@@ -841,7 +892,9 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
 
     canonical_timer.begin(cmd, dev->id, frame_index);
     { // CANONICAL
-        canonical_set.set_image("out_color", *cached_sample_color);
+        canonical_set.set_image(
+            "out_color", *cached_sample_color[cached_sample_color_parity]
+        );
         if(opt.demodulated_output)
             canonical_set.set_image(dev->id, "out_length", {{{}, current_buffers.reflection.view, vk::ImageLayout::eGeneral}});
         auto& set = canonical_set;
@@ -882,7 +935,9 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
     if(pass_index == 0 && opt.temporal_reuse && valid_history_frame+1 == frame_counter)
     { // TEMPORAL
         temporal_set.set_image(dev->id, "motion_tex", {{gbuf_sampler.get_sampler(dev->id), current_buffers.screen_motion.view, vk::ImageLayout::eShaderReadOnlyOptimal}});
-        temporal_set.set_image("out_color", *cached_sample_color);
+        temporal_set.set_image(
+            "out_color", *cached_sample_color[cached_sample_color_parity]
+        );
         if(current_buffers.temporal_gradient)
             temporal_set.set_image(dev->id, "out_temporal_gradients", {{{}, current_buffers.temporal_gradient.view, vk::ImageLayout::eGeneral}});
 
@@ -991,6 +1046,14 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
     }
     trace_timer.end(cmd, dev->id, frame_index);
 
+    // Temporal/canonical may have read the set that spatial gather is about
+    // to overwrite. This is required even when spatial sampling is disabled.
+    reservoir_barrier(
+        out_reservoir_data,
+        vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
+        vk::AccessFlagBits::eShaderWrite
+    );
+
     gather_timer.begin(cmd, dev->id, frame_index);
     {
         if(opt.spatial_samples > 0)
@@ -1000,7 +1063,9 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
             spatial_gather_set.set_image_array("mis_data", *spatial_mis_data);
         }
 
-        spatial_gather_set.set_image("in_color", *cached_sample_color);
+        spatial_gather_set.set_image(
+            "in_color", *cached_sample_color[cached_sample_color_parity]
+        );
 
         if(opt.demodulated_output)
         {
@@ -1009,7 +1074,10 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
         }
         else
         {
-            spatial_gather_set.set_image("out_diffuse", *cached_sample_color);
+            spatial_gather_set.set_image(
+                "out_diffuse",
+                *cached_sample_color[1-cached_sample_color_parity]
+            );
             spatial_gather_set.set_image(dev->id, "out_reflection", {{{}, current_buffers.color.view, vk::ImageLayout::eGeneral}});
         }
         if(current_buffers.confidence)
@@ -1041,6 +1109,9 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
         cmd.dispatch(wg.x, wg.y, wg.z);
     }
     gather_timer.end(cmd, dev->id, frame_index);
+
+    if(!opt.demodulated_output)
+        cached_sample_color_parity = 1-cached_sample_color_parity;
 
     reservoir_data_parity = 1-reservoir_data_parity;
 

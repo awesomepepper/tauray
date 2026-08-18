@@ -46,6 +46,11 @@ void sample_path_nee_leaf(
     uvec4 rand32 = pcg1to4(path_seed);
     reconnection_vertex vertex;
     bool extremity = generate_nee_vertex(rand32, src, vertex, candidate_normal, candidate_dir, candidate_dist, nee_pdf);
+    // A newly selected reconnection vertex has no tail edge yet. Keep the
+    // packed representation deterministic until a later bounce supplies the
+    // actual incident direction.
+    // Use a valid unit-vector sentinel: octahedral_pack is undefined for zero.
+    vertex.incident_direction = vec3(0.0f, 0.0f, 1.0f);
 
     if(candidate.head_length + candidate.tail_length == 0)
         bias_ray(src.pos, candidate_dir, candidate_dist, src);
@@ -74,7 +79,10 @@ void sample_path_nee_leaf(
     throughput /= nee_pdf;
 #endif
 
-    throughput *= test_visibility(rand32.w, src.pos, candidate_dir, candidate_dist, src.flat_normal);
+    throughput *= test_visibility(
+        rand32.w, src.pos, candidate_dir, candidate_dist,
+        src.flat_normal, candidate_normal
+    );
 
     total_throughput *= throughput;
     if(candidate.tail_length > 1)
@@ -118,6 +126,9 @@ void sample_path_nee_leaf(
     float ucw = 1.0f / (path_pdf * nee_pdf);
 #endif
     float resampling_weight = resampling_mis_weight * target_function_value * ucw; // w_i
+    if(isnan(resampling_weight) || isinf(resampling_weight) ||
+       resampling_weight < 0.0f)
+        resampling_weight = 0.0f;
 
     if(update_reservoir(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
     {
@@ -165,12 +176,20 @@ bool sample_path_bsdf_bounce(
     float nee_pdf;
     reconnection_vertex vertex;
     bool bounces = generate_bsdf_vertex(rand32, dir, false, src, candidate.head_length + candidate.tail_length, regularization, dst, vertex, nee_pdf);
+    // generate_bsdf_vertex does not define this member. It is filled below
+    // once a tail edge exists, but can be packed before that happens.
+    // Use a valid unit-vector sentinel: octahedral_pack is undefined for zero.
+    vertex.incident_direction = vec3(0.0f, 0.0f, 1.0f);
 
 #ifdef DEMODULATE_OUTPUT
     if(candidate.head_length + candidate.tail_length == 0)
     {
         int self_intersect = self_shadow(-src.view, src.flat_normal, dir, src.mat);
-        float inv_len = 1.0f / distance(src.pos, dst.pos) * self_intersect;
+        // dst is only part of the generate_bsdf_vertex contract when the ray
+        // reaches a surface from which the path can continue. Terminal point
+        // lights and misses intentionally leave it undefined.
+        float inv_len = bounces ?
+            1.0f / distance(src.pos, dst.pos) * self_intersect : 0.0f;
         vec2 lengths = sampled_lobe == MATERIAL_LOBE_DIFFUSE ? vec2(inv_len, 0) : vec2(0, inv_len);
         imageStore(out_length, ivec2(gl_GlobalInvocationID.xy), vec4(lengths, 0, 0));
     }
@@ -195,22 +214,31 @@ bool sample_path_bsdf_bounce(
     if(candidate.tail_length > 1)
         tail_throughput *= throughput;
 
-    if(candidate.vertex.instance_id == UNCONNECTED_PATH_ID && allow_reconnection(distance(src.pos, dst.pos), dst.mat, bounces, head_allows_reconnection))
+    // A terminal BSDF sample is represented as a random-replay terminal. Do
+    // not inspect dst or construct a reconnection Jacobian: dst is undefined
+    // when generate_bsdf_vertex returns false.
+    if(candidate.vertex.instance_id == UNCONNECTED_PATH_ID && bounces)
     {
-        candidate.vertex = vertex;
-        float half_jacobian = reconnection_shift_half_jacobian(
-            normalize(dst.pos-src.pos), length(dst.pos-src.pos), dst.flat_normal
-        );
-        candidate.base_path_jacobian_part = half_jacobian;
+        float candidate_dist = distance(src.pos, dst.pos);
+        if(allow_reconnection(
+            candidate_dist, dst.mat, true, head_allows_reconnection
+        )){
+            candidate.vertex = vertex;
+            float half_jacobian = reconnection_shift_half_jacobian(
+                normalize(dst.pos-src.pos), candidate_dist, dst.flat_normal
+            );
+            candidate.base_path_jacobian_part = half_jacobian;
 #ifdef USE_PRIMARY_SAMPLE_SPACE
-        candidate.base_path_jacobian_part *= bsdf_pdf;
+            candidate.base_path_jacobian_part *= bsdf_pdf;
 #endif
-        candidate.head_lobe = sampled_lobe;
+            candidate.head_lobe = sampled_lobe;
+        }
     }
 
     if(candidate.vertex.instance_id != UNCONNECTED_PATH_ID && candidate.tail_length == 1)
     {
-        candidate.vertex.incident_direction = dst.view;
+        // dir is defined for both continuing and terminal rays, unlike dst.
+        candidate.vertex.incident_direction = dir;
 #ifdef USE_PRIMARY_SAMPLE_SPACE
         candidate.base_path_jacobian_part *= bsdf_pdf;
 #endif

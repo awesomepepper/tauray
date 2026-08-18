@@ -13,9 +13,11 @@
 #include "svgf_stage.hh"
 #include "taa_stage.hh"
 #include "wskp_stage.hh"
+#include "restir_capture_stage.hh"
 #include "device_transfer.hh"
 #include "sh_renderer.hh"
 #include <variant>
+#include <set>
 
 namespace tr
 {
@@ -33,6 +35,9 @@ public:
         // Resolved CLI value. ReSTIR only allocates/writes diffuse and
         // reflection when this is true; otherwise color is full radiance.
         bool demodulated_output = false;
+        std::string capture_directory;
+        std::set<uint32_t> capture_frames;
+        float capture_albedo_epsilon = 0.001f;
         std::optional<svgf_stage::options> svgf_options;
         std::optional<wskp_stage::options> wskp_options;
         std::optional<taa_stage::options> taa_options;
@@ -77,6 +82,7 @@ private:
         std::optional<envmap_stage> envmap;
         std::optional<raster_stage> gbuffer_rasterizer;
         std::optional<restir_stage> restir;
+        std::optional<restir_capture_stage> capture;
         std::optional<svgf_stage> svgf;
         std::optional<wskp_stage> wskp;
         std::vector<std::unique_ptr<device_transfer_interface>> transfer;

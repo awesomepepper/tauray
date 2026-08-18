@@ -3,6 +3,19 @@
 
 #include "gbuffer.glsl"
 
+#ifdef WSKP_RECONSTRUCT_WORLD_GEOMETRY
+#include "camera.glsl"
+struct camera_pair
+{
+    camera_data current;
+    camera_data previous;
+};
+layout(binding = 14, set = 0) readonly buffer camera_data_buffer
+{
+    camera_pair pairs[];
+} camera;
+#endif
+
 layout(local_size_x = 16, local_size_y = 16) in;
 
 #ifdef WSKP_RT_FEATURE_GUIDES
@@ -56,6 +69,8 @@ layout(binding = 13, set = 0, rgba32f) uniform readonly image2DArray previous_de
 layout(push_constant) uniform push_constant_buffer_t
 {
     ivec2 size;
+    int base_camera_index;
+    int pad;
 } control;
 
 bool inside(ivec2 p)
@@ -64,9 +79,24 @@ bool inside(ivec2 p)
         all(lessThan(p, control.size));
 }
 
+#ifdef WSKP_RECONSTRUCT_WORLD_GEOMETRY
+vec3 unproject_gbuffer_depth(
+    camera_data cam,
+    ivec2 pixel,
+    float depth
+){
+    vec2 uv = (vec2(pixel) + vec2(0.5f)) / vec2(control.size);
+    vec2 ndc = vec2(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f);
+    vec4 world = cam.view_inverse * cam.proj_inverse *
+        vec4(ndc, depth, 1.0f);
+    return world.xyz / world.w;
+}
+#endif
+
 bool valid_history_sample(
     ivec3 sample_pos,
-#ifdef WSKP_SCREEN_SPACE_GEOMETRY
+#if defined(WSKP_SCREEN_SPACE_GEOMETRY) && \
+    !defined(WSKP_RECONSTRUCT_WORLD_GEOMETRY)
     float current_pos,
 #else
     vec3 current_pos,
@@ -75,7 +105,14 @@ bool valid_history_sample(
 ){
     if (!inside(sample_pos.xy))
         return false;
-#ifdef WSKP_SCREEN_SPACE_GEOMETRY
+#ifdef WSKP_RECONSTRUCT_WORLD_GEOMETRY
+    float old_depth = texelFetch(previous_pos, sample_pos, 0).r;
+    camera_data previous_camera =
+        camera.pairs[control.base_camera_index + sample_pos.z].previous;
+    vec3 old_pos = unproject_gbuffer_depth(
+        previous_camera, sample_pos.xy, old_depth
+    );
+#elif defined(WSKP_SCREEN_SPACE_GEOMETRY)
     float old_pos = texelFetch(previous_pos, sample_pos, 0).r;
 #else
     vec3 old_pos = imageLoad(previous_pos, sample_pos).xyz;
@@ -87,13 +124,19 @@ bool valid_history_sample(
         imageLoad(previous_normal, sample_pos).xy
     );
 #endif
-#ifdef WSKP_SCREEN_SPACE_GEOMETRY
+#if defined(WSKP_SCREEN_SPACE_GEOMETRY) && \
+    !defined(WSKP_RECONSTRUCT_WORLD_GEOMETRY)
     float position_delta = current_pos - old_pos;
 #else
     vec3 position_delta = current_pos - old_pos;
 #endif
     vec3 normal_delta = current_normal - old_normal;
-#ifdef WSKP_SCREEN_SPACE_GEOMETRY
+#ifdef WSKP_RECONSTRUCT_WORLD_GEOMETRY
+    return !isnan(old_depth) && !isinf(old_depth) && old_depth < 1.0f &&
+        !any(isnan(old_pos)) && !any(isinf(old_pos)) &&
+        dot(position_delta, position_delta) <
+            runtime.position_limit_squared &&
+#elif defined(WSKP_SCREEN_SPACE_GEOMETRY)
     return !isnan(old_pos) && old_pos < 1.0f &&
         position_delta * position_delta <
             runtime.position_limit_squared &&
@@ -112,7 +155,14 @@ void main()
         return;
 
     vec3 source_albedo = max(imageLoad(in_albedo, p).rgb, vec3(0.0f));
-#ifdef WSKP_SCREEN_SPACE_GEOMETRY
+#ifdef WSKP_RECONSTRUCT_WORLD_GEOMETRY
+    float current_device_depth = texelFetch(in_pos, p, 0).r;
+    camera_data current_camera =
+        camera.pairs[control.base_camera_index + p.z].current;
+    vec3 current_pos = unproject_gbuffer_depth(
+        current_camera, p.xy, current_device_depth
+    );
+#elif defined(WSKP_SCREEN_SPACE_GEOMETRY)
     float current_pos = texelFetch(in_pos, p, 0).r;
 #else
     vec3 current_pos = imageLoad(in_pos, p).xyz;
@@ -124,7 +174,12 @@ void main()
         imageLoad(in_normal, p).xy
     );
 #endif
-#ifdef WSKP_SCREEN_SPACE_GEOMETRY
+#ifdef WSKP_RECONSTRUCT_WORLD_GEOMETRY
+    bool valid_surface =
+        !isnan(current_device_depth) && !isinf(current_device_depth) &&
+        current_device_depth < 1.0f &&
+        !any(isnan(current_pos)) && !any(isinf(current_pos));
+#elif defined(WSKP_SCREEN_SPACE_GEOMETRY)
     bool valid_surface = !isnan(current_pos) && current_pos < 1.0f;
 #elif defined(WSKP_RT_FEATURE_GUIDES)
     bool valid_surface = !any(isnan(current_pos)) &&
@@ -138,10 +193,12 @@ void main()
         all(greaterThan(source_albedo, vec3(runtime.albedo_epsilon)));
     albedo = usable_albedo ? source_albedo : vec3(1.0f);
 #endif
-    vec3 current_irradiance = max(
-        imageLoad(in_irradiance, p).rgb,
-        vec3(0.0f)
-    );
+    // Preserve the linear-HDR filtering signal exactly.  The original WSKP
+    // contract only clamps the gamma-encoded network guide below; clipping C
+    // here makes Vulkan inference disagree with training and prevents
+    // C * A_eff from reconstructing the captured beauty for signed estimator
+    // noise.
+    vec3 current_irradiance = imageLoad(in_irradiance, p).rgb;
 #ifndef WSKP_BMFR_ALBEDO_REMOVED_INPUT
     if (!valid_surface)
         current_irradiance = vec3(0.0f);

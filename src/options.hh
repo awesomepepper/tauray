@@ -496,6 +496,8 @@
         TR_STRUCT_OPT_FLOAT(normal_limit_squared, 1.0f, 0.0f, 4.0f) \
         TR_STRUCT_OPT_FLOAT(min_alpha, 0.2f, 0.001f, 1.0f) \
         TR_STRUCT_OPT_FLOAT(albedo_epsilon, 0.001f, 0.000001f, 1.0f) \
+        TR_STRUCT_OPT_STRING(capture_directory, "") \
+        TR_STRUCT_OPT_STRING(capture_frames, "") \
     ) \
     TR_STRUCT_OPT(svgf, \
         "Parameters for the SVGF denoiser.\n" \
@@ -630,8 +632,11 @@
             {"on", options::restir_demodulated_output_mode::ON}, \
             {"off", options::restir_demodulated_output_mode::OFF} \
         ) \
+        TR_STRUCT_OPT_STRING(capture_directory, "") \
+        TR_STRUCT_OPT_STRING(capture_frames, "") \
         TR_STRUCT_OPT_INT(canonical_samples, 1, 1, INT_MAX) \
         TR_STRUCT_OPT_INT(spatial_samples, 2, 0, 16) \
+        TR_STRUCT_OPT_BOOL(opaque_only, false) \
         TR_STRUCT_OPT_INT(passes, 1, 0, INT_MAX) \
         TR_STRUCT_OPT_BOOL(sample_spatial_disk, true) \
         TR_STRUCT_OPT_ENUM(shift_mapping_type, \

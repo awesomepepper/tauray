@@ -10,12 +10,16 @@
 #include "timer.hh"
 
 #include <array>
+#include <filesystem>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace tr
 {
+
+class scene_stage;
 
 class wskp_stage: public single_device_stage
 {
@@ -40,6 +44,11 @@ public:
         // Use screen-space depth as the temporal position guide instead of
         // world position. This remains an internal renderer choice.
         bool screen_space_geometry = false;
+
+        // Reconstruct current/previous world positions from the raster D32
+        // depth and matching camera matrices before applying the temporal
+        // position threshold. Requires screen_space_geometry and a scene_stage.
+        bool reconstruct_world_geometry_from_depth = false;
 
         // Normalize NDC z/w depth instead of linear view-space depth for the
         // network's scalar depth channel. BMFR-contract data uses NDC depth.
@@ -69,6 +78,12 @@ public:
 
         bool temporal = true;
 
+        // Optional lossless FP32 readback of the exact accumulated C tensor
+        // consumed by the network. Frame numbers are displayed-frame indices;
+        // hidden renderer warmup frames are never captured.
+        std::filesystem::path capture_directory;
+        std::set<uint32_t> capture_frames;
+
         // Diagnostic selection for non-demodulated reconstruction.
         output_mode output = output_mode::FULL;
     };
@@ -77,8 +92,11 @@ public:
         device& dev,
         gbuffer_target& current_features,
         gbuffer_target& previous_features,
-        const options& opt
+        const options& opt,
+        scene_stage* scene_data = nullptr,
+        unsigned base_camera_index = 0
     );
+    ~wskp_stage();
     wskp_stage(const wskp_stage& other) = delete;
     wskp_stage(wskp_stage&& other) = delete;
 
@@ -109,6 +127,18 @@ private:
     static model_data load_model(const std::string& path);
     void init_resources(const model_data& model);
     void record_command_buffers();
+    void consume_capture(uint32_t frame_index);
+    void save_capture_exr(
+        const std::filesystem::path& path,
+        const float* rgba
+    ) const;
+
+    struct capture_slot
+    {
+        vkm<vk::Buffer> buffer;
+        uint32_t frame_number = 0;
+        bool pending = false;
+    };
 
     sampler nearest_sampler;
     push_descriptor_set depth_desc;
@@ -119,10 +149,15 @@ private:
     compute_pipeline conv_comp;
     push_descriptor_set reconstruct_desc;
     compute_pipeline reconstruct_comp;
+    push_descriptor_set capture_desc;
+    compute_pipeline capture_comp;
 
     gbuffer_target current_features;
     gbuffer_target previous_features;
     options opt;
+    scene_stage* scene_data;
+    unsigned base_camera_index;
+    vk::Buffer bound_camera_buffer;
     std::array<layer_description, 6> layers;
 
     std::array<std::unique_ptr<texture>, 4> network_input_textures;
@@ -131,6 +166,8 @@ private:
     std::array<std::array<render_target, 4>, 2> activations;
     std::array<std::unique_ptr<texture>, 2> history_textures;
     std::array<render_target, 2> history;
+    std::array<capture_slot, MAX_FRAMES_IN_FLIGHT> capture_slots;
+    size_t capture_pixel_count;
 
     vkm<vk::Buffer> weight_buffer;
     vkm<vk::Buffer> depth_range_buffer;

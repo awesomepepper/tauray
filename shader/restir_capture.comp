@@ -1,0 +1,53 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+#include "gbuffer.glsl"
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, set = 0, rgba16f) uniform readonly image2D in_color;
+layout(binding = 1, set = 0, rgba16f) uniform readonly image2D in_albedo;
+layout(binding = 2, set = 0, rg16_snorm) uniform readonly image2D in_normal;
+layout(binding = 3, set = 0) uniform sampler2D in_depth;
+#ifdef CAPTURE_EMISSION
+layout(binding = 4, set = 0, rgba16f) uniform readonly image2D in_emission;
+layout(binding = 5, set = 0) writeonly buffer capture_buffer_t
+#else
+layout(binding = 4, set = 0) writeonly buffer capture_buffer_t
+#endif
+{
+    vec4 values[];
+} capture;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+    float albedo_epsilon;
+} control;
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(p, control.size))) return;
+
+    const int pixel = p.y * control.size.x + p.x;
+    const int pixels = control.size.x * control.size.y;
+    const ivec2 q = p;
+    const float depth = texelFetch(in_depth, q, 0).r;
+    const bool valid_surface = !isnan(depth) && depth < 1.0f;
+    const vec3 source_albedo = max(imageLoad(in_albedo, q).rgb, vec3(0.0f));
+    const bool usable_albedo = valid_surface && all(greaterThan(
+        source_albedo, vec3(control.albedo_epsilon)
+    ));
+    const vec3 effective_albedo = usable_albedo ? source_albedo : vec3(1.0f);
+    const vec3 normal = valid_surface ? unpack_gbuffer_normal(
+        imageLoad(in_normal, q).xy
+    ) : vec3(0.0f);
+    capture.values[0 * pixels + pixel] = imageLoad(in_color, q);
+    capture.values[1 * pixels + pixel] = vec4(effective_albedo, usable_albedo ? 1.0f : 0.0f);
+    capture.values[2 * pixels + pixel] = vec4(normal, valid_surface ? 1.0f : 0.0f);
+    capture.values[3 * pixels + pixel] = vec4(depth, valid_surface ? 1.0f : 0.0f, 0.0f, 0.0f);
+#ifdef CAPTURE_EMISSION
+    capture.values[4 * pixels + pixel] = imageLoad(in_emission, q);
+#endif
+}

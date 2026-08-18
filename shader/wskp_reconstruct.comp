@@ -123,17 +123,32 @@ void main()
         int max_y = min(radius, control.size.y - 1 - p.y);
         int min_x = max(-radius, -p.x);
         int max_x = min(radius, control.size.x - 1 - p.x);
+        float max_guide_logit = load_logit(p, kernel_index);
+        for (int y = min_y; y <= max_y; ++y)
+        for (int x = min_x; x <= max_x; ++x)
+        {
+            ivec3 q = ivec3(p.xy + ivec2(x, y), p.z);
+            max_guide_logit = max(
+                max_guide_logit,
+                load_logit(q, kernel_index)
+            );
+        }
         for (int y = min_y; y <= max_y; ++y)
         for (int x = min_x; x <= max_x; ++x)
         {
             ivec2 q2 = p.xy + ivec2(x, y);
             ivec3 q = ivec3(q2, p.z);
-            float guide = exp(load_logit(q, kernel_index));
+            // A common logit offset cancels from a normalized kernel. Subtract
+            // the neighborhood maximum before exp so very negative, but
+            // otherwise valid, logits cannot underflow the entire guide sum.
+            float guide = exp(
+                load_logit(q, kernel_index) - max_guide_logit
+            );
             weighted_irradiance += guide *
                 imageLoad(accumulated_irradiance, q).rgb;
             guide_sum += guide;
         }
-        vec3 filtered = weighted_irradiance / max(guide_sum, 1e-12f);
+        vec3 filtered = weighted_irradiance / guide_sum;
         output_color += alpha[kernel_index] / alpha_sum * filtered;
     }
 

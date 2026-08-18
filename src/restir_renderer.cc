@@ -39,6 +39,15 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
     }
 
     bool has_taa = this->opt.taa_options.has_value();
+    if(this->opt.wskp_options &&
+       !this->opt.wskp_options->capture_directory.empty() &&
+       ctx.get_display_count() != 1)
+    {
+        throw std::runtime_error(
+            "WSKP FP32 accumulated-C capture currently requires exactly "
+            "one view."
+        );
+    }
 
     gbuffer_spec gs;
     gs.color_present = true;
@@ -159,6 +168,19 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
         //this->opt.restir_options.shift_map = restir_stage::RANDOM_REPLAY_SHIFT;
         pv.restir.emplace(devices[device_index], *scene_update, cur, prev, this->opt.restir_options);
 
+        if(!opt.capture_directory.empty())
+        {
+            if(ctx.get_display_count() != 1)
+                throw std::runtime_error(
+                    "ReSTIR data capture currently requires exactly one view."
+                );
+            restir_capture_stage::options capture_opt;
+            capture_opt.output_directory = opt.capture_directory;
+            capture_opt.albedo_epsilon = opt.capture_albedo_epsilon;
+            capture_opt.selected_frames = opt.capture_frames;
+            pv.capture.emplace(devices[device_index], cur, capture_opt);
+        }
+
         texture_view_params view = {
             (unsigned)layer_index, 1, 0, 1,
             vk::ImageViewType::e2DArray
@@ -191,7 +213,15 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
             );
             wskp_stage::options wskp_opt = *this->opt.wskp_options;
             wskp_opt.screen_space_geometry = true;
+            // Reconstruct world positions from the exact D32 depth and the
+            // camera matrices for temporal validation. The network depth guide
+            // remains the paper-compatible normalized NDC depth below.
+            wskp_opt.reconstruct_world_geometry_from_depth = wskp_opt.temporal;
             wskp_opt.screen_space_depth = true;
+            // ReSTIR supplies its raster G-buffer guides (RGBA16F albedo,
+            // octahedral RG16 normal and D32 NDC depth), not the Path Tracer's
+            // packed RGBA32F RT feature target.
+            wskp_opt.rt_feature_guides = false;
             const bool full_radiance_input =
                 wskp_opt.radiance_albedo_input ||
                 wskp_opt.bmfr_albedo_removed_input ||
@@ -206,7 +236,8 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
             }
             wskp_opt.demodulated_input = opt.demodulated_output;
             pv.wskp.emplace(
-                devices[device_index], cur, prev, wskp_opt
+                devices[device_index], cur, prev, wskp_opt,
+                &*scene_update, unsigned(i)
             );
         }
 
@@ -379,6 +410,13 @@ void restir_renderer::render()
     uint32_t swapchain_index, frame_index;
     ctx->get_indices(swapchain_index, frame_index);
 
+    // ReSTIR keeps one persistent current G-buffer, reservoir pair and sample
+    // cache for all frames in flight. The next frame must not clear or
+    // overwrite them while capture, denoising, tonemapping or copying from the
+    // previous frame is still in progress. This member was already present but
+    // was never chained into render(), leaving the shared resources racy.
+    display_deps.concat(last_frame_deps);
+    last_frame_deps.clear();
     dependencies deps = scene_update->run(display_deps);
 
     for(auto& pd: per_device)
@@ -394,6 +432,7 @@ void restir_renderer::render()
         deps = pv.envmap->run(deps);
         deps = pv.gbuffer_rasterizer->run(deps);
         deps = pv.restir->run(deps);
+        if(pv.capture) deps = pv.capture->run(deps);
         if(pv.svgf) deps = pv.svgf->run(deps);
         if(pv.wskp) deps = pv.wskp->run(deps);
         deps = pv.tonemap->run(deps);
@@ -407,7 +446,7 @@ void restir_renderer::render()
             deps = pv.transfer[swapchain_index]->run(deps, frame_index);
     }
 
-
+    last_frame_deps = deps;
     ctx->end_frame(deps);
 }
 

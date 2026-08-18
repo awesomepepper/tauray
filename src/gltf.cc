@@ -4,6 +4,7 @@
 #include "model.hh"
 #include "camera.hh"
 #include "light.hh"
+#include "environment_map.hh"
 #include "sh_grid.hh"
 #define TINYGLTF_NO_STB_IMAGE_WRITE
 #include "tiny_gltf.h"
@@ -51,6 +52,127 @@ void flip_vector_image(std::vector<unsigned char>& image, unsigned height)
             image.data()+i*pitch,
             image.data()+(height-1-i)*pitch
         );
+}
+
+vec3 read_metadata_vec3(const tinygltf::Value& value, const char* label)
+{
+    if(!value.IsArray() || value.ArrayLen() != 3)
+        throw std::runtime_error(std::string("Invalid glTF PBRT ") + label);
+    return vec3(
+        value.Get(0).GetNumberAsDouble(),
+        value.Get(1).GetNumberAsDouble(),
+        value.Get(2).GetNumberAsDouble()
+    );
+}
+
+mat4 read_metadata_matrix(const tinygltf::Value& value)
+{
+    if(!value.IsArray() || value.ArrayLen() != 16)
+        throw std::runtime_error("Invalid glTF PBRT pbrt_transform");
+    mat4 result(1.0f);
+    // The metadata preserves PBRT's row-major textual matrix order; GLM is
+    // column-major, so transpose while loading.
+    for(int row = 0; row < 4; ++row)
+    for(int column = 0; column < 4; ++column)
+        result[column][row] = float(
+            value.Get(row * 4 + column).GetNumberAsDouble()
+        );
+    return result;
+}
+
+std::filesystem::path resolve_pbrt_metadata_path(
+    const std::filesystem::path& gltf_dir,
+    const std::string& source
+){
+    const std::filesystem::path source_path =
+        std::filesystem::u8path(source);
+    const std::filesystem::path candidates[] = {
+        gltf_dir / source_path,
+        gltf_dir.parent_path() / source_path,
+        gltf_dir.parent_path() / "source" / source_path
+    };
+    for(const auto& candidate: candidates)
+        if(std::filesystem::exists(candidate))
+            return candidate.lexically_normal();
+    throw std::runtime_error(
+        "PBRT metadata light texture does not exist: " + source
+    );
+}
+
+void load_pbrt_metadata_lights(
+    device_mask dev,
+    scene& destination,
+    const tinygltf::Model& model,
+    const std::filesystem::path& gltf_dir
+){
+    if(!model.extras.IsObject() || !model.extras.Has("pbrt")) return;
+    const tinygltf::Value& pbrt = model.extras.Get("pbrt");
+    if(!pbrt.IsObject() || !pbrt.Has("light_sources")) return;
+    const tinygltf::Value& lights = pbrt.Get("light_sources");
+    if(!lights.IsArray())
+        throw std::runtime_error("glTF extras.pbrt.light_sources must be an array");
+
+    for(size_t i = 0; i < lights.ArrayLen(); ++i)
+    {
+        const tinygltf::Value& light = lights.Get(int(i));
+        if(!light.IsObject() || !light.Has("pbrt") ||
+           !light.Get("pbrt").IsString())
+            continue;
+        const std::string kind = light.Get("pbrt").Get<std::string>();
+        mat4 transform(1.0f);
+        if(light.Has("pbrt_transform"))
+            transform = read_metadata_matrix(light.Get("pbrt_transform"));
+        const vec3 radiance = light.Has("radiance_rgb") ?
+            read_metadata_vec3(light.Get("radiance_rgb"), "radiance_rgb") :
+            vec3(1.0f);
+
+        if(kind == "distant")
+        {
+            if(!light.Has("from") || !light.Has("to"))
+                throw std::runtime_error(
+                    "PBRT distant metadata light requires from and to"
+                );
+            const vec3 from = vec3(
+                transform * vec4(read_metadata_vec3(light.Get("from"), "from"), 1.0f)
+            );
+            const vec3 to = vec3(
+                transform * vec4(read_metadata_vec3(light.Get("to"), "to"), 1.0f)
+            );
+            if(length2(to - from) < 1e-12f)
+                throw std::runtime_error("Degenerate PBRT distant metadata light");
+            transformable pose;
+            pose.set_direction(normalize(to - from));
+            destination.add(
+                std::move(pose), directional_light(radiance, 0.0f),
+                name_component{"PBRT metadata distant light " + std::to_string(i)}
+            );
+        }
+        else if(kind == "infinite")
+        {
+            if(get_environment_map(destination))
+                throw std::runtime_error(
+                    "glTF defines more than one environment map"
+                );
+            entity id = destination.add(
+                name_component{"PBRT metadata infinite light " + std::to_string(i)}
+            );
+            if(light.Has("source") && light.Get("source").IsString())
+            {
+                const std::filesystem::path image = resolve_pbrt_metadata_path(
+                    gltf_dir, light.Get("source").Get<std::string>()
+                );
+                destination.emplace<environment_map>(
+                    id, dev, image.string(), environment_map::EQUAL_AREA, radiance
+                );
+            }
+            else
+                destination.emplace<environment_map>(
+                    id, dev, radiance, environment_map::EQUAL_AREA
+                );
+            transform[3] = vec4(0, 0, 0, 1);
+            destination.get<environment_map>(id)->set_transform(transform);
+        }
+    }
 }
 
 bool check_opaque(tinygltf::Image& img)
@@ -784,6 +906,9 @@ scene_assets load_gltf(
         for(int node_index: scene.nodes)
             load_gltf_node(gltf_model, scene, node_index, md, s, nullptr, meta, true);
     }
+
+    if(import_pbrt_metadata_lights)
+        load_pbrt_metadata_lights(dev, s, gltf_model, source_dir);
 
     // Apply skins to meshes
     for(skin& s: meta.skins)

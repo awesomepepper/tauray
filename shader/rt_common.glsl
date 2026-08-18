@@ -89,7 +89,7 @@ float trace_ray_query_visibility(rayQueryEXT rq)
     return 0;
 }
 
-hit_info trace_ray_query(rayQueryEXT rq, inout uint seed)
+hit_info trace_ray_query(rayQueryEXT rq, uint ray_seed)
 {
     const vec3 origin = rayQueryGetWorldRayOriginEXT(rq);
     const vec3 dir = rayQueryGetWorldRayDirectionEXT(rq);
@@ -100,11 +100,17 @@ hit_info trace_ray_query(rayQueryEXT rq, inout uint seed)
         uint type = rayQueryGetIntersectionTypeEXT(rq, false);
         if(type == gl_RayQueryCandidateIntersectionTriangleEXT)
         {
-            float alpha_cutoff = generate_single_uniform_random(seed);
-            float alpha = get_mesh_hit_coverage(
+            uint instance_id =
                 rayQueryGetIntersectionInstanceCustomIndexEXT(rq, false) +
-                rayQueryGetIntersectionGeometryIndexEXT(rq, false),
-                rayQueryGetIntersectionPrimitiveIndexEXT(rq, false),
+                rayQueryGetIntersectionGeometryIndexEXT(rq, false);
+            uint primitive_id =
+                rayQueryGetIntersectionPrimitiveIndexEXT(rq, false);
+            float alpha_cutoff = stable_candidate_alpha_cutoff(
+                ray_seed, instance_id, primitive_id
+            );
+            float alpha = get_mesh_hit_coverage(
+                instance_id,
+                primitive_id,
                 rayQueryGetIntersectionBarycentricsEXT(rq, false)
             );
             if(alpha > alpha_cutoff)
@@ -178,7 +184,7 @@ float trace_ray_query_visibility_prev(rayQueryEXT rq)
 }
 
 // Assumes IDs are outdated.
-hit_info trace_ray_query_prev(rayQueryEXT rq, inout uint seed)
+hit_info trace_ray_query_prev(rayQueryEXT rq, uint ray_seed)
 {
     const vec3 origin = rayQueryGetWorldRayOriginEXT(rq);
     const vec3 dir = rayQueryGetWorldRayDirectionEXT(rq);
@@ -194,10 +200,14 @@ hit_info trace_ray_query_prev(rayQueryEXT rq, inout uint seed)
             uint new_id = instance_forward_map.array[instance_id];
             if(new_id != 0xFFFFFFFFu)
             {
-                float alpha_cutoff = generate_single_uniform_random(seed);
+                uint primitive_id =
+                    rayQueryGetIntersectionPrimitiveIndexEXT(rq, false);
+                float alpha_cutoff = stable_candidate_alpha_cutoff(
+                    ray_seed, new_id, primitive_id
+                );
                 float alpha = get_mesh_hit_coverage(
                     new_id,
-                    rayQueryGetIntersectionPrimitiveIndexEXT(rq, false),
+                    primitive_id,
                     rayQueryGetIntersectionBarycentricsEXT(rq, false)
                 );
                 if(alpha > alpha_cutoff)

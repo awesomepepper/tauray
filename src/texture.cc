@@ -3,6 +3,8 @@
 #include "misc.hh"
 #include <filesystem>
 #include "tinyexr.h"
+#include <fstream>
+#include <cstdint>
 namespace fs = std::filesystem;
 
 size_t std::hash<tr::texture_view_params>::operator()(const tr::texture_view_params& v) const
@@ -160,6 +162,93 @@ float* read_exr(
     FreeEXRImage(&exr_image);
 
     return data;
+}
+
+std::string read_pfm_token(std::ifstream& input)
+{
+    std::string token;
+    while(input >> token)
+    {
+        if(!token.empty() && token.front() == '#')
+        {
+            std::string ignored;
+            std::getline(input, ignored);
+            continue;
+        }
+        return token;
+    }
+    return {};
+}
+
+void byte_swap_float(float& value)
+{
+    uint8_t* bytes = reinterpret_cast<uint8_t*>(&value);
+    std::swap(bytes[0], bytes[3]);
+    std::swap(bytes[1], bytes[2]);
+}
+
+float* read_pfm(
+    int& width,
+    int& height,
+    int& channel_count,
+    const std::string& path
+){
+    std::ifstream input(path, std::ios::binary);
+    if(!input) return nullptr;
+
+    const std::string magic = read_pfm_token(input);
+    if(magic == "PF") channel_count = 3;
+    else if(magic == "Pf") channel_count = 1;
+    else return nullptr;
+
+    try
+    {
+        width = std::stoi(read_pfm_token(input));
+        height = std::stoi(read_pfm_token(input));
+        const float scale = std::stof(read_pfm_token(input));
+        if(width <= 0 || height <= 0 || scale == 0.0f) return nullptr;
+
+        // The header ends in one newline. Account for CRLF files as well.
+        char separator = 0;
+        input.get(separator);
+        if(separator == '\r' && input.peek() == '\n') input.get();
+        else if(separator != '\n') return nullptr;
+
+        const size_t value_count =
+            size_t(width) * size_t(height) * size_t(channel_count);
+        std::vector<float> source(value_count);
+        input.read(
+            reinterpret_cast<char*>(source.data()),
+            std::streamsize(value_count * sizeof(float))
+        );
+        if(input.gcount() != std::streamsize(value_count * sizeof(float)))
+            return nullptr;
+
+        const uint16_t endian_probe = 1;
+        const bool host_little_endian =
+            *reinterpret_cast<const uint8_t*>(&endian_probe) == 1;
+        const bool file_little_endian = scale < 0.0f;
+        if(host_little_endian != file_little_endian)
+            for(float& value: source) byte_swap_float(value);
+
+        float* result = reinterpret_cast<float*>(
+            malloc(value_count * sizeof(float))
+        );
+        if(!result) return nullptr;
+
+        // PFM scanlines are bottom-to-top; Tauray textures are top-to-bottom.
+        const float factor = std::abs(scale);
+        const size_t row_values = size_t(width) * size_t(channel_count);
+        for(int y = 0; y < height; ++y)
+        for(size_t x = 0; x < row_values; ++x)
+            result[size_t(y) * row_values + x] =
+                source[size_t(height - 1 - y) * row_values + x] * factor;
+        return result;
+    }
+    catch(const std::exception&)
+    {
+        return nullptr;
+    }
 }
 
 }
@@ -406,10 +495,14 @@ void texture::load_from_file(const std::string& path)
 {
     array_layers = 1;
     fs::path fp(path);
-    if(fp.extension().string() == ".exr")
+    std::string extension = fp.extension().string();
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+        [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
+    if(extension == ".exr" || extension == ".pfm")
     {
         int n = 0, w = 0, h = 0;
-        float* data = read_exr(w, h, n, path);
+        float* data = extension == ".exr" ?
+            read_exr(w, h, n, path) : read_pfm(w, h, n, path);
         if(!data)
             throw std::runtime_error("Failed to load texture " + path);
 

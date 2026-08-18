@@ -78,6 +78,7 @@ public:
     descriptor_set& get_descriptors();
     descriptor_set& get_raster_descriptors();
     descriptor_set& get_temporal_tables();
+    const gpu_buffer& get_camera_data_buffer() const;
 
     void get_defines(std::map<std::string, std::string>& defines);
 

@@ -255,6 +255,8 @@ reservoir unpack_reservoir(
         uintBitsToFloat(rng_seeds[2]),
         uintBitsToFloat(rng_seeds[3])
     );
+    if(any(isnan(incident_dir)) || any(isinf(incident_dir)))
+        incident_dir = vec2(0.0f);
     r.output_sample.vertex.incident_direction = octahedral_unpack(incident_dir);
 
     r.output_sample.head_rng_seed = rng_seeds[0];
@@ -315,7 +317,18 @@ void pack_reservoir(
             r.output_sample.head_rng_seed,
             r.output_sample.tail_rng_seed
         );
-        vec2 incident_dir = octahedral_pack(r.output_sample.vertex.incident_direction);
+        vec3 incident_direction = r.output_sample.vertex.incident_direction;
+        float incident_length2 = dot(incident_direction, incident_direction);
+        if(any(isnan(incident_direction)) || any(isinf(incident_direction)) ||
+           isnan(incident_length2) || isinf(incident_length2) ||
+           incident_length2 <= 1e-20f)
+        {
+            // octahedral_pack divides by the vector's L1 norm. Terminal and
+            // null samples do not use this direction, so encode a valid,
+            // deterministic sentinel instead of allowing zero/NaN input.
+            incident_direction = vec3(0.0f, 0.0f, 1.0f);
+        }
+        vec2 incident_dir = octahedral_pack(incident_direction);
         rng_seeds = uvec4(
             packed_rng_seeds,
             floatBitsToUint(incident_dir.x),
@@ -551,8 +564,101 @@ vec3 shade_explicit_lights(
 }
 #endif
 
-float test_visibility(uint seed, vec3 pos, vec3 dir, float dist, vec3 flat_normal)
+bool restir_finite_float(float v)
 {
+    return !isnan(v) && !isinf(v);
+}
+
+bool restir_finite_vec2(vec2 v)
+{
+    return !any(isnan(v)) && !any(isinf(v));
+}
+
+bool restir_finite_vec3(vec3 v)
+{
+    return !any(isnan(v)) && !any(isinf(v));
+}
+
+float visibility_position_epsilon(vec3 p)
+{
+    // Eight float ULPs at the position's magnitude, but never less than the
+    // user-selected scene-space ray epsilon.
+    float scale = max(max(abs(p.x), max(abs(p.y), abs(p.z))), 1.0f);
+    return max(TR_RESTIR.min_ray_dist, scale * 9.5367431640625e-7f);
+}
+
+bool prepare_visibility_segment(
+    inout vec3 pos,
+    inout vec3 dir,
+    inout float dist,
+    vec3 source_normal,
+    vec3 target_normal,
+    out float ray_min,
+    out float ray_max
+){
+    ray_min = TR_RESTIR.min_ray_dist;
+    // Negative distinguishes malformed input from a valid segment that is
+    // merely too short to contain an independent blocker.
+    ray_max = -1.0f;
+
+    if(!restir_finite_vec3(pos) || !restir_finite_vec3(dir) ||
+       !restir_finite_float(dist) || dist <= 0.0f)
+        return false;
+
+    vec3 target = pos + dir * dist;
+    if(!restir_finite_vec3(target))
+        return false;
+
+    float source_n2 = dot(source_normal, source_normal);
+    if(restir_finite_vec3(source_normal) &&
+       restir_finite_float(source_n2) && source_n2 > 1e-20f)
+    {
+        vec3 n = source_normal * inversesqrt(source_n2);
+        // Move to the side of the source surface into which the ray leaves.
+        float side = dot(n, dir) >= 0.0f ? 1.0f : -1.0f;
+        pos += n * side * visibility_position_epsilon(pos);
+    }
+
+    float target_n2 = dot(target_normal, target_normal);
+    if(restir_finite_vec3(target_normal) &&
+       restir_finite_float(target_n2) && target_n2 > 1e-20f)
+    {
+        vec3 n = target_normal * inversesqrt(target_n2);
+        // Move the endpoint off the sampled light towards the source. This is
+        // symmetric with the source offset and avoids equal-t/self hits on the
+        // sampled emitter without disabling real blockers.
+        float side = dot(n, -dir) >= 0.0f ? 1.0f : -1.0f;
+        target += n * side * visibility_position_epsilon(target);
+    }
+
+    vec3 segment = target - pos;
+    float segment_len2 = dot(segment, segment);
+    if(!restir_finite_vec3(segment) || !restir_finite_float(segment_len2) ||
+       segment_len2 <= 0.0f)
+        return false;
+
+    dist = sqrt(segment_len2);
+    dir = segment / dist;
+    ray_max = dist - TR_RESTIR.min_ray_dist;
+    return restir_finite_vec3(dir) && restir_finite_float(ray_max) &&
+        ray_max > ray_min;
+}
+
+float test_visibility(
+    uint seed,
+    vec3 pos,
+    vec3 dir,
+    float dist,
+    vec3 flat_normal,
+    vec3 target_normal
+){
+    float ray_min, ray_max;
+    // A segment shorter than the two robust endpoint offsets cannot contain a
+    // distinct blocker. Treat it as visible instead of issuing an invalid ray.
+    if(!prepare_visibility_segment(
+        pos, dir, dist, flat_normal, target_normal, ray_min, ray_max
+    )) return ray_max < 0.0f ? 0.0f : 1.0f;
+
     rayQueryEXT rq;
     rayQueryInitializeEXT(rq,
         tlas,
@@ -563,17 +669,34 @@ float test_visibility(uint seed, vec3 pos, vec3 dir, float dist, vec3 flat_norma
 #endif
         VISIBILITY_RAY_MASK,
         pos,
-        TR_RESTIR.min_ray_dist,
+        ray_min,
         dir,
-        dist-TR_RESTIR.min_ray_dist*2
+        ray_max
     );
 
     return trace_ray_query_visibility(rq);
 }
 
-#ifdef RESTIR_TEMPORAL
-float test_prev_visibility(uint seed, vec3 pos, vec3 dir, float dist, vec3 flat_normal)
+float test_visibility(uint seed, vec3 pos, vec3 dir, float dist, vec3 flat_normal)
 {
+    return test_visibility(seed, pos, dir, dist, flat_normal, vec3(0));
+}
+
+#ifdef RESTIR_TEMPORAL
+float test_prev_visibility(
+    uint seed,
+    vec3 pos,
+    vec3 dir,
+    float dist,
+    vec3 flat_normal,
+    vec3 target_normal
+)
+{
+    float ray_min, ray_max;
+    if(!prepare_visibility_segment(
+        pos, dir, dist, flat_normal, target_normal, ray_min, ray_max
+    )) return ray_max < 0.0f ? 0.0f : 1.0f;
+
     rayQueryEXT rq;
 
 #if defined(ASSUME_UNCHANGED_ACCELERATION_STRUCTURES) || defined(STEREO_RESTIR_TEMPORAL_SOURCE)
@@ -586,9 +709,9 @@ float test_prev_visibility(uint seed, vec3 pos, vec3 dir, float dist, vec3 flat_
 #endif
         VISIBILITY_RAY_MASK,
         pos,
-        TR_RESTIR.min_ray_dist,
+        ray_min,
         dir,
-        dist-TR_RESTIR.min_ray_dist*2
+        ray_max
     );
 #else
     rayQueryInitializeEXT(rq,
@@ -600,13 +723,18 @@ float test_prev_visibility(uint seed, vec3 pos, vec3 dir, float dist, vec3 flat_
 #endif
         VISIBILITY_RAY_MASK,
         pos,
-        TR_RESTIR.min_ray_dist,
+        ray_min,
         dir,
-        dist-TR_RESTIR.min_ray_dist*2
+        ray_max
     );
 #endif
 
     return trace_ray_query_visibility_prev(rq);
+}
+
+float test_prev_visibility(uint seed, vec3 pos, vec3 dir, float dist, vec3 flat_normal)
+{
+    return test_prev_visibility(seed, pos, dir, dist, flat_normal, vec3(0));
 }
 #endif
 
@@ -712,8 +840,21 @@ bool resolve_reconnection_vertex(
         for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
         {
             directional_light dl = directional_lights.lights[i];
-            float visible = step(dl.dir_cutoff, dot(to.dir, -dl.dir));
-            to.emission += visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
+            float direction_match = dot(to.dir, -dl.dir);
+            if(dl.dir_cutoff >= 1.0f)
+            {
+                // A zero-angle directional light is a delta distribution.
+                // Its NEE sample stores finite radiance (not a solid-angle
+                // density), so evaluating it as a cone would divide by zero.
+                float visible = step(1.0f - 1e-6f, direction_match);
+                to.emission += visible * dl.color;
+            }
+            else
+            {
+                float visible = step(dl.dir_cutoff, direction_match);
+                to.emission += visible * dl.color /
+                    (2.0f * M_PI * (1.0f - dl.dir_cutoff));
+            }
         }
 #else
         to.emission = rs.vertex.radiance_estimate;
@@ -738,6 +879,10 @@ bool resolve_reconnection_vertex(
         for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
         {
             directional_light dl = directional_lights.lights[i];
+            // Delta directional lights are sampled explicitly through NEE;
+            // they have zero measure in a camera/BSDF miss direction.
+            if(dl.dir_cutoff >= 1.0f)
+                continue;
             float visible = step(dl.dir_cutoff, dot(to.dir, -dl.dir));
             to.emission += visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
         }
@@ -880,6 +1025,15 @@ bool get_intersection_info(
     info.light = vec3(0);
     info.envmap_pdf = 0.0f;
     info.local_pdf = 0.0f;
+
+    // Every path, including an early temporal-map failure, must return a
+    // serializable terminal vertex. A valid unit direction avoids feeding a
+    // zero vector to octahedral_pack when the direction is semantically unused.
+    candidate.instance_id = NULL_INSTANCE_ID;
+    candidate.primitive_id = 0;
+    candidate.hit_info = vec2(0);
+    candidate.radiance_estimate = vec3(0);
+    candidate.incident_direction = vec3(0, 0, 1);
 
     if(payload.instance_id >= 0)
     { // Mesh
@@ -1113,13 +1267,17 @@ light_sample sample_light(
     get_nee_sampling_probabilities(point_prob, triangle_prob, dir_prob, envmap_prob);
 
     light_sample ls;
+    ls.infinitesimal = true;
     ls.color = vec3(0);
+    ls.dir = vec3(0);
+    ls.dist = max_dist;
+    ls.pdf = 0.0f;
+    ls.instance_id = NULL_INSTANCE_ID;
+    ls.primitive_id = 0;
+    ls.hit_info = vec2(0);
+    ls.normal = vec3(0);
 
     vec4 u = vec4(rand32) * INV_UINT32_MAX;
-
-    ls.instance_id = NULL_INSTANCE_ID;
-    ls.normal = vec3(0);
-    ls.dist = max_dist;
 
     float local_pdf = 0.0f;
     if((u.x -= point_prob) < 0)
@@ -1153,19 +1311,42 @@ light_sample sample_light(
         vec3 B = tl.pos[1]-pos;
         vec3 C = tl.pos[2]-pos;
 
-        ls.dir = sample_triangle_light(u.zw, A, B, C, local_pdf);
-        ls.dist = ray_plane_intersection_dist(ls.dir, A, B, C);
-        vec3 bary = get_barycentric_coords(ls.dir*ls.dist, A, B, C);
-        ls.hit_info = bary.yz;
-        ls.dist -= min_dist;
+        vec3 edge_ab = B-A;
+        vec3 edge_ac = C-A;
+        vec3 geometric_cross = cross(edge_ab, edge_ac);
+        float area2 = length(geometric_cross);
+        float edge_scale2 = max(dot(edge_ab, edge_ab), dot(edge_ac, edge_ac));
+        bool valid_triangle =
+            restir_finite_vec3(A) && restir_finite_vec3(B) &&
+            restir_finite_vec3(C) && restir_finite_float(area2) &&
+            restir_finite_float(edge_scale2) &&
+            area2 > max(1e-12f, edge_scale2 * 1e-7f);
 
-        ls.normal = normalize(cross(
-            tl.pos[2] - tl.pos[0],
-            tl.pos[1] - tl.pos[0]
-        ));
+        vec3 bary = vec3(0);
+        if(valid_triangle)
+        {
+            ls.dir = sample_triangle_light(u.zw, A, B, C, local_pdf);
+            ls.dist = ray_plane_intersection_dist(ls.dir, A, B, C);
+            bary = get_barycentric_coords(ls.dir*ls.dist, A, B, C);
+            ls.hit_info = bary.yz;
+            ls.normal = normalize(cross(
+                tl.pos[2] - tl.pos[0],
+                tl.pos[1] - tl.pos[0]
+            ));
 
-        ls.color = r9g9b9e5_to_rgb(tl.emission_factor);
-        if(tl.emission_tex_id >= 0)
+            ls.color = r9g9b9e5_to_rgb(tl.emission_factor);
+            valid_triangle =
+                restir_finite_float(local_pdf) && local_pdf > 0.0f &&
+                restir_finite_vec3(ls.dir) &&
+                restir_finite_float(ls.dist) && ls.dist > 2.0f*min_dist &&
+                restir_finite_vec3(bary) &&
+                all(greaterThanEqual(bary, vec3(-1e-4f))) &&
+                all(lessThanEqual(bary, vec3(1.0001f))) &&
+                restir_finite_vec3(ls.normal) &&
+                restir_finite_vec3(ls.color);
+        }
+
+        if(valid_triangle && tl.emission_tex_id >= 0)
         { // Textured emissive triangle, so read texture.
             vec2 uvs[3] = {
                 unpackHalf2x16(tl.uv[0]),
@@ -1173,14 +1354,14 @@ light_sample sample_light(
                 unpackHalf2x16(tl.uv[2])
             };
             vec2 uv = bary.x * uvs[0] + bary.y * uvs[1] + bary.z * uvs[2];
-            ray_cone_apply_dist(ls.dist+min_dist, rc);
+            ray_cone_apply_dist(ls.dist, rc);
             vec2 puvdx;
             vec2 puvdy;
             ray_cone_gradients(
                 rc,
                 ls.dir,
                 ls.normal,
-                pos + ls.dir * (ls.dist + min_dist),
+                pos + ls.dir * ls.dist,
                 uv,
                 tl.pos,
                 uvs,
@@ -1188,16 +1369,21 @@ light_sample sample_light(
                 puvdy
             );
             ls.color *= textureGrad(textures[nonuniformEXT(tl.emission_tex_id)], uv, puvdx, puvdy).rgb;
+            valid_triangle = restir_finite_vec2(uv) &&
+                restir_finite_vec2(puvdx) && restir_finite_vec2(puvdy) &&
+                restir_finite_vec3(ls.color);
         }
 
-        // TODO: Check this condition if ReSTIR is doing NaNs with triangle
-        // lights! May still need the flat normal check or something else
-        // that is equivalent! ls.normal?
-        if(
-            isinf(local_pdf) || local_pdf <= 0 || any(isnan(ls.dir)) ||
-            ls.dist < min_dist // || abs(dot(ls.dir, d.flat_normal)) < 1e-4f
-        ){
+        if(!valid_triangle)
+        {
             ls.instance_id = NULL_INSTANCE_ID;
+            local_pdf = 0.0f;
+            ls.pdf = 0.0f;
+            ls.color = vec3(0);
+            ls.dir = vec3(0);
+            ls.dist = max_dist;
+            ls.hit_info = vec2(0);
+            ls.normal = vec3(0);
         }
     }
     else if((u.x -= dir_prob) < 0)
@@ -1231,6 +1417,23 @@ light_sample sample_light(
 
     ls.infinitesimal = local_pdf <= 0;
     if(!ls.infinitesimal) ls.pdf *= local_pdf;
+
+    if(ls.instance_id != NULL_INSTANCE_ID &&
+       (!restir_finite_vec3(ls.color) || !restir_finite_vec3(ls.dir) ||
+        !restir_finite_float(ls.dist) || ls.dist <= 0.0f ||
+        !restir_finite_float(ls.pdf) || ls.pdf <= 0.0f ||
+        !restir_finite_vec2(ls.hit_info) || !restir_finite_vec3(ls.normal)))
+    {
+        ls.instance_id = NULL_INSTANCE_ID;
+        ls.infinitesimal = true;
+        ls.color = vec3(0);
+        ls.dir = vec3(0);
+        ls.dist = max_dist;
+        ls.pdf = 0.0f;
+        ls.primitive_id = 0;
+        ls.hit_info = vec2(0);
+        ls.normal = vec3(0);
+    }
 
     return ls;
 }
@@ -1287,7 +1490,8 @@ bool generate_nee_vertex(
     vertex.radiance_estimate = ls.color;
     // Incident direction is not reported from here, it's filled by the caller
     // afterwards.
-    vertex.incident_direction = vec3(0);
+    // Use a valid unit-vector sentinel: octahedral_pack is undefined for zero.
+    vertex.incident_direction = vec3(0, 0, 1);
     vertex_normal = ls.normal;
     vertex_dir = ls.dir;
     vertex_dist = ls.dist;
@@ -1330,6 +1534,13 @@ bool generate_bsdf_vertex(
     nee_pdf = 0;
 #endif
 
+    // info.mat and most of info.vd are intentionally undefined for terminal
+    // point-light and miss vertices. Likewise, the last allowed mesh vertex is
+    // terminal for this path. In both cases the caller consumes `vertex` and
+    // must not inspect next_domain.
+    if(!bounces || bounce_index == MAX_BOUNCES-1)
+        return false;
+
     next_domain.mat = info.mat;
     next_domain.mat.emission = vertex.radiance_estimate;
     next_domain.pos = info.vd.pos;
@@ -1340,11 +1551,9 @@ bool generate_bsdf_vertex(
     next_domain.flat_normal = info.vd.hard_normal;
     next_domain.view = dir;
     next_domain.tview = view_to_tangent_space(next_domain.view, next_domain.tbn);
+    next_domain.primary_camera_distance = cur_domain.primary_camera_distance;
 
-    if(bounce_index == MAX_BOUNCES-1)
-        bounces = false;
-
-    return bounces;
+    return true;
 }
 
 bool replay_path_nee_leaf(
@@ -1385,9 +1594,15 @@ bool replay_path_nee_leaf(
     ) / nee_pdf;
     path_throughput *=
 #ifdef RESTIR_TEMPORAL
-        in_past ? test_prev_visibility(rand32.w, src.pos, candidate_dir, candidate_dist, src.flat_normal) :
+        in_past ? test_prev_visibility(
+            rand32.w, src.pos, candidate_dir, candidate_dist,
+            src.flat_normal, candidate_normal
+        ) :
 #endif
-        test_visibility(rand32.w, src.pos, candidate_dir, candidate_dist, src.flat_normal);
+        test_visibility(
+            rand32.w, src.pos, candidate_dir, candidate_dist,
+            src.flat_normal, candidate_normal
+        );
 
     src.mat.emission = vertex.radiance_estimate;
     return true;
@@ -1431,9 +1646,20 @@ bool replay_path_bsdf_bounce(
     reconnection_vertex vertex;
 
     bool bounces = generate_bsdf_vertex(rand32, dir, in_past, src, bounce_index, regularization, dst, vertex, nee_pdf);
-    reconnected = allow_reconnection(distance(src.pos, dst.pos), dst.mat, bounces, head_allows_reconnection);
+    if(!bounces)
+    {
+        // dst is undefined for terminal rays; retain the current domain and
+        // expose the terminal radiance through the field replay_path reads.
+        src.mat.emission = vertex.radiance_estimate;
+        reconnected = false;
+        return false;
+    }
+
+    reconnected = allow_reconnection(
+        distance(src.pos, dst.pos), dst.mat, true, head_allows_reconnection
+    );
     src = dst;
-    return bounces;
+    return true;
 }
 
 // Will return false if the path ends before the given bounce count was reached.
@@ -1539,11 +1765,13 @@ void update_tail_radiance(domain tail_domain, float regularization, bool end_nee
         float nee_pdf;
         bool bounces = generate_bsdf_vertex(rand32, dir, false, tail_domain, bounce, regularization, dst, vertex, nee_pdf);
 
-        tail_domain = dst;
-
-        radiance = path_throughput * dst.mat.emission;
+        // vertex is the terminal-radiance contract for both continuing and
+        // terminating BSDF samples; dst exists only for the former.
+        radiance = path_throughput * vertex.radiance_estimate;
         if(!bounces)
             return;
+
+        tail_domain = dst;
     }
 
     if(end_nee)
@@ -1564,7 +1792,10 @@ void update_tail_radiance(domain tail_domain, float regularization, bool end_nee
 
         float visibility =
             self_shadow(-tail_domain.view, tail_domain.flat_normal, candidate_dir, tail_domain.mat) *
-            test_visibility(rand32.w, tail_domain.pos, candidate_dir, candidate_dist, tail_domain.flat_normal);
+            test_visibility(
+                rand32.w, tail_domain.pos, candidate_dir, candidate_dist,
+                tail_domain.flat_normal, candidate_normal
+            );
 
         path_throughput *= visibility;
         if(tail_length <= 1)
@@ -1696,10 +1927,19 @@ bool reconnection_shift_map(
     {
 #ifdef RESTIR_TEMPORAL
         contribution *= cur_to_prev ?
-            test_prev_visibility(seed, to_domain.pos, to.dir, to.dist, to_domain.flat_normal) :
-            test_visibility(seed, to_domain.pos, to.dir, to.dist, to_domain.flat_normal);
+            test_prev_visibility(
+                seed, to_domain.pos, to.dir, to.dist,
+                to_domain.flat_normal, to.normal
+            ) :
+            test_visibility(
+                seed, to_domain.pos, to.dir, to.dist,
+                to_domain.flat_normal, to.normal
+            );
 #else
-        contribution *= test_visibility(seed, to_domain.pos, to.dir, to.dist, to_domain.flat_normal);
+        contribution *= test_visibility(
+            seed, to_domain.pos, to.dir, to.dist,
+            to_domain.flat_normal, to.normal
+        );
 #endif
     }
 
@@ -1932,10 +2172,19 @@ bool hybrid_shift_map(
     {
 #ifdef RESTIR_TEMPORAL
         contribution *= cur_to_prev && rs.head_length == 0 ?
-            test_prev_visibility(seed, to_domain.pos, to.dir, to.dist, to_domain.flat_normal) :
-            test_visibility(seed, to_domain.pos, to.dir, to.dist, to_domain.flat_normal);
+            test_prev_visibility(
+                seed, to_domain.pos, to.dir, to.dist,
+                to_domain.flat_normal, to.normal
+            ) :
+            test_visibility(
+                seed, to_domain.pos, to.dir, to.dist,
+                to_domain.flat_normal, to.normal
+            );
 #else
-        contribution *= test_visibility(seed, to_domain.pos, to.dir, to.dist, to_domain.flat_normal);
+        contribution *= test_visibility(
+            seed, to_domain.pos, to.dir, to.dist,
+            to_domain.flat_normal, to.normal
+        );
 #endif
     }
 
