@@ -594,13 +594,7 @@ void evaluate_ray(
             );
             view = tbn * view;
         }
-
         correct_lobes_for_normal_map(v.hard_normal, view, lobes);
-
-        if(bounce != 0)
-            attenuation *= modulate_bsdf(mat, lobes);
-        else
-            primary_lobes = lobes;
 
         float visibility = ray_visibility(view, v);
         pos = v.pos;
@@ -610,6 +604,20 @@ void evaluate_ray(
         if(ray_sample.w > qi) break;
         else visibility /= qi;
 #endif
+        // ray_visibility rejects directions made invalid by normal mapping and
+        // is part of the path throughput, including the primary demodulated lobe.
+        if(bounce != 0)
+        {
+            attenuation *= modulate_bsdf(mat, lobes) * visibility;
+        }
+        else
+        {
+            lobes.transmission *= visibility;
+            lobes.diffuse *= visibility;
+            lobes.dielectric_reflection *= visibility;
+            lobes.metallic_reflection *= visibility;
+            primary_lobes = lobes;
+        }
         if(max(attenuation.x, max(attenuation.y, attenuation.z)) <= 0.0f) break;
     }
 }

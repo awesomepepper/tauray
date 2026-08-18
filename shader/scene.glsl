@@ -119,12 +119,18 @@ sampled_material sample_material(material mat, inout vertex_data v)
             v.smooth_normal
         );
         vec3 ts_normal = normalize(sample_texture(mat.normal_tex_id, v.uv).xyz * 2.0f - 1.0f);
-        v.mapped_normal = normalize(tbn * (ts_normal * vec3(mat.normal_factor, mat.normal_factor, 1.0f)));
+        vec3 mapped_normal = tbn *
+            (ts_normal * vec3(mat.normal_factor, mat.normal_factor, 1.0f));
         // Sometimes annoying stuff happens and the normal is broken. This isn't
         // usually fatal in rasterization, but is one source of NaN values in
         // path tracing.
-        v.mapped_normal = any(isnan(v.mapped_normal)) ?
-            v.smooth_normal : v.mapped_normal;
+        float mapped_normal_length_squared = dot(mapped_normal, mapped_normal);
+        bool mapped_normal_valid = !any(isnan(mapped_normal)) &&
+            !any(isinf(mapped_normal)) && mapped_normal_length_squared > 1e-20f &&
+            !isnan(mapped_normal_length_squared) &&
+            !isinf(mapped_normal_length_squared);
+        v.mapped_normal = mapped_normal_valid ? normalize(mapped_normal) :
+            v.smooth_normal;
     }
 
     res.emission = mat.emission_factor.rgb;

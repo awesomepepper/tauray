@@ -24,6 +24,19 @@ layout(binding = DISTRIBUTION_DATA_BINDING, set = 0) uniform distribution_data_b
 // I would prefer this to be INF, but it's hard to write in glsl.
 #define RAY_MAX_DIST float(1e39)
 
+bool rt_valid_direction(vec3 direction)
+{
+    float length_squared = dot(direction, direction);
+    return !any(isnan(direction)) && !any(isinf(direction)) &&
+        length_squared > 1e-20f && !isnan(length_squared) &&
+        !isinf(length_squared);
+}
+
+vec3 rt_safe_normalize(vec3 direction, vec3 fallback)
+{
+    return rt_valid_direction(direction) ? normalize(direction) : fallback;
+}
+
 #ifdef NEE_SAMPLE_EMISSIVE_TRIANGLES
 vertex_data get_interpolated_vertex(vec3 view, vec2 barycentrics, int instance_id, int primitive_id, vec3 pos, out float pdf)
 #else
@@ -77,16 +90,33 @@ vertex_data get_interpolated_vertex(vec3 view, vec2 barycentrics, int instance_i
     interp.prev_pos = (o.model_prev * model_pos).xyz;
 #endif
 #endif
-    interp.smooth_normal = normalize(TRANSFORM_MAT(
+    // Degenerate triangles and zero-length vertex normals may still be
+    // reported by ray traversal. Keep them from poisoning the whole path.
+    vec3 fallback_normal = rt_safe_normalize(-view, vec3(0.0f, 0.0f, 1.0f));
+    vec3 smooth_normal = TRANSFORM_MAT(
         mat3(o.model_normal),
         (v0.normal * b.x + v1.normal * b.y + v2.normal * b.z)
-    ));
-    interp.tangent = normalize(TRANSFORM_MAT(mat3(o.model_normal), avg_tangent.xyz));
-    interp.bitangent = normalize(cross(interp.smooth_normal, interp.tangent) * avg_tangent.w);
+    );
+    vec3 hard_normal = TRANSFORM_MAT(
+        mat3(o.model_normal), cross(v1.pos-v0.pos, v2.pos-v0.pos)
+    );
+    bool smooth_normal_valid = rt_valid_direction(smooth_normal);
+    bool hard_normal_valid = rt_valid_direction(hard_normal);
+    interp.smooth_normal = smooth_normal_valid ? normalize(smooth_normal) :
+        (hard_normal_valid ? normalize(hard_normal) : fallback_normal);
+    interp.hard_normal = hard_normal_valid ? normalize(hard_normal) :
+        interp.smooth_normal;
+
+    vec3 tangent = TRANSFORM_MAT(mat3(o.model_normal), avg_tangent.xyz);
+    tangent -= interp.smooth_normal * dot(interp.smooth_normal, tangent);
+    interp.tangent = rt_valid_direction(tangent) ? normalize(tangent) :
+        create_tangent(interp.smooth_normal);
+    float tangent_handedness = avg_tangent.w < 0.0f ? -1.0f : 1.0f;
+    interp.bitangent = cross(interp.smooth_normal, interp.tangent) *
+        tangent_handedness;
     interp.uv = v0.uv * b.x + v1.uv * b.y + v2.uv * b.z;
 
     // Flip normal if back-facing triangle
-    interp.hard_normal = normalize(TRANSFORM_MAT(mat3(o.model_normal), cross(v1.pos-v0.pos, v2.pos-v0.pos)));
     interp.back_facing = dot(interp.hard_normal, view) > 0;
     if(interp.back_facing)
     {
