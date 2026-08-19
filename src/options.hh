@@ -514,7 +514,7 @@
         "min-alpha-moments: controls temporal accumulation speed for moments used to drive the variance guidance\n", \
         TR_STRUCT_OPT_INT(atrous_diffuse_iter, 5, 1, 16) \
         TR_STRUCT_OPT_INT(atrous_spec_iter, 5, 0, 16) \
-        TR_STRUCT_OPT_INT(atrous_kernel_radius, 1, 1, 16) \
+        TR_STRUCT_OPT_INT(atrous_kernel_radius, 2, 1, 16) \
         TR_STRUCT_OPT_FLOAT(sigma_l, 10.0f, 0.001f, FLT_MAX) \
         TR_STRUCT_OPT_FLOAT(sigma_z, 1.0f, 0.001f, FLT_MAX) \
         TR_STRUCT_OPT_FLOAT(sigma_n, 128.0f, 0.0f, FLT_MAX) \

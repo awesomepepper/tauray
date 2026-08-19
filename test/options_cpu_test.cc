@@ -179,8 +179,8 @@ int main()
 
     tr::options default_svgf_options;
     if(!require(
-        default_svgf_options.svgf.atrous_kernel_radius == 1,
-        "SVGF A-Trous kernel radius must default to one"
+        default_svgf_options.svgf.atrous_kernel_radius == 2,
+        "SVGF A-Trous kernel radius must default to two"
     )) return 1;
     tr::options configured_svgf_options;
     if(!require(

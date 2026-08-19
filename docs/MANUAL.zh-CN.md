@@ -767,7 +767,8 @@ Tauray 中有一些设置需要网络。总是会有一个 server 和一个 clie
 这会设置 SVGF denoiser 的参数。注意，默认值相当通用，修改这些参数通常不太可能
 获得很大收益。`atrous-diffuse-iter` 设置 diffuse contribution 的 A-Trous filter
 迭代次数，`atrous-spec-iter` 设置 specular contribution 的迭代次数。
-`atrous-kernel-radius` 设置 A-Trous filter 半径，默认值为 1，可配置范围为 1 到 16。
+`atrous-kernel-radius` 设置 A-Trous filter 半径，默认值为 2，可配置范围为 1 到 16。
+ReSTIR 渲染器仍使用其显式设置的半径 1。
 `sigma-l` 控制 luminance 权重，
 `sigma-z` 控制 depth 权重，`sigma-n` 控制 normal 权重。`min-alpha-color` 控制颜色
 数据的 temporal accumulation 速度，`min-alpha-moments` 控制用于驱动 variance

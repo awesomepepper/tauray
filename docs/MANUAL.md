@@ -882,7 +882,8 @@ general, and it's unlikely that you'll gain much by changing these parameters.
 `atrous-diffuse-iter` sets number of iterations of the A-Trous filter for the
 diffuse contribution, while `atrous-spec-iter` sets them for the specular
 contribution. `atrous-kernel-radius` sets the A-Trous filter radius; it defaults
-to 1 and can be configured from 1 through 16.
+to 2 and can be configured from 1 through 16. ReSTIR renderers continue to use
+their explicitly selected radius of 1.
 `sigma-l` controls the luminance weight, `sigma-z` controls the depth weight, and
 `sigma-n` controls the normal weight. `min-alpha-color` controls the temporal
 accumulation speed for color data, and `min-alpha-moments` controls the
