@@ -38,8 +38,6 @@ const bool do_temporal_visibility_test = true;
 
 int test_reuse_quality(ivec2 test_p, vec3 expected_prev_pos, camera_data prev_cam)
 {
-    if(!restir_finite_vec3(expected_prev_pos))
-        return 0;
     vec3 pos;
     bool miss = get_prev_pos(test_p, prev_cam, pos);
     if(miss)
@@ -51,8 +49,7 @@ int test_reuse_quality(ivec2 test_p, vec3 expected_prev_pos, camera_data prev_ca
 #endif
     float prev_frustum_size = get_frustum_size(prev_cam, pos);
     if(!restir_finite_vec3(flat_normal) ||
-       !restir_finite_float(prev_frustum_size) ||
-       prev_frustum_size <= 0.0f)
+       !(prev_frustum_size > 0.0f && prev_frustum_size <= FLT_MAX))
         return 0;
     float inv_max_plane_dist = 1.0f / prev_frustum_size;
 
@@ -75,9 +72,8 @@ float estimate_temporal_coherence(float old_value, float new_value)
 bool get_temporal_pixel(vec2 projected_pixel, out ivec2 pixel)
 {
     vec2 size = vec2(pc.config.display_size);
-    if(!restir_finite_vec2(projected_pixel) ||
-       any(lessThan(projected_pixel, vec2(0.0f))) ||
-       any(greaterThanEqual(projected_pixel, size)))
+    if(!all(greaterThanEqual(projected_pixel, vec2(0.0f))) ||
+       !all(lessThan(projected_pixel, size)))
         return false;
 
     pixel = ivec2(projected_pixel);
@@ -145,9 +141,6 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
         vec2(motion.x, 1.0f-motion.y),
         -motion.z
     );
-    if(!restir_finite_vec3(expected_prev_pos))
-        return vec2(0.0f);
-
     if(cur_domain.mat.transmittance == 0)
     {
         float s = sign(dot(cur_domain.view, cur_domain.flat_normal));
@@ -197,8 +190,7 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
         return vec2(0);
 
     float prev_frustum_size = get_frustum_size(prev_cam, prev_domain.pos);
-    if(!restir_finite_float(prev_frustum_size) ||
-       prev_frustum_size <= 0.0f)
+    if(!(prev_frustum_size > 0.0f && prev_frustum_size <= FLT_MAX))
         return vec2(0.0f);
     float inv_max_plane_dist = 1.0f / prev_frustum_size;
     bool disocclusion = disocclusion_detect(prev_domain.flat_normal, prev_domain.pos, expected_prev_pos, inv_max_plane_dist) < 0.99f;
@@ -220,10 +212,10 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
             jacobian, value_in_prev_domain, primary_bsdf
         );
         float target_value_in_prev_domain = target_function(primary_bsdf, value_in_prev_domain);
-        bool valid_shift = shifted && restir_finite_float(jacobian) &&
-            jacobian > 0.0f &&
-            restir_finite_float(target_value_in_prev_domain) &&
-            target_value_in_prev_domain >= 0.0f;
+        bool valid_shift = shifted &&
+            restir_valid_shift_jacobian(jacobian) &&
+            target_value_in_prev_domain >= 0.0f &&
+            target_value_in_prev_domain <= FLT_MAX;
         if(!valid_shift)
         {
             jacobian = 0.0f;
@@ -238,7 +230,6 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
             diffuse_temporal_coherence += coherence * (1.0f-primary_bsdf.a);
             diffuse_temporal_count += (1.0f-primary_bsdf.a);
 
-            coherence = estimate_temporal_coherence(target_value_in_prev_domain, r.target_function_value);
             reflection_temporal_coherence += coherence * primary_bsdf.a;
             reflection_temporal_count += primary_bsdf.a;
         }
@@ -248,12 +239,13 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
             prev_pixel.confidence * target_value_in_prev_domain * jacobian;
         float resampling_mis_weight =
             canonical_denominator > 0.0f &&
-            restir_finite_float(canonical_numerator) &&
-            restir_finite_float(canonical_denominator) ?
+            canonical_denominator <= FLT_MAX ?
             canonical_numerator / canonical_denominator : 0.0f;
 
         // Jacobian is 1 (already in local domain), so not multiplied.
         float resampling_weight = resampling_mis_weight * r.target_function_value * r.ucw; // w_i
+        if(!(resampling_weight >= 0.0f && resampling_weight <= FLT_MAX))
+            resampling_weight = 0.0f;
 
         r.sum_weight = resampling_weight;
     }
@@ -270,10 +262,10 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
         );
 
         float target_function_value = target_function(primary_bsdf, value);
-        bool valid_shift = shifted && restir_finite_float(jacobian) &&
-            jacobian > 0.0f &&
-            restir_finite_float(target_function_value) &&
-            target_function_value >= 0.0f;
+        bool valid_shift = shifted &&
+            restir_valid_shift_jacobian(jacobian) &&
+            target_function_value >= 0.0f &&
+            target_function_value <= FLT_MAX;
         // I'm not sure why, but including prev->cur in temporal samples causes
         // instability that is not present in cur->prev.
         /*if(shifted && !disocclusion)
@@ -293,19 +285,21 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
                 r.confidence * target_function_value * jacobian;
             float resampling_mis_weight =
                 temporal_denominator > 0.0f &&
-                restir_finite_float(temporal_numerator) &&
-                restir_finite_float(temporal_denominator) ?
+                temporal_denominator <= FLT_MAX ?
                 temporal_numerator / temporal_denominator : 0.0f;
 
             float resampling_weight = resampling_mis_weight *
                 target_function_value * prev_pixel.ucw * jacobian;
-            if(!restir_finite_float(resampling_weight) ||
-               resampling_weight < 0.0f)
+            if(!(resampling_weight >= 0.0f &&
+                 resampling_weight <= FLT_MAX))
                 valid_shift = false;
 
             // Failed shifts carry no samples, so they must not increase the
             // reservoir confidence either.
-            if(valid_shift && update_reservoir(
+            // The candidate scalar fields are validated above, both
+            // confidences come from packed non-negative fields, and the
+            // canonical sum was sanitized before assignment.
+            if(valid_shift && update_reservoir_trusted(
                 generate_single_uniform_random(seed.x), r,
                 target_function_value, resampling_weight,
                 prev_pixel.confidence

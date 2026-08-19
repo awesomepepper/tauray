@@ -24,6 +24,7 @@ layout(binding = 19, rgba32f) writeonly uniform image2DArray spatial_candidates;
 layout(binding = 20, rgba32f) writeonly uniform image2DArray mis_data;
 layout(binding = 23, r32f) writeonly uniform image2DArray spatial_path_probability;
 
+#define RESTIR_TRUSTED_SPATIAL_MIS
 #include "stereo_restir_v2_core.glsl"
 
 shared uint shared_selection_key[SELECTION_TILE_SIZE][SELECTION_TILE_SIZE][MAX_SPATIAL_SAMPLES];
@@ -63,8 +64,7 @@ void main()
         const float max_plane_dist = get_frustum_size(
             cam, canonical_domain.pos
         );
-        if(!stereo_v2_finite_float(max_plane_dist) ||
-           max_plane_dist <= 0.0f)
+        if(!(max_plane_dist > 0.0f && max_plane_dist <= FLT_MAX))
             is_active = false;
         float inv_max_plane_dist =
             is_active ? 1.0f / max_plane_dist : 0.0f;
@@ -158,22 +158,24 @@ void main()
                             candidate_in_canonical_value
                         );
 
-                    pair_shifted = canonical_shifted &&
-                        candidate_shifted &&
-                        stereo_v2_finite_float(
+                    pair_shifted = canonical_shifted && candidate_shifted &&
+                        stereo_v2_valid_shift_jacobian(
                             jacobian_canonical_to_candidate
-                        ) && jacobian_canonical_to_candidate > 0.0f &&
-                        stereo_v2_finite_float(
+                        ) &&
+                        stereo_v2_valid_shift_jacobian(
                             jacobian_candidate_to_canonical
-                        ) && jacobian_candidate_to_canonical > 0.0f &&
-                        stereo_v2_finite_float(
-                            canonical_in_other_target_function_value
                         ) &&
+                        canonical_pixel.target_function_value >= 0.0f &&
+                        canonical_pixel.target_function_value <= FLT_MAX &&
+                        candidate.target_function_value >= 0.0f &&
+                        candidate.target_function_value <= FLT_MAX &&
                         canonical_in_other_target_function_value >= 0.0f &&
-                        stereo_v2_finite_float(
-                            candidate_in_canonical_target_function_value
-                        ) &&
-                        candidate_in_canonical_target_function_value >= 0.0f;
+                        canonical_in_other_target_function_value <= FLT_MAX &&
+                        candidate_in_canonical_target_function_value >= 0.0f &&
+                        candidate_in_canonical_target_function_value <= FLT_MAX &&
+                        canonical_pixel.ucw >= 0.0f &&
+                        canonical_pixel.ucw <= FLT_MAX &&
+                        candidate.ucw >= 0.0f && candidate.ucw <= FLT_MAX;
                 }
             }
         }
@@ -208,7 +210,7 @@ void main()
     }
     else if(is_active)
     {
-        float canonical_resampling_mis_weight = mis_canonical(
+        float canonical_resampling_mis_weight = mis_canonical_trusted(
             canonical_pixel.confidence,
             candidate.confidence,
             total_confidence,
@@ -216,12 +218,8 @@ void main()
             canonical_in_other_target_function_value,
             jacobian_canonical_to_candidate
         );
-        if(isnan(canonical_resampling_mis_weight) ||
-           isinf(canonical_resampling_mis_weight) ||
-           canonical_resampling_mis_weight < 0.0f)
-            canonical_resampling_mis_weight = 0.0f;
         shared_floats[gl_LocalInvocationID.x][gl_LocalInvocationID.y][gl_LocalInvocationID.z] = canonical_resampling_mis_weight;
-        float candidate_resampling_mis_weight = mis_noncanonical(
+        float candidate_resampling_mis_weight = mis_noncanonical_trusted(
             canonical_pixel.confidence,
             candidate.confidence,
             total_confidence,
@@ -229,11 +227,6 @@ void main()
             candidate_in_canonical_target_function_value,
             jacobian_candidate_to_canonical
         );
-        if(isnan(candidate_resampling_mis_weight) ||
-           isinf(candidate_resampling_mis_weight) ||
-           candidate_resampling_mis_weight < 0.0f)
-            candidate_resampling_mis_weight = 0.0f;
-
         imageStore(
             spatial_candidates,
             ivec3(p, gl_GlobalInvocationID.z),

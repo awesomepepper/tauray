@@ -12,6 +12,29 @@
 // half-open interval [0, 1), as required by discrete selections and PDFs.
 #define INV_UINT32_MAX 2.3283062977608182e-10f
 
+// Ordered comparisons are false for NaN, and +/-infinity lies outside the
+// finite float range.  These forms preserve the old isnan/isinf contract while
+// compiling to substantially less control flow when used in shader hot paths.
+bool finite_value(float value)
+{
+    return abs(value) <= FLT_MAX;
+}
+
+bool finite_value(vec2 value)
+{
+    return all(lessThanEqual(abs(value), vec2(FLT_MAX)));
+}
+
+bool finite_value(vec3 value)
+{
+    return all(lessThanEqual(abs(value), vec3(FLT_MAX)));
+}
+
+bool finite_value(vec4 value)
+{
+    return all(lessThanEqual(abs(value), vec4(FLT_MAX)));
+}
+
 vec3 create_tangent(vec3 normal)
 {
     vec3 major;
@@ -136,13 +159,15 @@ uvec4 generate_sobol_sample(uint index, uint bounce)
         return pcg4d(x);
     }
 
-    // This variant seems to be faster on 2080 ti, and equal on 3090.
-    int highest_bit = findMSB(index);
-    for(int bit = findLSB(index); bit >= 0 && bit <= highest_bit; bit++)
+    // XOR is order-independent, so visit only the set bits.  This preserves
+    // all 32 direction numbers (including bit 31) without scanning the zero
+    // bits between the least- and most-significant set bits.
+    uint remaining = index;
+    while(remaining != 0u)
     {
-        uint mask = (index >> bit) & 1u;
-        if(mask != 0)
-            x ^= sobol_lookup_table[bounce * 32 + bit];
+        int bit = findLSB(remaining);
+        x ^= sobol_lookup_table[bounce * 32 + bit];
+        remaining &= remaining - 1u;
     }
 
     /*
@@ -353,10 +378,9 @@ vec3 even_sample_sphere(int sample_index, int sample_count, vec2 off)
 vec3 sample_cone(vec2 u, vec3 dir, float cos_theta_min)
 {
     float dir_length2 = dot(dir, dir);
-    if(any(isnan(dir)) || any(isinf(dir)) ||
-       isnan(dir_length2) || isinf(dir_length2) ||
-       dir_length2 <= 1e-20f || any(isnan(u)) || any(isinf(u)) ||
-       isnan(cos_theta_min) || isinf(cos_theta_min))
+    if(!(dir_length2 > 1e-20f && dir_length2 <= FLT_MAX) ||
+       !finite_value(u) ||
+       !finite_value(cos_theta_min))
         return vec3(0.0f);
 
     dir *= inversesqrt(dir_length2);
@@ -375,8 +399,7 @@ vec3 sample_cone(vec2 u, vec3 dir, float cos_theta_min)
     // fix it by just returning the original direction in those cases. Since
     // it's just caused by numeric inaccuracies, the bias caused by this should
     // be insignificant ;)
-    return any(isnan(o)) || any(isinf(o)) ||
-        dot(o, dir) <= cos_theta_min ? dir : o;
+    return !finite_value(o) || dot(o, dir) <= cos_theta_min ? dir : o;
 }
 
 vec3 sample_triangle_area(vec2 u, vec3 A, vec3 B, vec3 C)
@@ -405,18 +428,18 @@ float determinant_accurate(vec3 nA, vec3 nB, vec3 nC)
 
 // https://momentsingraphics.de/Siggraph2021.html
 vec3 sample_spherical_triangle(
-    vec2 xi, vec3 A, vec3 B, vec3 C, out float pdf
+    vec2 xi, vec3 A, vec3 B, vec3 C,
+    float min_solid_angle, out float pdf
 ){
     pdf = 0.0f;
     float length2_A = dot(A, A);
     float length2_B = dot(B, B);
     float length2_C = dot(C, C);
-    if(any(isnan(A)) || any(isinf(A)) ||
-       any(isnan(B)) || any(isinf(B)) ||
-       any(isnan(C)) || any(isinf(C)) ||
-       isnan(length2_A) || isinf(length2_A) || length2_A <= 1e-20f ||
-       isnan(length2_B) || isinf(length2_B) || length2_B <= 1e-20f ||
-       isnan(length2_C) || isinf(length2_C) || length2_C <= 1e-20f)
+    // Each length-squared range test also rejects NaN/infinite components in
+    // its source vector, so separate component-wise checks would be redundant.
+    if(!(length2_A > 1e-20f && length2_A <= FLT_MAX) ||
+       !(length2_B > 1e-20f && length2_B <= FLT_MAX) ||
+       !(length2_C > 1e-20f && length2_C <= FLT_MAX))
         return vec3(0.0f);
 
     vec3 nA = normalize(A);
@@ -438,14 +461,15 @@ vec3 sample_spherical_triangle(
     float G2 = 1.0f + dAB;
 
     float solid_angle = 2.0f * atan(G0, G1 + G2);
-    if(isnan(solid_angle) || isinf(solid_angle) || solid_angle <= 1e-7f)
+    if(!(solid_angle > max(min_solid_angle, 1e-7f) &&
+         solid_angle <= FLT_MAX))
         return vec3(0.0f);
     pdf = 1.0f / solid_angle;
     float chosen_split = xi.x * solid_angle * 0.5;
     vec3 r = (G0 * cos(chosen_split) - G1 * sin(chosen_split)) * nA + G2 * sin(chosen_split) * nC;
 
     float r_length2 = dot(r, r);
-    if(isnan(r_length2) || isinf(r_length2) || r_length2 <= 1e-20f)
+    if(!(r_length2 > 1e-20f && r_length2 <= FLT_MAX))
     {
         pdf = 0.0f;
         return vec3(0.0f);
@@ -459,9 +483,7 @@ vec3 sample_spherical_triangle(
     float st = sqrt(max(1.0f - z * z, 0.0f) / st_denominator);
     vec3 result = (z - st * d) * nB + st * Ch;
     float result_length2 = dot(result, result);
-    if(any(isnan(result)) || any(isinf(result)) ||
-       isnan(result_length2) || isinf(result_length2) ||
-       result_length2 <= 1e-20f)
+    if(!(result_length2 > 1e-20f && result_length2 <= FLT_MAX))
     {
         pdf = 0.0f;
         return vec3(0.0f);
@@ -473,15 +495,12 @@ vec3 sample_spherical_triangle(
 float spherical_triangle_solid_angle(
     vec3 nA, vec3 nB, vec3 nC
 ){
-    if(any(isnan(nA)) || any(isinf(nA)) ||
-       any(isnan(nB)) || any(isinf(nB)) ||
-       any(isnan(nC)) || any(isinf(nC)))
-        return 0.0f;
+    // The only caller normalizes vectors after rejecting invalid lengths.
     float result = 2.0f * atan(
         determinant_accurate(nA, nB, nC),
         1.0f + (dot(nA,nB)+(dot(nB,nC)+dot(nA,nC)))
     );
-    return isnan(result) || isinf(result) || result <= 0.0f ? 0.0f : result;
+    return result > 0.0f && result <= FLT_MAX ? result : 0.0f;
 }
 
 float triangle_surface_area(vec3 a, vec3 b, vec3 c)
@@ -492,11 +511,11 @@ float triangle_surface_area(vec3 a, vec3 b, vec3 c)
 float area_light_pdf(float area, vec3 normal, vec3 view, float dist2)
 {
     float denominator = abs(dot(normal, view)) * area;
-    if(isnan(dist2) || isinf(dist2) || dist2 <= 0.0f ||
-       isnan(denominator) || isinf(denominator) || denominator <= 0.0f)
+    if(!(dist2 > 0.0f && dist2 <= FLT_MAX) ||
+       !(denominator > 0.0f && denominator <= FLT_MAX))
         return 0.0f;
     float result = dist2 / denominator;
-    return isnan(result) || isinf(result) ? 0.0f : result;
+    return finite_value(result) ? result : 0.0f;
 }
 
 float triangle_area_pdf(vec3 p, vec3 a, vec3 b, vec3 c)
@@ -504,12 +523,12 @@ float triangle_area_pdf(vec3 p, vec3 a, vec3 b, vec3 c)
     vec3 normal = cross(a-b, a-c);
     float p_dist2 = dot(p, p);
     float denominator = abs(dot(normal, p));
-    if(any(isnan(normal)) || any(isinf(normal)) ||
-       isnan(p_dist2) || isinf(p_dist2) || p_dist2 <= 0.0f ||
-       isnan(denominator) || isinf(denominator) || denominator <= 0.0f)
+    // p_dist2 rejects invalid p; denominator rejects an invalid normal.
+    if(!(p_dist2 > 0.0f && p_dist2 <= FLT_MAX) ||
+       !(denominator > 0.0f && denominator <= FLT_MAX))
         return 0.0f;
     float result = 2.0f * p_dist2 * sqrt(p_dist2) / denominator;
-    return isnan(result) || isinf(result) ? 0.0f : result;
+    return finite_value(result) ? result : 0.0f;
 }
 
 // Assumes that ray starts from vec3(0)
@@ -518,20 +537,16 @@ float ray_plane_intersection_dist(
 ){
     vec3 plane_normal = cross(A-B, A-C);
     float normal_length2 = dot(plane_normal, plane_normal);
-    if(any(isnan(dir)) || any(isinf(dir)) ||
-       any(isnan(plane_normal)) || any(isinf(plane_normal)) ||
-       isnan(normal_length2) || isinf(normal_length2) ||
-       normal_length2 <= 1e-20f)
+    if(!(normal_length2 > 1e-20f && normal_length2 <= FLT_MAX))
         return -1.0f;
     vec4 plane = vec4(plane_normal * inversesqrt(normal_length2), 0.0f);
     plane.w = dot(A, plane.xyz);
     float denominator = dot(plane.xyz, dir);
-    if(isnan(plane.w) || isinf(plane.w) ||
-       isnan(denominator) || isinf(denominator) ||
-       abs(denominator) <= 1e-20f)
+    if(!finite_value(plane.w) ||
+       !(abs(denominator) > 1e-20f && abs(denominator) <= FLT_MAX))
         return -1.0f;
     float result = abs(plane.w / denominator);
-    return isnan(result) || isinf(result) ? -1.0f : result;
+    return finite_value(result) ? result : -1.0f;
 }
 
 vec3 get_barycentric_coords(vec3 p, vec3 A, vec3 B, vec3 C)
@@ -543,8 +558,7 @@ vec3 get_barycentric_coords(vec3 p, vec3 A, vec3 B, vec3 C)
     float pb = dot(pa, ba);
     float pc = dot(pa, ca);
     float determinant = bb * cc - bc * bc;
-    if(isnan(determinant) || isinf(determinant) ||
-       abs(determinant) <= 1e-20f)
+    if(!(abs(determinant) > 1e-20f && abs(determinant) <= FLT_MAX))
         return vec3(-1.0f);
     float denom = 1.0f / determinant;
 
@@ -552,7 +566,7 @@ vec3 get_barycentric_coords(vec3 p, vec3 A, vec3 B, vec3 C)
     bary.y = (cc * pb - bc * pc) * denom;
     bary.z = (bb * pc - bc * pb) * denom;
     bary.x = 1.0f - bary.y - bary.z;
-    return any(isnan(bary)) || any(isinf(bary)) ? vec3(-1.0f) : bary;
+    return finite_value(bary) ? bary : vec3(-1.0f);
 }
 
 vec3 view_to_tangent_space(vec3 view, mat3 tbn)
@@ -566,18 +580,18 @@ vec3 view_to_tangent_space(vec3 view, mat3 tbn)
 vec2 octahedral_pack(vec3 normal)
 {
     float denominator = abs(normal.x) + abs(normal.y) + abs(normal.z);
-    if(any(isnan(normal)) || any(isinf(normal)) ||
-       isnan(denominator) || isinf(denominator) || denominator <= 1e-20f)
+    if(!(denominator > 1e-20f && denominator <= FLT_MAX))
         return vec2(0.0f);
     normal /= denominator;
     return normal.z >= 0.0 ?
         normal.xy : (1 - abs(normal.yx)) * (step(vec2(0), normal.xy)*2-1);
 }
 
-vec3 octahedral_unpack(vec2 packed_normal)
+// The caller must guarantee finite packed components. This is useful for
+// normalized integer image formats, whose conversion to float cannot produce
+// NaN or infinity.
+vec3 octahedral_unpack_trusted(vec2 packed_normal)
 {
-    if(any(isnan(packed_normal)) || any(isinf(packed_normal)))
-        return vec3(0.0f, 0.0f, 1.0f);
     vec3 normal = vec3(
         packed_normal.x,
         packed_normal.y,
@@ -585,6 +599,13 @@ vec3 octahedral_unpack(vec2 packed_normal)
     );
     normal.xy += clamp(normal.z, -1.0f, 0.0f) * (step(vec2(0), normal.xy) * 2 - 1);
     return normalize(normal);
+}
+
+vec3 octahedral_unpack(vec2 packed_normal)
+{
+    if(!finite_value(packed_normal))
+        return vec3(0.0f, 0.0f, 1.0f);
+    return octahedral_unpack_trusted(packed_normal);
 }
 
 // A low-discrepancy sequence.
@@ -613,7 +634,7 @@ float reconnection_shift_jacobian(
 
     // Extreme angles can break the jacobian. Those angles also should
     // not reflect light, so we should be able to just skip them.
-    return isinf(jacobian) || isnan(jacobian) ? 0.0f : jacobian;
+    return finite_value(jacobian) ? jacobian : 0.0f;
 }
 
 float reconnection_shift_half_jacobian(

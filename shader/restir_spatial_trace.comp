@@ -23,6 +23,7 @@ layout(binding = 18, rg32ui) writeonly uniform uimage2D spatial_selection;
 layout(binding = 19, rgba32f) writeonly uniform image2DArray spatial_candidates;
 layout(binding = 20, rgba32f) writeonly uniform image2DArray mis_data;
 
+#define RESTIR_TRUSTED_SPATIAL_MIS
 #include "restir_core.glsl"
 
 shared uint shared_selection_key[SELECTION_TILE_SIZE][SELECTION_TILE_SIZE][MAX_SPATIAL_SAMPLES];
@@ -60,7 +61,7 @@ void main()
     if(is_active)
     {
         const float max_plane_dist = get_frustum_size(cam, canonical_domain.pos);
-        if(!restir_finite_float(max_plane_dist) || max_plane_dist <= 0.0f)
+        if(!(max_plane_dist > 0.0f && max_plane_dist <= FLT_MAX))
             is_active = false;
         float inv_max_plane_dist = is_active ? 1.0f / max_plane_dist : 0.0f;
 
@@ -147,20 +148,23 @@ void main()
                             candidate_in_canonical_value
                         );
                     pair_shifted = canonical_shifted && candidate_shifted &&
-                        restir_finite_float(
+                        restir_valid_shift_jacobian(
                             jacobian_canonical_to_candidate
-                        ) && jacobian_canonical_to_candidate > 0.0f &&
-                        restir_finite_float(
+                        ) &&
+                        restir_valid_shift_jacobian(
                             jacobian_candidate_to_canonical
-                        ) && jacobian_candidate_to_canonical > 0.0f &&
-                        restir_finite_float(
-                            canonical_in_other_target_function_value
                         ) &&
+                        canonical_pixel.target_function_value >= 0.0f &&
+                        canonical_pixel.target_function_value <= FLT_MAX &&
+                        candidate.target_function_value >= 0.0f &&
+                        candidate.target_function_value <= FLT_MAX &&
                         canonical_in_other_target_function_value >= 0.0f &&
-                        restir_finite_float(
-                            candidate_in_canonical_target_function_value
-                        ) &&
-                        candidate_in_canonical_target_function_value >= 0.0f;
+                        canonical_in_other_target_function_value <= FLT_MAX &&
+                        candidate_in_canonical_target_function_value >= 0.0f &&
+                        candidate_in_canonical_target_function_value <= FLT_MAX &&
+                        canonical_pixel.ucw >= 0.0f &&
+                        canonical_pixel.ucw <= FLT_MAX &&
+                        candidate.ucw >= 0.0f && candidate.ucw <= FLT_MAX;
                 }
             }
         }
@@ -195,7 +199,7 @@ void main()
         }
         else
         {
-            float canonical_resampling_mis_weight = mis_canonical(
+            float canonical_resampling_mis_weight = mis_canonical_trusted(
                 canonical_pixel.confidence,
                 candidate.confidence,
                 total_confidence,
@@ -205,7 +209,7 @@ void main()
             );
             shared_floats[gl_LocalInvocationID.x][gl_LocalInvocationID.y][candidate_index] =
                 canonical_resampling_mis_weight;
-            float candidate_resampling_mis_weight = mis_noncanonical(
+            float candidate_resampling_mis_weight = mis_noncanonical_trusted(
                 canonical_pixel.confidence,
                 candidate.confidence,
                 total_confidence,

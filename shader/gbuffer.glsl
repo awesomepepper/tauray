@@ -373,7 +373,7 @@ float sample_gbuffer_curvature(sampler2D tex, ivec2 p)
 vec4 pack_gbuffer_material(sampled_material mat)
 {
     float ior = mat.ior_out / mat.ior_in;
-    if(isnan(ior) || isinf(ior) || ior <= 0.0f)
+    if(!(ior > 0.0f && ior <= FLT_MAX))
         ior = 1.0f;
 
     // Preserve which side of the interface the ray is on while mapping the

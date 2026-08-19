@@ -546,18 +546,23 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
             }
         }
     };
-    auto require_restir_ray_depth = [&](const char* renderer_name)
+    auto require_restir_ray_depth = [&](
+        const char* renderer_name, int max_depth = 64
+    )
     {
         // ReSTIR starts after the rasterized primary surface.  One internal
         // bounce is therefore the two-edge camera->surface->light DI path.
         // Clamping a user-requested one-edge path to that mode silently adds
         // lighting beyond --max-ray-depth.
-        if(opt.max_ray_depth < 2)
+        if(opt.max_ray_depth < 2 || opt.max_ray_depth > max_depth)
         {
             throw std::runtime_error(
                 std::string(renderer_name) +
-                " requires --max-ray-depth>=2; depth 1 contains no "
-                "surface-to-light edge for reservoir sampling."
+                " requires --max-ray-depth in [2, " +
+                std::to_string(max_depth) +
+                "]; depth 1 contains no surface-to-light edge for reservoir "
+                "sampling, and this renderer supports at most " +
+                std::to_string(max_depth - 1) + " path bounces."
             );
         }
     };
@@ -1131,7 +1136,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::STEREO_RESTIR_V21:
             {
                 require_matrix_projected_cameras("Stereo ReSTIR PT v2.1");
-                require_restir_ray_depth("Stereo ReSTIR PT v2.1");
+                require_restir_ray_depth("Stereo ReSTIR PT v2.1", 17);
                 if(opt.headless == "" || opt.headful ||
                    opt.camera_grid.w != 2 || opt.camera_grid.h != 1 ||
                    abs(opt.camera_grid.y) > 1e-7f ||
@@ -1269,7 +1274,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::STEREO_RESTIR_V2:
             {
                 require_matrix_projected_cameras("Stereo ReSTIR v2");
-                require_restir_ray_depth("Stereo ReSTIR v2");
+                require_restir_ray_depth("Stereo ReSTIR v2", 17);
                 stereo_restir_v2_renderer::options re_opt;
                 re_opt.scene_options = scene_options;
                 re_opt.transparent_background = opt.transparent_background;

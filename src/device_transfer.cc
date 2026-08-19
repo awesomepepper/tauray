@@ -206,6 +206,9 @@ struct external_semaphore_host_buffer: public device_transfer_interface
                 if(t.src_layout != vk::ImageLayout::eTransferSrcOptimal)
                 {
                     std::swap(img_barrier.newLayout, img_barrier.oldLayout);
+                    img_barrier.srcAccessMask =
+                        vk::AccessFlagBits::eTransferRead;
+                    img_barrier.dstAccessMask = {};
                     f.src_to_host_cb->pipelineBarrier(
                         vk::PipelineStageFlagBits::eTransfer,
                         vk::PipelineStageFlagBits::eBottomOfPipe,

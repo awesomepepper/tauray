@@ -88,6 +88,7 @@ public:
     descriptor_set& get_raster_descriptors();
     descriptor_set& get_temporal_tables();
     const gpu_buffer& get_camera_data_buffer() const;
+    size_t get_camera_count() const;
 
     void get_defines(std::map<std::string, std::string>& defines);
 
@@ -143,15 +144,30 @@ private:
     // Exact state consumed by envmap_stage push constants.  The environment
     // component can be mutated in place without an add/remove scene event.
     std::vector<uint32_t> environment_state;
+    std::vector<uint32_t> next_environment_state;
     std::vector<uint32_t> temporal_light_state;
-    // Exact bitwise state of every material field consumed by scene.glsl.
-    // Materials are plain mutable structs and do not emit scene events, so
-    // this snapshot is required to refresh GPU data and temporal history.
-    std::vector<uint32_t> material_state;
+    std::vector<uint32_t> next_temporal_light_state;
+    // Materials are public mutable structs and do not emit scene events. Keep
+    // their three independent invalidation domains separate: numeric payload,
+    // sampled-image identity and BLAS geometry flags.
+    std::vector<uint32_t> material_payload_state;
+    std::vector<uint32_t> next_material_payload_state;
+    std::vector<uint32_t> material_texture_state;
+    std::vector<uint32_t> next_material_texture_state;
+    std::vector<uint32_t> material_as_state;
+    std::vector<uint32_t> next_material_as_state;
+    // Whether each instance participates in the recorded emissive-triangle
+    // extraction dispatch list. This changes commands, but not mesh BLASes.
+    std::vector<uint32_t> emissive_instance_state;
+    std::vector<uint32_t> next_emissive_instance_state;
     // Exact state of inputs that can change without component events or
-    // descriptor reallocations.
+    // descriptor reallocations. The next-state vectors retain their capacity
+    // across frames instead of allocating a temporary snapshot every update.
     std::vector<uint32_t> joint_state;
+    std::vector<uint32_t> next_joint_state;
+    std::vector<mat4> joint_transform_scratch;
     std::vector<uint32_t> sh_grid_state;
+    std::vector<uint32_t> next_sh_grid_state;
     bool geometry_outdated;
     bool lights_outdated;
 
@@ -201,6 +217,16 @@ private:
     };
     std::unordered_map<uint64_t, blas_info> blas_cache;
     std::vector<instance> instances;
+    struct instance_identity
+    {
+        const material* mat;
+        const mesh* m;
+        const model* mod;
+    };
+    // The temporal matcher only needs identities from the preceding traversal;
+    // copying complete instance matrices here made static-scene updates O(N)
+    // with a needlessly large constant.
+    std::vector<instance_identity> previous_instance_identities;
     std::vector<instance_group> group_cache;
     blas_strategy group_strategy;
 
@@ -215,7 +241,7 @@ private:
     );
     bool reserve_pre_transformed_vertices(size_t max_vertex_count);
     void clear_pre_transformed_vertices();
-    void update_temporal_tables(uint32_t frame_index);
+    bool update_temporal_tables(uint32_t frame_index);
 
     //==========================================================================
     // Shadow map stuff.
@@ -272,10 +298,10 @@ private:
     std::vector<uint32_t> forward_instance_ids;
     std::vector<uint32_t> backward_point_light_ids;
     std::vector<uint32_t> forward_point_light_ids;
-    // Keep an exact CPU copy of the last uploaded punctual-light array.
-    // gpu_buffer::resize() replaces an allocation when the light count grows,
-    // so the old GPU buffer cannot safely be used as the temporal source.
+    // CPU copies are retained only to detect radiance changes for accumulation;
+    // previous-frame shader data is copied directly between GPU buffers.
     std::vector<uint8_t> previous_point_light_entries;
+    std::vector<uint8_t> next_point_light_entries;
     size_t prev_instance_count;
     size_t prev_point_light_count;
     // Descriptor ranges for the four temporal ID maps and the previous-light

@@ -159,9 +159,13 @@ int main()
         ),
         "overflowing integer option values must be rejected"
     )) return 1;
+
+    tr::options deep_path_options;
     if(!require(
-        !parse_cli({"--max-ray-depth=65", "scene.gltf"}, invalid_options),
-        "ray depths beyond the supported shader/reservoir limit must be rejected"
+        parse_cli({
+            "--renderer=path-tracer", "--max-ray-depth=65", "scene.gltf"
+        }, deep_path_options) && deep_path_options.max_ray_depth == 65,
+        "ordinary path tracing must accept ray depths above the ReSTIR limit"
     )) return 1;
     if(!require(
         !parse_cli({"--width=0", "scene.gltf"}, invalid_options) &&
@@ -171,6 +175,23 @@ int main()
     if(!require(
         !parse_cli({"--validation=", "scene.gltf"}, invalid_options),
         "empty boolean option values must be rejected"
+    )) return 1;
+
+    tr::options default_svgf_options;
+    if(!require(
+        default_svgf_options.svgf.atrous_kernel_radius == 1,
+        "SVGF A-Trous kernel radius must default to one"
+    )) return 1;
+    tr::options configured_svgf_options;
+    if(!require(
+        parse_cli({
+            "--svgf.atrous-kernel-radius=16", "scene.gltf"
+        }, configured_svgf_options) &&
+            configured_svgf_options.svgf.atrous_kernel_radius == 16 &&
+        !parse_cli({
+            "--svgf.atrous-kernel-radius=17", "scene.gltf"
+        }, invalid_options),
+        "SVGF A-Trous kernel radius must remain configurable in [1, 16]"
     )) return 1;
 
     tr::options positional_restir_options;

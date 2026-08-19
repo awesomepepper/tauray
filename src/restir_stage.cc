@@ -462,15 +462,20 @@ restir_stage::restir_stage(
     defines["MAX_SPATIAL_SAMPLES"] = std::to_string(opt.spatial_samples);
     if(opt.spatial_samples > 0)
     {
-        // Keep the complete 3-D local group at or below the portable target
-        // of 128 invocations. Rounding the tile edge up made sample counts
-        // 1, 3, 4 and 5 produce groups as large as 320 invocations.
-        int max_tile_size = int(std::sqrt(
-            128.0 / double(opt.spatial_samples)
-        ));
-        selection_tile_size = 1;
-        while(selection_tile_size <= max_tile_size / 2)
-            selection_tile_size *= 2;
+        // This kernel does expensive per-candidate tracing and keeps one
+        // shared-memory slot per invocation. Larger groups reduce occupancy
+        // on current desktop GPUs; keep the measured 128-lane ceiling while
+        // still honoring a lower device limit.
+        const uint32_t max_invocations = std::min(
+            128u, dev.props.limits.maxComputeWorkGroupInvocations
+        );
+        selection_tile_size = 8;
+        while(selection_tile_size > 1 &&
+              uint32_t(selection_tile_size * selection_tile_size) >
+                  max_invocations / opt.spatial_samples)
+        {
+            selection_tile_size /= 2;
+        }
         defines["SELECTION_TILE_SIZE"] = std::to_string(selection_tile_size);
     }
     if(c.pos) defines["USE_POSITION"];
@@ -692,10 +697,11 @@ void restir_stage::barrier_native_reservoir_for_read(vk::CommandBuffer cmd) cons
 
 void restir_stage::update(uint32_t frame_index)
 {
-    const std::vector<entity> camera_entities =
-        get_sorted_cameras(*scene_data->get_scene());
-    if(static_cast<size_t>(opt.camera_index) >= camera_entities.size())
+    if(static_cast<size_t>(opt.camera_index) >=
+       scene_data->get_camera_count())
+    {
         throw std::runtime_error("ReSTIR camera index is out of range.");
+    }
 
     uint64_t current_scene_revision =
         scene_data->get_accumulation_revision();
@@ -849,8 +855,8 @@ void restir_stage::update(uint32_t frame_index)
             }; \
         } \
         cmd.pipelineBarrier( \
-            vk::PipelineStageFlagBits::eAllCommands, \
-            vk::PipelineStageFlagBits::eAllCommands, \
+            vk::PipelineStageFlagBits::eComputeShader, \
+            vk::PipelineStageFlagBits::eComputeShader, \
             {}, {}, {}, \
             {barrier_count, barriers} \
         ); \
@@ -929,8 +935,8 @@ void restir_stage::update(uint32_t frame_index)
             }; \
         } \
         cmd.pipelineBarrier( \
-            vk::PipelineStageFlagBits::eAllCommands, \
-            vk::PipelineStageFlagBits::eAllCommands, \
+            vk::PipelineStageFlagBits::eComputeShader, \
+            vk::PipelineStageFlagBits::eComputeShader, \
             {}, {}, {}, \
             {barrier_count, barriers} \
         ); \
@@ -953,8 +959,8 @@ void restir_stage::update(uint32_t frame_index)
             } \
         }; \
         cmd.pipelineBarrier( \
-            vk::PipelineStageFlagBits::eAllCommands, \
-            vk::PipelineStageFlagBits::eAllCommands, \
+            vk::PipelineStageFlagBits::eComputeShader, \
+            vk::PipelineStageFlagBits::eComputeShader, \
             {}, {}, {}, \
             barrier \
         ); \

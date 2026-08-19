@@ -40,22 +40,19 @@ float sphere_intersection(
     vec3 ray_direction,
     float ray_min_t
 ){
-    if(any(isnan(sphere_pos)) || any(isinf(sphere_pos)) ||
-       any(isnan(ray_origin)) || any(isinf(ray_origin)) ||
-       any(isnan(ray_direction)) || any(isinf(ray_direction)) ||
-       isnan(sphere_radius) || isinf(sphere_radius) || sphere_radius <= 0.0f ||
-       isnan(ray_min_t) || isinf(ray_min_t) || ray_min_t < 0.0f)
-        return -1.0f;
+    // Point-light data is validated at the CPU upload boundary and the ray
+    // values come from Vulkan traversal. Validate the derived quantities once
+    // instead of repeating component-wise finite checks for those inputs.
     float radius2 = sphere_radius * sphere_radius;
-    if(isnan(radius2) || isinf(radius2) || radius2 <= 0.0f)
+    if(!(sphere_radius > 0.0f && radius2 > 0.0f && radius2 <= FLT_MAX))
         return -1.0f;
     vec3 oc = ray_origin - sphere_pos;
     float a = dot(ray_direction, ray_direction);
     float b = 2.0f * dot(oc, ray_direction);
     float c = dot(oc, oc) - radius2;
     float discriminant = b * b - 4.0f * a * c;
-    if(isnan(a) || isinf(a) || a <= 1e-20f ||
-       isnan(discriminant) || isinf(discriminant) || discriminant < 0.0f)
+    if(!(a > 1e-20f && a <= FLT_MAX) ||
+       !(discriminant >= 0.0f && discriminant <= FLT_MAX))
         return -1.0f;
 
     float root = sqrt(discriminant);
@@ -78,9 +75,9 @@ float sphere_intersection(
     // The nearest algebraic root can lie before the traversal interval even
     // when the exit root is valid (for example after an origin offset near a
     // light surface). Choose the first root accepted by the actual ray tMin.
-    if(!isnan(near_hit) && !isinf(near_hit) && near_hit >= ray_min_t)
+    if(near_hit >= ray_min_t && near_hit <= FLT_MAX)
         return near_hit;
-    return !isnan(far_hit) && !isinf(far_hit) && far_hit >= ray_min_t ?
+    return far_hit >= ray_min_t && far_hit <= FLT_MAX ?
         far_hit : -1.0f;
 }
 

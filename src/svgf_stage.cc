@@ -91,6 +91,14 @@ svgf_stage::svgf_stage(
         std::map<std::string, std::string> defines;
         input_features.get_storage_image_format_defines(defines);
         add_optional_input_defines(defines, input_features);
+        defines["SVGF_ATROUS_RADIUS"] =
+            std::to_string(opt.atrous_kernel_radius);
+        // Normalized integer image conversion cannot produce NaN or infinity,
+        // so this format can use the trusted unpack path in the hot loop.
+        if(input_features.normal.format == vk::Format::eR16G16Snorm)
+            defines["SVGF_NORMAL_IS_RG16_SNORM"] = "";
+        if(opt.atrous_diffuse_iters == opt.atrous_spec_iters)
+            defines["SVGF_FILTER_CHANNELS_TOGETHER"] = "";
         if (opt.color_buffer_contains_direct_light) defines["COLOR_IS_ADDITIVE"] = "";
         shader_source src("shader/svgf_atrous.comp", defines);
         atrous_desc.add(src);

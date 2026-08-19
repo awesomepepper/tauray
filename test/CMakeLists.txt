@@ -86,6 +86,55 @@ if(TAURAY_ENABLE_GPU_TESTS)
             "TAURAY_ENABLE_GPU_TESTS requires Python for v2.1 validation")
     endif()
 
+    set(PBRT_RESTIR_DELTA_GPU_ROOT
+        "${CMAKE_BINARY_DIR}/pbrt-restir-delta-gpu")
+    file(MAKE_DIRECTORY "${PBRT_RESTIR_DELTA_GPU_ROOT}")
+
+    function(add_pbrt_restir_delta_gpu_test name)
+        set(prefix "${PBRT_RESTIR_DELTA_GPU_ROOT}/${name}_")
+        set(fixture "pbrt_restir_delta_${name}")
+        add_test(NAME pbrt_restir_delta_${name}_gpu
+            COMMAND $<TARGET_FILE:tauray>
+                --renderer=restir
+                --display=headless
+                --devices=0
+                --width=32
+                --height=32
+                --frames=2
+                --validation=on
+                --rng-seed=17
+                --accumulation=off
+                --denoiser=none
+                --max-ray-depth=3
+                --restir.temporal-reuse=on
+                --filetype=raw
+                --headless=${prefix}
+                ${CMAKE_CURRENT_SOURCE_DIR}/pbrt/restir_delta_${name}.pbrt
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(pbrt_restir_delta_${name}_gpu PROPERTIES
+            FIXTURES_SETUP ${fixture}
+            LABELS "gpu;restir;pbrt"
+            RESOURCE_LOCK tauray_gpu
+            TIMEOUT 300)
+
+        add_test(NAME pbrt_restir_delta_${name}_gpu_check
+            COMMAND ${PYTHON_PROG}
+                ${CMAKE_CURRENT_SOURCE_DIR}/validate_raw.py
+                --prefix=${prefix}
+                --width=32
+                --height=32
+                --frames=2
+                --require-visible
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(
+            pbrt_restir_delta_${name}_gpu_check PROPERTIES
+            FIXTURES_REQUIRED ${fixture}
+            LABELS "gpu;restir;pbrt")
+    endfunction()
+
+    add_pbrt_restir_delta_gpu_test(mirror)
+    add_pbrt_restir_delta_gpu_test(transmission)
+
     set(STEREO_V21_GPU_ROOT "${CMAKE_BINARY_DIR}/stereo-v21-gpu")
     set(STEREO_V21_GPU_NORMAL "${STEREO_V21_GPU_ROOT}/normal")
     set(STEREO_V21_GPU_REVERSE "${STEREO_V21_GPU_ROOT}/reverse")
@@ -341,11 +390,13 @@ if(TAURAY_ENABLE_GPU_TESTS)
 
         add_test(NAME nrd_gpu_relax_check
             COMMAND ${PYTHON_PROG}
-                ${CMAKE_CURRENT_SOURCE_DIR}/validate_nrd.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/validate_raw.py
                 --prefix=${NRD_GPU_PREFIX}
                 --width=64
                 --height=64
                 --frames=4
+                --tonemapped
+                --require-nonconstant
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
         set_tests_properties(nrd_gpu_relax_check PROPERTIES
             FIXTURES_REQUIRED nrd_gpu_output

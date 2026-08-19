@@ -161,6 +161,46 @@ void init_reservoir(out reservoir r)
     r.confidence = 0;
 }
 
+// Fast path for canonical candidates that were sanitized at construction and
+// reservoirs created by init_reservoir(). Direct callers produce rand with
+// generate_single_uniform_random() in [0, 1); the generic wrapper below
+// establishes the closed unit interval. Finite weights may still overflow, so
+// the saturated accumulation path remains part of this core operation.
+bool update_reservoir_trusted(
+    float rand,
+    inout reservoir r,
+    float target_function_value, // p^
+    float resampling_weight,// w_i
+    float confidence // c
+){
+    float old_sum = r.sum_weight;
+    float new_sum = old_sum + resampling_weight;
+    bool select_sample = false;
+    if(isinf(new_sum))
+    {
+        float scale = max(old_sum, resampling_weight);
+        float normalized_old = old_sum / scale;
+        float normalized_weight = resampling_weight / scale;
+        select_sample = rand *
+            (normalized_old + normalized_weight) < normalized_weight;
+        r.sum_weight = 3.402823466e+38f;
+    }
+    else
+    {
+        r.sum_weight = new_sum;
+        select_sample = rand * r.sum_weight <
+            resampling_weight;
+    }
+
+    r.confidence = min(r.confidence + confidence, 3.402823466e+38f);
+    if(select_sample)
+    {
+        r.target_function_value = target_function_value;
+        return true;
+    }
+    return false;
+}
+
 bool update_reservoir(
     float rand,
     inout reservoir r,
@@ -168,8 +208,8 @@ bool update_reservoir(
     float resampling_weight,// w_i
     float confidence // c
 ){
-    // Reject invalid shifted samples locally instead of allowing one NaN or
-    // negative weight to poison the complete reservoir.
+    // Reused reservoirs and candidates loaded from images are untrusted at
+    // this boundary and retain the complete defensive validation.
     if(isnan(target_function_value) || isinf(target_function_value) ||
        target_function_value < 0.0f)
         target_function_value = 0.0f;
@@ -183,32 +223,12 @@ bool update_reservoir(
     if(isnan(r.confidence) || isinf(r.confidence) || r.confidence < 0.0f)
         r.confidence = 0.0f;
 
-    float old_sum = r.sum_weight;
-    float new_sum = old_sum + resampling_weight;
-    bool select_sample = false;
-    if(isinf(new_sum))
-    {
-        float scale = max(old_sum, resampling_weight);
-        float normalized_old = old_sum / scale;
-        float normalized_weight = resampling_weight / scale;
-        select_sample = clamp(rand, 0.0f, 1.0f) *
-            (normalized_old + normalized_weight) < normalized_weight;
-        r.sum_weight = 3.402823466e+38f;
-    }
-    else
-    {
-        r.sum_weight = new_sum;
-        select_sample = clamp(rand, 0.0f, 1.0f) * r.sum_weight <
-            resampling_weight;
-    }
-
-    r.confidence = min(r.confidence + confidence, 3.402823466e+38f);
-    if(select_sample)
-    {
-        r.target_function_value = target_function_value;
-        return true;
-    }
-    return false;
+    // The generic trust-boundary entry point does not require an RNG producer.
+    // Establish the trusted helper's finite unit-interval precondition here.
+    rand = clamp(rand, 0.0f, 1.0f);
+    return update_reservoir_trusted(
+        rand, r, target_function_value, resampling_weight, confidence
+    );
 }
 
 // This is the function our ReSTIR is optimizing. You could change it to

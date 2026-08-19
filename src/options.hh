@@ -204,9 +204,9 @@
         0.0001f, 0.0f, FLT_MAX) \
     TR_INT_OPT(max_ray_depth, \
         "Sets the maximum number of times a ray can bounce or refract in its " \
-        "path. Values above 64 are rejected because the ReSTIR reservoir " \
-        "encoding and practical shader execution do not support them.", \
-        8, 1, 64) \
+        "path. ReSTIR supports 2 through 64; Stereo ReSTIR v2/v2.1 " \
+        "supports 2 through 17.", \
+        8, 1, INT_MAX) \
     TR_INT_OPT(samples_per_pixel, \
         "Sets the number of samples per pixel for path tracing, or MSAA " \
         "samples for rasterization.", \
@@ -514,7 +514,7 @@
         "min-alpha-moments: controls temporal accumulation speed for moments used to drive the variance guidance\n", \
         TR_STRUCT_OPT_INT(atrous_diffuse_iter, 5, 1, 16) \
         TR_STRUCT_OPT_INT(atrous_spec_iter, 5, 0, 16) \
-        TR_STRUCT_OPT_INT(atrous_kernel_radius, 2, 1, 16) \
+        TR_STRUCT_OPT_INT(atrous_kernel_radius, 1, 1, 16) \
         TR_STRUCT_OPT_FLOAT(sigma_l, 10.0f, 0.001f, FLT_MAX) \
         TR_STRUCT_OPT_FLOAT(sigma_z, 1.0f, 0.001f, FLT_MAX) \
         TR_STRUCT_OPT_FLOAT(sigma_n, 128.0f, 0.0f, FLT_MAX) \

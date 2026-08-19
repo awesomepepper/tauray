@@ -198,22 +198,61 @@ float environment_term_rtg(float f0, float NoV, float roughness)
     return clamp(bias + scale * f0, 0.0, 1.0);
 }
 
-bool get_view_pos(sampler2DArray depth_sampler, ivec3 p, camera_data cam, out vec3 pos)
-{
+// The caller must guarantee that p.xy is inside control.size.
+bool get_view_pos_trusted(
+    sampler2DArray depth_sampler,
+    ivec3 p,
+    camera_data cam,
+    out vec3 pos
+){
     ivec2 size = control.size;
-    p.xy = clamp(p.xy, ivec2(0), size - ivec2(1));
     float depth = texelFetch(depth_sampler, p, 0).r;
-    float linear_depth = linearize_depth(depth * 2.0f - 1.0f, cam.projection_info);
+    float linear_depth = linearize_depth(
+        depth * 2.0f - 1.0f, cam.projection_info
+    );
 
-    vec2 uv = (vec2(p.xy)+0.5f)/vec2(size);
-    pos = unproject_position(linear_depth, vec2(uv.x, 1-uv.y), cam.projection_info, cam.pan.xy);
+    vec2 uv = (vec2(p.xy) + 0.5f) / vec2(size);
+    pos = unproject_position(
+        linear_depth, vec2(uv.x, 1.0f - uv.y),
+        cam.projection_info, cam.pan.xy
+    );
     return depth == 1.0f;
 }
 
-bool get_pos(sampler2DArray depth_sampler, ivec3 p, camera_data cam, out vec3 pos)
+bool get_view_pos(
+    sampler2DArray depth_sampler,
+    ivec3 p,
+    camera_data cam,
+    out vec3 pos
+)
+{
+    ivec2 size = control.size;
+    p.xy = clamp(p.xy, ivec2(0), size - ivec2(1));
+    return get_view_pos_trusted(depth_sampler, p, cam, pos);
+}
+
+// The caller must guarantee that p.xy is inside control.size.
+bool get_pos_trusted(
+    sampler2DArray depth_sampler,
+    ivec3 p,
+    camera_data cam,
+    out vec3 pos
+)
+{
+    bool valid = get_view_pos_trusted(depth_sampler, p, cam, pos);
+    pos = (cam.view_inverse * vec4(pos, 1.0f)).xyz;
+    return valid;
+}
+
+bool get_pos(
+    sampler2DArray depth_sampler,
+    ivec3 p,
+    camera_data cam,
+    out vec3 pos
+)
 {
     bool valid = get_view_pos(depth_sampler, p, cam, pos);
-    pos = (cam.view_inverse * vec4(pos, 1)).xyz;
+    pos = (cam.view_inverse * vec4(pos, 1.0f)).xyz;
     return valid;
 }
 

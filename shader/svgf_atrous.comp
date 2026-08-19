@@ -8,6 +8,10 @@
 #include "random_sampler.glsl"
 #include "scene.glsl"
 
+#ifndef SVGF_ATROUS_RADIUS
+#define SVGF_ATROUS_RADIUS ATROUS_RADIUS
+#endif
+
 layout (local_size_x = 16, local_size_y = 16) in;
 
 layout(binding = 0, set = 0, rgba16f) uniform image2DArray diffuse_in;
@@ -31,6 +35,15 @@ layout(binding = 17, set = 0, r16f) uniform image2DArray specular_hit_dist;
 layout(binding = 18, set = 0, rgba16f) uniform image2DArray history_length;
 layout(binding = 19, set = 0, temporal_gradient_target_format) uniform image2DArray temporal_gradient;
 
+vec3 unpack_svgf_normal(vec2 packed_normal)
+{
+#ifdef SVGF_NORMAL_IS_RG16_SNORM
+    return octahedral_unpack_trusted(packed_normal);
+#else
+    return unpack_gbuffer_normal(packed_normal);
+#endif
+}
+
 void main()
 {
     const ivec3 p = ivec3(gl_GlobalInvocationID.xyz);
@@ -38,7 +51,7 @@ void main()
 
     camera_data curr_camera = camera.pairs[p.z].current;
     vec3 view_pos;
-    if (get_view_pos(in_depth, p, curr_camera, view_pos)) return;
+    if (get_view_pos_trusted(in_depth, p, curr_camera, view_pos)) return;
 
     float view_z = abs(view_pos.z);
     vec4 center_color = imageLoad(diffuse_in, p);
@@ -49,13 +62,44 @@ void main()
     vec2 metallic_roughness = imageLoad(in_material, p).rg;
     vec3 center_pos = get_world_pos(curr_camera, view_pos);
 
-    vec3 center_normal = unpack_gbuffer_normal(imageLoad(in_normal, p).rg);
+    vec3 center_normal = unpack_svgf_normal(imageLoad(in_normal, p).rg);
 
 #if ATROUS_ENABLED == 1
-    float center_luminance_diff = rgb_to_luminance(center_color.rgb);
-    float center_luminance_spec = rgb_to_luminance(center_spec.rgb);
-    float variance_diff = center_color.a;
-    float variance_spec = center_spec.a;
+    // These predicates are uniform for the complete dispatch. The host runs
+    // max(diffuse,specular) iterations, so a finished channel only needs to be
+    // passed through; none of its neighbourhood work can affect the output.
+#ifdef SVGF_FILTER_CHANNELS_TOGETHER
+    const bool filter_diffuse = true;
+    const bool filter_specular = true;
+#else
+    const bool filter_diffuse = control.iteration < control.iteration_count;
+    const bool filter_specular =
+        control.iteration < control.spec_iteration_count;
+#endif
+
+    float center_luminance_diff = 0.0f;
+    float center_luminance_spec = 0.0f;
+    float variance_diff = 1.0f;
+    float variance_spec = 1.0f;
+    float luminance_std_dev_diff = 1.0f;
+    float luminance_std_dev_spec = 1.0f;
+
+    if(filter_diffuse)
+    {
+        center_luminance_diff = rgb_to_luminance(center_color.rgb);
+        variance_diff = center_color.a;
+        if(variance_diff <= 1e-5 && control.iteration <= 1)
+            variance_diff = 1e30;
+        luminance_std_dev_diff = sqrt(variance_diff);
+    }
+    if(filter_specular)
+    {
+        center_luminance_spec = rgb_to_luminance(center_spec.rgb);
+        variance_spec = center_spec.a;
+        if(variance_spec <= 1e-5 && control.iteration <= 1)
+            variance_spec = 1e30;
+        luminance_std_dev_spec = sqrt(variance_spec);
+    }
 
     /*if (control.iteration == 0)
     { // Filter variance in 3x3 window
@@ -85,17 +129,14 @@ void main()
         variance_spec /= w_sum;
     }*/
 
-    if(variance_diff <= 1e-5 && control.iteration <= 1) variance_diff = 1e30;
-    if(variance_spec <= 1e-5 && control.iteration <= 1) variance_spec = 1e30;
     //variance_diff = variance_spec = 1e30;
-
-    float luminance_std_dev_diff = sqrt(variance_diff);
-    float luminance_std_dev_spec = sqrt(variance_spec);
 
     float frustum_size = get_frustum_size(curr_camera, view_z);
     float inv_frustum_size = 1.0f / frustum_size;
 
-    vec3 V = normalize(curr_camera.origin.xyz - center_pos);
+    vec3 V = vec3(0.0f);
+    if(filter_specular)
+        V = normalize(curr_camera.origin.xyz - center_pos);
 
     const int stride = int(1u << control.iteration);
 
@@ -115,11 +156,17 @@ void main()
     float w_sum_spec = 1;
     vec4 color_sum = center_color;
     vec4 specular_sum = center_spec;
-    for (int y = -control.atrous_kernel_radius;
-         y <= control.atrous_kernel_radius; ++y)
+#if SVGF_ATROUS_RADIUS <= 2
+    [[unroll]]
+#endif
+    for (int y = -SVGF_ATROUS_RADIUS;
+         y <= SVGF_ATROUS_RADIUS; ++y)
     {
-        for (int x = -control.atrous_kernel_radius;
-             x <= control.atrous_kernel_radius; ++x)
+#if SVGF_ATROUS_RADIUS <= 2
+        [[unroll]]
+#endif
+        for (int x = -SVGF_ATROUS_RADIUS;
+             x <= SVGF_ATROUS_RADIUS; ++x)
         {
             if (y == 0 && x == 0) continue;
 
@@ -127,69 +174,80 @@ void main()
 
             if (!is_in_screen(q.xy)) continue;
 
-            const vec4 color_q = imageLoad(diffuse_in, q);
-            const vec4 spec_q = imageLoad(specular_in, q);
             vec3 X;
-            if(get_pos(in_depth, q, curr_camera, X)) continue;
+            if(get_pos_trusted(in_depth, q, curr_camera, X)) continue;
 
-            vec3 N = unpack_gbuffer_normal(imageLoad(in_normal, q).rg);
-            vec2 material = imageLoad(in_material, q).rg;
-            float sample_roughness = max(0.01, material.g);
+            vec3 N = unpack_svgf_normal(imageLoad(in_normal, q).rg);
             float w_geom = get_plane_distance_weight(
                 center_pos, X, center_normal, inv_frustum_size,
                 control.sigma_z
             );
 
-            float ndotn = saturate(dot(N, center_normal));
-            float w_normal = pow(ndotn, control.sigma_n);
+            if(filter_diffuse)
+            {
+                const vec4 color_q = imageLoad(diffuse_in, q);
+                float ndotn = saturate(dot(N, center_normal));
+                float w_normal = pow(ndotn, control.sigma_n);
 
-            float sample_luminance = rgb_to_luminance(color_q.rgb);
-            float w_lum = abs(sample_luminance - center_luminance_diff) /
-                (control.sigma_l * luminance_std_dev_diff + 1e-7f);
-            w_lum = exp(-w_lum);
+                float sample_luminance = rgb_to_luminance(color_q.rgb);
+                float w_lum = abs(
+                    sample_luminance - center_luminance_diff
+                ) / (control.sigma_l * luminance_std_dev_diff + 1e-7f);
+                w_lum = exp(-w_lum);
 
-            float w = 1.0;
-            w *= w_geom;
-            w *= w_normal;
-            w *= w_lum;
+                float w = w_geom * w_normal * w_lum;
+                color_sum += vec4(
+                    color_q.rgb * w, color_q.a * w * w
+                );
+                w_sum += w;
+            }
 
-            color_sum += vec4(color_q.rgb * w, color_q.a * w * w);
-            w_sum += w;
+            if(filter_specular)
+            {
+                const vec4 spec_q = imageLoad(specular_in, q);
+                vec2 material = imageLoad(in_material, q).rg;
+                float sample_roughness = max(0.01, material.g);
+                vec3 Vs = normalize(curr_camera.origin.xyz - X);
+                float lobe_similarity = specular_lobe_similarity(
+                    V, center_normal, center_roughness,
+                    Vs, N, sample_roughness
+                );
+                float lobe_weight = pow(lobe_similarity, 16.0f);
 
-            vec3 Vs = normalize(curr_camera.origin.xyz - X);
-            float lobe_similarity = specular_lobe_similarity(V, center_normal, center_roughness, Vs, N, sample_roughness);
-            float lobe_weight = pow(lobe_similarity, 16.0f);
+                // HACK: This is only needed because the secondary bounces are
+                // also noisy. Hence, we must always denoise a little bit, even
+                // if the lobes don't match at all.
+                lobe_weight += 0.1;
 
-            // HACK: This is only needed because the secondary bounces are also
-            // noisy. Hence, we must always denoise a little bit, even if the
-            // lobes don't match at all.
-            lobe_weight += 0.1;
+                float sample_l_spec = rgb_to_luminance(spec_q.rgb);
+                float w_lum_spec = abs(
+                    sample_l_spec - center_luminance_spec
+                ) / (control.sigma_l * luminance_std_dev_spec + 1e-7f);
+                w_lum_spec = exp(-w_lum_spec);
 
-            float sample_l_spec = rgb_to_luminance(spec_q.rgb);
-            float w_lum_spec = abs(sample_l_spec - center_luminance_spec) /
-                (control.sigma_l * luminance_std_dev_spec + 1e-7f);
-            w_lum_spec = exp(-w_lum_spec);
-
-            float w_spec = 1.0;
-            w_spec *= w_geom;
-            w_spec *= lobe_weight;
-            w_spec *= w_lum_spec;
-
-            specular_sum += vec4(spec_q.rgb * w_spec, spec_q.a * w_spec * w_spec);
-            w_sum_spec += w_spec;
+                float w_spec = w_geom * lobe_weight * w_lum_spec;
+                specular_sum += vec4(
+                    spec_q.rgb * w_spec, spec_q.a * w_spec * w_spec
+                );
+                w_sum_spec += w_spec;
+            }
         }
     }
 
-    w_sum = max(w_sum, 1e-4);
-    color_sum /= vec4(vec3(w_sum), w_sum * w_sum);
-
-    w_sum_spec = max(w_sum_spec, 1e-4);
-    specular_sum /= vec4(vec3(w_sum_spec), w_sum_spec * w_sum_spec);
-
-    if(control.iteration < control.iteration_count)
+    if(filter_diffuse)
+    {
+        w_sum = max(w_sum, 1e-4);
+        color_sum /= vec4(vec3(w_sum), w_sum * w_sum);
         out_color = color_sum;
-    if(control.iteration < control.spec_iteration_count)
+    }
+    if(filter_specular)
+    {
+        w_sum_spec = max(w_sum_spec, 1e-4);
+        specular_sum /= vec4(
+            vec3(w_sum_spec), w_sum_spec * w_sum_spec
+        );
         out_specular = specular_sum;
+    }
 
 #endif
 
@@ -204,7 +262,8 @@ void main()
         // coverage when transparent background output is enabled, and the
         // original color target already contains its correctly accumulated
         // value.  Preserve it for both beauty and diagnostic outputs.
-        float output_alpha = imageLoad(final_output, p).a;
+        vec4 original_output = imageLoad(final_output, p);
+        float output_alpha = original_output.a;
 #if FINAL_OUTPUT == OUTPUT_DENOISED_DIFFUSE
         imageStore(final_output, p, vec4(out_color.rgb, output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_VARIANCE
@@ -248,7 +307,7 @@ void main()
         vec3 remodulated = diffuse + remodulated_spec;
         vec3 final_out = vec3(0.0);
 #ifdef COLOR_IS_ADDITIVE
-        final_out = imageLoad(final_output, p).rgb;
+        final_out = original_output.rgb;
 #endif
         final_out += remodulated;
         imageStore(final_output, p, vec4(final_out.rgb, output_alpha));

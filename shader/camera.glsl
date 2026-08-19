@@ -60,12 +60,19 @@ void get_camera_ray(
 
 vec3 get_camera_projection(in camera_data cam, vec3 world_pos)
 {
-    vec4 view_pos = cam.view * vec4(world_pos, 1.0f);
     vec4 projected_pos = cam.view_proj * vec4(world_pos, 1.0f);
+#if CAMERA_PROJECTION_TYPE == 0
+    // For every perspective matrix produced by camera::refresh(), clip-W is
+    // exactly positive view-space linear depth, including asymmetric/jittered
+    // projections. Avoid a second matrix-vector product in this hot path.
+    float linear_depth = projected_pos.w;
+#else
+    float linear_depth = -(cam.view * vec4(world_pos, 1.0f)).z;
+#endif
     // Keep Z as positive view-space linear depth for every matrix projection.
     // clip-W happens to equal this for perspective projections, but is always
     // one for orthographic projections.
-    vec3 uv = vec3(projected_pos.xy / projected_pos.w, -view_pos.z);
+    vec3 uv = vec3(projected_pos.xy / projected_pos.w, linear_depth);
     uv.xy = uv.xy * 0.5 + 0.5;
     return uv;
 }

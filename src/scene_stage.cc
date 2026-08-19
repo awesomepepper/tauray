@@ -411,11 +411,25 @@ void scene_stage::set_scene(scene* target)
     temporal_light_revision++;
     accumulation_revision++;
     environment_state.clear();
+    next_environment_state.clear();
     temporal_light_state.clear();
-    material_state.clear();
+    next_temporal_light_state.clear();
+    material_payload_state.clear();
+    next_material_payload_state.clear();
+    material_texture_state.clear();
+    next_material_texture_state.clear();
+    material_as_state.clear();
+    next_material_as_state.clear();
+    emissive_instance_state.clear();
+    next_emissive_instance_state.clear();
     joint_state.clear();
+    next_joint_state.clear();
+    joint_transform_scratch.clear();
     sh_grid_state.clear();
+    next_sh_grid_state.clear();
+    previous_instance_identities.clear();
     previous_point_light_entries.clear();
+    next_point_light_entries.clear();
     backward_instance_ids.clear();
     forward_instance_ids.clear();
     backward_point_light_ids.clear();
@@ -488,6 +502,11 @@ descriptor_set& scene_stage::get_descriptors()
 const gpu_buffer& scene_stage::get_camera_data_buffer() const
 {
     return camera_data;
+}
+
+size_t scene_stage::get_camera_count() const
+{
+    return camera_data_offsets.size();
 }
 
 descriptor_set& scene_stage::get_raster_descriptors()
@@ -704,15 +723,13 @@ bool scene_stage::refresh_instance_cache(bool* render_state_changed)
     entity last_object_id = INVALID_ENTITY;
     group_cache.clear();
 
-    // The current pass rewrites instances in its new traversal order. Keep a
-    // stable copy for validating temporal IDs, since a previous ID need not be
-    // equal to the slot currently being written after insertion/removal.
-    const std::vector<instance> previous_instances = instances;
-
     prev_instance_count = backward_instance_ids.size();
     backward_instance_ids.clear();
 
-    bool scene_changed = false;
+    // set_scene() clears the temporal identity cache. Treat that as a topology
+    // refresh even if the newly selected scene happens to reuse every slot.
+    bool scene_changed =
+        previous_instance_identities.size() != instances.size();
     bool transform_changed = false;
 
     auto add_instances = [&](bool static_mesh, bool static_transformable){
@@ -797,10 +814,10 @@ bool scene_stage::refresh_instance_cache(bool* render_state_changed)
                 // past its buffers (and reusing an old path with a different
                 // material is invalid even when the topology happens to fit).
                 const bool temporal_slot_matches =
-                    prev_i < previous_instances.size() &&
-                    previous_instances[prev_i].m == vg.m &&
-                    previous_instances[prev_i].mat == &vg.mat &&
-                    previous_instances[prev_i].mod == &mod;
+                    prev_i < previous_instance_identities.size() &&
+                    previous_instance_identities[prev_i].m == vg.m &&
+                    previous_instance_identities[prev_i].mat == &vg.mat &&
+                    previous_instance_identities[prev_i].mod == &mod;
                 const uint32_t mapped_prev_i =
                     temporal_slot_matches ? prev_i : 0xFFFFFFFFu;
 
@@ -879,6 +896,20 @@ bool scene_stage::refresh_instance_cache(bool* render_state_changed)
 
     if(instances.size() > opt.max_instances)
         throw std::runtime_error("The scene has more meshes than max_instances allows!");
+
+    if(scene_changed)
+    {
+        previous_instance_identities.resize(instances.size());
+        for(size_t identity_index = 0;
+            identity_index < instances.size();
+            ++identity_index)
+        {
+            const instance& inst = instances[identity_index];
+            previous_instance_identities[identity_index] = {
+                inst.mat, inst.m, inst.mod
+            };
+        }
+    }
 
     if(render_state_changed)
         *render_state_changed |= scene_changed || transform_changed;
@@ -1045,7 +1076,7 @@ void scene_stage::clear_pre_transformed_vertices()
     }
 }
 
-void scene_stage::update_temporal_tables(uint32_t frame_index)
+bool scene_stage::update_temporal_tables(uint32_t frame_index)
 {
     forward_instance_ids.clear();
     forward_instance_ids.resize(prev_instance_count, 0xFFFFFFFFu);
@@ -1083,7 +1114,7 @@ void scene_stage::update_temporal_tables(uint32_t frame_index)
     );
     size_t end_offset = point_light_forward_map_offset + std::max((size_t)1, forward_point_light_ids.size()) * sizeof(uint32_t);
 
-    geometry_outdated |= temporal_tables.resize(end_offset);
+    bool descriptor_outdated = temporal_tables.resize(end_offset);
     const uint32_t invalid_id = 0xFFFFFFFFu;
     auto update_table = [&](const std::vector<uint32_t>& table, size_t offset)
     {
@@ -1109,6 +1140,7 @@ void scene_stage::update_temporal_tables(uint32_t frame_index)
     update_table(forward_instance_ids, instance_forward_map_offset);
     update_table(backward_point_light_ids, point_light_backward_map_offset);
     update_table(forward_point_light_ids, point_light_forward_map_offset);
+    return descriptor_outdated;
 }
 
 void scene_stage::update(uint32_t frame_index)
@@ -1117,6 +1149,7 @@ void scene_stage::update(uint32_t frame_index)
 
     bool descriptor_ranges_outdated = false;
     bool accumulation_outdated = false;
+    uint64_t frame_counter = get_context()->get_frame_counter();
     auto append_float_bits = [](std::vector<uint32_t>& state, float value)
     {
         uint32_t bits;
@@ -1162,7 +1195,9 @@ void scene_stage::update(uint32_t frame_index)
     // Point/spot lights have explicit previous-frame buffers and ID maps.
     // Environment and directional lights do not, so retain an exact CPU-side
     // state signature and let temporal consumers reject history on change.
-    std::vector<uint32_t> new_temporal_light_state;
+    std::vector<uint32_t>& new_temporal_light_state =
+        next_temporal_light_state;
+    new_temporal_light_state.clear();
     auto append_uint = [&](uint32_t value)
     {
         new_temporal_light_state.push_back(value);
@@ -1172,7 +1207,8 @@ void scene_stage::update(uint32_t frame_index)
         append_float_bits(new_temporal_light_state, value);
     };
 
-    std::vector<uint32_t> new_environment_state;
+    std::vector<uint32_t>& new_environment_state = next_environment_state;
+    new_environment_state.clear();
     auto append_environment_uint = [&](uint32_t value)
     {
         new_environment_state.push_back(value);
@@ -1185,62 +1221,220 @@ void scene_stage::update(uint32_t frame_index)
     };
 
     // Materials are public mutable structs, so adding/removing scene
-    // components is not sufficient change tracking. Snapshot every field
-    // consumed by the GPU, including texture/sampler identities.
-    std::vector<uint32_t> new_material_state;
-    auto append_material_uint = [&](uint32_t value)
+    // components is not sufficient change tracking. Numeric payload, sampled
+    // image identity and flags baked into BLAS geometry have deliberately
+    // separate invalidation paths.
+    std::vector<uint32_t>& new_material_payload_state =
+        next_material_payload_state;
+    std::vector<uint32_t>& new_material_texture_state =
+        next_material_texture_state;
+    std::vector<uint32_t>& new_material_as_state = next_material_as_state;
+    std::vector<uint32_t>& new_emissive_instance_state =
+        next_emissive_instance_state;
+    size_t tri_light_count = 0;
+    size_t vertex_count = 0;
+    bool refresh_instance_data =
+        force_instance_refresh_frames > 0 || opt.alloc_sh_grids;
+    constexpr size_t material_payload_word_count = 15;
+    constexpr size_t material_texture_pointer_count = 8;
+    constexpr size_t pointer_word_count =
+        sizeof(uintptr_t) / sizeof(uint32_t);
+    constexpr size_t material_texture_word_count =
+        material_texture_pointer_count * pointer_word_count;
+    constexpr size_t material_as_word_count = 2;
+    static_assert(sizeof(float) == sizeof(uint32_t));
+    static_assert(sizeof(uintptr_t) == sizeof(uint32_t) ||
+                  sizeof(uintptr_t) == 2 * sizeof(uint32_t));
+    new_material_payload_state.resize(
+        instances.size() * material_payload_word_count
+    );
+    new_material_texture_state.resize(
+        instances.size() * material_texture_word_count
+    );
+    new_material_as_state.resize(
+        instances.size() * material_as_word_count
+    );
+    new_emissive_instance_state.resize(
+        opt.gather_emissive_triangles ? instances.size() : 0
+    );
+    for(size_t instance_index = 0;
+        instance_index < instances.size();
+        ++instance_index)
     {
-        new_material_state.push_back(value);
-    };
-    auto append_material_float = [&](float value)
-    {
-        append_float_bits(new_material_state, value);
-    };
-    auto append_material_pointer = [&](const void* value)
-    {
-        append_pointer_bits(new_material_state, value);
-    };
-    for(const instance& inst: instances)
-    {
+        const instance& inst = instances[instance_index];
         const material& mat = *inst.mat;
+        if(mat.emission_factor != vec3(0))
+            tri_light_count += inst.m->get_indices().size() / 3;
+        vertex_count += inst.m->get_indices().size();
+        if(inst.last_refresh_frame + MAX_FRAMES_IN_FLIGHT >= frame_counter)
+            refresh_instance_data = true;
+
         // This model parameter is stored next to the material in the GPU
         // instance record and is mutable without a scene event as well.
-        append_material_float(inst.mod->get_shadow_terminator_offset());
-        for(int component = 0; component < 4; ++component)
-            append_material_float(mat.albedo_factor[component]);
-        append_material_float(mat.metallic_factor);
-        append_material_float(mat.roughness_factor);
-        append_material_float(mat.normal_factor);
-        append_material_float(mat.ior);
-        for(int component = 0; component < 3; ++component)
-            append_material_float(mat.emission_factor[component]);
-        append_material_float(mat.transmittance);
-        append_material_uint(mat.double_sided ? 1u : 0u);
-        append_material_uint(mat.transient ? 1u : 0u);
-        const combined_tex_sampler textures[] = {
-            mat.albedo_tex,
-            mat.metallic_roughness_tex,
-            mat.normal_tex,
-            mat.emission_tex
+        const float material_payload[] = {
+            inst.mod->get_shadow_terminator_offset(),
+            mat.albedo_factor[0],
+            mat.albedo_factor[1],
+            mat.albedo_factor[2],
+            mat.albedo_factor[3],
+            mat.metallic_factor,
+            mat.roughness_factor,
+            mat.normal_factor,
+            mat.ior,
+            mat.emission_factor[0],
+            mat.emission_factor[1],
+            mat.emission_factor[2],
+            mat.transmittance
         };
-        for(const combined_tex_sampler& texture: textures)
+        static_assert(
+            sizeof(material_payload) ==
+                (material_payload_word_count - 2) * sizeof(uint32_t)
+        );
+        uint32_t* payload_words = new_material_payload_state.data() +
+            instance_index * material_payload_word_count;
+        memcpy(payload_words, material_payload, sizeof(material_payload));
+        payload_words[material_payload_word_count - 2] =
+            mat.double_sided ? 1u : 0u;
+        payload_words[material_payload_word_count - 1] =
+            mat.transient ? 1u : 0u;
+
+        uint32_t* as_words = new_material_as_state.data() +
+            instance_index * material_as_word_count;
+        as_words[0] = mat.double_sided ? 1u : 0u;
+        as_words[1] = mat.potentially_transparent() ? 1u : 0u;
+        if(opt.gather_emissive_triangles)
         {
-            append_material_pointer(texture.first);
-            append_material_pointer(texture.second);
+            new_emissive_instance_state[instance_index] =
+                mat.emission_factor != vec3(0) ? 1u : 0u;
+        }
+
+        const void* texture_pointers[] = {
+            mat.albedo_tex.first,
+            mat.albedo_tex.second,
+            mat.metallic_roughness_tex.first,
+            mat.metallic_roughness_tex.second,
+            mat.normal_tex.first,
+            mat.normal_tex.second,
+            mat.emission_tex.first,
+            mat.emission_tex.second
+        };
+        static_assert(
+            sizeof(texture_pointers) / sizeof(texture_pointers[0]) ==
+                material_texture_pointer_count
+        );
+        uint32_t* texture_words = new_material_texture_state.data() +
+            instance_index * material_texture_word_count;
+        for(size_t pointer_index = 0;
+            pointer_index < material_texture_pointer_count;
+            ++pointer_index)
+        {
+            uintptr_t bits = reinterpret_cast<uintptr_t>(
+                texture_pointers[pointer_index]
+            );
+            size_t word_index = pointer_index * pointer_word_count;
+            texture_words[word_index] = uint32_t(bits);
+            if constexpr(sizeof(uintptr_t) > sizeof(uint32_t))
+                texture_words[word_index + 1] = uint32_t(bits >> 32u);
         }
     }
-    if(new_material_state != material_state)
+    bool material_payload_changed =
+        new_material_payload_state != material_payload_state;
+    bool material_textures_changed =
+        new_material_texture_state != material_texture_state;
+    bool material_as_changed = new_material_as_state != material_as_state;
+    bool emissive_instances_changed =
+        new_emissive_instance_state != emissive_instance_state;
+    if(material_payload_changed || material_textures_changed ||
+        material_as_changed)
     {
-        material_state = std::move(new_material_state);
-        geometry_outdated = true;
         accumulation_outdated = true;
-        force_instance_refresh_frames = MAX_FRAMES_IN_FLIGHT;
-        // There is no previous-material buffer. History produced before this
-        // change therefore cannot be evaluated consistently by ReSTIR.
-        temporal_light_revision++;
+        if(material_textures_changed)
+        {
+            force_instance_refresh_frames = MAX_FRAMES_IN_FLIGHT;
+            refresh_instance_data = true;
+        }
+
+        auto state_slice_matches = [](
+            const std::vector<uint32_t>& previous,
+            size_t previous_index,
+            const std::vector<uint32_t>& current,
+            size_t current_index,
+            size_t words_per_instance)
+        {
+            size_t previous_offset = previous_index * words_per_instance;
+            size_t current_offset = current_index * words_per_instance;
+            if(previous_offset + words_per_instance > previous.size() ||
+               current_offset + words_per_instance > current.size())
+                return false;
+            return std::equal(
+                previous.begin() + previous_offset,
+                previous.begin() + previous_offset + words_per_instance,
+                current.begin() + current_offset
+            );
+        };
+        // There is no previous-material payload buffer. Invalidate only the
+        // temporal instance mappings whose material state changed; unrelated
+        // pixels retain ReSTIR history instead of paying a full-screen reset.
+        for(size_t current_index = 0;
+            current_index < backward_instance_ids.size();
+            ++current_index)
+        {
+            uint32_t previous_index = backward_instance_ids[current_index];
+            bool has_previous = previous_index != 0xFFFFFFFFu;
+            bool payload_matches =
+                has_previous && state_slice_matches(
+                    material_payload_state, previous_index,
+                    new_material_payload_state, current_index,
+                    material_payload_word_count
+                );
+            bool texture_matches =
+                has_previous && state_slice_matches(
+                    material_texture_state, previous_index,
+                    new_material_texture_state, current_index,
+                    material_texture_word_count
+                );
+            bool as_matches =
+                has_previous && state_slice_matches(
+                    material_as_state, previous_index,
+                    new_material_as_state, current_index,
+                    material_as_word_count
+                );
+            // Numeric/AS changes use the existing per-instance staging refresh
+            // window. Texture changes can renumber every sampler-table entry,
+            // so they retain the global refresh above.
+            if(!payload_matches || !as_matches)
+            {
+                instances[current_index].last_refresh_frame = frame_counter;
+                refresh_instance_data = true;
+            }
+            if(!payload_matches || !texture_matches || !as_matches)
+                backward_instance_ids[current_index] = 0xFFFFFFFFu;
+        }
+    }
+    if(material_payload_changed)
+        material_payload_state.swap(new_material_payload_state);
+    if(material_textures_changed)
+    {
+        material_texture_state.swap(new_material_texture_state);
+        // Rebuild the sampler table and replace the texture descriptor set,
+        // but do not rebuild acceleration structures.
+        descriptor_ranges_outdated = true;
+    }
+    if(material_as_changed)
+    {
+        material_as_state.swap(new_material_as_state);
+        geometry_outdated = true;
         // refresh_instance_cache() already built group_cache using the new
         // material flags; populate any newly keyed BLAS entries now.
         ensure_blas();
+    }
+    if(emissive_instances_changed)
+    {
+        emissive_instance_state.swap(new_emissive_instance_state);
+        // The extraction pass records one dispatch per emissive instance.
+        // Re-record that command topology without rebuilding acceleration
+        // structures when emission crosses the zero/non-zero boundary.
+        lights_outdated = true;
     }
     uintptr_t env_identity = reinterpret_cast<uintptr_t>(envmap);
     append_environment_uint(uint32_t(env_identity));
@@ -1260,7 +1454,7 @@ void scene_stage::update(uint32_t frame_index)
     }
     if(new_environment_state != environment_state)
     {
-        environment_state = std::move(new_environment_state);
+        environment_state.swap(new_environment_state);
         // envmap_stage records the factor/projection into push constants, so
         // an in-place mutation needs the same invalidation as replacing the
         // component.  Avoid a redundant increment when replacement was
@@ -1289,44 +1483,46 @@ void scene_stage::update(uint32_t frame_index)
     );
     if(new_temporal_light_state != temporal_light_state)
     {
-        temporal_light_state = std::move(new_temporal_light_state);
+        temporal_light_state.swap(new_temporal_light_state);
         temporal_light_revision++;
         accumulation_outdated = true;
     }
 
-    uint64_t frame_counter = get_context()->get_frame_counter();
-    std::vector<uint32_t> new_joint_state;
+    std::vector<uint32_t>& new_joint_state = next_joint_state;
+    new_joint_state.clear();
+    joint_transform_scratch.clear();
     cur_scene->foreach([&](model& mod){
         if(mod.has_joints_buffer())
         {
             append_pointer_bits(new_joint_state, &mod);
-            new_joint_state.push_back(uint32_t(mod.get_joints().size()));
-            for(const model::joint_data& joint: mod.get_joints())
-            {
+            size_t joint_count = mod.get_joints().size();
+            new_joint_state.push_back(uint32_t(joint_count));
+            size_t transform_offset = joint_transform_scratch.size();
+            joint_transform_scratch.resize(transform_offset + joint_count);
+            mat4* transform_output = joint_count == 0 ? nullptr :
+                joint_transform_scratch.data() + transform_offset;
+            mod.update_joints(
+                frame_index, transform_output
+            );
+            for(size_t i = 0; i < joint_count; ++i)
                 append_matrix_bits(
                     new_joint_state,
-                    joint.node->get_global_transform() *
-                        joint.inverse_bind_matrix
+                    joint_transform_scratch[transform_offset + i]
                 );
-            }
-            mod.update_joints(frame_index);
         }
     });
     if(new_joint_state != joint_state)
     {
-        joint_state = std::move(new_joint_state);
+        joint_state.swap(new_joint_state);
         accumulation_outdated = true;
-        // Previous-position data is enough for primary-hit motion vectors,
-        // but previous skinned normals/tangents are not retained. ReSTIR
-        // evaluates full materials and BSDFs in both time frames, so discard
-        // reservoir history whenever a joint transform changes.
-        temporal_light_revision++;
+        // Previous skinned positions, the previous TLAS and stable instance
+        // mappings preserve local temporal correspondence. Previous skinned
+        // normals/tangents are not retained, so affected pixels remain subject
+        // to the renderer's normal/visibility rejection; unrelated pixels must
+        // not lose ReSTIR history through temporal_light_revision.
     }
 
-    size_t tri_light_count = 0;
-    size_t vertex_count = 0;
-
-    if(geometry_outdated)
+    if(geometry_outdated || material_textures_changed)
     {
         s_table.update_scene(this);
     }
@@ -1334,63 +1530,78 @@ void scene_stage::update(uint32_t frame_index)
     size_t instance_data_size = sizeof(instance_buffer) * instances.size();
     descriptor_ranges_outdated |=
         instance_data.get_size() != instance_data_size;
-    instance_data.resize(instance_data_size);
-    instance_data.foreach<instance_buffer>(
-        frame_index, instances.size(),
-        [&](instance_buffer& inst, size_t i){
-            if(instances[i].mat->emission_factor != vec3(0))
-            {
-                inst.light_base_id = tri_light_count;
-                tri_light_count += instances[i].m->get_indices().size() / 3;
+    if(instance_data.resize(instance_data_size))
+    {
+        // A growth replaces every per-frame staging allocation. Populate all
+        // instances in each ring slot instead of leaving unchanged entries
+        // uninitialized after their usual per-instance early return.
+        force_instance_refresh_frames = MAX_FRAMES_IN_FLIGHT;
+        refresh_instance_data = true;
+    }
+    if(refresh_instance_data)
+    {
+        size_t light_base_id = 0;
+        instance_data.foreach<instance_buffer>(
+            frame_index, instances.size(),
+            [&](instance_buffer& inst, size_t i){
+                if(instances[i].mat->emission_factor != vec3(0))
+                {
+                    inst.light_base_id = light_base_id;
+                    light_base_id +=
+                        instances[i].m->get_indices().size() / 3;
+                }
+                else inst.light_base_id = -1;
+
+                // Skip unchanged instances.
+                if(
+                    force_instance_refresh_frames == 0 &&
+                    !opt.alloc_sh_grids &&
+                    instances[i].last_refresh_frame +
+                        MAX_FRAMES_IN_FLIGHT < frame_counter
+                ) return;
+
+                pmat4 model = instances[i].transform;
+                inst.model = model;
+                inst.model_normal = instances[i].normal_transform;
+                inst.model_prev = instances[i].prev_transform;
+                int index = -1;
+                if(opt.alloc_sh_grids &&
+                   !get_sh_grid(*cur_scene, model[3], &index))
+                    get_largest_sh_grid(*cur_scene, &index);
+                inst.sh_grid_index = index;
+                inst.has_prev_pos_data =
+                    instances[i].m->get_animation_source() != nullptr;
+                inst.shadow_terminator_mul = 1.0f/(
+                    1.0f - 0.5f *
+                        instances[i].mod->get_shadow_terminator_offset()
+                );
+
+                const material& mat = *instances[i].mat;
+                inst.mat.albedo_factor = mat.albedo_factor;
+                inst.mat.metallic_roughness_factor =
+                    vec4(mat.metallic_factor, mat.roughness_factor, 0, 0);
+                inst.mat.emission_factor = vec4(mat.emission_factor, 0.0f);
+                inst.mat.flags =
+                    (mat.double_sided ? MATERIAL_FLAG_DOUBLE_SIDED : 0) |
+                    (mat.transient ? MATERIAL_FLAG_TRANSIENT : 0);
+                inst.mat.transmittance = mat.transmittance;
+                inst.mat.ior = mat.ior;
+                inst.mat.normal_factor = mat.normal_factor;
+
+                inst.mat.albedo_tex_id = s_table.find_tex_id(mat.albedo_tex);
+                inst.mat.metallic_roughness_tex_id =
+                    s_table.find_tex_id(mat.metallic_roughness_tex);
+                inst.mat.normal_tex_id = s_table.find_tex_id(mat.normal_tex);
+                inst.mat.emission_tex_id =
+                    s_table.find_tex_id(mat.emission_tex);
             }
-            else inst.light_base_id = -1;
-
-            vertex_count += instances[i].m->get_indices().size();
-
-            // Skip unchanged instances.
-            if(
-                force_instance_refresh_frames == 0 &&
-                !opt.alloc_sh_grids &&
-                instances[i].last_refresh_frame+MAX_FRAMES_IN_FLIGHT < frame_counter
-            ) return;
-
-            pmat4 model = instances[i].transform;
-            inst.model = model;
-            inst.model_normal = instances[i].normal_transform;
-            inst.model_prev = instances[i].prev_transform;
-            int index = -1;
-            if(opt.alloc_sh_grids && !get_sh_grid(*cur_scene, model[3], &index))
-                get_largest_sh_grid(*cur_scene, &index);
-            inst.sh_grid_index = index;
-            inst.has_prev_pos_data =
-                instances[i].m->get_animation_source() != nullptr;
-            inst.shadow_terminator_mul = 1.0f/(
-                1.0f-0.5f * instances[i].mod->get_shadow_terminator_offset()
-            );
-
-            const material& mat = *instances[i].mat;
-            inst.mat.albedo_factor = mat.albedo_factor;
-            inst.mat.metallic_roughness_factor =
-                vec4(mat.metallic_factor, mat.roughness_factor, 0, 0);
-            inst.mat.emission_factor = vec4(mat.emission_factor, 0.0f);
-            inst.mat.flags =
-                (mat.double_sided ? MATERIAL_FLAG_DOUBLE_SIDED : 0) |
-                (mat.transient ? MATERIAL_FLAG_TRANSIENT : 0);
-            inst.mat.transmittance = mat.transmittance;
-            inst.mat.ior = mat.ior;
-            inst.mat.normal_factor = mat.normal_factor;
-
-            inst.mat.albedo_tex_id = s_table.find_tex_id(mat.albedo_tex);
-            inst.mat.metallic_roughness_tex_id =
-                s_table.find_tex_id(mat.metallic_roughness_tex);
-            inst.mat.normal_tex_id = s_table.find_tex_id(mat.normal_tex);
-            inst.mat.emission_tex_id = s_table.find_tex_id(mat.emission_tex);
-        }
-    );
+        );
+    }
     if(force_instance_refresh_frames > 0) force_instance_refresh_frames--;
 
     size_t sh_grid_count = cur_scene->count<sh_grid>();
-    std::vector<uint32_t> new_sh_grid_state;
+    std::vector<uint32_t>& new_sh_grid_state = next_sh_grid_state;
+    new_sh_grid_state.clear();
     new_sh_grid_state.push_back(uint32_t(sh_grid_count));
     cur_scene->foreach([&](transformable& t, sh_grid& grid) {
         append_pointer_bits(new_sh_grid_state, &grid);
@@ -1404,7 +1615,7 @@ void scene_stage::update(uint32_t frame_index)
     });
     if(new_sh_grid_state != sh_grid_state)
     {
-        sh_grid_state = std::move(new_sh_grid_state);
+        sh_grid_state.swap(new_sh_grid_state);
         accumulation_outdated = true;
     }
     size_t sh_grid_data_size = sizeof(sh_grid_buffer) * sh_grid_count;
@@ -1574,6 +1785,8 @@ void scene_stage::update(uint32_t frame_index)
     backward_point_light_ids.clear();
 
     size_t point_light_count = cur_scene->count<point_light>() + cur_scene->count<spotlight>();
+    bool point_light_topology_outdated =
+        point_light_count != prev_point_light_count;
     if(point_light_count > opt.max_lights)
     {
         throw std::runtime_error(
@@ -1595,18 +1808,9 @@ void scene_stage::update(uint32_t frame_index)
     descriptor_ranges_outdated |=
         prev_point_light_data.resize(prev_point_light_data_size);
 
-    if(previous_point_light_entries.size() != prev_point_light_data_size)
-    {
-        throw std::logic_error(
-            "Previous point-light CPU snapshot has an unexpected size."
-        );
-    }
-    prev_point_light_data.update(
-        frame_index, previous_point_light_entries.data(), 0,
-        prev_point_light_data_size
-    );
-
-    std::vector<uint8_t> current_point_light_entries(point_light_data_size);
+    std::vector<uint8_t>& current_point_light_entries =
+        next_point_light_entries;
+    current_point_light_entries.resize(point_light_data_size);
     point_light_data.map<uint8_t>(frame_index, [&](uint8_t* light_data){
         point_light_entry* point_light_data =
             reinterpret_cast<point_light_entry*>(light_data);
@@ -1647,9 +1851,13 @@ void scene_stage::update(uint32_t frame_index)
             point_light_data_size
         );
     });
-    if(current_point_light_entries != previous_point_light_entries)
+    bool point_lights_changed =
+        current_point_light_entries != previous_point_light_entries;
+    if(point_lights_changed)
+    {
         accumulation_outdated = true;
-    previous_point_light_entries = std::move(current_point_light_entries);
+        previous_point_light_entries.swap(current_point_light_entries);
+    }
 
     size_t directional_light_count = cur_scene->count<directional_light>();
     size_t directional_light_data_size =
@@ -1833,12 +2041,13 @@ void scene_stage::update(uint32_t frame_index)
         }
 
         if(opt.pre_transform_vertices)
-            geometry_outdated |= reserve_pre_transformed_vertices(vertex_count);
+            descriptor_ranges_outdated |=
+                reserve_pre_transformed_vertices(vertex_count);
         else
             clear_pre_transformed_vertices();
     }
 
-    update_temporal_tables(frame_index);
+    descriptor_ranges_outdated |= update_temporal_tables(frame_index);
     std::array<size_t, 5> temporal_sizes = {
         backward_instance_ids.size(),
         forward_instance_ids.size(),
@@ -1854,10 +2063,10 @@ void scene_stage::update(uint32_t frame_index)
     if(lights_outdated) light_change_counter++;
     if(geometry_outdated) geometry_change_counter++;
     // Every recorded consumer binds these descriptor-set handles directly.
-    // A logical range change can require replacing a set even when no GPU
-    // buffer was reallocated and no scene light/geometry object changed.  In
-    // that case, bump the shared scene revision so all consumers stop
-    // submitting command buffers which reference the retired set.
+    // A logical range or sampled-image identity change can require replacing a
+    // set even when no GPU buffer was reallocated and no scene light/geometry
+    // object changed. In that case, bump the shared scene revision so all
+    // consumers stop submitting command buffers that reference the retired set.
     if(descriptor_ranges_outdated && !lights_outdated && !geometry_outdated)
         geometry_change_counter++;
 
@@ -1867,8 +2076,9 @@ void scene_stage::update(uint32_t frame_index)
 
     if(lights_outdated || geometry_outdated)
     {
-        record_command_buffers(light_aabb_count, true);
-        prev_was_rebuild = true;
+        bool rebuild_as = geometry_outdated || point_light_topology_outdated;
+        record_command_buffers(light_aabb_count, rebuild_as);
+        prev_was_rebuild = rebuild_as;
         lights_outdated = false;
         geometry_outdated = false;
     }
@@ -1890,9 +2100,39 @@ void scene_stage::record_command_buffers(size_t light_aabb_count, bool rebuild_a
             vk::CommandBuffer cb = begin_graphics(dev.id);
             stage_timer.begin(cb, dev.id, i);
 
+            // Both light buffers are preallocated to max_lights, so logical
+            // count changes never replace their allocations. Preserve exactly
+            // the preceding frame's variable-length payload with a device-local
+            // copy before uploading the current staging data.
+            if(prev_point_light_count != 0)
+            {
+                size_t copy_size =
+                    prev_point_light_count * sizeof(point_light_entry);
+                cb.copyBuffer(
+                    point_light_data[dev.id],
+                    prev_point_light_data[dev.id],
+                    vk::BufferCopy{0, 0, copy_size}
+                );
+                // The current-light buffer is the copy source and immediately
+                // becomes the upload destination below.
+                vk::BufferMemoryBarrier copy_before_upload{
+                    vk::AccessFlagBits::eTransferRead,
+                    vk::AccessFlagBits::eTransferWrite,
+                    VK_QUEUE_FAMILY_IGNORED,
+                    VK_QUEUE_FAMILY_IGNORED,
+                    point_light_data[dev.id],
+                    0,
+                    copy_size
+                };
+                cb.pipelineBarrier(
+                    vk::PipelineStageFlagBits::eTransfer,
+                    vk::PipelineStageFlagBits::eTransfer,
+                    {}, {}, copy_before_upload, {}
+                );
+            }
+
             instance_data.upload(dev.id, i, cb);
             directional_light_data.upload(dev.id, i, cb);
-            prev_point_light_data.upload(dev.id, i, cb);
             point_light_data.upload(dev.id, i, cb);
             sh_grid_data.upload(dev.id, i, cb);
             shadow_map_data.upload(dev.id, i, cb);

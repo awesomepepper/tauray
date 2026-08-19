@@ -6,7 +6,7 @@ namespace tr
 frame_delay_stage::frame_delay_stage(
     device& dev,
     gbuffer_target& input_features
-): single_device_stage(dev), delay_timer(dev, "frame_delay")
+): single_device_stage(dev)
 {
     textures.reset(new gbuffer_texture(
         dev, input_features.get_size(), input_features.get_layer_count(),
@@ -26,7 +26,6 @@ frame_delay_stage::frame_delay_stage(
     for(size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
     {
         vk::CommandBuffer cb = begin_compute();
-        delay_timer.begin(cb, dev.id, i);
 
         input_features.visit([&](render_target& target){
             target.transition_layout_temporary(cb, vk::ImageLayout::eTransferSrcOptimal);
@@ -54,6 +53,14 @@ frame_delay_stage::frame_delay_stage(
             );
         }
 
+        input_features.visit([&](render_target& target){
+            target.transition_layout(
+                cb,
+                vk::ImageLayout::eTransferSrcOptimal,
+                target.layout
+            );
+        });
+
         output_features.visit([&](render_target& target){
             vk::ImageLayout old_layout = target.layout;
             target.layout = vk::ImageLayout::eTransferDstOptimal;
@@ -61,12 +68,8 @@ frame_delay_stage::frame_delay_stage(
             target.layout = old_layout;
         });
 
-        delay_timer.end(cb, dev.id, i);
         end_compute(cb, i);
     }
-    input_features.visit([&](render_target& target){
-        target.layout = vk::ImageLayout::eTransferSrcOptimal;
-    });
     output_features.visit([&](render_target& target){
         target.layout = vk::ImageLayout::eGeneral;
     });

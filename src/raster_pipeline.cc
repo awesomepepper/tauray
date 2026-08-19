@@ -132,23 +132,34 @@ void raster_pipeline::init_render_pass()
         vk::AccessFlagBits::eColorAttachmentWrite |
         vk::AccessFlagBits::eDepthStencilAttachmentRead |
         vk::AccessFlagBits::eDepthStencilAttachmentWrite;
+    vk::PipelineStageFlags external_image_stages =
+        vk::PipelineStageFlagBits::eAllGraphics |
+        vk::PipelineStageFlagBits::eComputeShader |
+        vk::PipelineStageFlagBits::eTransfer;
+    if(dev->ctx->is_ray_tracing_supported())
+        external_image_stages |=
+            vk::PipelineStageFlagBits::eRayTracingShaderKHR;
+    const vk::AccessFlags external_image_access =
+        attachment_access |
+        vk::AccessFlagBits::eShaderRead |
+        vk::AccessFlagBits::eShaderWrite |
+        vk::AccessFlagBits::eTransferRead |
+        vk::AccessFlagBits::eTransferWrite;
     const std::array<vk::SubpassDependency, 2> subpass_deps = {{
         {
             VK_SUBPASS_EXTERNAL, 0,
-            vk::PipelineStageFlagBits::eAllCommands,
+            external_image_stages,
             attachment_stages,
-            vk::AccessFlagBits::eMemoryRead |
-                vk::AccessFlagBits::eMemoryWrite,
+            external_image_access,
             attachment_access,
             vk::DependencyFlagBits::eByRegion
         },
         {
             0, VK_SUBPASS_EXTERNAL,
             attachment_stages,
-            vk::PipelineStageFlagBits::eAllCommands,
+            external_image_stages,
             attachment_access,
-            vk::AccessFlagBits::eMemoryRead |
-                vk::AccessFlagBits::eMemoryWrite,
+            external_image_access,
             vk::DependencyFlagBits::eByRegion
         }
     }};

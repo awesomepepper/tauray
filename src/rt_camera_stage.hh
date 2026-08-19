@@ -69,6 +69,7 @@ private:
 
     uint64_t accumulated_samples;
     uint64_t accumulation_scene_revision;
+    bool initial_layout_transition_pending;
 };
 
 }

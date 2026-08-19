@@ -131,8 +131,11 @@ void sample_path_nee_leaf(
     if(isnan(resampling_weight) || isinf(resampling_weight) ||
        resampling_weight < 0.0f)
         resampling_weight = 0.0f;
+    if(isnan(target_function_value) || isinf(target_function_value) ||
+       target_function_value < 0.0f)
+        target_function_value = 0.0f;
 
-    if(update_reservoir(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
+    if(update_reservoir_trusted(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
     {
         r.output_sample = candidate;
         out_value = output_color_function(primary_bsdf, value);
@@ -286,8 +289,11 @@ bool sample_path_bsdf_bounce(
     if(isnan(resampling_weight) || isinf(resampling_weight) ||
        resampling_weight < 0.0f)
         resampling_weight = 0.0f;
+    if(isnan(target_function_value) || isinf(target_function_value) ||
+       target_function_value < 0.0f)
+        target_function_value = 0.0f;
 
-    if(update_reservoir(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
+    if(update_reservoir_trusted(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
     {
         r.output_sample = candidate;
         out_value = output_color_function(primary_bsdf, value);

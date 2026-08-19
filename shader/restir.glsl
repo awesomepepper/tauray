@@ -130,6 +130,48 @@ void init_reservoir(out reservoir r)
     r.confidence = 0;
 }
 
+// Fast path for candidates whose scalar fields have already been sanitized and
+// for reservoirs created by init_reservoir() and maintained by this function.
+// Direct callers produce rand with generate_single_uniform_random() in
+// [0, 1); the generic wrapper below establishes the closed unit interval.
+// Keep overflow handling here: finite inputs can still overflow their sum.
+bool update_reservoir_trusted(
+    float rand,
+    inout reservoir r,
+    float target_function_value, // p^
+    float resampling_weight,// w_i
+    float confidence // c
+){
+    float old_sum = r.sum_weight;
+    float new_sum = old_sum + resampling_weight;
+    bool select_sample = false;
+    if(isinf(new_sum))
+    {
+        // Compare normalized weights when the true sum exceeds FP32.  Store a
+        // saturated finite sum so later UCW calculations remain well-defined.
+        float scale = max(old_sum, resampling_weight);
+        float normalized_old = old_sum / scale;
+        float normalized_weight = resampling_weight / scale;
+        select_sample = rand *
+            (normalized_old + normalized_weight) < normalized_weight;
+        r.sum_weight = 3.402823466e+38f;
+    }
+    else
+    {
+        r.sum_weight = new_sum;
+        select_sample = rand * r.sum_weight <
+            resampling_weight;
+    }
+
+    r.confidence = min(r.confidence + confidence, 3.402823466e+38f);
+    if(select_sample)
+    {
+        r.target_function_value = target_function_value;
+        return true;
+    }
+    return false;
+}
+
 bool update_reservoir(
     float rand,
     inout reservoir r,
@@ -137,8 +179,9 @@ bool update_reservoir(
     float resampling_weight,// w_i
     float confidence // c
 ){
-    // A single invalid shifted path must not poison the complete reservoir.
-    // Zero-weight samples still add their (valid) confidence, as required by
+    // Image/history/cross-eye inputs cross a trust boundary here. A single
+    // invalid shifted path must not poison the complete reservoir.
+    // Zero-weight samples still add their valid confidence, as required by
     // the reservoir estimator.
     if(isnan(target_function_value) || isinf(target_function_value) ||
        target_function_value < 0.0f)
@@ -153,34 +196,12 @@ bool update_reservoir(
     if(isnan(r.confidence) || isinf(r.confidence) || r.confidence < 0.0f)
         r.confidence = 0.0f;
 
-    float old_sum = r.sum_weight;
-    float new_sum = old_sum + resampling_weight;
-    bool select_sample = false;
-    if(isinf(new_sum))
-    {
-        // Compare normalized weights when the true sum exceeds FP32.  Store a
-        // saturated finite sum so later UCW calculations remain well-defined.
-        float scale = max(old_sum, resampling_weight);
-        float normalized_old = old_sum / scale;
-        float normalized_weight = resampling_weight / scale;
-        select_sample = clamp(rand, 0.0f, 1.0f) *
-            (normalized_old + normalized_weight) < normalized_weight;
-        r.sum_weight = 3.402823466e+38f;
-    }
-    else
-    {
-        r.sum_weight = new_sum;
-        select_sample = clamp(rand, 0.0f, 1.0f) * r.sum_weight <
-            resampling_weight;
-    }
-
-    r.confidence = min(r.confidence + confidence, 3.402823466e+38f);
-    if(select_sample)
-    {
-        r.target_function_value = target_function_value;
-        return true;
-    }
-    return false;
+    // The generic trust-boundary entry point does not require an RNG producer.
+    // Establish the trusted helper's finite unit-interval precondition here.
+    rand = clamp(rand, 0.0f, 1.0f);
+    return update_reservoir_trusted(
+        rand, r, target_function_value, resampling_weight, confidence
+    );
 }
 
 // This is the function our ReSTIR is optimizing. You could change it to

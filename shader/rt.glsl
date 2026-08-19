@@ -32,9 +32,10 @@ layout(binding = DISTRIBUTION_DATA_BINDING, set = 0) uniform distribution_data_b
 bool rt_valid_direction(vec3 direction)
 {
     float length_squared = dot(direction, direction);
-    return !any(isnan(direction)) && !any(isinf(direction)) &&
-        length_squared > 1e-20f && !isnan(length_squared) &&
-        !isinf(length_squared);
+    // A NaN component makes the dot product NaN; an infinite component (or an
+    // overflowing finite vector) makes it infinity.  The ordered range check
+    // therefore validates both the vector and its usable length in one place.
+    return length_squared > 1e-20f && length_squared <= FLT_MAX;
 }
 
 vec3 rt_safe_normalize(vec3 direction, vec3 fallback)

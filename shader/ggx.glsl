@@ -392,9 +392,7 @@ void ggx_bsdf_sample_core(
             }
             vec3 refracted = refract(-view_dir, h, mat.ior_in/mat.ior_out);
             float refracted_length2 = dot(refracted, refracted);
-            if(any(isnan(refracted)) || any(isinf(refracted)) ||
-               isnan(refracted_length2) || isinf(refracted_length2) ||
-               refracted_length2 <= 1e-20f)
+            if(!(refracted_length2 > 1e-20f && refracted_length2 <= FLT_MAX))
             {
                 out_dir = vec3(0);
                 pdf = 0;
@@ -511,7 +509,7 @@ float ggx_bsdf_lobe_pdf(
         if(lobe == MATERIAL_LOBE_ALL || lobe == MATERIAL_LOBE_DIFFUSE)
         {
             float diffuse_pdf = pdf_cosine_hemisphere(out_dir) * diffuse_probability;
-            if(!isnan(diffuse_pdf) && !isinf(diffuse_pdf) && diffuse_pdf > 0.0f)
+            if(diffuse_pdf > 0.0f && diffuse_pdf <= FLT_MAX)
             {
                 bsdf.diffuse += kd * cos_l / M_PI;
                 pdf += diffuse_pdf;
@@ -520,7 +518,7 @@ float ggx_bsdf_lobe_pdf(
         if(lobe == MATERIAL_LOBE_ALL || lobe == MATERIAL_LOBE_REFLECTION)
         {
             float specular_pdf = G1 * distribution / (4*abs(cos_v)) * specular_probability;
-            if(!isnan(specular_pdf) && !isinf(specular_pdf) && specular_pdf > 0.0f)
+            if(specular_pdf > 0.0f && specular_pdf <= FLT_MAX)
             {
                 bsdf.dielectric_reflection += fresnel * geometry * distribution * cos_l * (1.0f - mat.metallic);
                 bsdf.metallic_reflection += geometry * distribution * cos_l * mat.metallic;
@@ -538,7 +536,7 @@ float ggx_bsdf_lobe_pdf(
         {
             float transmit_pdf = (abs(cos_d * cos_o) * G1 * distribution) / (abs(cos_v) * denom * denom) * transmissive_probability;
 
-            if(!isnan(transmit_pdf) && !isinf(transmit_pdf) && transmit_pdf > 0.0f)
+            if(transmit_pdf > 0.0f && transmit_pdf <= FLT_MAX)
             {
                 // This should be the reciprocal form, which is necessary when the light
                 // source is inside the volume...

@@ -427,12 +427,20 @@ stereo_restir_stage::stereo_restir_stage(
     defines["MAX_SPATIAL_SAMPLES"] = std::to_string(opt.spatial_samples);
     if(opt.spatial_samples > 0)
     {
-        int max_tile_size = int(std::sqrt(
-            128.0 / double(opt.spatial_samples)
-        ));
-        selection_tile_size = 1;
-        while(selection_tile_size <= max_tile_size / 2)
-            selection_tile_size *= 2;
+        // This kernel does expensive per-candidate tracing and keeps one
+        // shared-memory slot per invocation. Larger groups reduce occupancy
+        // on current desktop GPUs; keep the measured 128-lane ceiling while
+        // still honoring a lower device limit.
+        const uint32_t max_invocations = std::min(
+            128u, dev.props.limits.maxComputeWorkGroupInvocations
+        );
+        selection_tile_size = 8;
+        while(selection_tile_size > 1 &&
+              uint32_t(selection_tile_size * selection_tile_size) >
+                  max_invocations / opt.spatial_samples)
+        {
+            selection_tile_size /= 2;
+        }
         defines["SELECTION_TILE_SIZE"] = std::to_string(selection_tile_size);
     }
     if(c.pos) defines["USE_POSITION"];
@@ -644,12 +652,10 @@ void stereo_restir_stage::set_stereo_temporal_source(
 
 void stereo_restir_stage::update(uint32_t frame_index)
 {
-    const std::vector<entity> camera_entities =
-        get_sorted_cameras(*scene_data->get_scene());
-    if(static_cast<size_t>(opt.camera_index) >= camera_entities.size() ||
+    const size_t camera_count = scene_data->get_camera_count();
+    if(static_cast<size_t>(opt.camera_index) >= camera_count ||
        (opt.use_stereo_temporal_source &&
-        static_cast<size_t>(opt.temporal_source_camera_index) >=
-            camera_entities.size()))
+        static_cast<size_t>(opt.temporal_source_camera_index) >= camera_count))
     {
         throw std::runtime_error("Stereo ReSTIR camera index is out of range.");
     }
@@ -792,8 +798,8 @@ void stereo_restir_stage::update(uint32_t frame_index)
             }; \
         } \
         cmd.pipelineBarrier( \
-            vk::PipelineStageFlagBits::eAllCommands, \
-            vk::PipelineStageFlagBits::eAllCommands, \
+            vk::PipelineStageFlagBits::eComputeShader, \
+            vk::PipelineStageFlagBits::eComputeShader, \
             {}, {}, {}, \
             {barrier_count, barriers} \
         ); \
@@ -872,8 +878,8 @@ void stereo_restir_stage::update(uint32_t frame_index)
             }; \
         } \
         cmd.pipelineBarrier( \
-            vk::PipelineStageFlagBits::eAllCommands, \
-            vk::PipelineStageFlagBits::eAllCommands, \
+            vk::PipelineStageFlagBits::eComputeShader, \
+            vk::PipelineStageFlagBits::eComputeShader, \
             {}, {}, {}, \
             {barrier_count, barriers} \
         ); \
@@ -896,8 +902,8 @@ void stereo_restir_stage::update(uint32_t frame_index)
             } \
         }; \
         cmd.pipelineBarrier( \
-            vk::PipelineStageFlagBits::eAllCommands, \
-            vk::PipelineStageFlagBits::eAllCommands, \
+            vk::PipelineStageFlagBits::eComputeShader, \
+            vk::PipelineStageFlagBits::eComputeShader, \
             {}, {}, {}, \
             barrier \
         ); \

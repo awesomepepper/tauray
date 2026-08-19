@@ -54,7 +54,8 @@ rt_camera_stage::rt_camera_stage(
     opt(opt),
     target(output_target),
     accumulated_samples(0),
-    accumulation_scene_revision(ss.get_accumulation_revision())
+    accumulation_scene_revision(ss.get_accumulation_revision()),
+    initial_layout_transition_pending(true)
 {
     sample_count_multiplier = opt.samples_per_pixel;
 }
@@ -62,7 +63,6 @@ rt_camera_stage::rt_camera_stage(
 void rt_camera_stage::reset_accumulated_samples()
 {
     accumulated_samples = 0;
-    force_command_buffer_refresh();
 }
 
 uint64_t rt_camera_stage::get_accumulated_samples() const
@@ -89,7 +89,6 @@ void rt_camera_stage::update(uint32_t frame_index)
         // cannot share that average.
         accumulated_samples = 0;
         accumulation_scene_revision = current_scene_revision;
-        force_command_buffer_refresh();
     }
 
     if(accumulated_samples >
@@ -100,8 +99,17 @@ void rt_camera_stage::update(uint32_t frame_index)
             "Ray tracing accumulation exceeds the 32-bit shader sample counter."
         );
     }
-    const bool first_accumulation_frame = accumulated_samples == 0;
+    const bool finish_initial_layout_transition =
+        initial_layout_transition_pending;
     rt_stage::update(frame_index);
+    if(finish_initial_layout_transition)
+    {
+        // The first recorded buffers may discard the images' creation layouts.
+        // Re-record once for their steady-state layouts; accumulation resets
+        // do not change this resource-lifetime state.
+        initial_layout_transition_pending = false;
+        force_command_buffer_refresh();
+    }
 
     distribution_data.map<distribution_data_buffer>(
         frame_index,
@@ -127,13 +135,6 @@ void rt_camera_stage::update(uint32_t frame_index)
     });
 
     accumulated_samples += uint64_t(opt.samples_per_pixel);
-    if(first_accumulation_frame)
-    {
-        // The first submission may discard undefined image contents. Re-record
-        // subsequent command buffers so accumulation preserves the layout and
-        // contents produced by the previous frame.
-        force_command_buffer_refresh();
-    }
 }
 
 void rt_camera_stage::get_descriptors(push_descriptor_set& desc)
@@ -157,7 +158,8 @@ void rt_camera_stage::record_command_buffer(
     std::vector<vk::ImageMemoryBarrier> out_barriers;
 
     target.visit([&](const render_target& target) {
-        const bool discard_previous_contents = accumulated_samples == 0;
+        const bool discard_previous_contents =
+            initial_layout_transition_pending;
         vk::ImageMemoryBarrier barrier(
             discard_previous_contents ? vk::AccessFlags{} :
                 vk::AccessFlagBits::eShaderWrite,
@@ -197,7 +199,7 @@ void rt_camera_stage::record_command_buffer(
             cb, vk::PipelineStageFlagBits::eRayTracingShaderKHR
         );
         cb.pipelineBarrier(
-            accumulated_samples == 0 ?
+            initial_layout_transition_pending ?
                 vk::PipelineStageFlagBits::eTopOfPipe :
                 vk::PipelineStageFlagBits::eRayTracingShaderKHR,
             vk::PipelineStageFlagBits::eRayTracingShaderKHR,
