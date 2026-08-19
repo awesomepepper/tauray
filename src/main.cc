@@ -8,6 +8,7 @@ int main(int, char** argv) try
 
     tr::options opt;
     tr::parse_command_line_options(argv, opt);
+    tr::validate_oidn_options(opt);
 
     // Initialize log timer.
     tr::get_initial_time();

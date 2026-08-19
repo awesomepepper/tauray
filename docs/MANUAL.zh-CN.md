@@ -741,10 +741,11 @@ Tauray 中有一些设置需要网络。总是会有一个 server 和一个 clie
 
 ## 去噪 {#denoising}
 
-`--denoiser=<none|svgf|bmfr|wskp>`
+`--denoiser=<none|svgf|bmfr|wskp|nrd|oidn>`
 
-去噪可与 `path-tracer` renderer 一起使用，用来减少图像噪声。通常只有在每像素样本数
-很少、导致大量噪声时才需要它。
+去噪用于降低低每像素样本数产生的噪声。可用性取决于 renderer：内置 path-tracing
+去噪器与独立 ReSTIR 去噪器使用各自的管线；专用 Stereo ReSTIR renderer 只接受其
+文档明确支持的 denoiser。
 
 虽然 SVGF denoiser 在一定程度上对应 “Spatiotemporal Variance Guided Filtering”
 论文，但它已经被大幅升级，非常接近实时去噪领域的先进水平。
@@ -768,6 +769,25 @@ Tauray 中有一些设置需要网络。总是会有一个 server 和一个 clie
 `sigma-z` 控制 depth 权重，`sigma-n` 控制 normal 权重。`min-alpha-color` 控制颜色
 数据的 temporal accumulation 速度，`min-alpha-moments` 控制用于驱动 variance
 guidance 的 moments 的累积速度。
+
+### OIDN 参数 {#oidn-parameters}
+
+`--denoiser=oidn` 选择可选的 Open Image Denoise 2.5.1 `RT` filter。该空间去噪器
+仅支持独立的 `restir` 和 `restir-hybrid` renderer；Stereo ReSTIR v2.1 与 legacy
+renderer 会直接拒绝。构建时需启用 `-DTAURAY_ENABLE_OIDN=ON`，并把
+`OpenImageDenoise_DIR` 指向 SDK 的 `lib/cmake/OpenImageDenoise-2.5.1` 目录。
+
+`--oidn.device=<auto|cpu|cuda>` 选择执行路径，默认为 `auto`。在 Windows/NVIDIA
+上，`auto` 先按 UUID、再按 LUID 将 OIDN CUDA physical device 与 Vulkan device
+匹配，并通过共享 external memory 和 timeline semaphore 实现无 host blocking 的
+零拷贝。初始化不可用时，`auto` 会给出警告并回退 CPU staging；显式 `cuda` 则直接
+报错。`--oidn.quality=<fast|balanced|high>` 选择质量，默认为 `balanced`。
+
+OIDN 接收完整线性 HDR beauty，以及首交点 albedo 和世界空间 normal guide。因此
+`--restir.demodulated-output=auto` 会解析为 `off`，显式 `on` 会被拒绝。固定顺序为
+ReSTIR、可选 raw capture、OIDN、tonemap、TAA、copy/display。每个 Tauray 渲染设备
+复用一个 OIDN device，每个 view 持有可复用的独立 filter。本集成只提供空间去噪，
+不额外承诺 temporal stability。
 
 ### WSKP 参数 {#wskp-parameters}
 

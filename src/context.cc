@@ -485,6 +485,24 @@ void context::init_devices()
             physical.enumerateDeviceExtensionProperties();
         std::vector<const char*> enabled_device_extensions =
             required_device_extensions;
+        device dev_data;
+
+#if defined(TAURAY_ENABLE_OIDN) && defined(_WIN32)
+        const char* oidn_memory_extension = "VK_KHR_external_memory_win32";
+        const char* oidn_semaphore_extension =
+            "VK_KHR_external_semaphore_win32";
+        dev_data.has_oidn_external_interop =
+            has_extension(oidn_memory_extension, available_extensions) &&
+            has_extension(oidn_semaphore_extension, available_extensions);
+        if(dev_data.has_oidn_external_interop)
+        {
+            if(!has_extension(oidn_memory_extension, enabled_device_extensions))
+                enabled_device_extensions.push_back(oidn_memory_extension);
+            if(!has_extension(
+                oidn_semaphore_extension, enabled_device_extensions
+            )) enabled_device_extensions.push_back(oidn_semaphore_extension);
+        }
+#endif
 
         // Request anisotropic filtering support
         feats.features.samplerAnisotropy = true;
@@ -507,7 +525,6 @@ void context::init_devices()
             vulkan_12_feats.pNext = nullptr;
 #endif
 
-        device dev_data;
         for(uint32_t i = 0; i < queue_family_props.size(); ++i)
         {
             auto flags = queue_family_props[i].queueFlags;

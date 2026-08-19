@@ -36,6 +36,7 @@ separate license text files.
   - DI is used when (`--max-ray-depth=2`, e.g. single bounce)
   - Supports reconnection shift, random replay shift and hybrid shift
   - Optional NVIDIA NRD RELAX denoising (`--denoiser=nrd`)
+  - Optional Intel Open Image Denoise RT denoising (`--denoiser=oidn`)
 - Offline rendering (`--headless=output_file`)
   - Animations with `--animation`
   - Output file type with `--filetype=[png,exr]`
@@ -84,6 +85,27 @@ build/tauray --renderer=restir --denoiser=nrd my_scene.glb
 `--restir.demodulated-output=auto` selects the required diffuse/specular signal
 layout automatically. Run `build/tauray --help` for the `--nrd` history,
 denoising-range and validation-overlay settings.
+
+### Optional Intel Open Image Denoise support
+
+The independent ReSTIR and ReSTIR Hybrid renderers can use the
+[Open Image Denoise 2.5.1](https://github.com/RenderKit/oidn/releases/tag/v2.5.1)
+`RT` filter. Download the external OIDN SDK, then point CMake at its config
+directory; no OIDN binaries or model weights are stored in this repository.
+
+```bash
+cmake -S . -B build/oidn -DTAURAY_ENABLE_OIDN=ON \
+  -DOpenImageDenoise_DIR=/path/to/oidn/lib/cmake/OpenImageDenoise-2.5.1
+cmake --build build/oidn --config Release
+build/oidn/tauray --renderer=restir --denoiser=oidn my_scene.glb
+```
+
+On Windows, the complete OIDN runtime directory (including the CPU/CUDA device
+plugins) is copied beside `tauray.exe`. `--oidn.device=auto` prefers same-GPU
+CUDA/Vulkan zero-copy interop and warns before falling back to CPU staging;
+`--oidn.device=cuda` treats unavailable interop as an error. OIDN consumes full
+linear HDR beauty, so `--restir.demodulated-output=auto` resolves to `off` and
+an explicit `on` is rejected.
 
 ## Usage
 

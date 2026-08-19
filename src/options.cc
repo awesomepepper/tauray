@@ -256,6 +256,18 @@ void parse_command_line_options(char** argv, options& opt)
                         opt
                     );
                 }
+                ELSEIF(prefix(arg, "oidn.device="))
+                    enum_str("oidn.device", opt.oidn.device, arg, {
+                        {"auto", options::oidn_device_type::AUTO},
+                        {"cpu", options::oidn_device_type::CPU},
+                        {"cuda", options::oidn_device_type::CUDA}
+                    });
+                ELSEIF(prefix(arg, "oidn.quality="))
+                    enum_str("oidn.quality", opt.oidn.quality, arg, {
+                        {"fast", options::oidn_quality::FAST},
+                        {"balanced", options::oidn_quality::BALANCED},
+                        {"high", options::oidn_quality::HIGH}
+                    });
 #define TR_BOOL_OPT(name, description, default) \
                 ELSEIF(cmp(arg, DASHIFY(name))) opt.name = true; \
                 ELSEIF(prefix(arg, DASHIFY(name)+"=")) \
@@ -495,6 +507,30 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
         const char* id = identifier.c_str();
         const char* arg = param.c_str();
 
+        // Keep these checks outside the already very long generated else-if
+        // chain: MSVC represents each else-if as another nested statement and
+        // the pre-existing parser is at its nesting limit.
+        if(identifier == "oidn.device")
+        {
+            enum_str("oidn.device", opt.oidn.device, arg, {
+                {"auto", options::oidn_device_type::AUTO},
+                {"cpu", options::oidn_device_type::CPU},
+                {"cuda", options::oidn_device_type::CUDA}
+            });
+            got_any = true;
+            continue;
+        }
+        if(identifier == "oidn.quality")
+        {
+            enum_str("oidn.quality", opt.oidn.quality, arg, {
+                {"fast", options::oidn_quality::FAST},
+                {"balanced", options::oidn_quality::BALANCED},
+                {"high", options::oidn_quality::HIGH}
+            });
+            got_any = true;
+            continue;
+        }
+
         if(identifier == "help")
         {
             print_command_help(param);
@@ -672,6 +708,23 @@ bool parse_command(const char* config_str, options& opt)
 
 void print_command_help(const std::string& command)
 {
+    if(command == "oidn.device")
+    {
+        std::cout << build_option_string(
+            "oidn.device", "auto|cpu|cuda", '\0',
+            "Select the OIDN execution device. auto prefers same-GPU "
+            "CUDA/Vulkan interop and falls back to CPU staging.", "auto", false
+        );
+        return;
+    }
+    if(command == "oidn.quality")
+    {
+        std::cout << build_option_string(
+            "oidn.quality", "fast|balanced|high", '\0',
+            "Select the OIDN RT filter quality mode.", "balanced", false
+        );
+        return;
+    }
 #define opt(name, ...) \
     if(command == dashify_string(name)) \
     { \
@@ -818,6 +871,15 @@ Options:
         lopt(#name, type_tag, '\0', description, default_str); \
     }
     TR_OPTIONS
+    lopt(
+        "oidn.device", "auto|cpu|cuda", '\0',
+        "Select the OIDN execution device. auto prefers same-GPU "
+        "CUDA/Vulkan interop and falls back to CPU staging.", "auto"
+    );
+    lopt(
+        "oidn.quality", "fast|balanced|high", '\0',
+        "Select the OIDN RT filter quality mode.", "balanced"
+    );
 #undef TR_BOOL_OPT
 #undef TR_BOOL_SOPT
 #undef TR_INT_OPT
@@ -939,6 +1001,20 @@ void print_options(options& opt, bool full)
         __VA_ARGS__ \
     }
     TR_OPTIONS
+    if(full || opt.oidn.device != options::oidn_device_type::AUTO)
+    {
+        const char* value = opt.oidn.device == options::oidn_device_type::CPU ?
+            "cpu" : opt.oidn.device == options::oidn_device_type::CUDA ?
+            "cuda" : "auto";
+        dump("oidn.device", value);
+    }
+    if(full || opt.oidn.quality != options::oidn_quality::BALANCED)
+    {
+        const char* value = opt.oidn.quality == options::oidn_quality::FAST ?
+            "fast" : opt.oidn.quality == options::oidn_quality::HIGH ?
+            "high" : "balanced";
+        dump("oidn.quality", value);
+    }
 #undef TR_BOOL_OPT
 #undef TR_BOOL_SOPT
 #undef TR_INT_OPT
@@ -957,6 +1033,38 @@ void print_options(options& opt, bool full)
 #undef TR_STRUCT_OPT_ENUM
 #undef TR_STRUCT_OPT
 #undef dump
+}
+
+void validate_oidn_options(const options& opt)
+{
+    if(opt.denoiser != options::denoiser_type::OIDN) return;
+
+#ifndef TAURAY_ENABLE_OIDN
+    throw std::runtime_error(
+        "This tauray build was configured without OIDN support."
+    );
+#else
+    const auto* renderer_type =
+        std::get_if<options::basic_pipeline_type>(&opt.renderer);
+    if(!renderer_type ||
+       (*renderer_type != options::RESTIR &&
+        *renderer_type != options::RESTIR_HYBRID))
+    {
+        throw std::runtime_error(
+            "OIDN is supported only by the ReSTIR and ReSTIR hybrid "
+            "renderers."
+        );
+    }
+
+    if(opt.restir.demodulated_output ==
+       options::restir_demodulated_output_mode::ON)
+    {
+        throw std::runtime_error(
+            "OIDN requires full linear HDR beauty; use "
+            "--restir.demodulated-output=off (or auto)."
+        );
+    }
+#endif
 }
 
 }

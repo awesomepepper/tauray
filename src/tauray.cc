@@ -486,6 +486,10 @@ context* create_context(const options& opt)
 
 renderer* create_renderer(context& ctx, options& opt, scene& s)
 {
+    // Interactive commands can recreate the renderer after startup, so keep
+    // this validation here in addition to the pre-context check in main().
+    validate_oidn_options(opt);
+
     tonemap_stage::options tonemap;
     tonemap.tonemap_operator = opt.tonemap;
     tonemap.exposure = opt.exposure;
@@ -956,6 +960,42 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                     );
 #endif
                 }
+                else if(opt.denoiser == options::denoiser_type::OIDN)
+                {
+#ifdef TAURAY_ENABLE_OIDN
+                    oidn_stage::options oidn_opt;
+                    switch(opt.oidn.device)
+                    {
+                    case options::oidn_device_type::AUTO:
+                        oidn_opt.device = oidn_stage::device_type::AUTO;
+                        break;
+                    case options::oidn_device_type::CPU:
+                        oidn_opt.device = oidn_stage::device_type::CPU;
+                        break;
+                    case options::oidn_device_type::CUDA:
+                        oidn_opt.device = oidn_stage::device_type::CUDA;
+                        break;
+                    }
+                    switch(opt.oidn.quality)
+                    {
+                    case options::oidn_quality::FAST:
+                        oidn_opt.filter_quality = oidn_stage::quality::FAST;
+                        break;
+                    case options::oidn_quality::BALANCED:
+                        oidn_opt.filter_quality =
+                            oidn_stage::quality::BALANCED;
+                        break;
+                    case options::oidn_quality::HIGH:
+                        oidn_opt.filter_quality = oidn_stage::quality::HIGH;
+                        break;
+                    }
+                    re_opt.oidn_options = oidn_opt;
+#else
+                    throw std::runtime_error(
+                        "This tauray build was configured without OIDN support."
+                    );
+#endif
+                }
 
                 switch(opt.restir.demodulated_output)
                 {
@@ -987,6 +1027,12 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                         "NRD requires --restir.demodulated-output=on."
                     );
 #endif
+                if(opt.denoiser == options::denoiser_type::OIDN &&
+                   re_opt.demodulated_output)
+                    throw std::runtime_error(
+                        "OIDN requires full linear HDR beauty; use "
+                        "--restir.demodulated-output=off (or auto)."
+                    );
                 if(re_opt.wskp_options)
                 {
                     const bool renderer_default = opt.wskp_input ==

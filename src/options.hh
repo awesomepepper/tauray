@@ -453,7 +453,8 @@
         {"svgf", options::denoiser_type::SVGF}, \
         {"bmfr", options::denoiser_type::BMFR}, \
         {"wskp", options::denoiser_type::WSKP}, \
-        {"nrd", options::denoiser_type::NRD} \
+        {"nrd", options::denoiser_type::NRD}, \
+        {"oidn", options::denoiser_type::OIDN} \
     ) \
     TR_STRING_OPT(wskp_model, \
         "Path to a RepVGG-fused .wskp model exported with " \
@@ -740,8 +741,32 @@ struct options
         SVGF,
         BMFR,
         WSKP,
-        NRD
+        NRD,
+        OIDN
     };
+
+    enum class oidn_device_type
+    {
+        AUTO = 0,
+        CPU,
+        CUDA
+    };
+
+    enum class oidn_quality
+    {
+        FAST = 0,
+        BALANCED,
+        HIGH
+    };
+
+    // Kept outside TR_OPTIONS because the generated parser is already close
+    // to MSVC's lexical-block limit. The two dotted OIDN options are parsed,
+    // documented and dumped explicitly in options.cc.
+    struct
+    {
+        oidn_device_type device = oidn_device_type::AUTO;
+        oidn_quality quality = oidn_quality::BALANCED;
+    } oidn;
 
     enum class wskp_output_mode
     {
@@ -838,6 +863,7 @@ struct options
 void parse_command_line_options(char** argv, options& opt);
 bool parse_config_options(const char* config_str, fs::path relative_path, options& opt);
 bool parse_command(const char* config_str, options& opt);
+void validate_oidn_options(const options& opt);
 void print_command_help(const std::string& command);
 void print_help(const char* program_name);
 void print_options(options& opt, bool full);

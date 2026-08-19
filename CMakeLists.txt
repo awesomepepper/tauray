@@ -17,6 +17,8 @@ option(TAURAY_ENABLE_GPU_TESTS
   "Register opt-in Vulkan GPU smoke tests (requires a ray-tracing GPU)" OFF)
 option(TAURAY_ENABLE_NRD
   "Build NVIDIA Real-Time Denoisers support for ReSTIR PT" OFF)
+option(TAURAY_ENABLE_OIDN
+  "Build Intel Open Image Denoise support for ReSTIR PT" OFF)
 
 if(TAURAY_ENABLE_NRD AND CMAKE_VERSION VERSION_LESS 3.30)
   message(FATAL_ERROR "TAURAY_ENABLE_NRD requires CMake 3.30 or newer (NRI requirement)")
@@ -108,6 +110,22 @@ find_package(Vulkan REQUIRED)
 find_package(assimp REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
+
+if(TAURAY_ENABLE_OIDN)
+  find_package(OpenImageDenoise 2.5 CONFIG REQUIRED)
+  if(WIN32)
+    get_target_property(TAURAY_OIDN_RUNTIME_LIBRARY
+      OpenImageDenoise IMPORTED_LOCATION_RELEASE)
+    if(NOT TAURAY_OIDN_RUNTIME_LIBRARY)
+      get_target_property(TAURAY_OIDN_RUNTIME_LIBRARY
+        OpenImageDenoise IMPORTED_LOCATION)
+    endif()
+    if(TAURAY_OIDN_RUNTIME_LIBRARY)
+      get_filename_component(TAURAY_OIDN_RUNTIME_DIR
+        "${TAURAY_OIDN_RUNTIME_LIBRARY}" DIRECTORY)
+    endif()
+  endif()
+endif()
 
 add_library(tauray-core STATIC
   external/stb_image.c
@@ -251,6 +269,23 @@ if(TAURAY_ENABLE_NRD)
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
       "$<TARGET_FILE:NRI>" "$<TARGET_FILE_DIR:tauray>"
     VERBATIM)
+endif()
+if(TAURAY_ENABLE_OIDN)
+  target_sources(tauray-core PRIVATE src/oidn_stage.cc)
+  target_link_libraries(tauray-core PRIVATE OpenImageDenoise)
+  target_compile_definitions(tauray-core PUBLIC TAURAY_ENABLE_OIDN=1)
+  if(WIN32)
+    # OIDN device backends and their runtime dependencies are loaded as
+    # plugins, so copy the complete SDK runtime directory next to tauray.
+    add_custom_command(TARGET tauray POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "$<TARGET_FILE_DIR:OpenImageDenoise>" "$<TARGET_FILE_DIR:tauray>"
+      VERBATIM)
+    if(TAURAY_OIDN_RUNTIME_DIR)
+      install(DIRECTORY "${TAURAY_OIDN_RUNTIME_DIR}/"
+        DESTINATION bin FILES_MATCHING PATTERN "*.dll")
+    endif()
+  endif()
 endif()
 target_link_libraries(tauray PUBLIC tauray-core SDL2::SDL2main)
 

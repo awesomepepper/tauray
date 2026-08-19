@@ -2,6 +2,7 @@
 #include "options.hh"
 
 #include <iostream>
+#include <stdexcept>
 #include <string>
 
 namespace
@@ -11,6 +12,19 @@ bool require(bool condition, const char* message)
 {
     if(condition) return true;
     std::cerr << message << '\n';
+    return false;
+}
+
+bool oidn_rejected(const tr::options& opt, const char* expected)
+{
+    try
+    {
+        tr::validate_oidn_options(opt);
+    }
+    catch(const std::runtime_error& error)
+    {
+        return std::string(error.what()).find(expected) != std::string::npos;
+    }
     return false;
 }
 
@@ -118,6 +132,111 @@ int main()
         nrd_options.nrd.validation,
         "NRD options have incorrect values"
     )) return 1;
+
+    tr::options oidn_options;
+    if(!require(
+        tr::parse_command(
+            "renderer restir\n"
+            "denoiser oidn\n"
+            "oidn.device cuda\n"
+            "oidn.quality high\n",
+            oidn_options
+        ),
+        "failed to parse OIDN options"
+    )) return 1;
+    if(!require(
+        oidn_options.denoiser == tr::options::denoiser_type::OIDN &&
+        oidn_options.oidn.device == tr::options::oidn_device_type::CUDA &&
+        oidn_options.oidn.quality == tr::options::oidn_quality::HIGH,
+        "OIDN options have incorrect values"
+    )) return 1;
+
+    tr::options oidn_defaults;
+    if(!require(
+        tr::parse_command(
+            "renderer restir\n"
+            "denoiser oidn\n",
+            oidn_defaults
+        ),
+        "failed to parse default OIDN options"
+    )) return 1;
+    if(!require(
+        oidn_defaults.oidn.device == tr::options::oidn_device_type::AUTO &&
+        oidn_defaults.oidn.quality ==
+            tr::options::oidn_quality::BALANCED,
+        "OIDN defaults have incorrect values"
+    )) return 1;
+
+    for(const char* invalid: {
+        "oidn.device invalid\n",
+        "oidn.quality invalid\n"
+    })
+    {
+        tr::options invalid_oidn;
+        bool rejected = false;
+        try
+        {
+            tr::parse_config_options(invalid, "", invalid_oidn);
+        }
+        catch(const tr::option_parse_error&)
+        {
+            rejected = true;
+        }
+        if(!require(rejected, "invalid OIDN option was accepted")) return 1;
+    }
+
+#ifdef TAURAY_ENABLE_OIDN
+    try
+    {
+        tr::validate_oidn_options(oidn_defaults);
+    }
+    catch(const std::runtime_error& error)
+    {
+        std::cerr << "valid OIDN options were rejected: " << error.what()
+                  << '\n';
+        return 1;
+    }
+
+    tr::options oidn_hybrid = oidn_defaults;
+    oidn_hybrid.renderer = tr::options::RESTIR_HYBRID;
+    try
+    {
+        tr::validate_oidn_options(oidn_hybrid);
+    }
+    catch(const std::runtime_error& error)
+    {
+        std::cerr << "OIDN ReSTIR hybrid options were rejected: "
+                  << error.what() << '\n';
+        return 1;
+    }
+
+    tr::options oidn_wrong_renderer = oidn_defaults;
+    oidn_wrong_renderer.renderer = tr::options::PATH_TRACER;
+    if(!require(
+        oidn_rejected(oidn_wrong_renderer, "supported only"),
+        "OIDN accepted an unsupported renderer"
+    )) return 1;
+
+    tr::options oidn_stereo = oidn_defaults;
+    oidn_stereo.renderer = tr::options::STEREO_RESTIR_V21;
+    if(!require(
+        oidn_rejected(oidn_stereo, "supported only"),
+        "OIDN accepted Stereo ReSTIR v2.1"
+    )) return 1;
+
+    tr::options oidn_demodulated = oidn_defaults;
+    oidn_demodulated.restir.demodulated_output =
+        tr::options::restir_demodulated_output_mode::ON;
+    if(!require(
+        oidn_rejected(oidn_demodulated, "full linear HDR beauty"),
+        "OIDN accepted explicitly demodulated ReSTIR output"
+    )) return 1;
+#else
+    if(!require(
+        oidn_rejected(oidn_defaults, "configured without OIDN support"),
+        "an OIDN-disabled build accepted OIDN"
+    )) return 1;
+#endif
 
     tr::options legacy_options;
 #ifdef TAURAY_ENABLE_LEGACY_STEREO

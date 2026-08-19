@@ -36,6 +36,9 @@ struct device
     bool has_compute = false;
     bool has_present = false;
     bool has_transfer = false;
+    // The Win32 external-memory and external-semaphore extensions needed by
+    // OIDN CUDA/Vulkan interop were enabled for this logical device.
+    bool has_oidn_external_interop = false;
     vk::Queue graphics_queue;
     vk::Queue compute_queue;
     vk::Queue present_queue;

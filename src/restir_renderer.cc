@@ -44,6 +44,9 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
 #ifdef TAURAY_ENABLE_NRD
     denoiser_count += unsigned(this->opt.nrd_options.has_value());
 #endif
+#ifdef TAURAY_ENABLE_OIDN
+    denoiser_count += unsigned(this->opt.oidn_options.has_value());
+#endif
     if(denoiser_count > 1)
         throw std::runtime_error("ReSTIR accepts only one denoiser at a time.");
     if(this->opt.wskp_options &&
@@ -105,6 +108,12 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
         per_device[i].prev_gbuffer.reset(devices[i], ctx.get_size(), view_count);
         per_device[i].prev_gbuffer.add(gs, vk::ImageLayout::eGeneral);
 
+#ifdef TAURAY_ENABLE_OIDN
+        if(this->opt.oidn_options)
+            per_device[i].oidn_device = oidn_stage::create_device(
+                devices[i], *this->opt.oidn_options
+            );
+#endif
         if(this->opt.restir_options.shade_all_explicit_lights)
             per_device[i].sms.reset(new shadow_map_stage(devices[i], *scene_update, shadow_map_stage::options{}));
     }
@@ -193,6 +202,16 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
             vk::ImageViewType::e2DArray
         };
 
+#ifdef TAURAY_ENABLE_OIDN
+        if(opt.oidn_options)
+        {
+            pv.oidn.emplace(
+                devices[device_index], cur, data.oidn_device,
+                *opt.oidn_options
+            );
+        }
+        else
+#endif
 #ifdef TAURAY_ENABLE_NRD
         if(opt.nrd_options)
         {
@@ -453,6 +472,9 @@ void restir_renderer::render()
         deps = pv.gbuffer_rasterizer->run(deps);
         deps = pv.restir->run(deps);
         if(pv.capture) deps = pv.capture->run(deps);
+#ifdef TAURAY_ENABLE_OIDN
+        if(pv.oidn) deps = pv.oidn->run(deps);
+#endif
 #ifdef TAURAY_ENABLE_NRD
         if(pv.nrd) deps = pv.nrd->run(deps);
 #endif

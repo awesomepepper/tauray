@@ -850,11 +850,12 @@ images.
 
 ## Denoising
 
-`--denoiser=<none|svgf|bmfr|wskp>`
+`--denoiser=<none|svgf|bmfr|wskp|nrd|oidn>`
 
-Denoising can be used with the `path-tracer` renderer in order to reduce noise
-from the images. You basically only want this when very few samples per pixel
-are taken, which causes massive noise.
+Denoising reduces noise when very few samples per pixel are taken. Availability
+is renderer-specific: the built-in path-tracing denoisers and the independent
+ReSTIR denoisers use separate pipelines, while specialized Stereo ReSTIR
+renderers accept only the denoisers documented for those renderers.
 
 While the SVGF denoiser somewhat corresponds to the
 "Spatiotemporal Variance Guided Filtering" paper, it has been upgraded quite a
@@ -882,6 +883,30 @@ contribution. `atrous-kernel-radius` sets the A-Trous filter size.
 `sigma-n` controls the normal weight. `min-alpha-color` controls the temporal
 accumulation speed for color data, and `min-alpha-moments` controls the
 accumulation speed for moments used to drive the variance guidance.
+
+### OIDN parameters
+
+`--denoiser=oidn` selects the optional Open Image Denoise 2.5.1 `RT` filter.
+This spatial denoiser is available only for the independent `restir` and
+`restir-hybrid` renderers; the Stereo ReSTIR v2.1 and legacy renderers reject
+it. Enable it at build time with `-DTAURAY_ENABLE_OIDN=ON` and set
+`OpenImageDenoise_DIR` to the SDK's `lib/cmake/OpenImageDenoise-2.5.1`
+directory.
+
+`--oidn.device=<auto|cpu|cuda>` selects the execution path and defaults to
+`auto`. On Windows/NVIDIA, `auto` first matches the OIDN CUDA physical device
+to the Vulkan device by UUID and then LUID, and uses shared external memory and
+a timeline semaphore without host blocking. If initialization is unavailable,
+`auto` warns and falls back to CPU staging. Explicit `cuda` fails instead of
+falling back. `--oidn.quality=<fast|balanced|high>` selects the filter quality
+and defaults to `balanced`.
+
+OIDN receives full linear HDR beauty plus first-hit albedo and world-space
+normal guides. Therefore `--restir.demodulated-output=auto` resolves to `off`;
+an explicit `on` is rejected. The order is ReSTIR, optional raw capture, OIDN,
+tonemapping, TAA, and display/copy. One OIDN device is reused per Tauray render
+device and each view owns a reusable filter. OIDN is spatial only in this
+integration and does not add temporal stability.
 
 ### WSKP parameters
 

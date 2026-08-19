@@ -1,0 +1,27 @@
+if(NOT DEFINED OIDN_SOURCE_DIR OR NOT IS_DIRECTORY "${OIDN_SOURCE_DIR}")
+    message(FATAL_ERROR "OIDN source runtime directory is missing: ${OIDN_SOURCE_DIR}")
+endif()
+if(NOT DEFINED OIDN_TARGET_DIR OR NOT IS_DIRECTORY "${OIDN_TARGET_DIR}")
+    message(FATAL_ERROR "Tauray runtime directory is missing: ${OIDN_TARGET_DIR}")
+endif()
+
+file(GLOB OIDN_RUNTIME_DLLS "${OIDN_SOURCE_DIR}/*.dll")
+if(NOT OIDN_RUNTIME_DLLS)
+    message(FATAL_ERROR "No OIDN runtime DLLs found in ${OIDN_SOURCE_DIR}")
+endif()
+
+set(OIDN_MISSING_DLLS "")
+foreach(OIDN_DLL IN LISTS OIDN_RUNTIME_DLLS)
+    get_filename_component(OIDN_DLL_NAME "${OIDN_DLL}" NAME)
+    if(NOT EXISTS "${OIDN_TARGET_DIR}/${OIDN_DLL_NAME}")
+        list(APPEND OIDN_MISSING_DLLS "${OIDN_DLL_NAME}")
+    endif()
+endforeach()
+
+if(OIDN_MISSING_DLLS)
+    list(JOIN OIDN_MISSING_DLLS ", " OIDN_MISSING_TEXT)
+    message(FATAL_ERROR "Missing deployed OIDN runtime DLLs: ${OIDN_MISSING_TEXT}")
+endif()
+
+list(LENGTH OIDN_RUNTIME_DLLS OIDN_RUNTIME_DLL_COUNT)
+message(STATUS "Verified ${OIDN_RUNTIME_DLL_COUNT} deployed OIDN runtime DLLs")

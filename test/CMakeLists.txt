@@ -16,6 +16,16 @@ target_link_libraries(options_cpu_test PUBLIC tauray-core)
 target_include_directories(options_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
 add_test(NAME options_cpu_test COMMAND options_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+if(TAURAY_ENABLE_OIDN AND WIN32 AND TAURAY_OIDN_RUNTIME_DIR)
+    add_test(NAME oidn_runtime_deployment
+        COMMAND ${CMAKE_COMMAND}
+            -DOIDN_SOURCE_DIR=${TAURAY_OIDN_RUNTIME_DIR}
+            -DOIDN_TARGET_DIR=$<TARGET_FILE_DIR:tauray>
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/check_oidn_runtime.cmake
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(oidn_runtime_deployment PROPERTIES LABELS oidn)
+endif()
+
 add_executable(stereo_v21_cpu_test stereo_v21_cpu_test.cc)
 target_link_libraries(stereo_v21_cpu_test PUBLIC tauray-core)
 target_include_directories(stereo_v21_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
@@ -350,6 +360,133 @@ if(TAURAY_ENABLE_GPU_TESTS)
         set_tests_properties(nrd_gpu_relax_check PROPERTIES
             FIXTURES_REQUIRED nrd_gpu_output
             LABELS "gpu;nrd")
+    endif()
+
+    if(TAURAY_ENABLE_OIDN)
+        set(OIDN_GPU_ROOT "${CMAKE_BINARY_DIR}/oidn-gpu")
+        set(OIDN_GPU_REFERENCE "${OIDN_GPU_ROOT}/reference/frame_")
+        set(OIDN_GPU_CPU "${OIDN_GPU_ROOT}/cpu/frame_")
+        set(OIDN_GPU_AUTO "${OIDN_GPU_ROOT}/auto/frame_")
+        file(MAKE_DIRECTORY
+            "${OIDN_GPU_ROOT}/reference"
+            "${OIDN_GPU_ROOT}/cpu"
+            "${OIDN_GPU_ROOT}/auto"
+            "${OIDN_GPU_ROOT}/fallback"
+            "${OIDN_GPU_ROOT}/dual-restir"
+            "${OIDN_GPU_ROOT}/dual-restir-hybrid")
+
+        set(OIDN_GPU_COMMON
+            --display=headless
+            --devices=0
+            --width=64
+            --height=64
+            --frames=2
+            --validation=on
+            --rng-seed=17
+            --accumulation=off
+            --max-ray-depth=3
+            --restir.temporal-reuse=on
+            --restir.spatial-samples=2
+            --restir.assume-unchanged-acceleration-structures=on
+            --taa.sequence-length=8)
+
+        function(add_oidn_gpu_output name fixture prefix)
+            add_test(NAME ${name}
+                COMMAND $<TARGET_FILE:tauray>
+                    ${OIDN_GPU_COMMON}
+                    ${ARGN}
+                    --filetype=raw
+                    --headless=${prefix}
+                    ${STEREO_V21_GPU_SCENE}
+                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+            set_tests_properties(${name} PROPERTIES
+                FIXTURES_SETUP ${fixture}
+                LABELS "gpu;oidn"
+                RESOURCE_LOCK tauray_gpu
+                TIMEOUT 300)
+        endfunction()
+
+        add_oidn_gpu_output(
+            oidn_gpu_reference oidn_reference "${OIDN_GPU_REFERENCE}"
+            --renderer=restir --denoiser=none)
+        add_oidn_gpu_output(
+            oidn_gpu_cpu oidn_cpu "${OIDN_GPU_CPU}"
+            --renderer=restir --denoiser=oidn
+            --oidn.device=cpu --oidn.quality=balanced)
+        add_oidn_gpu_output(
+            oidn_gpu_auto oidn_auto "${OIDN_GPU_AUTO}"
+            --renderer=restir --denoiser=oidn
+            --oidn.device=auto --oidn.quality=balanced)
+        set_tests_properties(oidn_gpu_cpu PROPERTIES
+            PASS_REGULAR_EXPRESSION "CPU staging")
+        set_tests_properties(oidn_gpu_auto PROPERTIES
+            PASS_REGULAR_EXPRESSION
+                "CUDA/Vulkan zero-copy|falling back to CPU staging")
+
+        add_test(NAME oidn_gpu_output_check
+            COMMAND ${PYTHON_PROG}
+                ${CMAKE_CURRENT_SOURCE_DIR}/validate_oidn.py
+                --reference-prefix=${OIDN_GPU_REFERENCE}
+                --cpu-prefix=${OIDN_GPU_CPU}
+                --auto-prefix=${OIDN_GPU_AUTO}
+                --width=64
+                --height=64
+                --frames=2
+                --max-backend-delta=0.03
+                --max-mean-backend-delta=0.001
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(oidn_gpu_output_check PROPERTIES
+            FIXTURES_REQUIRED "oidn_reference;oidn_cpu;oidn_auto"
+            LABELS "gpu;oidn")
+
+        foreach(OIDN_DUAL_RENDERER IN ITEMS restir restir-hybrid)
+            string(REPLACE "-" "_" OIDN_DUAL_ID "${OIDN_DUAL_RENDERER}")
+            add_test(NAME oidn_gpu_cpu_dual_${OIDN_DUAL_ID}
+                COMMAND $<TARGET_FILE:tauray>
+                    ${OIDN_GPU_COMMON}
+                    --renderer=${OIDN_DUAL_RENDERER}
+                    --camera-grid=2,1,0.064,0
+                    --camera-recentering-distance=3
+                    --denoiser=oidn
+                    --oidn.device=cpu
+                    --filetype=raw
+                    --headless=${OIDN_GPU_ROOT}/dual-${OIDN_DUAL_RENDERER}/frame_
+                    ${STEREO_V21_GPU_SCENE}
+                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+            set_tests_properties(
+                oidn_gpu_cpu_dual_${OIDN_DUAL_ID} PROPERTIES
+                LABELS "gpu;oidn"
+                RESOURCE_LOCK tauray_gpu
+                TIMEOUT 300)
+        endforeach()
+
+        add_test(NAME oidn_gpu_auto_fallback
+            COMMAND $<TARGET_FILE:tauray>
+                ${OIDN_GPU_COMMON}
+                --renderer=restir
+                --denoiser=oidn
+                --oidn.device=auto
+                --filetype=raw
+                --headless=${OIDN_GPU_ROOT}/fallback/frame_
+                ${STEREO_V21_GPU_SCENE}
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(oidn_gpu_auto_fallback PROPERTIES
+            ENVIRONMENT "TAURAY_OIDN_DISABLE_CUDA_INTEROP=1"
+            PASS_REGULAR_EXPRESSION "falling back to CPU staging"
+            LABELS "gpu;oidn"
+            RESOURCE_LOCK tauray_gpu
+            TIMEOUT 300)
+
+        add_test(NAME oidn_gpu_explicit_cuda_unavailable
+            COMMAND ${CMAKE_COMMAND}
+                -DTAURAY_EXECUTABLE=$<TARGET_FILE:tauray>
+                -DOIDN_SCENE=${STEREO_V21_GPU_SCENE}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/check_oidn_cuda_failure.cmake
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+        set_tests_properties(oidn_gpu_explicit_cuda_unavailable PROPERTIES
+            LABELS "gpu;oidn"
+            RESOURCE_LOCK tauray_gpu
+            TIMEOUT 300)
     endif()
 endif()
 

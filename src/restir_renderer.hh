@@ -17,6 +17,9 @@
 #ifdef TAURAY_ENABLE_NRD
 #include "nrd_stage.hh"
 #endif
+#ifdef TAURAY_ENABLE_OIDN
+#include "oidn_stage.hh"
+#endif
 #include "device_transfer.hh"
 #include "sh_renderer.hh"
 #include <variant>
@@ -46,6 +49,9 @@ public:
 #ifdef TAURAY_ENABLE_NRD
         std::optional<nrd_stage::options> nrd_options;
 #endif
+#ifdef TAURAY_ENABLE_OIDN
+        std::optional<oidn_stage::options> oidn_options;
+#endif
         std::optional<taa_stage::options> taa_options;
         tonemap_stage::options tonemap_options;
         sh_renderer::options sh_options; // For raster hybrid
@@ -71,6 +77,9 @@ private:
         gbuffer_texture current_gbuffer;
         gbuffer_texture prev_gbuffer;
 
+#ifdef TAURAY_ENABLE_OIDN
+        std::shared_ptr<oidn_stage::shared_device> oidn_device;
+#endif
         std::unique_ptr<shadow_map_stage> sms;
     };
 
@@ -93,6 +102,9 @@ private:
         std::optional<wskp_stage> wskp;
 #ifdef TAURAY_ENABLE_NRD
         std::optional<nrd_stage> nrd;
+#endif
+#ifdef TAURAY_ENABLE_OIDN
+        std::optional<oidn_stage> oidn;
 #endif
         std::vector<std::unique_ptr<device_transfer_interface>> transfer;
         std::optional<tonemap_stage> tonemap;

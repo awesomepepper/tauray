@@ -1,0 +1,70 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+#include "gbuffer.glsl"
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, set = 0, rgba16f) uniform readonly image2D in_color;
+layout(binding = 1, set = 0, rgba16f) uniform readonly image2D in_albedo;
+layout(binding = 2, set = 0, rg16_snorm) uniform readonly image2D in_normal;
+layout(binding = 3, set = 0) uniform sampler2D in_depth;
+layout(binding = 4, set = 0) buffer oidn_buffer_t
+{
+    vec4 values[];
+} oidn_buffer;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+} control;
+
+const float FP16_MAX = 65504.0f;
+
+float finite_or_zero(float value)
+{
+    return (isnan(value) || isinf(value)) ? 0.0f : value;
+}
+
+vec3 finite_or_zero(vec3 value)
+{
+    return vec3(
+        finite_or_zero(value.x),
+        finite_or_zero(value.y),
+        finite_or_zero(value.z)
+    );
+}
+
+void main()
+{
+    const ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(p, control.size))) return;
+
+    const int pixel = p.y * control.size.x + p.x;
+    const int pixels = control.size.x * control.size.y;
+    const float depth = texelFetch(in_depth, p, 0).r;
+    const bool valid_surface = !isnan(depth) && !isinf(depth) && depth < 1.0f;
+
+    const vec3 color = clamp(
+        finite_or_zero(imageLoad(in_color, p).rgb),
+        vec3(0.0f), vec3(FP16_MAX)
+    );
+    const vec3 albedo = clamp(
+        finite_or_zero(imageLoad(in_albedo, p).rgb),
+        vec3(0.0f), vec3(1.0f)
+    );
+
+    vec3 normal = valid_surface ?
+        finite_or_zero(unpack_gbuffer_normal(imageLoad(in_normal, p).xy)) :
+        vec3(0.0f, 0.0f, 1.0f);
+    const float normal_length = length(normal);
+    normal = normal_length > 1.0e-8f ?
+        normal / normal_length : vec3(0.0f, 0.0f, 1.0f);
+
+    // OIDN reads only xyz with a 16-byte pixel stride. Keep the validity bit
+    // in color.w so the unpack pass can leave the background untouched.
+    oidn_buffer.values[0 * pixels + pixel] =
+        vec4(color, valid_surface ? 1.0f : 0.0f);
+    oidn_buffer.values[1 * pixels + pixel] = vec4(albedo, 0.0f);
+    oidn_buffer.values[2 * pixels + pixel] = vec4(normal, 0.0f);
+}

@@ -1,0 +1,40 @@
+#version 460
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, set = 0) readonly buffer oidn_buffer_t
+{
+    vec4 values[];
+} oidn_buffer;
+layout(binding = 1, set = 0, rgba16f) uniform image2D out_color;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+} control;
+
+const float FP16_MAX = 65504.0f;
+
+float sanitize(float value)
+{
+    return (isnan(value) || isinf(value)) ? 0.0f :
+        clamp(value, 0.0f, FP16_MAX);
+}
+
+void main()
+{
+    const ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(p, control.size))) return;
+
+    const int pixel = p.y * control.size.x + p.x;
+    const vec4 filtered = oidn_buffer.values[pixel];
+    if(filtered.w < 0.5f) return;
+
+    const vec4 original = imageLoad(out_color, p);
+    imageStore(out_color, p, vec4(
+        sanitize(filtered.x),
+        sanitize(filtered.y),
+        sanitize(filtered.z),
+        original.a
+    ));
+}
