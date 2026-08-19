@@ -22,7 +22,12 @@ layout(binding = DISTRIBUTION_DATA_BINDING, set = 0) uniform distribution_data_b
 #endif
 
 // I would prefer this to be INF, but it's hard to write in glsl.
-#define RAY_MAX_DIST float(1e39)
+// Keep the sentinel finite.  Apart from being a valid ray tMax, this value is
+// also returned by infinite-light samplers and therefore passes through the
+// same finite-value guards as ordinary light distances.  1e39 overflows an
+// IEEE-754 float to +inf, which made every environment/directional NEE sample
+// look invalid and silently dropped that MIS technique.
+#define RAY_MAX_DIST 1e18f
 
 bool rt_valid_direction(vec3 direction)
 {
@@ -84,11 +89,22 @@ vertex_data get_interpolated_vertex(vec3 view, vec2 barycentrics, int instance_i
 #endif
 
 #ifdef CALC_PREV_VERTEX_POS
+    if(o.has_prev_pos_data != 0u)
+    {
+        vec3 prev_model_pos =
+            previous_vertex_positions[nonuniformEXT(instance_id)].p[i.x].xyz * b.x +
+            previous_vertex_positions[nonuniformEXT(instance_id)].p[i.y].xyz * b.y +
+            previous_vertex_positions[nonuniformEXT(instance_id)].p[i.z].xyz * b.z;
+        interp.prev_pos = (o.model_prev * vec4(prev_model_pos, 1.0f)).xyz;
+    }
+    else
+    {
 #ifdef PRE_TRANSFORMED_VERTICES
-    interp.prev_pos = (o.model_prev * inverse(o.model) * model_pos).xyz;
+        interp.prev_pos = (o.model_prev * inverse(o.model) * model_pos).xyz;
 #else
-    interp.prev_pos = (o.model_prev * model_pos).xyz;
+        interp.prev_pos = (o.model_prev * model_pos).xyz;
 #endif
+    }
 #endif
     // Degenerate triangles and zero-length vertex normals may still be
     // reported by ray traversal. Keep them from poisoning the whole path.
@@ -199,7 +215,8 @@ void shadow_terminator_fix(inout vec3 contrib, float cos_l, in sampled_material 
 {
 #ifdef USE_SHADOW_TERMINATOR_FIX
     float s = (cos_l <= 0 || mat.shadow_terminator_mul == 1) ?
-        1.0f : max(cos(acos(cos_l) * mat.shadow_terminator_mul)/cos_l, 0.0f);
+        1.0f : max(cos(acos(clamp(cos_l, -1.0f, 1.0f)) *
+            mat.shadow_terminator_mul) / cos_l, 0.0f);
     contrib *= s;
 #endif
 }
@@ -219,9 +236,18 @@ camera_data get_prev_camera()
 //Permute region for the pixel i
 uint permute_region_id(uint i)
 {
-    uint region_size = ((distribution.size.x * distribution.size.y) + (1<<distribution.count) - 1) >> distribution.count;
+    uint total_size = distribution.size.x * distribution.size.y;
+    if(total_size == 0u)
+        return 0u;
+
+    uint b = min(distribution.count, 31u);
+    uint region_count = 1u << b;
+    // Avoid both overflow in ceil(total_size / region_count) and an undefined
+    // shift by 32 for the single-region (b == 0) case.
+    uint region_size = total_size / region_count +
+        uint(total_size % region_count != 0u);
     uint region_id = i / region_size; //Get the id of the region
-    uint k = bitfieldReverse(region_id) >> (32 - distribution.count);
+    uint k = b == 0u ? 0u : bitfieldReverse(region_id) >> (32u - b);
     return k * region_size + i % region_size;
 }
 #endif
@@ -240,6 +266,10 @@ ivec2 get_pixel_pos()
 
     if(j < distribution.size.x * distribution.size.y)
         return ivec2(j % distribution.size.x, j / distribution.size.x);
+    // Shuffled regions are rounded up to an equal size, so the final region
+    // can contain padding invocations.  Give those invocations a safe pixel
+    // for RNG/ray setup; get_write_pixel_pos() suppresses their output.
+    return ivec2(0);
 #endif
 }
 
@@ -266,6 +296,7 @@ ivec3 get_write_pixel_pos(in camera_data cam)
 
     if(j < distribution.size.x * distribution.size.y)
         return ivec3(write_pos);
+    return ivec3(-1);
 #endif
 }
 
@@ -306,17 +337,20 @@ vec3 sample_environment_map(
     if(scene_metadata.environment_proj >= 0)
     {
         uvec2 size = textureSize(environment_map_tex, 0).xy;
-        const uint pixel_count = size.x * size.y;
-        uvec2 ip = clamp(rand.xy / (0xFFFFFFFFu / size), uvec2(0), size-1u);
+        // Split each 32-bit random integer exactly into a uniform texel index
+        // (the high product word) and a uniform in-texel offset (the low word).
+        // The former division/multiply scheme had unequal last buckets and
+        // incorrectly used the total pixel count for both axis offsets.
+        uvec2 ip;
+        uvec2 residual;
+        umulExtended(rand.x, size.x, ip.x, residual.x);
+        umulExtended(rand.y, size.y, ip.y, residual.y);
         int i = int(ip.x + ip.y * size.x);
         alias_table_entry at = environment_map_alias_table.entries[i];
         pdf = at.pdf;
-        // The encoded threshold is inclusive at the upper end, so using `>`
-        // gives a zero-probability primary entry one outcome (rand.z == 0).
-        // On black environment texels that produces color == 0 and pdf == 0,
-        // which later turns into 0/0 and poisons the accumulated pixel.  Make
-        // the zero-probability case truly unreachable.  Full-probability
-        // entries alias to themselves, so the UINT_MAX endpoint remains safe.
+        // `probability` is an exclusive integer threshold. A zero-probability
+        // primary entry must therefore always choose its alias. Full-
+        // probability entries alias to themselves, so UINT_MAX remains safe.
         if(rand.z >= at.probability)
         {
             i = int(at.alias_id);
@@ -324,8 +358,22 @@ vec3 sample_environment_map(
         }
 
         ivec2 p = ivec2(i % size.x, i / size.x);
-        vec2 off = vec2(uvec2(rand.xy*pixel_count)) * INV_UINT32_MAX;
+        // Convert 24 exact high bits to [0,1). Converting the full uint to a
+        // float can round UINT_MAX to 2^32 and produce an offset of exactly
+        // one, sampling the neighbouring texel under the selected texel's PDF.
+        vec2 off = vec2(residual >> 8u) * (1.0f / 16777216.0f);
         vec2 uv = (vec2(p) + off)/vec2(size);
+
+        if(scene_metadata.environment_proj == 0)
+        {
+            // Uniform UV sampling is not uniform in solid angle for a
+            // latitude-longitude texel.  Interpolate cos(theta), then invert,
+            // so the constant per-texel PDF stored in the alias table is exact.
+            float cos_theta_0 = cos(M_PI * float(p.y) / float(size.y));
+            float cos_theta_1 = cos(M_PI * float(p.y + 1) / float(size.y));
+            float cos_theta = mix(cos_theta_0, cos_theta_1, off.y);
+            uv.y = acos(clamp(cos_theta, -1.0f, 1.0f)) / M_PI;
+        }
 
         shadow_ray_direction = environment_uv_to_world_direction(uv);
 
@@ -345,7 +393,6 @@ float sample_environment_map_pdf(vec3 dir)
     if(scene_metadata.environment_proj >= 0)
     {
         uvec2 size = textureSize(environment_map_tex, 0).xy;
-        const uint pixel_count = size.x * size.y;
         uint i = environment_world_direction_to_pixel_id(dir, ivec2(size));
         alias_table_entry at = environment_map_alias_table.entries[i];
         return at.pdf;
@@ -379,13 +426,36 @@ void get_nee_sampling_probabilities(out float point, out float triangle, out flo
 #endif
     envmap = 0.0f;
 
+    // Scale first so finite, highly disparate user weights cannot overflow
+    // the normalization sum. Adding an epsilon to 1/sum makes the returned
+    // probabilities sum to more than one and biases the final technique.
+    float max_weight = max(max(point, triangle), max(directional, envmap));
+    if(max_weight <= 0.0f)
+        return;
+
+    point /= max_weight;
+    triangle /= max_weight;
+    directional /= max_weight;
+    envmap /= max_weight;
     float sum = point + triangle + directional + envmap;
-    float inv_sum = sum <= 0.0f ? 0.0f : (1.0f/sum + 1e-5f);
+    float inv_sum = 1.0f / sum;
 
     point *= inv_sum;
     triangle *= inv_sum;
     directional *= inv_sum;
     envmap *= inv_sum;
+
+    // Sampling subtracts probabilities in point/triangle/environment/
+    // directional order. Assign the last enabled technique the exact FP32
+    // remainder so every random value in [0,1) is covered without bias.
+    if(directional > 0.0f)
+        directional = max(1.0f - point - triangle - envmap, 0.0f);
+    else if(envmap > 0.0f)
+        envmap = max(1.0f - point - triangle, 0.0f);
+    else if(triangle > 0.0f)
+        triangle = max(1.0f - point, 0.0f);
+    else
+        point = 1.0f;
 }
 
 #endif

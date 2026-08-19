@@ -21,7 +21,9 @@ layout(push_constant) uniform push_constant_buffer
 layout(local_size_x = DISPATCH_WIDTH, local_size_y = DISPATCH_HEIGHT) in;
 
 layout(binding = 16, rgba32f) writeonly uniform image2D out_color;
-layout(binding = 17, rg32f) writeonly uniform image2D out_length;
+#ifdef DEMODULATE_OUTPUT
+layout(binding = 17, reflection_target_format) writeonly uniform image2D out_length;
+#endif
 
 #include "stereo_restir_v2_core.glsl"
 
@@ -84,7 +86,10 @@ void sample_path_nee_leaf(
     throughput /= nee_pdf;
 #endif
 
-    throughput *= test_visibility(rand32.w, src.pos, candidate_dir, candidate_dist, src.flat_normal);
+    throughput *= test_visibility(
+        rand32.w, src.pos, candidate_dir, candidate_dist,
+        src.flat_normal, candidate_normal
+    );
 
     total_throughput *= throughput;
     if(candidate.tail_length > 1)
@@ -192,15 +197,30 @@ bool sample_path_bsdf_bounce(
         candidate.support_flags |= STEREO_V2_PATH_NEAR_DELTA;
         candidate.support_flags &= ~STEREO_V2_PATH_ELIGIBLE;
     }
+    float tdir_length2 = dot(tdir, tdir);
+    vec4 lobe_values = vec4(
+        lobes.transmission, lobes.diffuse,
+        lobes.dielectric_reflection, lobes.metallic_reflection
+    );
     bool finite_sample = stereo_v2_replay_valid &&
         !any(isnan(tdir)) && !any(isinf(tdir)) &&
-        !isnan(bsdf_pdf) && !isinf(bsdf_pdf) &&
-        !isnan(bsdf_mis_pdf) && !isinf(bsdf_mis_pdf);
+        !isnan(tdir_length2) && !isinf(tdir_length2) &&
+        tdir_length2 > 1e-20f &&
+        !isnan(bsdf_pdf) && !isinf(bsdf_pdf) && bsdf_pdf >= 0.0f &&
+        !isnan(bsdf_mis_pdf) && !isinf(bsdf_mis_pdf) &&
+        bsdf_mis_pdf >= 0.0f &&
+        !any(isnan(lobe_values)) && !any(isinf(lobe_values)) &&
+        all(greaterThanEqual(lobe_values, vec4(0.0f)));
     bool finite_probability = !isnan(stereo_v2_last_lobe_probability) &&
         !isinf(stereo_v2_last_lobe_probability) &&
         stereo_v2_last_lobe_probability > 0.0f;
-    if(!finite_sample || !finite_probability ||
-       !stereo_v2_event_supported(sampled_lobe, src.mat))
+    if(!finite_sample || !finite_probability)
+    {
+        candidate.support_flags |= STEREO_V2_PATH_INVALID_TECHNIQUE;
+        candidate.support_flags &= ~STEREO_V2_PATH_ELIGIBLE;
+        return false;
+    }
+    if(!stereo_v2_event_supported(sampled_lobe, src.mat))
     {
         candidate.support_flags |= STEREO_V2_PATH_INVALID_TECHNIQUE;
         candidate.support_flags &= ~STEREO_V2_PATH_ELIGIBLE;
@@ -220,12 +240,18 @@ bool sample_path_bsdf_bounce(
     float nee_pdf;
     reconnection_vertex vertex;
     bool bounces = generate_bsdf_vertex(rand32, dir, false, src, candidate.head_length + candidate.tail_length, regularization, dst, vertex, nee_pdf);
+    // The terminal-ray contract defines vertex but not dst. Use a valid
+    // direction sentinel for paths that are packed before a tail edge exists.
+    vertex.incident_direction = vec3(0.0f, 0.0f, 1.0f);
 
 #ifdef DEMODULATE_OUTPUT
     if(candidate.head_length + candidate.tail_length == 0)
     {
         int self_intersect = self_shadow(-src.view, src.flat_normal, dir, src.mat);
-        float inv_len = 1.0f / distance(src.pos, dst.pos) * self_intersect;
+        float segment_length = bounces ? distance(src.pos, dst.pos) : 0.0f;
+        float inv_len = bounces && self_intersect != 0 &&
+            segment_length > 1e-20f ?
+            float(self_intersect) / segment_length : 0.0f;
         vec2 lengths = sampled_lobe == MATERIAL_LOBE_DIFFUSE ? vec2(inv_len, 0) : vec2(0, inv_len);
         imageStore(out_length, ivec2(gl_GlobalInvocationID.xy), vec4(lengths, 0, 0));
     }
@@ -238,6 +264,7 @@ bool sample_path_bsdf_bounce(
     {
         nee_pdf = 0;
         bsdf_pdf = 1;
+        bsdf_mis_pdf = 1;
     }
 
     path_pdf *= bsdf_pdf;
@@ -251,18 +278,23 @@ bool sample_path_bsdf_bounce(
         tail_throughput *= throughput;
 
     bool had_reconnection = candidate.vertex.instance_id != UNCONNECTED_PATH_ID;
-    if(!had_reconnection && allow_reconnection(distance(src.pos, dst.pos), dst.mat, bounces, head_allows_reconnection))
+    if(!had_reconnection && bounces)
     {
-        candidate.vertex = vertex;
-        float half_jacobian = reconnection_shift_half_jacobian(
-            normalize(dst.pos-src.pos), length(dst.pos-src.pos), dst.flat_normal
-        );
-        candidate.base_path_jacobian_part = half_jacobian;
+        float candidate_dist = distance(src.pos, dst.pos);
+        if(allow_reconnection(
+            candidate_dist, dst.mat, true, head_allows_reconnection
+        )){
+            candidate.vertex = vertex;
+            float half_jacobian = reconnection_shift_half_jacobian(
+                normalize(dst.pos-src.pos), candidate_dist, dst.flat_normal
+            );
+            candidate.base_path_jacobian_part = half_jacobian;
 #ifdef USE_PRIMARY_SAMPLE_SPACE
-        candidate.base_path_jacobian_part *= bsdf_pdf;
+            candidate.base_path_jacobian_part *= bsdf_pdf;
 #endif
-        candidate.head_lobe = sampled_lobe;
-        candidate.reconnect_index = min(event_index, 31u);
+            candidate.head_lobe = sampled_lobe;
+            candidate.reconnect_index = min(event_index, 31u);
+        }
     }
 
     // The existing hybrid half-Jacobian already contains the discrete
@@ -275,7 +307,8 @@ bool sample_path_bsdf_bounce(
 
     if(candidate.vertex.instance_id != UNCONNECTED_PATH_ID && candidate.tail_length == 1)
     {
-        candidate.vertex.incident_direction = dst.view;
+        // dir is defined for continuing and terminal rays; dst is not.
+        candidate.vertex.incident_direction = dir;
 #ifdef USE_PRIMARY_SAMPLE_SPACE
         candidate.base_path_jacobian_part *= bsdf_pdf;
 #endif
@@ -304,14 +337,19 @@ bool sample_path_bsdf_bounce(
     vec3 value = total_throughput * vertex.radiance_estimate;
     float target_function_value = target_function(primary_bsdf, value); // p^(X_i)
 
-    float resampling_mis_weight = bsdf_mis_pdf / (CANONICAL_SAMPLES * bsdf_mis_pdf + CANONICAL_SAMPLES * nee_pdf); // m_i(X_i)
+    float mis_denominator = CANONICAL_SAMPLES *
+        (bsdf_mis_pdf + nee_pdf);
+    float resampling_mis_weight = mis_denominator > 0.0f ?
+        bsdf_mis_pdf / mis_denominator : 0.0f; // m_i(X_i)
 #ifdef USE_PRIMARY_SAMPLE_SPACE
     float ucw = 1.0f;
 #else
     float ucw = 1.0f / path_pdf;
 #endif
     float resampling_weight = resampling_mis_weight * target_function_value * ucw; // w_i
-    if(isnan(resampling_weight)) resampling_weight = 0;
+    if(isnan(resampling_weight) || isinf(resampling_weight) ||
+       resampling_weight < 0.0f)
+        resampling_weight = 0.0f;
 
     if(update_reservoir(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
     {

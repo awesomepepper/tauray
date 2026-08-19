@@ -172,6 +172,7 @@ private:
     vkm<vk::Buffer> weight_buffer;
     vkm<vk::Buffer> depth_range_buffer;
     gpu_buffer runtime_buffer;
+    bool history_initialized = false;
     timer stage_timer;
 };
 

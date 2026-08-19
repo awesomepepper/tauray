@@ -38,6 +38,7 @@ public:
         // Resolved CLI value. ReSTIR only allocates/writes diffuse and
         // reflection when this is true; otherwise color is full radiance.
         bool demodulated_output = false;
+        bool transparent_background = false;
         std::string capture_directory;
         std::set<uint32_t> capture_frames;
         float capture_albedo_epsilon = 0.001f;

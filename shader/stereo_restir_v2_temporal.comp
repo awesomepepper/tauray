@@ -27,7 +27,7 @@ layout(push_constant) uniform push_constant_buffer
 
 layout(binding = 21, rgba32f) uniform image2D out_color;
 #ifdef TEMPORAL_GRADIENTS
-layout(binding = 22, rg8) uniform image2D out_temporal_gradients;
+layout(binding = 22, temporal_gradient_target_format) uniform image2D out_temporal_gradients;
 #endif
 
 #ifdef ASSUME_UNCHANGED_TEMPORAL_VISIBILITY
@@ -38,24 +38,65 @@ const bool do_temporal_visibility_test = true;
 
 int test_reuse_quality(ivec2 test_p, vec3 expected_prev_pos, camera_data prev_cam)
 {
+    if(!stereo_v2_finite_vec3(expected_prev_pos))
+        return 0;
     vec3 pos;
     bool miss = get_prev_pos(test_p, prev_cam, pos);
-    vec3 flat_normal;
+    if(miss)
+        return 0;
     mat3 tbn = create_tangent_space(sample_gbuffer_normal(prev_normal_tex, test_p));
+#ifdef USE_FLAT_NORMAL
+    vec3 flat_normal = sample_gbuffer_normal(prev_flat_normal_tex, test_p);
+#else
+    vec3 flat_normal = tbn[2];
+#endif
     float prev_frustum_size = get_frustum_size(prev_cam, pos);
+    if(!stereo_v2_finite_vec3(flat_normal) ||
+       !stereo_v2_finite_float(prev_frustum_size) ||
+       prev_frustum_size <= 0.0f)
+        return 0;
     float inv_max_plane_dist = 1.0f / prev_frustum_size;
 
     bool suboptimal = disocclusion_detect(flat_normal, pos, expected_prev_pos, inv_max_plane_dist) < 0.99f;
-    return miss ? 0 : (suboptimal ? 1 : 2);
+    return suboptimal ? 1 : 2;
 }
 
 
 float estimate_temporal_coherence(float old_value, float new_value)
 {
+    if(!stereo_v2_finite_float(old_value) ||
+       !stereo_v2_finite_float(new_value))
+        return 1.0f;
     float diff = abs(old_value - new_value);
     float div = max(old_value, new_value);
     if(div == 0) return 0.0f;
     return diff / div;
+}
+
+bool get_temporal_pixel(vec2 projected_pixel, out ivec2 pixel)
+{
+    vec2 size = vec2(pc.config.display_size);
+    if(!stereo_v2_finite_vec2(projected_pixel) ||
+       any(lessThan(projected_pixel, vec2(0.0f))) ||
+       any(greaterThanEqual(projected_pixel, size)))
+        return false;
+
+    pixel = ivec2(projected_pixel);
+    pixel ^= pc.permutation;
+    return all(greaterThanEqual(pixel, ivec2(0))) &&
+        all(lessThan(pixel, ivec2(pc.config.display_size)));
+}
+
+ivec2 get_temporal_search_pixel(ivec2 center, vec2 offset)
+{
+    if(!stereo_v2_finite_vec2(offset))
+        return center;
+    vec2 limit = max(vec2(pc.config.display_size), vec2(1.0f)) * 2.0f;
+    offset = clamp(offset, -limit, limit);
+    return mirror_wrap(
+        center + ivec2(round(offset)),
+        ivec2(0), ivec2(pc.config.display_size) - 1
+    );
 }
 
 vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_domain)
@@ -67,35 +108,45 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
 #ifdef CANCEL_TAA_JITTER
     motion.xy -= (cur_cam.pan.zw - prev_cam.pan.zw) * 0.5f;
 #endif
+    if(!stereo_v2_finite_vec3(motion) || motion.z <= 0.0f)
+        return vec2(0.0f);
 
     motion.y = 1.0f - motion.y;
 
     vec4 u = generate_single_uniform_random(seed);
-    ivec2 unclamped_prev_p = ivec2(floor(motion.xy * pc.config.display_size.xy + pc.jitter));
-    unclamped_prev_p ^= pc.permutation;
-    ivec2 prev_p = clamp(unclamped_prev_p, ivec2(0), ivec2(pc.config.display_size.xy-1));
-
-    if(prev_p != unclamped_prev_p)
+    vec2 projected_pixel = floor(
+        motion.xy * vec2(pc.config.display_size) + pc.jitter
+    );
+    ivec2 prev_p;
+    if(!get_temporal_pixel(projected_pixel, prev_p))
     {
         if(!do_temporal_visibility_test)
             return vec2(0);
 
-        prev_p = mirror_wrap(
-            p + ivec2(round(sample_concentric_disk(u.zw) * pc.search_base_radius * pc.search_widening)),
-            ivec2(0), ivec2(pc.config.display_size.xy-1)
+        prev_p = get_temporal_search_pixel(
+            p,
+            sample_concentric_disk(u.zw) *
+                pc.search_base_radius * pc.search_widening
         );
     }
 
     // If we assume unchanged temporal visibility, we still need to check
     // for disocclusions.
-    vec3 expected_prev_pos = unproject_position(-motion.z, vec2(motion.x, 1.0f-motion.y), prev_cam.projection_info, prev_cam.pan.xy);
-    expected_prev_pos = (prev_cam.view_inverse * vec4(expected_prev_pos, 1)).xyz;
+    vec3 expected_prev_pos = unproject_view_depth(
+        prev_cam,
+        vec2(motion.x, 1.0f-motion.y),
+        -motion.z
+    );
+    if(!stereo_v2_finite_vec3(expected_prev_pos))
+        return vec2(0.0f);
 
     if(cur_domain.mat.transmittance == 0)
     {
         float s = sign(dot(cur_domain.view, cur_domain.flat_normal));
         expected_prev_pos -= s * cur_domain.flat_normal * TR_RESTIR.min_ray_dist * distance(expected_prev_pos, prev_cam.origin.xyz);
     }
+    if(!stereo_v2_finite_vec3(expected_prev_pos))
+        return vec2(0.0f);
 
     if(do_temporal_visibility_test && TEMPORAL_REUSE_ATTEMPTS > 0)
     {
@@ -111,9 +162,12 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
                 break;
 
             u = generate_single_uniform_random(seed);
-            ivec2 p = mirror_wrap(
-                prev_p + ivec2(round(sample_ring(u.xy, prev_search_radius, search_radius - prev_search_radius))),
-                ivec2(0), ivec2(pc.config.display_size.xy-1)
+            ivec2 p = get_temporal_search_pixel(
+                prev_p,
+                sample_ring(
+                    u.xy, prev_search_radius,
+                    search_radius - prev_search_radius
+                )
             );
             prev_search_radius = search_radius;
             search_radius *= pc.search_widening;
@@ -135,6 +189,9 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
         return vec2(0);
 
     float prev_frustum_size = get_frustum_size(prev_cam, prev_domain.pos);
+    if(!stereo_v2_finite_float(prev_frustum_size) ||
+       prev_frustum_size <= 0.0f)
+        return vec2(0.0f);
     float inv_max_plane_dist = 1.0f / prev_frustum_size;
     bool disocclusion = disocclusion_detect(prev_domain.flat_normal, prev_domain.pos, expected_prev_pos, inv_max_plane_dist) < 0.99f;
     if(!do_temporal_visibility_test && disocclusion) return vec2(0);

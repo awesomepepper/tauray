@@ -96,7 +96,7 @@ float specular_lobe_similarity(
     float dm2 = 2.0f * sharpness1 * sharpness2 * dot(lobe_dir1, lobe_dir2);
     dm2 = fma(sharpness2, sharpness2, dm2);
     dm2 = fma(sharpness1, sharpness1, dm2);
-    float inv_dm = inversesqrt(dm2);
+    float inv_dm = inversesqrt(max(dm2, 1e-12f));
     float dm = 1.0f / inv_dm;
     return clamp(exp2(fma(0.7689564567938175f, dm - sharpness1 - sharpness2, 1.0f)) * inv_r1 * inv_r2 * inv_dm, 0.0f, 1.0f);
 }
@@ -201,6 +201,7 @@ float environment_term_rtg(float f0, float NoV, float roughness)
 bool get_view_pos(sampler2DArray depth_sampler, ivec3 p, camera_data cam, out vec3 pos)
 {
     ivec2 size = control.size;
+    p.xy = clamp(p.xy, ivec2(0), size - ivec2(1));
     float depth = texelFetch(depth_sampler, p, 0).r;
     float linear_depth = linearize_depth(depth * 2.0f - 1.0f, cam.projection_info);
 
@@ -280,10 +281,15 @@ vec4 bicubic_filter(sampler2DArray tex, vec3 uv)
 
 vec3 sample_gbuffer_normal(sampler2DArray normal_tex, Bilinear bilinear_filter, float layer)
 {
-    vec3 n00 = unpack_gbuffer_normal(texelFetch(normal_tex, ivec3(bilinear_filter.origin + vec2(0, 0), layer), 0).xy);
-    vec3 n10 = unpack_gbuffer_normal(texelFetch(normal_tex, ivec3(bilinear_filter.origin + vec2(1, 0), layer), 0).xy);
-    vec3 n01 = unpack_gbuffer_normal(texelFetch(normal_tex, ivec3(bilinear_filter.origin + vec2(0, 1), layer), 0).xy);
-    vec3 n11 = unpack_gbuffer_normal(texelFetch(normal_tex, ivec3(bilinear_filter.origin + vec2(1, 1), layer), 0).xy);
+    const ivec2 max_texel = textureSize(normal_tex, 0).xy - ivec2(1);
+    ivec2 p00 = clamp(ivec2(bilinear_filter.origin), ivec2(0), max_texel);
+    ivec2 p10 = clamp(ivec2(bilinear_filter.origin) + ivec2(1, 0), ivec2(0), max_texel);
+    ivec2 p01 = clamp(ivec2(bilinear_filter.origin) + ivec2(0, 1), ivec2(0), max_texel);
+    ivec2 p11 = clamp(ivec2(bilinear_filter.origin) + ivec2(1, 1), ivec2(0), max_texel);
+    vec3 n00 = unpack_gbuffer_normal(texelFetch(normal_tex, ivec3(p00, layer), 0).xy);
+    vec3 n10 = unpack_gbuffer_normal(texelFetch(normal_tex, ivec3(p10, layer), 0).xy);
+    vec3 n01 = unpack_gbuffer_normal(texelFetch(normal_tex, ivec3(p01, layer), 0).xy);
+    vec3 n11 = unpack_gbuffer_normal(texelFetch(normal_tex, ivec3(p11, layer), 0).xy);
 
     vec4 weights = get_bilinear_weights(bilinear_filter);
     vec3 normal = n00 * weights.x + n10 * weights.y + n01 * weights.z + n11 * weights.w;
@@ -293,10 +299,15 @@ vec3 sample_gbuffer_normal(sampler2DArray normal_tex, Bilinear bilinear_filter, 
 
 vec4 sample_bilinear_with_custom_weights(sampler2DArray tex, Bilinear bilinear, float layer, vec4 weights)
 {
-    vec4 s00 = texelFetch(tex, ivec3(bilinear.origin + vec2(0, 0), layer), 0);
-    vec4 s10 = texelFetch(tex, ivec3(bilinear.origin + vec2(1, 0), layer), 0);
-    vec4 s01 = texelFetch(tex, ivec3(bilinear.origin + vec2(0, 1), layer), 0);
-    vec4 s11 = texelFetch(tex, ivec3(bilinear.origin + vec2(1, 1), layer), 0);
+    const ivec2 max_texel = textureSize(tex, 0).xy - ivec2(1);
+    ivec2 p00 = clamp(ivec2(bilinear.origin), ivec2(0), max_texel);
+    ivec2 p10 = clamp(ivec2(bilinear.origin) + ivec2(1, 0), ivec2(0), max_texel);
+    ivec2 p01 = clamp(ivec2(bilinear.origin) + ivec2(0, 1), ivec2(0), max_texel);
+    ivec2 p11 = clamp(ivec2(bilinear.origin) + ivec2(1, 1), ivec2(0), max_texel);
+    vec4 s00 = texelFetch(tex, ivec3(p00, layer), 0);
+    vec4 s10 = texelFetch(tex, ivec3(p10, layer), 0);
+    vec4 s01 = texelFetch(tex, ivec3(p01, layer), 0);
+    vec4 s11 = texelFetch(tex, ivec3(p11, layer), 0);
 
     if (any(isnan(s00))) s00 = vec4(0.0);
     if (any(isnan(s10))) s10 = vec4(0.0);
@@ -322,12 +333,24 @@ vec3 demodulate_specular(vec3 specular, vec3 V, vec3 N, float metallic, float ro
     float f0 = mix(0.04, 1.0, metallic);
     //vec3 specular_reflectance = specularGGXReflectanceApprox(f0, roughness, NoV);
     float specular_reflectance = environment_term_rtg(f0, NoV, roughness);
-    return specular.rgb / specular_reflectance;
+    return specular.rgb / max(specular_reflectance, 1e-4f);
 }
 
 float get_plane_distance_weight(vec3 Xref, vec3 X, vec3 N, float inv_frustum_size)
 {
-    const float plane_dist_sensitivity = 0.005;
+    const float plane_dist_sensitivity = 0.005f;
+    float plane_dist = abs(dot(X - Xref, N));
+    return step(plane_dist * inv_frustum_size, plane_dist_sensitivity);
+}
+
+float get_plane_distance_weight(
+    vec3 Xref,
+    vec3 X,
+    vec3 N,
+    float inv_frustum_size,
+    float sensitivity_scale
+){
+    const float plane_dist_sensitivity = 0.005f * sensitivity_scale;
     float plane_dist = abs(dot(X - Xref, N));
     return step(plane_dist * inv_frustum_size, plane_dist_sensitivity);
 }

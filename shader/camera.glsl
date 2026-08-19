@@ -60,18 +60,30 @@ void get_camera_ray(
 
 vec3 get_camera_projection(in camera_data cam, vec3 world_pos)
 {
+    vec4 view_pos = cam.view * vec4(world_pos, 1.0f);
     vec4 projected_pos = cam.view_proj * vec4(world_pos, 1.0f);
-    vec3 uv = vec3(projected_pos.xy / projected_pos.w, projected_pos.w);
+    // Keep Z as positive view-space linear depth for every matrix projection.
+    // clip-W happens to equal this for perspective projections, but is always
+    // one for orthographic projections.
+    vec3 uv = vec3(projected_pos.xy / projected_pos.w, -view_pos.z);
     uv.xy = uv.xy * 0.5 + 0.5;
     return uv;
 }
 
 vec3 get_camera_projected_direction(in camera_data cam, vec3 dir)
 {
+#if CAMERA_PROJECTION_TYPE == 1
+    // A direction has no unique screen-space position in an orthographic
+    // projection.  Sky rays are identical for every pixel, so the image
+    // centre is the stable reprojection coordinate.  Projecting vec4(dir, 0)
+    // would instead produce clip-W == 0 and NaNs.
+    return vec3(0.5f, 0.5f, 1.0f);
+#else
     vec4 projected_dir = cam.view_proj * vec4(dir, 0.0f);
     vec3 uv = vec3(projected_dir.xy / projected_dir.w, projected_dir.w);
     uv.xy = uv.xy * 0.5 + 0.5;
     return uv;
+#endif
 }
 
 // Used for edge detection algorithms. Inverse size of frustum at the depth of
@@ -127,8 +139,10 @@ vec3 get_camera_projection(in camera_data cam, vec3 world_pos)
 {
     vec3 t = (cam.view * vec4(world_pos, 1.0f)).xyz;
     float t_len = length(t);
-    t /= t_len
-    vec3 uv = vec2(atan(t.x, -t.z), asin(t.y), t_len);
+    if(t_len <= 1e-20f || isnan(t_len) || isinf(t_len))
+        return vec3(0.5f, 0.5f, 0.0f);
+    t /= t_len;
+    vec3 uv = vec3(atan(t.x, -t.z), asin(clamp(t.y, -1.0f, 1.0f)), t_len);
     uv.xy = (uv.xy / cam.fov) * 0.5 + 0.5;
     return uv;
 }

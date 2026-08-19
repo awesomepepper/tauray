@@ -45,7 +45,7 @@ void main()
     {
         // Sky and miss shading are already present in the additive raster /
         // environment color and deliberately bypass NRD.
-        imageStore(inout_color, source_p, vec4(sanitize_color(base_color.rgb), 1.0f));
+        imageStore(inout_color, source_p, vec4(sanitize_color(base_color.rgb), base_color.a));
         return;
     }
 
@@ -64,5 +64,5 @@ void main()
         diffuse * albedo * (1.0f - metallic) +
         specular * specular_factor;
 
-    imageStore(inout_color, source_p, vec4(sanitize_color(resolved), 1.0f));
+    imageStore(inout_color, source_p, vec4(sanitize_color(resolved), base_color.a));
 }

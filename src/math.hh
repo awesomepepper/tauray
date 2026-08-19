@@ -30,8 +30,8 @@
 // If you want to bump this version, not only make sure that the program builds,
 // but also check that SSE works as expected.
 #if GLM_VERSION != 998
-#pragma warning "This program was written to use GLM 0.9.9.8. " \
-    GLM_VERSION_MESSAGE
+#pragma message("This program was written to use GLM 0.9.9.8. " \
+    GLM_VERSION_MESSAGE)
 #endif
 
 #ifndef M_PI

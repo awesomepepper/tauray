@@ -18,14 +18,38 @@ layout(push_constant) uniform push_constant_buffer
     uint source_count;
 } control;
 
-layout(binding = 0, rgba16f) uniform image2DArray color_tex;
-layout(binding = 1, rg16_snorm) uniform readonly image2DArray normal_tex;
-layout(binding = 2, rgba32f) uniform readonly image2DArray position_tex;
+layout(binding = 0, color_target_format) uniform image2DArray color_tex;
+layout(binding = 1, normal_target_format) uniform readonly image2DArray normal_tex;
+layout(binding = 2, pos_target_format) uniform readonly image2DArray position_tex;
 
 layout(binding = 3) buffer camera_data_buffer
 {
     mat4 view_proj[];
 } camera_data;
+
+bool load_source_sample(
+    ivec3 q,
+    vec3 destination_position,
+    vec3 destination_normal,
+    out vec4 color
+){
+    color = vec4(0.0f);
+    if(any(lessThan(q.xy, ivec2(0))) ||
+       any(greaterThanEqual(q.xy, control.viewport_size)))
+        return false;
+
+    vec3 source_position = imageLoad(position_tex, q).xyz;
+    vec3 source_normal = unpack_gbuffer_normal(imageLoad(normal_tex, q).xy);
+    vec3 delta = destination_position - source_position;
+    if(any(isnan(source_position)) || any(isinf(source_position)) ||
+       any(isnan(source_normal)) || any(isinf(source_normal)) ||
+       dot(source_normal, destination_normal) <= COS_LIMIT ||
+       dot(delta, delta) >= SQRD_DIST_LIMIT)
+        return false;
+
+    color = imageLoad(color_tex, q);
+    return true;
+}
 
 float reproject(
     uint source_index,
@@ -61,43 +85,24 @@ float reproject(
         if(score >= skip_score)
             return 1.0f;
 
-        ivec3 tl_sample = ivec3(motion.x, motion.y, p.z);
+        ivec3 tl_sample = ivec3(floor(motion), p.z);
         ivec3 tr_sample = ivec3(tl_sample.x+1, tl_sample.y, p.z);
         ivec3 bl_sample = ivec3(tl_sample.x, tl_sample.y+1, p.z);
         ivec3 br_sample = ivec3(tl_sample.x+1, tl_sample.y+1, p.z);
 
-        vec3 delta = dst_position - imageLoad(position_tex, tl_sample).xyz;
-        bool keep_tl =
-            all(lessThan(tl_sample.xy, control.viewport_size))
-            && all(greaterThanEqual(tl_sample.xy, ivec2(0)))
-            && dot(unpack_gbuffer_normal(imageLoad(normal_tex, tl_sample).xy), dst_normal) > COS_LIMIT
-            && dot(delta, delta) < SQRD_DIST_LIMIT;
-
-        delta = dst_position - imageLoad(position_tex, tr_sample).xyz;
-        bool keep_tr =
-            all(lessThan(tr_sample.xy, control.viewport_size))
-            && all(greaterThanEqual(tr_sample.xy, ivec2(0)))
-            && dot(unpack_gbuffer_normal(imageLoad(normal_tex, tr_sample).xy), dst_normal) > COS_LIMIT
-            && dot(delta, delta) < SQRD_DIST_LIMIT;
-
-        delta = dst_position - imageLoad(position_tex, bl_sample).xyz;
-        bool keep_bl =
-            all(lessThan(bl_sample.xy, control.viewport_size))
-            && all(greaterThanEqual(bl_sample.xy, ivec2(0)))
-            && dot(unpack_gbuffer_normal(imageLoad(normal_tex, bl_sample).xy), dst_normal) > COS_LIMIT
-            && dot(delta, delta) < SQRD_DIST_LIMIT;
-
-        delta = dst_position - imageLoad(position_tex, br_sample).xyz;
-        bool keep_br =
-            all(lessThan(br_sample.xy, control.viewport_size))
-            && all(greaterThanEqual(br_sample.xy, ivec2(0)))
-            && dot(unpack_gbuffer_normal(imageLoad(normal_tex, br_sample).xy), dst_normal) > COS_LIMIT
-            && dot(delta, delta) < SQRD_DIST_LIMIT;
-
-        vec4 tl = keep_tl ? imageLoad(color_tex, tl_sample) : vec4(0);
-        vec4 tr = keep_tr ? imageLoad(color_tex, tr_sample) : vec4(0);
-        vec4 bl = keep_bl ? imageLoad(color_tex, bl_sample) : vec4(0);
-        vec4 br = keep_br ? imageLoad(color_tex, br_sample) : vec4(0);
+        vec4 tl, tr, bl, br;
+        bool keep_tl = load_source_sample(
+            tl_sample, dst_position, dst_normal, tl
+        );
+        bool keep_tr = load_source_sample(
+            tr_sample, dst_position, dst_normal, tr
+        );
+        bool keep_bl = load_source_sample(
+            bl_sample, dst_position, dst_normal, bl
+        );
+        bool keep_br = load_source_sample(
+            br_sample, dst_position, dst_normal, br
+        );
 
         vec2 q = motion - vec2(tl_sample);
 

@@ -1,5 +1,6 @@
 #include "raster_pipeline.hh"
 #include "misc.hh"
+#include <array>
 #include <map>
 
 namespace tr
@@ -122,22 +123,47 @@ void raster_pipeline::init_render_pass()
         nullptr
     );
 
-    vk::SubpassDependency subpass_dep(
-        VK_SUBPASS_EXTERNAL, 0,
-        vk::PipelineStageFlagBits::eColorAttachmentOutput,
-        vk::PipelineStageFlagBits::eColorAttachmentOutput,
-        {}, vk::AccessFlagBits::eColorAttachmentWrite
-    );
+    const vk::PipelineStageFlags attachment_stages =
+        vk::PipelineStageFlagBits::eColorAttachmentOutput |
+        vk::PipelineStageFlagBits::eEarlyFragmentTests |
+        vk::PipelineStageFlagBits::eLateFragmentTests;
+    const vk::AccessFlags attachment_access =
+        vk::AccessFlagBits::eColorAttachmentRead |
+        vk::AccessFlagBits::eColorAttachmentWrite |
+        vk::AccessFlagBits::eDepthStencilAttachmentRead |
+        vk::AccessFlagBits::eDepthStencilAttachmentWrite;
+    const std::array<vk::SubpassDependency, 2> subpass_deps = {{
+        {
+            VK_SUBPASS_EXTERNAL, 0,
+            vk::PipelineStageFlagBits::eAllCommands,
+            attachment_stages,
+            vk::AccessFlagBits::eMemoryRead |
+                vk::AccessFlagBits::eMemoryWrite,
+            attachment_access,
+            vk::DependencyFlagBits::eByRegion
+        },
+        {
+            0, VK_SUBPASS_EXTERNAL,
+            attachment_stages,
+            vk::PipelineStageFlagBits::eAllCommands,
+            attachment_access,
+            vk::AccessFlagBits::eMemoryRead |
+                vk::AccessFlagBits::eMemoryWrite,
+            vk::DependencyFlagBits::eByRegion
+        }
+    }};
 
     vk::RenderPassCreateInfo render_pass_info(
-        {}, all_attachments.size(), all_attachments.data(), 1, &subpass, 1,
-        &subpass_dep
+        {}, all_attachments.size(), all_attachments.data(), 1, &subpass,
+        uint32_t(subpass_deps.size()), subpass_deps.data()
     );
     uint32_t layer_count = get_multiview_layer_count();
     uint32_t full_mask = (1lu << layer_count)-1;
-    int32_t view_offset = 0;
+    const std::array<int32_t, 2> view_offsets = {0, 0};
     vk::RenderPassMultiviewCreateInfo multiview_info(
-        1, &full_mask, 1, &view_offset, 1, &full_mask
+        1, &full_mask,
+        uint32_t(view_offsets.size()), view_offsets.data(),
+        1, &full_mask
     );
     if(state.multiview)
     {

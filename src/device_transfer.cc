@@ -177,7 +177,7 @@ struct external_semaphore_host_buffer: public device_transfer_interface
                     vk::ImageLayout::eTransferSrcOptimal,
                     VK_QUEUE_FAMILY_IGNORED,
                     VK_QUEUE_FAMILY_IGNORED,
-                    t.dst,
+                    t.src,
                     {
                         t.info.srcSubresource.aspectMask,
                         t.info.srcSubresource.mipLevel,
@@ -189,7 +189,7 @@ struct external_semaphore_host_buffer: public device_transfer_interface
 
                 if(t.src_layout != vk::ImageLayout::eTransferSrcOptimal)
                 {
-                    f.host_to_dst_cb->pipelineBarrier(
+                    f.src_to_host_cb->pipelineBarrier(
                         vk::PipelineStageFlagBits::eTopOfPipe,
                         vk::PipelineStageFlagBits::eTransfer,
                         {},
@@ -206,7 +206,7 @@ struct external_semaphore_host_buffer: public device_transfer_interface
                 if(t.src_layout != vk::ImageLayout::eTransferSrcOptimal)
                 {
                     std::swap(img_barrier.newLayout, img_barrier.oldLayout);
-                    f.host_to_dst_cb->pipelineBarrier(
+                    f.src_to_host_cb->pipelineBarrier(
                         vk::PipelineStageFlagBits::eTransfer,
                         vk::PipelineStageFlagBits::eBottomOfPipe,
                         {},

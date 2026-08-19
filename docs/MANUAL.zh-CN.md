@@ -479,7 +479,9 @@ Tauray 中的 ReSTIR 实现极其可配置，以至于三个主要变体都可�
 实现。关于这些参数具体做什么，请参见
 [“A Gentle Introduction to ReSTIR”](https://intro-to-restir.cwyman.org/)。
 
-当 `--max-ray-depth=2` 时，该实现表现为 ReSTIR DI，否则为 PT。特殊的
+当 `--max-ray-depth=2` 时，该实现表现为 ReSTIR DI，否则为 PT。所有 ReSTIR
+renderer 都要求深度至少为 2；只有一条边的路径没有可供 reservoir 采样的
+surface-to-light 段。特殊的
 `restir-hybrid` renderer 类似于 ReSTIR GI。它只做一次 bounce，之后从 DDISH-GI
 probe 和 punctual light 收集光照。直接显式光照也会使用 shadow map，因为这有助于
 性能，并且如果 PCSS 配置得当，通常不容易被注意到。
@@ -1423,9 +1425,9 @@ Temporal reprojection 也可用于常规渲染，不过它在[交互模式](#int
 
 `--accumulation=<on|off>`
 
-在交互式 path tracer 中启用 accumulation，表示新帧会与前几帧混合，直到你移动。
-这样可以快速且交互式地预览高 SPP 场景：你可以正常飞行浏览，然后停止以累积高 SPP
-图像。不要在 headless 模式中使用 accumulation。
+在交互式 path tracer 或 ReSTIR 中启用 accumulation，表示新帧会与前几帧混合，
+直到你移动。这样可以快速且交互式地预览高 SPP 场景：你可以正常飞行浏览，然后停止
+以累积高 SPP 图像。不要在 headless 模式中使用 accumulation；其输出帧彼此独立。
 
 ## 透明背景 {#transparent-background}
 

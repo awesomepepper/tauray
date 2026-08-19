@@ -31,6 +31,7 @@ public:
         // DDISH-GI rendering is used.
         stereo_restir_v2_native_stage::options restir_options;
         stereo_restir_v2_fusion_stage::options fusion_options;
+        bool transparent_background = false;
         std::optional<svgf_stage::options> svgf_options;
         std::optional<taa_stage::options> taa_options;
         tonemap_stage::options tonemap_options;

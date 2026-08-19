@@ -543,6 +543,8 @@ all three big variants can be achieved with simple configuration variables. See
 further details of what these parameters do.
 
 The implementation acts as ReSTIR DI if `--max-ray-depth=2`, otherwise it's PT.
+All ReSTIR renderers require a depth of at least 2; a one-edge path has no
+surface-to-light segment to reservoir-sample.
 The special `restir-hybrid` renderer is similar to ReSTIR GI. It only does one
 bounce, after which lighting is gathered from DDISH-GI probes and punctual
 lights. Direct explicit lighting uses shadow maps also, as this helps with
@@ -1641,11 +1643,11 @@ where 0 is no re-use and 0.5 is 50/50 new and old frame.
 
 `--accumulation=<on|off>`
 
-Enables accumulation in the interactive path tracer, meaning that new frames
-are blended with previous frames until you move. This lets you quickly and
-interactively preview scenes with high SPP counts, as you can fly around
-normally, then stop to accumulate a high-SPP image. Do not use accumulation in
-headless mode.
+Enables accumulation in the interactive path tracer or ReSTIR renderer,
+meaning that new frames are blended with previous frames until you move. This
+lets you quickly and interactively preview scenes with high SPP counts, as you
+can fly around normally, then stop to accumulate a high-SPP image. Do not use
+accumulation in headless mode, where output frames are independent.
 
 ## Transparent background
 

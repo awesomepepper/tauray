@@ -10,26 +10,26 @@
 
 layout (local_size_x = 16, local_size_y = 16) in;
 
-layout(binding = 0, set = 0, rgba32f) uniform image2DArray diffuse_in;
-layout(binding = 1, set = 0, rgba32f) uniform image2DArray diffuse_out;
-layout(binding = 2, set = 0, rgba32f) uniform image2DArray diffuse_hist;
-layout(binding = 3, set = 0, rgba32f) uniform image2DArray final_output;
-layout(binding = 5, set = 0, rgba32f) uniform image2DArray in_normal;
-layout(binding = 6, set = 0, rgba32f) uniform image2DArray in_albedo;
-layout(binding = 7, set = 0, rgba32f) uniform image2DArray specular_in;
-layout(binding = 8, set = 0, rgba32f) uniform image2DArray specular_out;
-layout(binding = 9, set = 0, rgba32f) uniform image2DArray spec_hist;
-layout(binding = 10, set = 0, rgba32f) uniform image2DArray in_material;
+layout(binding = 0, set = 0, rgba16f) uniform image2DArray diffuse_in;
+layout(binding = 1, set = 0, rgba16f) uniform image2DArray diffuse_out;
+layout(binding = 2, set = 0, rgba16f) uniform image2DArray diffuse_hist;
+layout(binding = 3, set = 0, color_target_format) uniform image2DArray final_output;
+layout(binding = 5, set = 0, normal_target_format) uniform image2DArray in_normal;
+layout(binding = 6, set = 0, albedo_target_format) uniform image2DArray in_albedo;
+layout(binding = 7, set = 0, rgba16f) uniform image2DArray specular_in;
+layout(binding = 8, set = 0, rgba16f) uniform image2DArray specular_out;
+layout(binding = 9, set = 0, rgba16f) uniform image2DArray spec_hist;
+layout(binding = 10, set = 0, material_target_format) uniform image2DArray in_material;
 layout(binding = 12, set = 0) uniform sampler2DArray in_depth;
 layout(binding = 13) buffer uniforms
 {
     uint frame_index;
 } uniforms_buffer;
-layout(binding = 14, set = 0, rgba32f) uniform image2DArray raw_diffuse;
-layout(binding = 16, set = 0, rgba32f) uniform image2DArray in_emissive;
-layout(binding = 17, set = 0, rgba32f) uniform image2DArray specular_hit_dist;
-layout(binding = 18, set = 0, rgba32f) uniform image2DArray history_length;
-layout(binding = 19, set = 0, rgba32f) uniform image2DArray temporal_gradient;
+layout(binding = 14, set = 0, diffuse_target_format) uniform image2DArray raw_diffuse;
+layout(binding = 16, set = 0, emission_target_format) uniform image2DArray in_emissive;
+layout(binding = 17, set = 0, r16f) uniform image2DArray specular_hit_dist;
+layout(binding = 18, set = 0, rgba16f) uniform image2DArray history_length;
+layout(binding = 19, set = 0, temporal_gradient_target_format) uniform image2DArray temporal_gradient;
 
 void main()
 {
@@ -115,9 +115,11 @@ void main()
     float w_sum_spec = 1;
     vec4 color_sum = center_color;
     vec4 specular_sum = center_spec;
-    [[unroll]] for (int y = -ATROUS_RADIUS; y <= ATROUS_RADIUS; ++y)
+    for (int y = -control.atrous_kernel_radius;
+         y <= control.atrous_kernel_radius; ++y)
     {
-        [[unroll]] for (int x = -ATROUS_RADIUS; x <= ATROUS_RADIUS; ++x)
+        for (int x = -control.atrous_kernel_radius;
+             x <= control.atrous_kernel_radius; ++x)
         {
             if (y == 0 && x == 0) continue;
 
@@ -133,14 +135,17 @@ void main()
             vec3 N = unpack_gbuffer_normal(imageLoad(in_normal, q).rg);
             vec2 material = imageLoad(in_material, q).rg;
             float sample_roughness = max(0.01, material.g);
-            float w_geom = get_plane_distance_weight(center_pos, X, center_normal, inv_frustum_size);
+            float w_geom = get_plane_distance_weight(
+                center_pos, X, center_normal, inv_frustum_size,
+                control.sigma_z
+            );
 
             float ndotn = saturate(dot(N, center_normal));
-            float w_normal = pow(ndotn, 32.0);
+            float w_normal = pow(ndotn, control.sigma_n);
 
-            const float sigma_l = 8.0f;
             float sample_luminance = rgb_to_luminance(color_q.rgb);
-            float w_lum = abs(sample_luminance - center_luminance_diff) / (sigma_l * luminance_std_dev_diff + 1e-7);
+            float w_lum = abs(sample_luminance - center_luminance_diff) /
+                (control.sigma_l * luminance_std_dev_diff + 1e-7f);
             w_lum = exp(-w_lum);
 
             float w = 1.0;
@@ -161,7 +166,8 @@ void main()
             lobe_weight += 0.1;
 
             float sample_l_spec = rgb_to_luminance(spec_q.rgb);
-            float w_lum_spec = abs(sample_l_spec - center_luminance_spec) / (sigma_l * luminance_std_dev_spec + 1e-7);
+            float w_lum_spec = abs(sample_l_spec - center_luminance_spec) /
+                (control.sigma_l * luminance_std_dev_spec + 1e-7f);
             w_lum_spec = exp(-w_lum_spec);
 
             float w_spec = 1.0;
@@ -180,42 +186,47 @@ void main()
     w_sum_spec = max(w_sum_spec, 1e-4);
     specular_sum /= vec4(vec3(w_sum_spec), w_sum_spec * w_sum_spec);
 
-    if (control.iteration < ATROUS_ITERATIONS)
-    {
+    if(control.iteration < control.iteration_count)
         out_color = color_sum;
+    if(control.iteration < control.spec_iteration_count)
         out_specular = specular_sum;
-    }
 
 #endif
 
     //===============================================================
     // Write outputs
     //===============================================================
-    if (control.iteration == control.iteration_count - 1)
+    if (control.iteration ==
+        max(control.iteration_count, control.spec_iteration_count) - 1)
     {
         vec4 albedo = imageLoad(in_albedo, p);
+        // The denoiser owns RGB only.  Alpha is stochastic primary-ray
+        // coverage when transparent background output is enabled, and the
+        // original color target already contains its correctly accumulated
+        // value.  Preserve it for both beauty and diagnostic outputs.
+        float output_alpha = imageLoad(final_output, p).a;
 #if FINAL_OUTPUT == OUTPUT_DENOISED_DIFFUSE
-        imageStore(final_output, p, vec4(out_color.rgb, 1.0));
+        imageStore(final_output, p, vec4(out_color.rgb, output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_VARIANCE
-        imageStore(final_output, p, vec4(vec3(out_color.a), 1.0));
+        imageStore(final_output, p, vec4(vec3(out_color.a), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_HIST_LENGTH_DIFFUSE
         vec4 hist_len = imageLoad(history_length, p);
         if (p.xy == ivec2(640, 360))
         {
             //debugPrintfEXT("len: %f a: %f", hist_len.x, hist_len.y);
         }
-        imageStore(final_output, p, vec4(viridis_quintic((1.0 / hist_len.y) / MAX_ACCUMULATED_FRAMES), 1.0));
+        imageStore(final_output, p, vec4(viridis_quintic((1.0 / hist_len.y) / MAX_ACCUMULATED_FRAMES), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_HIST_LENGTH_SPECULAR
         vec4 hist_len = imageLoad(history_length, p);
-        imageStore(final_output, p, vec4(viridis_quintic((1.0 / hist_len.w) / MAX_ACCUMULATED_FRAMES), 1.0));
+        imageStore(final_output, p, vec4(viridis_quintic((1.0 / hist_len.w) / MAX_ACCUMULATED_FRAMES), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_UNFILTERED_VARIANCE
         float variance = moments.y - moments.x * moments.x;
-        imageStore(final_output, p, vec4(vec3(variance), 1.0));
+        imageStore(final_output, p, vec4(vec3(variance), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_REMODULATED_DENOISED_DIFFUSE
         vec3 remodulated = albedo.xyz * out_color.rgb;
-        imageStore(final_output, p, vec4(remodulated, 1.0));
+        imageStore(final_output, p, vec4(remodulated, output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_DENOISED_SPECULAR
-        imageStore(final_output, p, vec4(out_specular.rgb, 1.0));
+        imageStore(final_output, p, vec4(out_specular.rgb, output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_REMODULATED_DENOISED_DIFFUSE_AND_SPECULAR
         float metallic = metallic_roughness.r;
         float roughness = metallic_roughness.g;
@@ -240,17 +251,17 @@ void main()
         final_out = imageLoad(final_output, p).rgb;
 #endif
         final_out += remodulated;
-        imageStore(final_output, p, vec4(final_out.rgb, 1.0));
+        imageStore(final_output, p, vec4(final_out.rgb, output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_DIFFUSE_HITDIST
         vec4 noisy_diffuse = imageLoad(raw_diffuse, p);
-        imageStore(final_output, p, vec4(vec3(noisy_diffuse.a), 1.0));
+        imageStore(final_output, p, vec4(vec3(noisy_diffuse.a), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_SPECULAR_VARIANCE
         float specular_variance = out_specular.a;
-        imageStore(final_output, p, vec4(vec3(specular_variance), 1.0));
+        imageStore(final_output, p, vec4(vec3(specular_variance), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_UNFILTERED_SPECULAR_VARIANCE
         vec2 moments_specular = imageLoad(in_moments_specular, p).rg;
         float unfiltered_variance = max(1e-8, moments_specular.y - moments_specular.x * moments_specular.x);
-        imageStore(final_output, p, vec4(vec3(unfiltered_variance), 1.0));
+        imageStore(final_output, p, vec4(vec3(unfiltered_variance), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_REMODULATED_DENOISED_SPECULAR
         float metallic = metallic_roughness.r;
         float roughness = metallic_roughness.g;
@@ -268,20 +279,20 @@ void main()
         vec3 remodulated_spec = remodulated_spec
             * mix(vec3(approx_fresnel), albedo.rgb, metallic)
             / mix(approx_fresnel, 1, metallic);
-        imageStore(final_output, p, vec4(remodulated_spec, 1.0));
+        imageStore(final_output, p, vec4(remodulated_spec, output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_SPECULAR_HIT_DIST
         float hitdist = imageLoad(specular_hit_dist, p).r;
         // if (p.xy == ivec2(640, 360))
         // {
         //     debugPrintfEXT("hit t: %f", hitdist != 0.0 ? 1.0 / hitdist : 1e6);
         // }
-        imageStore(final_output, p, vec4(vec3(hitdist), 1.0));
+        imageStore(final_output, p, vec4(vec3(hitdist), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_TEMPORAL_GRADIENT_DIFFUSE
         vec2 gradient = pow(imageLoad(temporal_gradient, p).rg, vec2(8.0f));
-        imageStore(final_output, p, vec4(vec3(gradient.x), 1.0));
+        imageStore(final_output, p, vec4(vec3(gradient.x), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_TEMPORAL_GRADIENT_SPECULAR
         vec2 gradient = imageLoad(temporal_gradient, p).rg;
-        imageStore(final_output, p, vec4(vec3(gradient.y), 1.0));
+        imageStore(final_output, p, vec4(vec3(gradient.y), output_alpha));
 #elif FINAL_OUTPUT == OUTPUT_RAW_INPUT
 
 #endif

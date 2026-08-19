@@ -13,6 +13,8 @@
 #include "rt_common.hh"
 #include "timer.hh"
 
+#include <cstdint>
+
 namespace tr
 {
 
@@ -173,6 +175,9 @@ public:
         bool use_stereo_temporal_source = false;
         int temporal_source_camera_index = 0;
 
+        // Stable per-run offset for all native ReSTIR random streams.
+        uint32_t rng_seed = 0;
+
         bool expect_taa_jitter = false;
     };
 
@@ -185,7 +190,7 @@ public:
         const options& opt
     );
 
-    void reset_accumulation();
+    void reset_accumulation(bool reset_history = false);
     void set_stereo_temporal_source(const stereo_restir_stage* source);
 
 protected:
@@ -194,6 +199,7 @@ protected:
 private:
     void record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_index, int pass_index);
     void record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool final_pass, int pass_index);
+    void restore_input_layouts(vk::CommandBuffer cmd);
 
     scene_stage* scene_data;
 
@@ -221,10 +227,12 @@ private:
     std::optional<texture> spatial_mis_data;
     std::optional<texture> spatial_candidate_color;
 
-    // Present if accumulation is used. Otherwise, this data is placed
-    // temporarily in the gbuffer instead. Not supported with demodulation,
-    // which disables accumulation anyway.
-    std::optional<texture> cached_sample_color;
+    // Gather reads the selected value from one cache and writes the reservoir
+    // selected for the next pass to the other. Storage-image invocations have
+    // no defined ordering when a single image is used for both roles.
+    std::optional<texture> cached_sample_color[2];
+    int cached_sample_color_parity;
+    std::optional<texture> accumulated_color;
 
     // Even though textures are a bit clumsy, we pack our reservoir data there
     // to benefit from the locality-preserving curve that is likely used in
@@ -280,8 +288,10 @@ private:
 
     const stereo_restir_stage* stereo_temporal_source;
     options opt;
-    unsigned accumulated_samples;
+    uint32_t accumulated_samples;
     uint64_t valid_history_frame;
+    uint64_t temporal_light_revision;
+    uint64_t accumulation_scene_revision;
     timer stage_timer;
     timer canonical_timer;
     timer temporal_timer;

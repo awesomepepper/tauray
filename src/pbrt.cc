@@ -599,6 +599,10 @@ private:
         if(lower(type.text) != "perspective") fail(type.source, "Only perspective cameras are supported.");
         output.camera.present = true;
         output.camera.fov_degrees = float(scalar(params, "fov", 90));
+        if(!(output.camera.fov_degrees > 0.0f &&
+             output.camera.fov_degrees < 180.0f))
+            fail(directive.source,
+                "Perspective fov must be greater than 0 and less than 180 degrees.");
         output.camera.camera_from_world = state.ctm;
         output.camera.source = directive.source;
         if(params.find("lensradius") || params.find("focaldistance")) fail(directive.source, "Explicit PBRT depth of field is not supported.");
@@ -729,6 +733,9 @@ private:
                         fail(type_token.source, "Only RGB conductor eta/k values are supported.");
                     vec3 eta(eta_param->numbers[0],eta_param->numbers[1],eta_param->numbers[2]);
                     vec3 k(k_param->numbers[0],k_param->numbers[1],k_param->numbers[2]);
+                    if(any(lessThanEqual(eta, vec3(0))) || any(lessThan(k, vec3(0))))
+                        fail(type_token.source,
+                            "Conductor eta must be positive and k must be non-negative.");
                     material.albedo = ((eta-vec3(1))*(eta-vec3(1))+k*k)/((eta+vec3(1))*(eta+vec3(1))+k*k);
                 }
                 else material.albedo = vec3(0.955f, 0.638f, 0.538f);
@@ -747,6 +754,8 @@ private:
             {
                 if(eta->type != "float" || eta->numbers.size() != 1) fail(eta->source, "Only scalar dielectric eta is supported.");
                 material.ior = float(eta->numbers[0]);
+                if(!(material.ior > 0.0f))
+                    fail(eta->source, "Dielectric eta must be positive.");
             }
             material.roughness = parse_roughness(params, type_token);
             output.warnings.push_back("PBRT dielectric materials are approximated by Tauray's transmissive material model.");

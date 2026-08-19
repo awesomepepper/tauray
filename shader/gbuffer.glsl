@@ -1,5 +1,60 @@
 #ifndef GBUFFER_GLSL
 #define GBUFFER_GLSL
+
+#ifndef color_target_format
+#define color_target_format rgba16f
+#endif
+#ifndef diffuse_target_format
+#define diffuse_target_format rgba16f
+#endif
+#ifndef reflection_target_format
+#define reflection_target_format rgba16f
+#endif
+#ifndef irradiance_target_format
+#define irradiance_target_format rgba32f
+#endif
+#ifndef diffuse_only_target_format
+#define diffuse_only_target_format rgba16f
+#endif
+#ifndef temporal_gradient_target_format
+#define temporal_gradient_target_format rg8
+#endif
+#ifndef confidence_target_format
+#define confidence_target_format r16f
+#endif
+#ifndef albedo_target_format
+#define albedo_target_format rgba16f
+#endif
+#ifndef emission_target_format
+#define emission_target_format rgba16f
+#endif
+#ifndef curvature_target_format
+#define curvature_target_format r16f
+#endif
+#ifndef material_target_format
+#define material_target_format rgba8
+#endif
+#ifndef normal_target_format
+#define normal_target_format rg16_snorm
+#endif
+#ifndef flat_normal_target_format
+#define flat_normal_target_format rg16_snorm
+#endif
+#ifndef pos_target_format
+#define pos_target_format rgba32f
+#endif
+#ifndef screen_motion_target_format
+#define screen_motion_target_format rgba32f
+#endif
+#ifndef surface_key_target_format
+#define surface_key_target_format rg32ui
+#endif
+#ifndef instance_id_target_format
+#define instance_id_target_format r32i
+#endif
+#ifndef linear_depth_target_format
+#define linear_depth_target_format rgba32f
+#endif
 #include "material.glsl"
 #include "math.glsl"
 #extension GL_EXT_debug_printf : enable
@@ -8,7 +63,7 @@
 // Color
 //==============================================================================
 #ifdef COLOR_TARGET_BINDING
-layout(binding = COLOR_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray color_target;
+layout(binding = COLOR_TARGET_BINDING, set = 0, color_target_format) uniform image2DArray color_target;
 
 void write_gbuffer_color(vec4 color, ivec3 pos)
 {
@@ -58,7 +113,7 @@ vec4 sample_gbuffer_color(sampler2D tex, ivec2 p)
 // Diffuse lighting
 //==============================================================================
 #ifdef DIFFUSE_TARGET_BINDING
-layout(binding = DIFFUSE_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray diffuse_target;
+layout(binding = DIFFUSE_TARGET_BINDING, set = 0, diffuse_target_format) uniform image2DArray diffuse_target;
 
 void write_gbuffer_diffuse(vec4 light, ivec3 pos)
 {
@@ -108,7 +163,7 @@ vec4 sample_gbuffer_diffuse(sampler2D tex, ivec2 p)
 // Reflection
 //==============================================================================
 #ifdef REFLECTION_TARGET_BINDING
-layout(binding = REFLECTION_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray reflection_target;
+layout(binding = REFLECTION_TARGET_BINDING, set = 0, reflection_target_format) uniform image2DArray reflection_target;
 
 void write_gbuffer_reflection(vec4 light, ivec3 pos)
 {
@@ -153,7 +208,7 @@ vec4 read_gbuffer_reflection(ivec3 pos) { return vec4(0); }
 // Strict irradiance (E / pi)
 //==============================================================================
 #ifdef IRRADIANCE_TARGET_BINDING
-layout(binding = IRRADIANCE_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray irradiance_target;
+layout(binding = IRRADIANCE_TARGET_BINDING, set = 0, irradiance_target_format) uniform image2DArray irradiance_target;
 
 void accumulate_gbuffer_irradiance(
     vec4 irradiance, ivec3 pos, uint samples, uint previous_samples
@@ -186,7 +241,7 @@ vec4 read_gbuffer_irradiance(ivec3 pos) { return vec4(0); }
 // Primary diffuse lobe only
 //==============================================================================
 #ifdef DIFFUSE_ONLY_TARGET_BINDING
-layout(binding = DIFFUSE_ONLY_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray diffuse_only_target;
+layout(binding = DIFFUSE_ONLY_TARGET_BINDING, set = 0, diffuse_only_target_format) uniform image2DArray diffuse_only_target;
 
 void accumulate_gbuffer_diffuse_only(
     vec4 light, ivec3 pos, uint samples, uint previous_samples
@@ -216,7 +271,7 @@ vec4 read_gbuffer_diffuse_only(ivec3 pos) { return vec4(0); }
 // Albedo
 //==============================================================================
 #ifdef ALBEDO_TARGET_BINDING
-layout(binding = ALBEDO_TARGET_BINDING, set = 0, rgba16) uniform image2DArray albedo_target;
+layout(binding = ALBEDO_TARGET_BINDING, set = 0, albedo_target_format) uniform image2DArray albedo_target;
 
 void write_gbuffer_albedo(vec4 albedo, ivec3 pos)
 {
@@ -252,7 +307,7 @@ vec4 sample_gbuffer_albedo(sampler2D tex, ivec2 p)
 //==============================================================================
 
 #ifdef EMISSION_TARGET_BINDING
-layout(binding = EMISSION_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray emission_target;
+layout(binding = EMISSION_TARGET_BINDING, set = 0, emission_target_format) uniform image2DArray emission_target;
 
 void write_gbuffer_emission(vec3 emission, ivec3 pos) { imageStore(emission_target, pos, vec4(emission, 0)); }
 vec3 read_gbuffer_emission(ivec3 pos) { return imageLoad(emission_target, pos).xyz; }
@@ -284,7 +339,7 @@ vec3 sample_gbuffer_emission(sampler2D tex, ivec2 p)
 //==============================================================================
 
 #ifdef CURVATURE_TARGET_BINDING
-layout(binding = CURVATURE_TARGET_BINDING, set = 0, r32f) uniform image2DArray curvature_target;
+layout(binding = CURVATURE_TARGET_BINDING, set = 0, curvature_target_format) uniform image2DArray curvature_target;
 
 void write_gbuffer_curvature(float curvature, ivec3 pos) { imageStore(curvature_target, pos, vec4(curvature)); }
 float read_gbuffer_curvature(ivec3 pos) { return imageLoad(curvature_target, pos).x; }
@@ -318,7 +373,22 @@ float sample_gbuffer_curvature(sampler2D tex, ivec2 p)
 vec4 pack_gbuffer_material(sampled_material mat)
 {
     float ior = mat.ior_out / mat.ior_in;
-    return vec4(mat.metallic, mat.roughness, ior*0.25f, mat.transmittance);
+    if(isnan(ior) || isinf(ior) || ior <= 0.0f)
+        ior = 1.0f;
+
+    // Preserve which side of the interface the ray is on while mapping the
+    // positive, unbounded IOR ratio to UNORM. 128/255 represents exactly 1,
+    // avoiding artificial Fresnel reflection at matching IORs. The previous
+    // linear ior/4 encoding silently clamped all ratios above four.
+    const float center = 128.0f / 255.0f;
+    float packed_ior = ior <= 1.0f ?
+        center * ior : 1.0f - (1.0f - center) / ior;
+    return vec4(
+        clamp(mat.metallic, 0.0f, 1.0f),
+        clamp(mat.roughness, 0.0f, 1.0f),
+        packed_ior,
+        clamp(mat.transmittance, 0.0f, 1.0f)
+    );
 }
 
 sampled_material unpack_gbuffer_material(vec4 packed_mat, vec4 albedo, vec3 emission)
@@ -330,7 +400,11 @@ sampled_material unpack_gbuffer_material(vec4 packed_mat, vec4 albedo, vec3 emis
     ret.emission = emission;
     ret.transmittance = packed_mat[3];
     ret.ior_in = 1.0f;
-    ret.ior_out = packed_mat[2] * 4.0f;
+    const float center = 128.0f / 255.0f;
+    float packed_ior = clamp(packed_mat[2], 1.0f / 255.0f, 254.0f / 255.0f);
+    ret.ior_out = packed_ior <= center ?
+        packed_ior / center :
+        (1.0f - center) / (1.0f - packed_ior);
     ret.f0 = (ret.ior_out - ret.ior_in)/(ret.ior_out + ret.ior_in);
     ret.f0 *= ret.f0;
     ret.flags = MATERIAL_FLAG_DOUBLE_SIDED;
@@ -340,7 +414,7 @@ sampled_material unpack_gbuffer_material(vec4 packed_mat, vec4 albedo, vec3 emis
 }
 
 #ifdef MATERIAL_TARGET_BINDING
-layout(binding = MATERIAL_TARGET_BINDING, set = 0, rgba8) uniform image2DArray material_target;
+layout(binding = MATERIAL_TARGET_BINDING, set = 0, material_target_format) uniform image2DArray material_target;
 
 void write_gbuffer_material(sampled_material mat, ivec3 pos)
 {
@@ -413,7 +487,7 @@ vec3 unpack_gbuffer_normal(vec2 packed_normal)
 //==============================================================================
 
 #ifdef NORMAL_TARGET_BINDING
-layout(binding = NORMAL_TARGET_BINDING, set = 0, rg16_snorm) uniform image2DArray normal_target;
+layout(binding = NORMAL_TARGET_BINDING, set = 0, normal_target_format) uniform image2DArray normal_target;
 
 void write_gbuffer_normal(vec3 normal, ivec3 pos)
 {
@@ -455,12 +529,12 @@ vec3 sample_gbuffer_normal(sampler2D tex, ivec2 p)
 //==============================================================================
 
 #ifdef FLAT_NORMAL_TARGET_BINDING
-layout(binding = FLAT_NORMAL_TARGET_BINDING, set = 0, rg16_snorm) uniform image2DArray flat_normal_target;
+layout(binding = FLAT_NORMAL_TARGET_BINDING, set = 0, flat_normal_target_format) uniform image2DArray flat_normal_target;
 
 void write_gbuffer_flat_normal(vec3 normal, ivec3 pos)
 {
     imageStore(
-        normal_target, pos,
+        flat_normal_target, pos,
         vec4(pack_gbuffer_normal(normal), 0, 0)
     );
 }
@@ -492,7 +566,7 @@ vec3 read_gbuffer_flat_normal(ivec3 pos) { return vec3(0,0,1); }
 //==============================================================================
 
 #ifdef POS_TARGET_BINDING
-layout(binding = POS_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray pos_target;
+layout(binding = POS_TARGET_BINDING, set = 0, pos_target_format) uniform image2DArray pos_target;
 
 void write_gbuffer_pos(vec3 view_pos, ivec3 pos)
 {
@@ -531,7 +605,7 @@ vec3 sample_gbuffer_position(sampler2D tex, ivec2 p)
 //==============================================================================
 
 #ifdef SCREEN_MOTION_TARGET_BINDING
-layout(binding = SCREEN_MOTION_TARGET_BINDING, set = 0, rg32f) uniform image2DArray screen_motion_target;
+layout(binding = SCREEN_MOTION_TARGET_BINDING, set = 0, screen_motion_target_format) uniform image2DArray screen_motion_target;
 
 void write_gbuffer_screen_motion(vec3 prev_frag_uv, ivec3 pos)
 {
@@ -588,7 +662,7 @@ vec2 sample_gbuffer_screen_motion(sampler2D tex, ivec2 p)
 //==============================================================================
 
 #ifdef SURFACE_KEY_TARGET_BINDING
-layout(binding = SURFACE_KEY_TARGET_BINDING, set = 0, rg32ui) uniform uimage2DArray surface_key_target;
+layout(binding = SURFACE_KEY_TARGET_BINDING, set = 0, surface_key_target_format) uniform uimage2DArray surface_key_target;
 
 void write_gbuffer_surface_key(uvec2 key, ivec3 pos)
 {
@@ -627,7 +701,7 @@ uvec2 sample_gbuffer_surface_key(usampler2D tex, ivec2 p)
 //==============================================================================
 
 #ifdef INSTANCE_ID_TARGET_BINDING
-layout(binding = INSTANCE_ID_TARGET_BINDING, set = 0, r32i) uniform iimage2DArray instance_id_target;
+layout(binding = INSTANCE_ID_TARGET_BINDING, set = 0, instance_id_target_format) uniform iimage2DArray instance_id_target;
 
 void write_gbuffer_instance_id(int id, ivec3 pos)
 {
@@ -661,7 +735,7 @@ int read_gbuffer_instance_id(ivec3 pos) { return 0; }
 //==============================================================================
 
 #ifdef LINEAR_DEPTH_TARGET_BINDING
-layout(binding = LINEAR_DEPTH_TARGET_BINDING, set = 0, rgba32f) uniform image2DArray linear_depth_target;
+layout(binding = LINEAR_DEPTH_TARGET_BINDING, set = 0, linear_depth_target_format) uniform image2DArray linear_depth_target;
 
 void write_gbuffer_linear_depth(ivec3 pos)
 {

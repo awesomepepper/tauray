@@ -168,9 +168,42 @@ bool update_reservoir(
     float resampling_weight,// w_i
     float confidence // c
 ){
-    r.sum_weight += resampling_weight;
-    r.confidence += confidence;
-    if(rand * r.sum_weight < resampling_weight)
+    // Reject invalid shifted samples locally instead of allowing one NaN or
+    // negative weight to poison the complete reservoir.
+    if(isnan(target_function_value) || isinf(target_function_value) ||
+       target_function_value < 0.0f)
+        target_function_value = 0.0f;
+    if(isnan(resampling_weight) || isinf(resampling_weight) ||
+       resampling_weight < 0.0f)
+        resampling_weight = 0.0f;
+    if(isnan(confidence) || isinf(confidence) || confidence < 0.0f)
+        confidence = 0.0f;
+    if(isnan(r.sum_weight) || isinf(r.sum_weight) || r.sum_weight < 0.0f)
+        r.sum_weight = 0.0f;
+    if(isnan(r.confidence) || isinf(r.confidence) || r.confidence < 0.0f)
+        r.confidence = 0.0f;
+
+    float old_sum = r.sum_weight;
+    float new_sum = old_sum + resampling_weight;
+    bool select_sample = false;
+    if(isinf(new_sum))
+    {
+        float scale = max(old_sum, resampling_weight);
+        float normalized_old = old_sum / scale;
+        float normalized_weight = resampling_weight / scale;
+        select_sample = clamp(rand, 0.0f, 1.0f) *
+            (normalized_old + normalized_weight) < normalized_weight;
+        r.sum_weight = 3.402823466e+38f;
+    }
+    else
+    {
+        r.sum_weight = new_sum;
+        select_sample = clamp(rand, 0.0f, 1.0f) * r.sum_weight <
+            resampling_weight;
+    }
+
+    r.confidence = min(r.confidence + confidence, 3.402823466e+38f);
+    if(select_sample)
     {
         r.target_function_value = target_function_value;
         return true;

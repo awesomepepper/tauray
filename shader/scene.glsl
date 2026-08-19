@@ -44,7 +44,7 @@ struct instance
 {
     int light_base_id;
     int sh_grid_index;
-    uint pad;
+    uint has_prev_pos_data;
     float shadow_terminator_mul;
     mat4 model;
     mat4 model_normal;
@@ -84,6 +84,14 @@ layout(binding = 5, set = SCENE_SET) buffer index_buffer
 
 layout(binding = 6, set = SCENE_SET) uniform sampler2D textures[];
 
+// Animated meshes retain their previous model-space positions in a compact
+// vec4 stream. Static instances bind a harmless placeholder and are guarded by
+// instance.has_prev_pos_data before this array is read.
+layout(binding = 12, set = SCENE_SET, scalar) readonly buffer previous_vertex_position_buffer
+{
+    vec4 p[];
+} previous_vertex_positions[];
+
 #ifdef USE_EXPLICIT_GRADIENTS
 sampled_material sample_material(material mat, inout vertex_data v, vec2 duvdx, vec2 duvdy)
 #define sample_texture(index, uv) \
@@ -101,10 +109,18 @@ sampled_material sample_material(material mat, inout vertex_data v)
         tex_col.rgb = inverse_srgb_correction(tex_col.rgb);
         res.albedo *= tex_col;
     }
+    if(any(isnan(res.albedo)) || any(isinf(res.albedo)))
+        res.albedo = vec4(0.0f);
+    else
+        res.albedo = clamp(res.albedo, vec4(0.0f), vec4(1.0f));
 
     vec2 mr = mat.metallic_roughness_factor.xy;
     if(mat.metallic_roughness_tex_id >= 0)
         mr *= sample_texture(mat.metallic_roughness_tex_id, v.uv).bg;
+    if(any(isnan(mr)) || any(isinf(mr)))
+        mr = vec2(0.0f, 1.0f);
+    else
+        mr = clamp(mr, vec2(0.0f), vec2(1.0f));
     res.metallic = mr.x;
     // Squaring the roughness is just a thing artists like for some reason,
     // which is why roughness textures are authored to expect that. Which is why
@@ -136,17 +152,26 @@ sampled_material sample_material(material mat, inout vertex_data v)
     res.emission = mat.emission_factor.rgb;
     if(mat.emission_tex_id >= 0)
         res.emission *= sample_texture(mat.emission_tex_id, v.uv).rgb;
+    if(any(isnan(res.emission)) || any(isinf(res.emission)))
+        res.emission = vec3(0.0f);
+    else
+        res.emission = max(res.emission, vec3(0.0f));
 
-    res.transmittance = mat.transmittance;
+    res.transmittance =
+        isnan(mat.transmittance) || isinf(mat.transmittance) ? 0.0f :
+        clamp(mat.transmittance, 0.0f, 1.0f);
+    float ior = mat.ior;
+    if(isnan(ior) || isinf(ior) || ior <= 0.0f)
+        ior = 1.45f;
     if(v.back_facing && res.transmittance > 0.0001f)
     {
-        res.ior_in = mat.ior;
+        res.ior_in = ior;
         res.ior_out = 1.0f;
     }
     else
     {
         res.ior_in = 1.0f;
-        res.ior_out = mat.ior;
+        res.ior_out = ior;
     }
 
     float f0 = (res.ior_out-res.ior_in)/(res.ior_out+res.ior_in);

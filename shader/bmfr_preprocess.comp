@@ -13,16 +13,16 @@
 
 layout (local_size_x = 16, local_size_y = 16) in;
 
-layout(binding = 0, set = 0, rgba16f) uniform image2DArray in_color;
-layout(binding = 1, set = 0, rgba16f) uniform readonly image2DArray in_diffuse;
-layout(binding = 2, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
+layout(binding = 0, set = 0, color_target_format) uniform image2DArray in_color;
+layout(binding = 1, set = 0, diffuse_target_format) uniform readonly image2DArray in_diffuse;
+layout(binding = 2, set = 0, albedo_target_format) uniform readonly image2DArray in_albedo;
 layout(binding = 3, set = 0, rgba16f) uniform image2DArray tmp_noisy[2];
 layout(binding = 4, set = 0, rgba16f) uniform image2DArray bmfr_diffuse_hist;
-layout(binding = 5, set = 0, rg16_snorm) uniform readonly image2DArray in_normal;
-layout(binding = 6, set = 0, rgba16f) uniform readonly image2DArray in_pos;
-layout(binding = 7, set = 0,rg16_snorm) uniform readonly image2DArray previous_normal;
-layout(binding = 8, set = 0, rgba32f) uniform readonly image2DArray previous_pos;
-layout(binding = 9, set = 0, rg32f) uniform readonly image2DArray in_screen_motion;
+layout(binding = 5, set = 0, normal_target_format) uniform readonly image2DArray in_normal;
+layout(binding = 6, set = 0, pos_target_format) uniform readonly image2DArray in_pos;
+layout(binding = 7, set = 0, normal_target_format) uniform readonly image2DArray previous_normal;
+layout(binding = 8, set = 0, pos_target_format) uniform readonly image2DArray previous_pos;
+layout(binding = 9, set = 0, screen_motion_target_format) uniform readonly image2DArray in_screen_motion;
 layout(binding = 10, set = 0, rg16f) uniform image2DArray prev_pixel;
 layout(binding = 11, set = 0, rgba16f) uniform readonly image2DArray bmfr_specular_hist;
 layout(binding = 12, set = 0) uniform uniform_buffer_t
@@ -47,12 +47,12 @@ vec3 get_specular(ivec3 p)
 
 int mirror(int index, int size)
 {
-    if (index < 0)
-        index = abs(index) - 1;
-    else if (index >= size)
-        index = 2 * size - index - 1;
+    if(size <= 1)
+        return 0;
 
-    return index;
+    const int period = 2 * size;
+    index = ((index % period) + period) % period;
+    return index < size ? index : period - index - 1;
 }
 
 ivec2 mirror(ivec2 index, ivec2 size)
@@ -65,8 +65,18 @@ ivec2 mirror(ivec2 index, ivec2 size)
 
 bool keep(ivec3 samplepos, vec3 current_normal, vec3 current_pos)
 {
-    vec3 pos_diff = current_pos - imageLoad(previous_pos, samplepos).xyz;
-    vec3 normal = unpack_gbuffer_normal(imageLoad(previous_normal, samplepos).xy);
+    if(any(lessThan(samplepos.xy, ivec2(0))) ||
+       any(greaterThanEqual(samplepos.xy, control.size)))
+        return false;
+
+    vec3 previous_position = imageLoad(previous_pos, samplepos).xyz;
+    vec3 pos_diff = current_pos - previous_position;
+    vec3 normal = unpack_gbuffer_normal(
+        imageLoad(previous_normal, samplepos).xy
+    );
+    if(any(isnan(previous_position)) || any(isinf(previous_position)) ||
+       any(isnan(normal)) || any(isinf(normal)))
+        return false;
 
 #if 1
     float diffsquared = dot(pos_diff, pos_diff);
@@ -81,15 +91,11 @@ bool keep(ivec3 samplepos, vec3 current_normal, vec3 current_pos)
     }
 
     bool keep =
-    all(lessThan(samplepos.xy, control.size))
-    && all(greaterThanEqual(samplepos.xy, ivec2(0)))
-    && dot(normal, current_normal) > COS_LIMIT
+    dot(normal, current_normal) > COS_LIMIT
     && w > DISCARD_LIMIT;
 #else
     bool keep =
-    all(lessThan(samplepos.xy, control.size))
-    && all(greaterThanEqual(samplepos.xy, ivec2(0)))
-    && dot(normal, current_normal) > COS_LIMIT
+    dot(normal, current_normal) > COS_LIMIT
     && dot(pos_diff, pos_diff) < SQRD_DIST_LIMIT;
 #endif
 
@@ -113,9 +119,15 @@ void main()
     vec3 curr_pos = imageLoad(in_pos, p).xyz;
     float sum_w = 0.0;
     {
-        vec2 motion = vec2(imageLoad(in_screen_motion,p));
-        motion.y = 1.f - motion.y;
-        motion = motion * vec2(control.size) - vec2(0.5);
+        vec2 motion = imageLoad(in_screen_motion, p).xy;
+        bool history_available = uniform_buffer.frame_counter > 0u &&
+            !any(isnan(motion)) && !any(isinf(motion));
+        if(history_available)
+        {
+            motion.y = 1.f - motion.y;
+            motion = motion * vec2(control.size) - vec2(0.5);
+        }
+        else motion = vec2(0.0f);
 
         ivec3 tl_sample = ivec3(floor(vec3(motion.x, motion.y, p.z)));
         ivec3 tr_sample = ivec3(floor(vec3(tl_sample.x+1, tl_sample.y, p.z)));
@@ -123,10 +135,14 @@ void main()
         ivec3 br_sample = ivec3(floor(vec3(tl_sample.x+1, tl_sample.y+1, p.z)));
         //Discard samples
 
-        bool keep_tl = keep(tl_sample, curr_normal, curr_pos);
-        bool keep_tr = keep(tr_sample, curr_normal, curr_pos);
-        bool keep_bl = keep(bl_sample, curr_normal, curr_pos);
-        bool keep_br = keep(br_sample, curr_normal, curr_pos);
+        bool keep_tl = history_available &&
+            keep(tl_sample, curr_normal, curr_pos);
+        bool keep_tr = history_available &&
+            keep(tr_sample, curr_normal, curr_pos);
+        bool keep_bl = history_available &&
+            keep(bl_sample, curr_normal, curr_pos);
+        bool keep_br = history_available &&
+            keep(br_sample, curr_normal, curr_pos);
 
         vec4 tl = keep_tl ? imageLoad(bmfr_diffuse_hist, tl_sample) : vec4(0);
         vec4 tr = keep_tr ? imageLoad(bmfr_diffuse_hist, tr_sample) : vec4(0);
@@ -138,7 +154,8 @@ void main()
         vec4 bl_spec = keep_bl ? imageLoad(bmfr_specular_hist, bl_sample) : vec4(0);
         vec4 br_spec = keep_br ? imageLoad(bmfr_specular_hist, br_sample) : vec4(0);
 
-        if (all(lessThan(pixel_without_mirror, control.size.xy)))
+        if(all(greaterThanEqual(pixel_without_mirror, ivec2(0))) &&
+           all(lessThan(pixel_without_mirror, control.size.xy)))
         {
             uint accepts = 0;
             ivec4 keep_vec = ivec4(keep_tl, keep_tr, keep_bl, keep_br);

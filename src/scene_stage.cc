@@ -35,7 +35,7 @@ struct instance_buffer
     // array.
     int32_t light_base_id;
     int32_t sh_grid_index;
-    uint32_t pad;
+    uint32_t has_prev_pos_data;
     float shadow_terminator_mul;
     pmat4 model;
     pmat4 model_normal;
@@ -68,7 +68,7 @@ struct point_light_entry
     :   color(pl.get_color()), dir(vec3(0)), pos(t.get_global_position()),
         radius(pl.get_radius()), dir_cutoff(0.0f), dir_falloff(0.0f),
         cutoff_radius(pl.get_cutoff_radius()), spot_radius(-1.0f),
-        shadow_map_index(shadow_map_index)
+        shadow_map_index(shadow_map_index), padding(0)
     {
     }
 
@@ -81,7 +81,7 @@ struct point_light_entry
         spot_radius(
             sl.get_cutoff_radius() * tan(radians(sl.get_cutoff_angle()))
         ),
-        shadow_map_index(shadow_map_index)
+        shadow_map_index(shadow_map_index), padding(0)
     {
     }
 
@@ -237,6 +237,8 @@ scene_stage::scene_stage(device_mask dev, const options& opt)
     envmap_change_counter(1),
     geometry_change_counter(1),
     light_change_counter(1),
+    temporal_light_revision(1),
+    accumulation_revision(1),
     geometry_outdated(true),
     lights_outdated(true),
     force_instance_refresh_frames(0),
@@ -369,13 +371,18 @@ scene_stage::scene_stage(device_mask dev, const options& opt)
                 vk::BufferUsageFlagBits::eAccelerationStructureBuildInputReadOnlyKHR
             );
 
-            light_blas.emplace(
-                dev,
-                std::vector<bottom_level_acceleration_structure::entry>{
-                    {nullptr, opt.max_lights, &light_aabb_buffer, mat4(1.0f), true}
-                },
-                false, true, false
-            );
+            const size_t light_blas_count = opt.track_prev_tlas ? 2 : 1;
+            for(size_t i = 0; i < light_blas_count; ++i)
+            {
+                light_blas[i].emplace(
+                    dev,
+                    std::vector<bottom_level_acceleration_structure::entry>{
+                        {nullptr, opt.max_lights, &light_aabb_buffer,
+                         mat4(1.0f), true}
+                    },
+                    false, true, false
+                );
+            }
         }
     }
 }
@@ -401,6 +408,18 @@ void scene_stage::set_scene(scene* target)
     envmap_change_counter++;
     geometry_change_counter++;
     light_change_counter++;
+    temporal_light_revision++;
+    accumulation_revision++;
+    environment_state.clear();
+    temporal_light_state.clear();
+    material_state.clear();
+    joint_state.clear();
+    sh_grid_state.clear();
+    previous_point_light_entries.clear();
+    backward_instance_ids.clear();
+    forward_instance_ids.clear();
+    backward_point_light_ids.clear();
+    forward_point_light_ids.clear();
     geometry_outdated = true;
     lights_outdated = true;
 }
@@ -429,6 +448,16 @@ bool scene_stage::check_update(uint32_t /*categories*/, uint32_t& prev_counter) 
 bool scene_stage::has_prev_tlas() const
 {
     return opt.track_prev_tlas;
+}
+
+uint64_t scene_stage::get_temporal_light_revision() const
+{
+    return temporal_light_revision;
+}
+
+uint64_t scene_stage::get_accumulation_revision() const
+{
+    return accumulation_revision;
 }
 
 environment_map* scene_stage::get_environment_map() const
@@ -668,17 +697,23 @@ int scene_stage::get_shadow_map_index(const light* l)
     return shadow_maps[it->second].map_index;
 }
 
-bool scene_stage::refresh_instance_cache()
+bool scene_stage::refresh_instance_cache(bool* render_state_changed)
 {
     uint64_t frame_counter = get_context()->get_frame_counter();
     uint32_t i = 0;
     entity last_object_id = INVALID_ENTITY;
     group_cache.clear();
 
+    // The current pass rewrites instances in its new traversal order. Keep a
+    // stable copy for validating temporal IDs, since a previous ID need not be
+    // equal to the slot currently being written after insertion/removal.
+    const std::vector<instance> previous_instances = instances;
+
     prev_instance_count = backward_instance_ids.size();
     backward_instance_ids.clear();
 
     bool scene_changed = false;
+    bool transform_changed = false;
 
     auto add_instances = [&](bool static_mesh, bool static_transformable){
         cur_scene->foreach([&](entity id, transformable& t, model& mod, temporal_instance_data* td){
@@ -755,9 +790,31 @@ bool scene_stage::refresh_instance_cache()
                     scene_changed = true;
                 }
                 instance& inst = instances[i];
+                // A temporal instance ID is only meaningful when it still
+                // names the same mesh/material slot. A model replacement can
+                // keep the same group count while changing triangle counts;
+                // mapping that old primitive ID into the new mesh can index
+                // past its buffers (and reusing an old path with a different
+                // material is invalid even when the topology happens to fit).
+                const bool temporal_slot_matches =
+                    prev_i < previous_instances.size() &&
+                    previous_instances[prev_i].m == vg.m &&
+                    previous_instances[prev_i].mat == &vg.mat &&
+                    previous_instances[prev_i].mod == &mod;
+                const uint32_t mapped_prev_i =
+                    temporal_slot_matches ? prev_i : 0xFFFFFFFFu;
 
+                // Opaque and face-culling flags are baked into the BLAS. Fold
+                // them into its cache key so mutable material flags cannot
+                // accidentally reuse an incompatible acceleration structure.
+                uint64_t blas_id = hash_combine(
+                    vg.m->get_id(), uint64_t(vg.mat.double_sided)
+                );
+                blas_id = hash_combine(
+                    blas_id, uint64_t(vg.mat.potentially_transparent())
+                );
                 assign_group_cache(
-                    vg.m->get_id(),
+                    blas_id,
                     static_mesh,
                     static_transformable,
                     id,
@@ -798,9 +855,10 @@ bool scene_stage::refresh_instance_cache()
                         inst.transform = transform;
                         inst.normal_transform = normal_transform;
                         inst.last_refresh_frame = frame_counter;
+                        transform_changed = true;
                     }
                 }
-                backward_instance_ids.push_back(prev_i);
+                backward_instance_ids.push_back(mapped_prev_i);
                 if(prev_i != 0xFFFFFFFFu)
                     prev_i++;
                 ++i;
@@ -822,6 +880,8 @@ bool scene_stage::refresh_instance_cache()
     if(instances.size() > opt.max_instances)
         throw std::runtime_error("The scene has more meshes than max_instances allows!");
 
+    if(render_state_changed)
+        *render_state_changed |= scene_changed || transform_changed;
     return scene_changed;
 }
 
@@ -1024,15 +1084,59 @@ void scene_stage::update_temporal_tables(uint32_t frame_index)
     size_t end_offset = point_light_forward_map_offset + std::max((size_t)1, forward_point_light_ids.size()) * sizeof(uint32_t);
 
     geometry_outdated |= temporal_tables.resize(end_offset);
-    temporal_tables.update(frame_index, backward_instance_ids.data(), instance_backward_map_offset, backward_instance_ids.size() * sizeof(uint32_t));
-    temporal_tables.update(frame_index, forward_instance_ids.data(), instance_forward_map_offset, forward_instance_ids.size() * sizeof(uint32_t));
-    temporal_tables.update(frame_index, backward_point_light_ids.data(), point_light_backward_map_offset, backward_point_light_ids.size() * sizeof(uint32_t));
-    temporal_tables.update(frame_index, forward_point_light_ids.data(), point_light_forward_map_offset, forward_point_light_ids.size() * sizeof(uint32_t));
+    const uint32_t invalid_id = 0xFFFFFFFFu;
+    auto update_table = [&](const std::vector<uint32_t>& table, size_t offset)
+    {
+        if(table.empty())
+        {
+            // Empty storage-buffer ranges still occupy one uint so Vulkan can
+            // bind them.  Initialize that dummy entry as an invalid mapping;
+            // its shader-visible length is one, so leaving it undefined would
+            // turn an accidental index zero into a random valid ID.
+            temporal_tables.update(
+                frame_index, &invalid_id, offset, sizeof(invalid_id)
+            );
+        }
+        else
+        {
+            temporal_tables.update(
+                frame_index, table.data(), offset,
+                table.size() * sizeof(uint32_t)
+            );
+        }
+    };
+    update_table(backward_instance_ids, instance_backward_map_offset);
+    update_table(forward_instance_ids, instance_forward_map_offset);
+    update_table(backward_point_light_ids, point_light_backward_map_offset);
+    update_table(forward_point_light_ids, point_light_forward_map_offset);
 }
 
 void scene_stage::update(uint32_t frame_index)
 {
     if(!cur_scene) return;
+
+    bool descriptor_ranges_outdated = false;
+    bool accumulation_outdated = false;
+    auto append_float_bits = [](std::vector<uint32_t>& state, float value)
+    {
+        uint32_t bits;
+        static_assert(sizeof(bits) == sizeof(value));
+        memcpy(&bits, &value, sizeof(bits));
+        state.push_back(bits);
+    };
+    auto append_pointer_bits = [](std::vector<uint32_t>& state, const void* value)
+    {
+        uintptr_t bits = reinterpret_cast<uintptr_t>(value);
+        state.push_back(uint32_t(bits));
+        if constexpr(sizeof(uintptr_t) > sizeof(uint32_t))
+            state.push_back(uint32_t(bits >> 32u));
+    };
+    auto append_matrix_bits = [&](std::vector<uint32_t>& state, const mat4& value)
+    {
+        for(int column = 0; column < 4; ++column)
+            for(int row = 0; row < 4; ++row)
+                append_float_bits(state, value[column][row]);
+    };
 
     environment_map* new_envmap = tr::get_environment_map(*cur_scene);
     bool envmap_outdated = false;
@@ -1041,6 +1145,7 @@ void scene_stage::update(uint32_t frame_index)
         envmap = new_envmap;
         envmap_change_counter++;
         envmap_outdated = true;
+        accumulation_outdated = true;
     }
 
     vec3 new_ambient = tr::get_ambient_light(*cur_scene);
@@ -1048,29 +1153,188 @@ void scene_stage::update(uint32_t frame_index)
     {
         ambient = new_ambient;
         lights_outdated = true;
+        accumulation_outdated = true;
     }
 
-    geometry_outdated |= refresh_instance_cache();
+    geometry_outdated |= refresh_instance_cache(&accumulation_outdated);
     track_shadow_maps(*cur_scene);
 
+    // Point/spot lights have explicit previous-frame buffers and ID maps.
+    // Environment and directional lights do not, so retain an exact CPU-side
+    // state signature and let temporal consumers reject history on change.
+    std::vector<uint32_t> new_temporal_light_state;
+    auto append_uint = [&](uint32_t value)
+    {
+        new_temporal_light_state.push_back(value);
+    };
+    auto append_float = [&](float value)
+    {
+        append_float_bits(new_temporal_light_state, value);
+    };
+
+    std::vector<uint32_t> new_environment_state;
+    auto append_environment_uint = [&](uint32_t value)
+    {
+        new_environment_state.push_back(value);
+        append_uint(value);
+    };
+    auto append_environment_float = [&](float value)
+    {
+        append_float_bits(new_environment_state, value);
+        append_float(value);
+    };
+
+    // Materials are public mutable structs, so adding/removing scene
+    // components is not sufficient change tracking. Snapshot every field
+    // consumed by the GPU, including texture/sampler identities.
+    std::vector<uint32_t> new_material_state;
+    auto append_material_uint = [&](uint32_t value)
+    {
+        new_material_state.push_back(value);
+    };
+    auto append_material_float = [&](float value)
+    {
+        append_float_bits(new_material_state, value);
+    };
+    auto append_material_pointer = [&](const void* value)
+    {
+        append_pointer_bits(new_material_state, value);
+    };
+    for(const instance& inst: instances)
+    {
+        const material& mat = *inst.mat;
+        // This model parameter is stored next to the material in the GPU
+        // instance record and is mutable without a scene event as well.
+        append_material_float(inst.mod->get_shadow_terminator_offset());
+        for(int component = 0; component < 4; ++component)
+            append_material_float(mat.albedo_factor[component]);
+        append_material_float(mat.metallic_factor);
+        append_material_float(mat.roughness_factor);
+        append_material_float(mat.normal_factor);
+        append_material_float(mat.ior);
+        for(int component = 0; component < 3; ++component)
+            append_material_float(mat.emission_factor[component]);
+        append_material_float(mat.transmittance);
+        append_material_uint(mat.double_sided ? 1u : 0u);
+        append_material_uint(mat.transient ? 1u : 0u);
+        const combined_tex_sampler textures[] = {
+            mat.albedo_tex,
+            mat.metallic_roughness_tex,
+            mat.normal_tex,
+            mat.emission_tex
+        };
+        for(const combined_tex_sampler& texture: textures)
+        {
+            append_material_pointer(texture.first);
+            append_material_pointer(texture.second);
+        }
+    }
+    if(new_material_state != material_state)
+    {
+        material_state = std::move(new_material_state);
+        geometry_outdated = true;
+        accumulation_outdated = true;
+        force_instance_refresh_frames = MAX_FRAMES_IN_FLIGHT;
+        // There is no previous-material buffer. History produced before this
+        // change therefore cannot be evaluated consistently by ReSTIR.
+        temporal_light_revision++;
+        // refresh_instance_cache() already built group_cache using the new
+        // material flags; populate any newly keyed BLAS entries now.
+        ensure_blas();
+    }
+    uintptr_t env_identity = reinterpret_cast<uintptr_t>(envmap);
+    append_environment_uint(uint32_t(env_identity));
+    if constexpr(sizeof(uintptr_t) > sizeof(uint32_t))
+        append_environment_uint(uint32_t(env_identity >> 32u));
+    if(envmap)
+    {
+        vec3 factor = envmap->get_factor();
+        append_environment_float(factor.x);
+        append_environment_float(factor.y);
+        append_environment_float(factor.z);
+        append_environment_uint(uint32_t(envmap->get_projection()));
+        mat4 transform = envmap->get_global_transform();
+        for(int column = 0; column < 4; ++column)
+            for(int row = 0; row < 4; ++row)
+                append_environment_float(transform[column][row]);
+    }
+    if(new_environment_state != environment_state)
+    {
+        environment_state = std::move(new_environment_state);
+        // envmap_stage records the factor/projection into push constants, so
+        // an in-place mutation needs the same invalidation as replacing the
+        // component.  Avoid a redundant increment when replacement was
+        // already detected above.
+        if(!envmap_outdated)
+        {
+            envmap_change_counter++;
+            envmap_outdated = true;
+        }
+    }
+    append_uint(uint32_t(cur_scene->count<directional_light>()));
+    cur_scene->foreach(
+        [&](transformable& t, directional_light& dl)
+        {
+            vec3 color = dl.get_color();
+            vec3 direction = t.get_global_direction();
+            append_float(color.x);
+            append_float(color.y);
+            append_float(color.z);
+            append_float(direction.x);
+            append_float(direction.y);
+            append_float(direction.z);
+            append_float(dl.get_angle());
+            append_uint(uint32_t(get_shadow_map_index(&dl)));
+        }
+    );
+    if(new_temporal_light_state != temporal_light_state)
+    {
+        temporal_light_state = std::move(new_temporal_light_state);
+        temporal_light_revision++;
+        accumulation_outdated = true;
+    }
+
     uint64_t frame_counter = get_context()->get_frame_counter();
+    std::vector<uint32_t> new_joint_state;
     cur_scene->foreach([&](model& mod){
         if(mod.has_joints_buffer())
+        {
+            append_pointer_bits(new_joint_state, &mod);
+            new_joint_state.push_back(uint32_t(mod.get_joints().size()));
+            for(const model::joint_data& joint: mod.get_joints())
+            {
+                append_matrix_bits(
+                    new_joint_state,
+                    joint.node->get_global_transform() *
+                        joint.inverse_bind_matrix
+                );
+            }
             mod.update_joints(frame_index);
+        }
     });
+    if(new_joint_state != joint_state)
+    {
+        joint_state = std::move(new_joint_state);
+        accumulation_outdated = true;
+        // Previous-position data is enough for primary-hit motion vectors,
+        // but previous skinned normals/tangents are not retained. ReSTIR
+        // evaluates full materials and BSDFs in both time frames, so discard
+        // reservoir history whenever a joint transform changes.
+        temporal_light_revision++;
+    }
 
     size_t tri_light_count = 0;
     size_t vertex_count = 0;
 
     if(geometry_outdated)
     {
-        // TODO: This won't catch changing materials! The correct solution would
-        // probably be to update the sampler table on every frame, but make it
-        // faster than it currently is and report if there was a change.
         s_table.update_scene(this);
     }
 
-    instance_data.resize(sizeof(instance_buffer) * instances.size());
+    size_t instance_data_size = sizeof(instance_buffer) * instances.size();
+    descriptor_ranges_outdated |=
+        instance_data.get_size() != instance_data_size;
+    instance_data.resize(instance_data_size);
     instance_data.foreach<instance_buffer>(
         frame_index, instances.size(),
         [&](instance_buffer& inst, size_t i){
@@ -1086,6 +1350,7 @@ void scene_stage::update(uint32_t frame_index)
             // Skip unchanged instances.
             if(
                 force_instance_refresh_frames == 0 &&
+                !opt.alloc_sh_grids &&
                 instances[i].last_refresh_frame+MAX_FRAMES_IN_FLIGHT < frame_counter
             ) return;
 
@@ -1097,7 +1362,8 @@ void scene_stage::update(uint32_t frame_index)
             if(opt.alloc_sh_grids && !get_sh_grid(*cur_scene, model[3], &index))
                 get_largest_sh_grid(*cur_scene, &index);
             inst.sh_grid_index = index;
-            inst.pad = 0;
+            inst.has_prev_pos_data =
+                instances[i].m->get_animation_source() != nullptr;
             inst.shadow_terminator_mul = 1.0f/(
                 1.0f-0.5f * instances[i].mod->get_shadow_terminator_offset()
             );
@@ -1124,7 +1390,27 @@ void scene_stage::update(uint32_t frame_index)
     if(force_instance_refresh_frames > 0) force_instance_refresh_frames--;
 
     size_t sh_grid_count = cur_scene->count<sh_grid>();
-    sh_grid_data.resize(sizeof(sh_grid_buffer) * sh_grid_count);
+    std::vector<uint32_t> new_sh_grid_state;
+    new_sh_grid_state.push_back(uint32_t(sh_grid_count));
+    cur_scene->foreach([&](transformable& t, sh_grid& grid) {
+        append_pointer_bits(new_sh_grid_state, &grid);
+        uvec3 resolution = grid.get_resolution();
+        new_sh_grid_state.push_back(resolution.x);
+        new_sh_grid_state.push_back(resolution.y);
+        new_sh_grid_state.push_back(resolution.z);
+        new_sh_grid_state.push_back(uint32_t(grid.get_order()));
+        append_float_bits(new_sh_grid_state, grid.get_radius());
+        append_matrix_bits(new_sh_grid_state, t.get_global_transform());
+    });
+    if(new_sh_grid_state != sh_grid_state)
+    {
+        sh_grid_state = std::move(new_sh_grid_state);
+        accumulation_outdated = true;
+    }
+    size_t sh_grid_data_size = sizeof(sh_grid_buffer) * sh_grid_count;
+    descriptor_ranges_outdated |=
+        sh_grid_data.get_size() != sh_grid_data_size;
+    descriptor_ranges_outdated |= sh_grid_data.resize(sh_grid_data_size);
     sh_grid_data.map<sh_grid_buffer>(
         frame_index,
         [&](sh_grid_buffer* sh_data){
@@ -1159,7 +1445,8 @@ void scene_stage::update(uint32_t frame_index)
         camera_data_offsets.push_back({start_offset, buf_size});
         start_offset += buf_size;
     }
-    camera_data.resize(start_offset);
+    descriptor_ranges_outdated |= camera_data.get_size() != start_offset;
+    descriptor_ranges_outdated |= camera_data.resize(start_offset);
     old_camera_data.resize(start_offset);
     camera_data.map<uint8_t>(
         frame_index, [&](uint8_t* data){
@@ -1189,7 +1476,12 @@ void scene_stage::update(uint32_t frame_index)
         shadow_map_cascade_range =
             sizeof(shadow_map_cascade_entry) * total_cascade_count;
 
-        shadow_map_data.resize(shadow_map_range + shadow_map_cascade_range);
+        size_t shadow_map_data_size =
+            shadow_map_range + shadow_map_cascade_range;
+        descriptor_ranges_outdated |=
+            shadow_map_data.get_size() != shadow_map_data_size;
+        descriptor_ranges_outdated |=
+            shadow_map_data.resize(shadow_map_data_size);
         shadow_map_data.map<uint8_t>(
             frame_index, [&](uint8_t* sm_data){
             shadow_map_entry* shadow_map_data =
@@ -1282,9 +1574,39 @@ void scene_stage::update(uint32_t frame_index)
     backward_point_light_ids.clear();
 
     size_t point_light_count = cur_scene->count<point_light>() + cur_scene->count<spotlight>();
-    lights_outdated |= point_light_data.resize(sizeof(point_light_entry) * point_light_count);
-    lights_outdated |= prev_point_light_data.resize(sizeof(point_light_entry) * prev_point_light_count);
+    if(point_light_count > opt.max_lights)
+    {
+        throw std::runtime_error(
+            "The scene has more point/spot lights than max_lights allows!"
+        );
+    }
+    size_t point_light_data_size =
+        sizeof(point_light_entry) * point_light_count;
+    if(point_light_data.get_size() != point_light_data_size)
+        lights_outdated = true;
+    descriptor_ranges_outdated |=
+        point_light_data.get_size() != point_light_data_size;
+    lights_outdated |= point_light_data.resize(point_light_data_size);
 
+    size_t prev_point_light_data_size =
+        sizeof(point_light_entry) * prev_point_light_count;
+    descriptor_ranges_outdated |=
+        prev_point_light_data.get_size() != prev_point_light_data_size;
+    descriptor_ranges_outdated |=
+        prev_point_light_data.resize(prev_point_light_data_size);
+
+    if(previous_point_light_entries.size() != prev_point_light_data_size)
+    {
+        throw std::logic_error(
+            "Previous point-light CPU snapshot has an unexpected size."
+        );
+    }
+    prev_point_light_data.update(
+        frame_index, previous_point_light_entries.data(), 0,
+        prev_point_light_data_size
+    );
+
+    std::vector<uint8_t> current_point_light_entries(point_light_data_size);
     point_light_data.map<uint8_t>(frame_index, [&](uint8_t* light_data){
         point_light_entry* point_light_data =
             reinterpret_cast<point_light_entry*>(light_data);
@@ -1320,10 +1642,24 @@ void scene_stage::update(uint32_t frame_index)
             point_light_data[i] = pe;
             ++i;
         });
+        memcpy(
+            current_point_light_entries.data(), light_data,
+            point_light_data_size
+        );
     });
+    if(current_point_light_entries != previous_point_light_entries)
+        accumulation_outdated = true;
+    previous_point_light_entries = std::move(current_point_light_entries);
 
     size_t directional_light_count = cur_scene->count<directional_light>();
-    lights_outdated |= directional_light_data.resize(sizeof(directional_light_entry) * directional_light_count);
+    size_t directional_light_data_size =
+        sizeof(directional_light_entry) * directional_light_count;
+    if(directional_light_data.get_size() != directional_light_data_size)
+        lights_outdated = true;
+    descriptor_ranges_outdated |=
+        directional_light_data.get_size() != directional_light_data_size;
+    lights_outdated |=
+        directional_light_data.resize(directional_light_data_size);
     directional_light_data.map<uint8_t>(frame_index, [&](uint8_t* light_data){
         directional_light_entry* directional_light_data =
             reinterpret_cast<directional_light_entry*>(light_data);
@@ -1337,9 +1673,20 @@ void scene_stage::update(uint32_t frame_index)
     });
 
     if(opt.gather_emissive_triangles)
-        lights_outdated |= tri_light_data.resize(tri_light_count * sizeof(tri_light_entry));
+    {
+        size_t tri_light_data_size =
+            tri_light_count * sizeof(tri_light_entry);
+        if(tri_light_data.get_size() != tri_light_data_size)
+            lights_outdated = true;
+        descriptor_ranges_outdated |=
+            tri_light_data.get_size() != tri_light_data_size;
+        lights_outdated |= tri_light_data.resize(tri_light_data_size);
+    }
     else
+    {
+        descriptor_ranges_outdated |= tri_light_data.get_size() != 0;
         tri_light_data.resize(0);
+    }
 
     scene_metadata.map<scene_metadata_buffer>(
         frame_index, [&](scene_metadata_buffer* data){
@@ -1464,13 +1811,19 @@ void scene_stage::update(uint32_t frame_index)
                         offset += group.size;
                     }
 
-                    if(light_aabb_count != 0 && as_instance_count < total_max_capacity && light_blas.has_value())
+                    const size_t light_blas_index =
+                        opt.track_prev_tlas ? (frame_index & 1u) : 0u;
+                    if(light_aabb_count != 0 &&
+                       as_instance_count < total_max_capacity &&
+                       light_blas[light_blas_index].has_value())
                     {
                         vk::AccelerationStructureInstanceKHR& inst = as_instances[as_instance_count++];
                         inst = vk::AccelerationStructureInstanceKHR(
                             {}, as_instance_count, 1<<1, 2,
                             vk::GeometryInstanceFlagBitsKHR::eTriangleCullDisable,
-                            light_blas->get_blas_address(dev.id)
+                            light_blas[light_blas_index]->get_blas_address(
+                                dev.id
+                            )
                         );
                         mat4 id_mat = mat4(1.0f);
                         memcpy((void*)&inst.transform, (void*)&id_mat, sizeof(inst.transform));
@@ -1486,10 +1839,30 @@ void scene_stage::update(uint32_t frame_index)
     }
 
     update_temporal_tables(frame_index);
+    std::array<size_t, 5> temporal_sizes = {
+        backward_instance_ids.size(),
+        forward_instance_ids.size(),
+        backward_point_light_ids.size(),
+        forward_point_light_ids.size(),
+        prev_point_light_data.get_size()
+    };
+    descriptor_ranges_outdated |=
+        temporal_sizes != temporal_descriptor_sizes;
+    temporal_descriptor_sizes = temporal_sizes;
+    if(accumulation_outdated)
+        accumulation_revision++;
     if(lights_outdated) light_change_counter++;
     if(geometry_outdated) geometry_change_counter++;
+    // Every recorded consumer binds these descriptor-set handles directly.
+    // A logical range change can require replacing a set even when no GPU
+    // buffer was reallocated and no scene light/geometry object changed.  In
+    // that case, bump the shared scene revision so all consumers stop
+    // submitting command buffers which reference the retired set.
+    if(descriptor_ranges_outdated && !lights_outdated && !geometry_outdated)
+        geometry_change_counter++;
 
-    if(lights_outdated || geometry_outdated || envmap_outdated)
+    if(lights_outdated || geometry_outdated || envmap_outdated ||
+       descriptor_ranges_outdated)
         update_descriptor_set();
 
     if(lights_outdated || geometry_outdated)
@@ -1499,7 +1872,7 @@ void scene_stage::update(uint32_t frame_index)
         lights_outdated = false;
         geometry_outdated = false;
     }
-    else if(prev_was_rebuild)
+    else if(prev_was_rebuild || descriptor_ranges_outdated)
     {
         record_command_buffers(light_aabb_count, false);
         prev_was_rebuild = false;
@@ -1517,14 +1890,9 @@ void scene_stage::record_command_buffers(size_t light_aabb_count, bool rebuild_a
             vk::CommandBuffer cb = begin_graphics(dev.id);
             stage_timer.begin(cb, dev.id, i);
 
-            // Copy over previous light data.
-            if(prev_point_light_count != 0)
-            {
-                cb.copyBuffer(point_light_data[dev.id], prev_point_light_data[dev.id], vk::BufferCopy{0, 0, prev_point_light_count * sizeof(point_light_entry)});
-            }
-
             instance_data.upload(dev.id, i, cb);
             directional_light_data.upload(dev.id, i, cb);
+            prev_point_light_data.upload(dev.id, i, cb);
             point_light_data.upload(dev.id, i, cb);
             sh_grid_data.upload(dev.id, i, cb);
             shadow_map_data.upload(dev.id, i, cb);
@@ -1533,7 +1901,14 @@ void scene_stage::record_command_buffers(size_t light_aabb_count, bool rebuild_a
             light_aabb_buffer.upload(dev.id, i, cb);
             temporal_tables.upload(dev.id, i, cb);
 
-            bulk_upload_barrier(cb, vk::PipelineStageFlagBits::eComputeShader);
+            // Most uploaded scene buffers feed compute shaders, while the
+            // light AABB buffer is consumed directly by a BLAS build. Make
+            // transfer writes visible to both kinds of readers.
+            bulk_upload_barrier(
+                cb,
+                vk::PipelineStageFlagBits::eComputeShader |
+                vk::PipelineStageFlagBits::eAccelerationStructureBuildKHR
+            );
 
             record_skinning(dev.id, i, cb);
             if(dev.ctx->is_ray_tracing_supported())
@@ -1555,11 +1930,22 @@ void scene_stage::record_skinning(device_id id, uint32_t frame_index, vk::Comman
 {
     skinning[id].bind(cb);
 
+    // Joint matrices are copied from per-frame staging buffers. Upload every
+    // animated model first, then make those transfer writes visible before
+    // any skinning dispatch reads them.
+    bool has_animated_models = false;
+    cur_scene->foreach([&](model& mod){
+        if(!mod.has_joints_buffer()) return;
+        has_animated_models = true;
+        mod.upload_joints(cb, id, frame_index);
+    });
+    if(has_animated_models)
+        bulk_upload_barrier(cb, vk::PipelineStageFlagBits::eComputeShader);
+
     // Update vertex buffers
     cur_scene->foreach([&](model& mod){
         if(!mod.has_joints_buffer()) return;
 
-        mod.upload_joints(cb, id, frame_index);
         for(auto& vg: mod)
         {
             mesh* dst = vg.m;
@@ -1580,16 +1966,19 @@ void scene_stage::record_skinning(device_id id, uint32_t frame_index, vk::Comman
     // Update acceleration structures
     if(get_context()->is_ray_tracing_supported())
     {
-        // Barrier to ensure vertex buffers are updated by the time we try
-        // to do BLAS updates.
+        // Skinned vertices are read by BLAS builds and, depending on the
+        // selected pipeline, by pre-transform / emissive-triangle compute
+        // passes later in this same command buffer.
         vk::MemoryBarrier barrier(
             vk::AccessFlagBits::eShaderWrite,
-            vk::AccessFlagBits::eAccelerationStructureWriteKHR
+            vk::AccessFlagBits::eAccelerationStructureReadKHR |
+            vk::AccessFlagBits::eShaderRead
         );
 
         cb.pipelineBarrier(
             vk::PipelineStageFlagBits::eComputeShader,
-            vk::PipelineStageFlagBits::eAccelerationStructureBuildKHR,
+            vk::PipelineStageFlagBits::eAccelerationStructureBuildKHR |
+            vk::PipelineStageFlagBits::eComputeShader,
             {}, barrier, {}, {}
         );
 
@@ -1641,9 +2030,11 @@ void scene_stage::record_as_build(
     if(opt.track_prev_tlas)
         prev_tlas->copy(id, *tlas, cb);
 
-    if(light_blas.has_value())
+    const size_t light_blas_index =
+        opt.track_prev_tlas ? (frame_index & 1u) : 0u;
+    if(light_blas[light_blas_index].has_value())
     {
-        light_blas->rebuild(
+        light_blas[light_blas_index]->rebuild(
             id,
             frame_index,
             cb,
@@ -1658,7 +2049,7 @@ void scene_stage::record_as_build(
 
         vk::MemoryBarrier barrier(
             vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eAccelerationStructureWriteKHR
+            vk::AccessFlagBits::eAccelerationStructureReadKHR
         );
 
         cb.pipelineBarrier(
@@ -1750,6 +2141,7 @@ void scene_stage::init_descriptor_set_layout()
     device_mask dev = get_device_mask();
     if(dev.get_context()->is_ray_tracing_supported())
         scene_desc.add("tlas", {11, vk::DescriptorType::eAccelerationStructureKHR, 1, vk::ShaderStageFlagBits::eAll, nullptr});
+    scene_desc.add("previous_vertex_positions", {12, vk::DescriptorType::eStorageBuffer, opt.max_instances, vk::ShaderStageFlagBits::eAll, nullptr}, vk::DescriptorBindingFlagBits::ePartiallyBound);
 
     scene_raster_desc.add("sh_grid_data", {0, vk::DescriptorType::eCombinedImageSampler, opt.max_3d_samplers, vk::ShaderStageFlagBits::eAll, nullptr}, vk::DescriptorBindingFlagBits::ePartiallyBound);
     scene_raster_desc.add("sh_grids", {1, vk::DescriptorType::eStorageBuffer, 1, vk::ShaderStageFlagBits::eAll, nullptr}, vk::DescriptorBindingFlagBits::ePartiallyBound);
@@ -1788,6 +2180,7 @@ void scene_stage::update_descriptor_set()
         device_id id = dev.id;
         std::vector<vk::DescriptorBufferInfo> dbi_vertex;
         std::vector<vk::DescriptorBufferInfo> dbi_index;
+        std::vector<vk::DescriptorBufferInfo> dbi_prev_position;
         bool got_pre_transformed_vertices = false;
         if(get_context()->is_ray_tracing_supported())
         {
@@ -1815,10 +2208,17 @@ void scene_stage::update_descriptor_set()
             }
             vk::Buffer index_buffer = m->get_index_buffer(id);
             dbi_index.push_back({index_buffer, 0, VK_WHOLE_SIZE});
+            dbi_prev_position.push_back({
+                m->get_prev_pos_buffer(id), 0, VK_WHOLE_SIZE
+            });
         }
 
         scene_desc.set_buffer(id, 0, "vertices", std::move(dbi_vertex));
         scene_desc.set_buffer(id, 0, "indices", std::move(dbi_index));
+        scene_desc.set_buffer(
+            id, 0, "previous_vertex_positions",
+            std::move(dbi_prev_position)
+        );
 
         std::vector<vk::DescriptorImageInfo> dii = s_table.get_image_infos(id);
         scene_desc.set_image(id, 0, "textures", std::move(dii));
@@ -1887,13 +2287,42 @@ void scene_stage::update_descriptor_set()
         point_light_backward_map_offset + std::max((size_t)1, backward_point_light_ids.size()) * sizeof(uint32_t),
         alignment
     );
-    temporal_tables_desc.set_buffer(0, "instance_forward_map", temporal_tables, instance_forward_map_offset);
-    temporal_tables_desc.set_buffer(0, "instance_backward_map", temporal_tables, instance_backward_map_offset);
-    temporal_tables_desc.set_buffer(0, "point_light_forward_map", temporal_tables, point_light_forward_map_offset);
-    temporal_tables_desc.set_buffer(0, "point_light_backward_map", temporal_tables, point_light_backward_map_offset);
-    temporal_tables_desc.set_buffer(0, "prev_point_lights", prev_point_light_data);
     for(device& dev: scene_desc.get_mask())
     {
+        auto table_range = [](size_t entry_count)
+        {
+            return std::max(entry_count * sizeof(uint32_t), sizeof(uint32_t));
+        };
+        temporal_tables_desc.set_buffer(
+            dev.id, 0, "instance_forward_map", {{
+                temporal_tables[dev.id], instance_forward_map_offset,
+                table_range(forward_instance_ids.size())
+            }}
+        );
+        temporal_tables_desc.set_buffer(
+            dev.id, 0, "instance_backward_map", {{
+                temporal_tables[dev.id], instance_backward_map_offset,
+                table_range(backward_instance_ids.size())
+            }}
+        );
+        temporal_tables_desc.set_buffer(
+            dev.id, 0, "point_light_forward_map", {{
+                temporal_tables[dev.id], point_light_forward_map_offset,
+                table_range(forward_point_light_ids.size())
+            }}
+        );
+        temporal_tables_desc.set_buffer(
+            dev.id, 0, "point_light_backward_map", {{
+                temporal_tables[dev.id], point_light_backward_map_offset,
+                table_range(backward_point_light_ids.size())
+            }}
+        );
+        temporal_tables_desc.set_buffer(
+            dev.id, 0, "prev_point_lights", {{
+                prev_point_light_data[dev.id], 0,
+                std::max(prev_point_light_data.get_size(), sizeof(uint32_t))
+            }}
+        );
         if(dev.ctx->is_ray_tracing_supported())
         {
             if(opt.track_prev_tlas)

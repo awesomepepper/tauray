@@ -50,7 +50,9 @@ spatial_reprojection_stage::spatial_reprojection_stage(
         " viewports)"
     )
 {
-    shader_source src("shader/spatial_reprojection.comp");
+    std::map<std::string, std::string> defines;
+    target_viewport.get_storage_image_format_defines(defines);
+    shader_source src("shader/spatial_reprojection.comp", defines);
     desc.add(src);
     comp.init(src, {&desc});
 
@@ -68,6 +70,7 @@ spatial_reprojection_stage::spatial_reprojection_stage(
             cb, vk::ImageLayout::eGeneral, true
         );
         camera_data.upload(dev.id, i, cb);
+        bulk_upload_barrier(cb, vk::PipelineStageFlagBits::eComputeShader);
 
         comp.bind(cb);
         desc.set_buffer("camera_data", camera_data);

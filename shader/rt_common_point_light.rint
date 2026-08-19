@@ -11,7 +11,12 @@ hitAttributeEXT vec3 attribs;
 void main()
 {
     point_light pl = point_lights.lights[gl_PrimitiveID];
-    float hit = get_point_light_hit_t(pl, gl_WorldRayOriginEXT, gl_WorldRayDirectionEXT);
-    if(hit > 0)
+    float hit = get_point_light_hit_t(
+        pl,
+        gl_WorldRayOriginEXT,
+        gl_WorldRayDirectionEXT,
+        gl_RayTminEXT
+    );
+    if(hit >= gl_RayTminEXT)
         reportIntersectionEXT(hit, 0);
 }
