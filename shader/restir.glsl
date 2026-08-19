@@ -130,6 +130,15 @@ void init_reservoir(out reservoir r)
     r.confidence = 0;
 }
 
+// Collapse a scalar producer result to the reservoir's non-negative finite
+// domain. This is intentionally applied after a complete product: finite
+// factors can still overflow when combined, while checking each trusted
+// factor again would only duplicate its producer contract.
+float sanitize_reservoir_weight(float value)
+{
+    return value >= 0.0f && value <= FLT_MAX ? value : 0.0f;
+}
+
 // Fast path for candidates whose scalar fields have already been sanitized and
 // for reservoirs created by init_reservoir() and maintained by this function.
 // Direct callers produce rand with generate_single_uniform_random() in

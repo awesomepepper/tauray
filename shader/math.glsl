@@ -375,17 +375,11 @@ vec3 even_sample_sphere(int sample_index, int sample_count, vec2 off)
     return sample_sphere(vec2((float(sample_index) + off.y)/float(sample_count), o));
 }
 
-vec3 sample_cone(vec2 u, vec3 dir, float cos_theta_min)
+// Fast path for sampling code that has already established finite u in [0,1),
+// a finite unit direction, and a cutoff in [-1,1]. Keep the final cone/output
+// check here because the tangent-space transform itself introduces rounding.
+vec3 sample_cone_trusted(vec2 u, vec3 dir, float cos_theta_min)
 {
-    float dir_length2 = dot(dir, dir);
-    if(!(dir_length2 > 1e-20f && dir_length2 <= FLT_MAX) ||
-       !finite_value(u) ||
-       !finite_value(cos_theta_min))
-        return vec3(0.0f);
-
-    dir *= inversesqrt(dir_length2);
-    u = clamp(u, vec2(0.0f), vec2(0.99999994f));
-    cos_theta_min = clamp(cos_theta_min, -1.0f, 1.0f);
     float cos_theta = mix(1.0f, cos_theta_min, u.x);
     float sin_theta = sqrt(max(1.0f - cos_theta * cos_theta, 0.0f));
     float phi = u.y * 2.0f * M_PI;
@@ -400,6 +394,20 @@ vec3 sample_cone(vec2 u, vec3 dir, float cos_theta_min)
     // it's just caused by numeric inaccuracies, the bias caused by this should
     // be insignificant ;)
     return !finite_value(o) || dot(o, dir) <= cos_theta_min ? dir : o;
+}
+
+vec3 sample_cone(vec2 u, vec3 dir, float cos_theta_min)
+{
+    float dir_length2 = dot(dir, dir);
+    if(!(dir_length2 > 1e-20f && dir_length2 <= FLT_MAX) ||
+       !finite_value(u) ||
+       !finite_value(cos_theta_min))
+        return vec3(0.0f);
+
+    dir *= inversesqrt(dir_length2);
+    u = clamp(u, vec2(0.0f), vec2(0.99999994f));
+    cos_theta_min = clamp(cos_theta_min, -1.0f, 1.0f);
+    return sample_cone_trusted(u, dir, cos_theta_min);
 }
 
 vec3 sample_triangle_area(vec2 u, vec3 A, vec3 B, vec3 C)

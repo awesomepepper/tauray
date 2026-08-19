@@ -227,6 +227,13 @@ void main()
             candidate_in_canonical_target_function_value,
             jacobian_candidate_to_canonical
         );
+        // Establish the finite/non-negative producer contract consumed by
+        // spatial gather. Individually finite factors may still overflow when
+        // multiplied.
+        float candidate_resampling_weight = sanitize_reservoir_weight(
+            candidate_resampling_mis_weight *
+            jacobian_candidate_to_canonical * candidate.ucw
+        );
         imageStore(
             spatial_candidates,
             ivec3(p, gl_GlobalInvocationID.z),
@@ -239,7 +246,7 @@ void main()
             ivec3(p, gl_GlobalInvocationID.z),
             vec4(
                 candidate.confidence,
-                candidate_resampling_mis_weight * jacobian_candidate_to_canonical * candidate.ucw,
+                candidate_resampling_weight,
                 candidate.output_sample.base_path_jacobian_part,
                 candidate_in_canonical_target_function_value
             )

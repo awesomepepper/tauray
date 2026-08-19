@@ -161,6 +161,14 @@ void init_reservoir(out reservoir r)
     r.confidence = 0;
 }
 
+// Collapse a complete scalar producer result to the finite, non-negative
+// reservoir domain. Trusted factors need no repeated checks, but their product
+// can still overflow FP32.
+float sanitize_reservoir_weight(float value)
+{
+    return value >= 0.0f && value <= FLT_MAX ? value : 0.0f;
+}
+
 // Fast path for canonical candidates that were sanitized at construction and
 // reservoirs created by init_reservoir(). Direct callers produce rand with
 // generate_single_uniform_random() in [0, 1); the generic wrapper below

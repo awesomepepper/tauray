@@ -6,6 +6,7 @@
 #include "light.hh"
 #include "misc.hh"
 #include "log.hh"
+#include <cmath>
 
 namespace
 {
@@ -28,6 +29,88 @@ struct material_buffer
     int normal_tex_id;
     int emission_tex_id;
 };
+
+bool all_finite(vec4 value)
+{
+    return std::isfinite(value.x) && std::isfinite(value.y) &&
+        std::isfinite(value.z) && std::isfinite(value.w);
+}
+
+bool all_finite(vec3 value)
+{
+    return std::isfinite(value.x) && std::isfinite(value.y) &&
+        std::isfinite(value.z);
+}
+
+bool potentially_emissive(const material& source)
+{
+    if(!all_finite(source.emission_factor))
+        return false;
+    if(source.emission_tex.first != nullptr)
+        return source.emission_factor != vec3(0.0f);
+    return source.emission_factor.x > 0.0f ||
+        source.emission_factor.y > 0.0f ||
+        source.emission_factor.z > 0.0f;
+}
+
+material_buffer make_material_buffer(
+    const material& source,
+    bool albedo_textured,
+    bool metallic_roughness_textured,
+    bool emission_textured)
+{
+    material_buffer result{};
+
+    bool albedo_finite = all_finite(source.albedo_factor);
+    if(albedo_textured)
+        result.albedo_factor = source.albedo_factor;
+    else
+    {
+        vec3 albedo_rgb = albedo_finite ?
+            clamp(vec3(source.albedo_factor), vec3(0.0f), vec3(1.0f)) :
+            vec3(0.0f);
+        float albedo_alpha = std::isfinite(source.albedo_factor.a) ?
+            clamp(source.albedo_factor.a, 0.0f, 1.0f) :
+            (source.albedo_factor.a < 1.0f ? 0.0f : 1.0f);
+        result.albedo_factor = vec4(albedo_rgb, albedo_alpha);
+    }
+
+    vec2 metallic_roughness(
+        source.metallic_factor, source.roughness_factor
+    );
+    bool metallic_roughness_finite =
+        std::isfinite(metallic_roughness.x) &&
+        std::isfinite(metallic_roughness.y);
+    if(!metallic_roughness_textured)
+    {
+        if(metallic_roughness_finite)
+        {
+            metallic_roughness = clamp(
+                metallic_roughness, vec2(0.0f), vec2(1.0f)
+            );
+        }
+        else metallic_roughness = vec2(0.0f, 1.0f);
+    }
+    result.metallic_roughness_factor = vec4(metallic_roughness, 0.0f, 0.0f);
+
+    bool emission_finite = all_finite(source.emission_factor);
+    vec3 emission = emission_textured ?
+        source.emission_factor :
+        (emission_finite ?
+            max(source.emission_factor, vec3(0.0f)) : vec3(0.0f));
+    result.emission_factor = vec4(emission, 0.0f);
+
+    result.transmittance = std::isfinite(source.transmittance) ?
+        clamp(source.transmittance, 0.0f, 1.0f) :
+        (source.transmittance > 0.0f ? 1.0f : 0.0f);
+    result.ior = std::isfinite(source.ior) && source.ior > 0.0f ?
+        source.ior : 1.45f;
+    result.normal_factor = source.normal_factor;
+    result.flags =
+        (source.double_sided ? MATERIAL_FLAG_DOUBLE_SIDED : 0) |
+        (source.transient ? MATERIAL_FLAG_TRANSIENT : 0);
+    return result;
+}
 
 struct instance_buffer
 {
@@ -1263,7 +1346,8 @@ void scene_stage::update(uint32_t frame_index)
     {
         const instance& inst = instances[instance_index];
         const material& mat = *inst.mat;
-        if(mat.emission_factor != vec3(0))
+        bool emissive = potentially_emissive(mat);
+        if(emissive)
             tri_light_count += inst.m->get_indices().size() / 3;
         vertex_count += inst.m->get_indices().size();
         if(inst.last_refresh_frame + MAX_FRAMES_IN_FLIGHT >= frame_counter)
@@ -1305,7 +1389,7 @@ void scene_stage::update(uint32_t frame_index)
         if(opt.gather_emissive_triangles)
         {
             new_emissive_instance_state[instance_index] =
-                mat.emission_factor != vec3(0) ? 1u : 0u;
+                emissive ? 1u : 0u;
         }
 
         const void* texture_pointers[] = {
@@ -1544,7 +1628,7 @@ void scene_stage::update(uint32_t frame_index)
         instance_data.foreach<instance_buffer>(
             frame_index, instances.size(),
             [&](instance_buffer& inst, size_t i){
-                if(instances[i].mat->emission_factor != vec3(0))
+                if(potentially_emissive(*instances[i].mat))
                 {
                     inst.light_base_id = light_base_id;
                     light_base_id +=
@@ -1577,23 +1661,26 @@ void scene_stage::update(uint32_t frame_index)
                 );
 
                 const material& mat = *instances[i].mat;
-                inst.mat.albedo_factor = mat.albedo_factor;
-                inst.mat.metallic_roughness_factor =
-                    vec4(mat.metallic_factor, mat.roughness_factor, 0, 0);
-                inst.mat.emission_factor = vec4(mat.emission_factor, 0.0f);
-                inst.mat.flags =
-                    (mat.double_sided ? MATERIAL_FLAG_DOUBLE_SIDED : 0) |
-                    (mat.transient ? MATERIAL_FLAG_TRANSIENT : 0);
-                inst.mat.transmittance = mat.transmittance;
-                inst.mat.ior = mat.ior;
-                inst.mat.normal_factor = mat.normal_factor;
-
-                inst.mat.albedo_tex_id = s_table.find_tex_id(mat.albedo_tex);
-                inst.mat.metallic_roughness_tex_id =
+                int albedo_tex_id = s_table.find_tex_id(mat.albedo_tex);
+                int metallic_roughness_tex_id =
                     s_table.find_tex_id(mat.metallic_roughness_tex);
-                inst.mat.normal_tex_id = s_table.find_tex_id(mat.normal_tex);
-                inst.mat.emission_tex_id =
-                    s_table.find_tex_id(mat.emission_tex);
+                int normal_tex_id = s_table.find_tex_id(mat.normal_tex);
+                int emission_tex_id = s_table.find_tex_id(mat.emission_tex);
+
+                // Material fields are publicly mutable. Sanitize untextured
+                // factors once at the upload boundary; textured factors retain
+                // multiply-then-clamp semantics and are checked after sampling.
+                inst.mat = make_material_buffer(
+                    mat,
+                    albedo_tex_id >= 0,
+                    metallic_roughness_tex_id >= 0,
+                    emission_tex_id >= 0
+                );
+                inst.mat.albedo_tex_id = albedo_tex_id;
+                inst.mat.metallic_roughness_tex_id =
+                    metallic_roughness_tex_id;
+                inst.mat.normal_tex_id = normal_tex_id;
+                inst.mat.emission_tex_id = emission_tex_id;
             }
         );
     }
@@ -2312,7 +2399,7 @@ void scene_stage::record_tri_light_extraction(
     for(size_t i = 0; i < instances.size(); ++i)
     {
         const instance& inst = instances[i];
-        if(inst.mat->emission_factor == vec3(0))
+        if(!potentially_emissive(*inst.mat))
             continue;
 
         extract_tri_light_push_constants pc;

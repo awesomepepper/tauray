@@ -102,25 +102,30 @@ sampled_material sample_material(material mat, inout vertex_data v)
 #endif
 {
     sampled_material res;
+    // Untextured factors are sanitized when the instance buffer is written.
+    // Textured factors retain multiply-then-clamp semantics, so their sampled
+    // products still cross the trust boundary here.
     res.albedo = mat.albedo_factor;
     if(mat.albedo_tex_id >= 0)
     {
         vec4 tex_col = sample_texture(mat.albedo_tex_id, v.uv);
         tex_col.rgb = inverse_srgb_correction(tex_col.rgb);
         res.albedo *= tex_col;
+        if(any(isnan(res.albedo)) || any(isinf(res.albedo)))
+            res.albedo = vec4(0.0f);
+        else
+            res.albedo = clamp(res.albedo, vec4(0.0f), vec4(1.0f));
     }
-    if(any(isnan(res.albedo)) || any(isinf(res.albedo)))
-        res.albedo = vec4(0.0f);
-    else
-        res.albedo = clamp(res.albedo, vec4(0.0f), vec4(1.0f));
 
     vec2 mr = mat.metallic_roughness_factor.xy;
     if(mat.metallic_roughness_tex_id >= 0)
+    {
         mr *= sample_texture(mat.metallic_roughness_tex_id, v.uv).bg;
-    if(any(isnan(mr)) || any(isinf(mr)))
-        mr = vec2(0.0f, 1.0f);
-    else
-        mr = clamp(mr, vec2(0.0f), vec2(1.0f));
+        if(any(isnan(mr)) || any(isinf(mr)))
+            mr = vec2(0.0f, 1.0f);
+        else
+            mr = clamp(mr, vec2(0.0f), vec2(1.0f));
+    }
     res.metallic = mr.x;
     // Squaring the roughness is just a thing artists like for some reason,
     // which is why roughness textures are authored to expect that. Which is why
@@ -151,18 +156,16 @@ sampled_material sample_material(material mat, inout vertex_data v)
 
     res.emission = mat.emission_factor.rgb;
     if(mat.emission_tex_id >= 0)
+    {
         res.emission *= sample_texture(mat.emission_tex_id, v.uv).rgb;
-    if(any(isnan(res.emission)) || any(isinf(res.emission)))
-        res.emission = vec3(0.0f);
-    else
-        res.emission = max(res.emission, vec3(0.0f));
+        if(any(isnan(res.emission)) || any(isinf(res.emission)))
+            res.emission = vec3(0.0f);
+        else
+            res.emission = max(res.emission, vec3(0.0f));
+    }
 
-    res.transmittance =
-        isnan(mat.transmittance) || isinf(mat.transmittance) ? 0.0f :
-        clamp(mat.transmittance, 0.0f, 1.0f);
+    res.transmittance = mat.transmittance;
     float ior = mat.ior;
-    if(isnan(ior) || isinf(ior) || ior <= 0.0f)
-        ior = 1.45f;
     if(v.back_facing && res.transmittance > 0.0001f)
     {
         res.ior_in = ior;

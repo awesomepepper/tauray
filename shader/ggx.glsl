@@ -28,8 +28,11 @@
 
 bool ggx_matching_ior(sampled_material mat)
 {
+    // Limit the matching-medium shortcut to a one-ULP-scale numerical
+    // equivalence interval instead of the much wider arbitrary 1e-6 dead zone.
+    const float FLOAT_EPSILON = 1.1920928955078125e-7f;
     float scale = max(max(abs(mat.ior_in), abs(mat.ior_out)), 1.0f);
-    return abs(mat.ior_in - mat.ior_out) <= 1e-6f * scale;
+    return abs(mat.ior_in - mat.ior_out) <= FLOAT_EPSILON * scale;
 }
 
 // Also known as F

@@ -177,9 +177,18 @@ void main()
         float confidence = mis.r;
         float target_function_value = mis.a;
         float resampling_mis_weight = mis.g;
-        float resampling_weight = resampling_mis_weight * target_function_value;
+        // mis_data is produced by restir_spatial_trace in this dispatch chain:
+        // its scalar fields are finite and non-negative. The last product can
+        // still overflow, so sanitize it once before entering the local
+        // reservoir's trusted path.
+        float resampling_weight = sanitize_reservoir_weight(
+            resampling_mis_weight * target_function_value
+        );
         add_contribution(sc, value, resampling_mis_weight);
-        if(update_reservoir(generate_single_uniform_random(seed.x), r, target_function_value, resampling_weight, confidence))
+        if(update_reservoir_trusted(
+            generate_single_uniform_random(seed.x), r,
+            target_function_value, resampling_weight, confidence
+        ))
         {
             chosen_i = i;
             chosen_jacobian_part = mis.b;

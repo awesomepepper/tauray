@@ -52,7 +52,7 @@ float get_spotlight_intensity(point_light l, vec3 dir)
         float axis_length2 = dot(l.dir, l.dir);
         if(!(dir_length2 > 1e-20f && dir_length2 <= FLT_MAX) ||
            !(axis_length2 > 1e-20f && axis_length2 <= FLT_MAX) ||
-           !finite_value(l.dir_cutoff) || !finite_value(l.dir_falloff))
+           !finite_value(l.dir_cutoff))
             return 0.0f;
 
         float alignment = clamp(
@@ -156,7 +156,14 @@ void sample_point_light(
     float one_minus_cutoff = outside ?
         radius_ratio / (1.0f + cone_root) : 2.0f;
     float dir_cutoff = outside ? 1.0f - one_minus_cutoff : -1.0f;
-    out_dir = sample_cone(u, center_direction, dir_cutoff);
+    // center_direction and dir_cutoff were derived from the validated finite
+    // geometry above. Only the caller-provided random variate still crosses a
+    // trust boundary here.
+    out_dir = finite_value(u) ? sample_cone_trusted(
+        clamp(u, vec2(0.0f), vec2(0.99999994f)),
+        center_direction,
+        dir_cutoff
+    ) : vec3(0.0f);
 
     float b = dot(dir, out_dir);
     float intersection_root = sqrt(max(
@@ -230,7 +237,13 @@ void sample_directional_light(
         return;
     }
     float cutoff = clamp(dl.dir_cutoff, -1.0f, 1.0f);
-    out_dir = sample_cone(u, -dl.dir, cutoff);
+    // Reuse the direction length validation and normalization already done by
+    // this entry point instead of repeating both inside generic sample_cone().
+    out_dir = finite_value(u) ? sample_cone_trusted(
+        clamp(u, vec2(0.0f), vec2(0.99999994f)),
+        -dl.dir * inversesqrt(dir_length2),
+        cutoff
+    ) : vec3(0.0f);
     pdf = cutoff >= 1.0f ?
         -1.0f : 1.0f / (2.0f * M_PI * (1.0f - cutoff));
     color = pdf > 0 ? dl.color * pdf : dl.color;
