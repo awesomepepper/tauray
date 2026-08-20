@@ -36,19 +36,15 @@ DEFAULT_OUTPUT_ROOT = (
 )
 DEFAULT_TAURAY = REPO_ROOT / "build" / "oidn-nrd" / "tauray.exe"
 
-WSKP_MODEL = Path(
-    r"C:\code\weight-sharing-kernel-prediction-denoising\checkpoints"
-    r"\gltf-restir-wskp-temporal-ab-v5-extended-restir-temporal-20260820-reference-fixed"
-    r"\kitchen-temporal-on-attempt-01\kitchen-temporal-on-attempt-01.wskp"
-)
-MRWSKP_MODEL = Path(
-    r"C:\code\weight-sharing-kernel-prediction-denoising\checkpoints"
-    r"\tauray-mrwskp-kitchen-temporal-v5-extended-restir-temporal-20260820"
-    r"\kitchen-extended-restir-temporal-attempt-01"
-    r"\kitchen-extended-restir-temporal-attempt-01.mrwskp"
+WSKP_MODEL = REPO_ROOT / "data" / "wskp" / "kitchen-extended-restir-temporal-v5.wskp"
+MRWSKP_MODEL = (
+    REPO_ROOT / "data" / "mrwskp" / "kitchen-extended-restir-temporal-v5.mrwskp"
 )
 
 ENGINE_BINARY_COMMIT = "068addf365b7e022f50dcd49f076bcde08812941"
+ENGINE_BINARY_SHA256 = (
+    "4f98b724561a7da43f0fd1fd91b8cc1123324623e17b8336b2a6075837a7e614"
+)
 REFERENCE_SEED = 20260821
 REFERENCE_SPP = 16384
 IMAGE_SEED = 20260818
@@ -232,6 +228,12 @@ def validate_inputs(tauray: Path) -> None:
     missing = [path for path in required if not path.is_file()]
     if missing:
         raise RuntimeError("Missing benchmark inputs:\n" + "\n".join(map(str, missing)))
+    actual_engine_hash = sha256(tauray)
+    if actual_engine_hash != ENGINE_BINARY_SHA256:
+        raise RuntimeError(
+            "Tauray executable does not match the audited temporal-input build: "
+            f"{actual_engine_hash} != {ENGINE_BINARY_SHA256}"
+        )
 
 
 def validate_references(output_root: Path) -> None:
@@ -281,6 +283,7 @@ def common_arguments(
         "--indirect-clamping=0",
         "--regularization=0",
         "--force-double-sided=on",
+        "--gltf-pbrt-metadata-lights=on",
         "--restir.temporal-reuse=on",
         "--restir.canonical-samples=1",
         "--restir.spatial-samples=2",
@@ -422,6 +425,7 @@ def render_benchmark(
                     "--samples-per-pass=8",
                     f"--rng-seed={REFERENCE_SEED}",
                     "--force-double-sided=on",
+                    "--gltf-pbrt-metadata-lights=on",
                     "--tonemap=linear",
                     "--exposure=1",
                     "--filetype=raw",
@@ -540,6 +544,7 @@ def write_provenance(output_root: Path, tauray: Path) -> None:
             "candidate_seed": IMAGE_SEED,
             "candidate_sampler": "uniform-random",
             "max_ray_depth": 8,
+            "gltf_pbrt_metadata_lights": True,
             "restir_temporal_reuse": True,
             "restir_canonical_samples": 1,
             "restir_spatial_samples": 2,
@@ -555,6 +560,7 @@ def write_provenance(output_root: Path, tauray: Path) -> None:
             "branch": run_text(["git", "branch", "--show-current"]),
             "repo_head_at_run": run_text(["git", "rev-parse", "HEAD"]),
             "engine_binary_commit": ENGINE_BINARY_COMMIT,
+            "engine_binary_sha256": ENGINE_BINARY_SHA256,
             "status": run_text(["git", "status", "--short"]),
             "executable": str(tauray),
             "executable_sha256": sha256(tauray),
@@ -581,6 +587,7 @@ def write_provenance(output_root: Path, tauray: Path) -> None:
                 "max_ray_depth": 8,
                 "sampler": "uniform-random",
                 "tri_light_mode": "hybrid",
+                "gltf_pbrt_metadata_lights": True,
             },
             "files": references,
         },
@@ -1325,7 +1332,7 @@ def write_report(
             "",
             "- 分辨率按本轮要求固定：方形场景 Cornell Box、Modern Hall、Bathroom 为 1024×1024；横屏场景 Kitchen、Living Room 2 为 1280×720；Staircase 为 720×1280。",
             "- 总览和逐场景对比图按各场景源像素 1:1 拼接，不调用任何缩放或重采样；图片只包含场景/方法名称，所有指标均放在独立数据文件中。",
-            "- 候选图：当前 Tauray ReSTIR PT，1 spp、8 bounce、uniform-random、temporal reuse、2 个 spatial samples、reconnection shift；静态 Camera。",
+            "- 候选图：当前 Tauray ReSTIR PT，1 spp、8 bounce、uniform-random、temporal reuse、2 个 spatial samples、reconnection shift，并启用 extended 资产的 PBRT metadata lights；静态 Camera。",
             "- 质量：预热 32 帧后保存 8 帧。每个场景只从 16384-spp 参考图计算一次共享曝光，再对候选和参考同时做逐通道 Reinhard 与 sRGB；主 PSNR 是 RGB8 显示域逐帧 PSNR 的算术均值。",
             "- 性能：预热 32 帧后，每种方法做 3 次、每次 64 帧；表中是 Tauray `DEVICE 0` 的端到端 GPU 帧时，合计 192 个样本。方法顺序按场景和重复轮换。",
             "- OIDN 固定为 CUDA/Vulkan zero-copy、balanced；NRD 为 RELAX_DIFFUSE_SPECULAR。",
