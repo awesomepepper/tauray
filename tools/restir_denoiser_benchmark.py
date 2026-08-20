@@ -1,4 +1,4 @@
-"""Render and analyze the high-resolution Tauray ReSTIR denoiser benchmark.
+"""Render and analyze the extended-scene Tauray ReSTIR denoiser benchmark.
 
 The benchmark renders same-resolution 16384-spp reference-preset images, six
 current ReSTIR variants, and Vulkan DEVICE 0 frame timings.  Every phase is
@@ -30,18 +30,25 @@ from typing import Iterable, Sequence
 REPO_ROOT = Path(r"C:\code\tauray-restir-vr-oidn")
 SCENE_ROOT = Path(r"C:\code\scene\gltf-research-scenes\scenes")
 DEFAULT_OUTPUT_ROOT = (
-    REPO_ROOT / "result" / "restir-denoiser-comparison-20260820-1024x720"
+    REPO_ROOT
+    / "result"
+    / "restir-denoiser-comparison-extended-temporal-20260820"
 )
 DEFAULT_TAURAY = REPO_ROOT / "build" / "oidn-nrd" / "tauray.exe"
 
 WSKP_MODEL = Path(
     r"C:\code\weight-sharing-kernel-prediction-denoising\checkpoints"
-    r"\gltf-restir-wskp-temporal-ab-v4-reference-fixed"
+    r"\gltf-restir-wskp-temporal-ab-v5-extended-restir-temporal-20260820-reference-fixed"
     r"\kitchen-temporal-on-attempt-01\kitchen-temporal-on-attempt-01.wskp"
 )
-MRWSKP_MODEL = REPO_ROOT / "data" / "mrwskp" / "kitchen-restir-1spp-overfit.mrwskp"
+MRWSKP_MODEL = Path(
+    r"C:\code\weight-sharing-kernel-prediction-denoising\checkpoints"
+    r"\tauray-mrwskp-kitchen-temporal-v5-extended-restir-temporal-20260820"
+    r"\kitchen-extended-restir-temporal-attempt-01"
+    r"\kitchen-extended-restir-temporal-attempt-01.mrwskp"
+)
 
-ENGINE_BINARY_COMMIT = "c9793de387dc729efa9c9858267af5e2ec2cdc1e"
+ENGINE_BINARY_COMMIT = "068addf365b7e022f50dcd49f076bcde08812941"
 REFERENCE_SEED = 20260821
 REFERENCE_SPP = 16384
 IMAGE_SEED = 20260818
@@ -84,42 +91,42 @@ SCENES = (
         "Cornell Box",
         1024,
         1024,
-        r"cornell-box\gltf\cornell_box_core.gltf",
+        r"cornell-box\gltf\cornell_box_extended.gltf",
     ),
     SceneSpec(
         "modern-hall",
         "Modern Hall",
         1024,
         1024,
-        r"modern-hall\gltf\modern_hall_core.gltf",
+        r"modern-hall\gltf\modern_hall_extended.gltf",
     ),
     SceneSpec(
         "kitchen",
         "Kitchen",
         1280,
         720,
-        r"kitchen\gltf\kitchen_core.gltf",
+        r"kitchen\gltf\kitchen_extended.gltf",
     ),
     SceneSpec(
         "bathroom",
         "Bathroom",
         1024,
         1024,
-        r"bathroom\gltf\bathroom_core.gltf",
+        r"bathroom\gltf\bathroom_extended.gltf",
     ),
     SceneSpec(
         "staircase",
         "Staircase",
         720,
         1280,
-        r"staircase\gltf\staircase_core.gltf",
+        r"staircase\gltf\staircase_extended.gltf",
     ),
     SceneSpec(
         "living-room-2",
         "Living Room 2",
         1280,
         720,
-        r"living-room-2\gltf\living_room_2_core.gltf",
+        r"living-room-2\gltf\living_room_2_extended.gltf",
     ),
 )
 
@@ -163,8 +170,8 @@ METHODS = (
     ),
     MethodSpec(
         "wskp",
-        "ReSTIR + WSKP (kitchen overfit)",
-        "WSKP kitchen",
+        "ReSTIR + WSKP (temporal kitchen overfit)",
+        "WSKP temporal",
         (186, 107, 237),
         (
             "--denoiser=wskp",
@@ -178,14 +185,16 @@ METHODS = (
     ),
     MethodSpec(
         "mrwskp",
-        "ReSTIR + MR-WSKP (kitchen overfit)",
-        "MR-WSKP kitchen",
+        "ReSTIR + MR-WSKP (temporal kitchen overfit)",
+        "MR-WSKP temporal",
         (237, 91, 111),
         (
             "--denoiser=mrwskp",
             f"--mrwskp-model={MRWSKP_MODEL}",
+            "--mrwskp-temporal=on",
             "--mrwskp.albedo-epsilon=0.01",
             "--mrwskp.effective-albedo-threshold=0.001",
+            "--wskp=0.0009,0.04,0.2,0.001",
             "--restir.demodulated-output=off",
         ),
     ),
@@ -525,6 +534,7 @@ def write_provenance(output_root: Path, tauray: Path) -> None:
     payload = {
         "generated_at": datetime.now().astimezone().isoformat(),
         "benchmark": {
+            "scene_variant": "extended",
             "candidate_renderer": "ReSTIR PT",
             "candidate_spp": 1,
             "candidate_seed": IMAGE_SEED,
@@ -578,15 +588,25 @@ def write_provenance(output_root: Path, tauray: Path) -> None:
             "wskp": {
                 "path": str(WSKP_MODEL),
                 "sha256": sha256(WSKP_MODEL),
-                "source_thread": "codex://threads/01a00124-9bd2-7611-9eb3-7eb4ef16f2aa",
-                "training_scene": "kitchen",
+                "training_run": (
+                    "gltf-restir-wskp-temporal-ab-"
+                    "v5-extended-restir-temporal-20260820-reference-fixed"
+                ),
+                "training_scene": "kitchen_extended",
                 "temporal": True,
+                "temporal_input": "direct internal RGBA32F accumulated C",
                 "contract": "legacy-bmfr / bmfr-albedo-removed / full output",
             },
             "mrwskp": {
                 "path": str(MRWSKP_MODEL),
                 "sha256": sha256(MRWSKP_MODEL),
-                "training_scene": "kitchen",
+                "training_run": (
+                    "tauray-mrwskp-kitchen-temporal-"
+                    "v5-extended-restir-temporal-20260820"
+                ),
+                "training_scene": "kitchen_extended",
+                "temporal": True,
+                "temporal_input": "direct internal RGBA32F accumulated C",
                 "contract": "Tungsten three-level MR-WSKP, Aeff modulation",
                 "effective_albedo_threshold": 0.001,
                 "albedo_epsilon": 0.01,
@@ -1309,13 +1329,13 @@ def write_report(
             "- 质量：预热 32 帧后保存 8 帧。每个场景只从 16384-spp 参考图计算一次共享曝光，再对候选和参考同时做逐通道 Reinhard 与 sRGB；主 PSNR 是 RGB8 显示域逐帧 PSNR 的算术均值。",
             "- 性能：预热 32 帧后，每种方法做 3 次、每次 64 帧；表中是 Tauray `DEVICE 0` 的端到端 GPU 帧时，合计 192 个样本。方法顺序按场景和重复轮换。",
             "- OIDN 固定为 CUDA/Vulkan zero-copy、balanced；NRD 为 RELAX_DIFFUSE_SPECULAR。",
-            "- WSKP 在全部场景固定使用 kitchen Temporal-on 过拟合模型，并保持训练时的 `legacy-bmfr` 输入/重建参数。MR-WSKP 同样固定使用 kitchen 过拟合模型。",
+            "- WSKP 与 MR-WSKP 在全部场景固定使用本轮 `kitchen_extended` Temporal-on 过拟合模型；两者都消费与训练一致的 WSKP 时域累积 C，并使用相同的重投影阈值。",
             "",
             "## 参考图与版本说明",
             "",
-            f"本轮为上述新分辨率生成同尺寸 16384-spp reference preset，seed `{REFERENCE_SEED}`。参考图和候选图使用同一个 Tauray 可执行文件（对应引擎提交 `{ENGINE_BINARY_COMMIT}`），因此 PSNR 不混入不同引擎版本造成的偏差。旧任务只有较低分辨率参考图，未重复渲染那些既有尺寸。",
+            f"本轮为六个 extended 资产按指定分辨率重新生成同尺寸 16384-spp reference preset，seed `{REFERENCE_SEED}`。参考图和候选图使用同一个 Tauray 可执行文件（对应引擎提交 `{ENGINE_BINARY_COMMIT}`），因此 PSNR 不混入不同引擎版本或 core/extended 资产差异。",
             "",
-            "两个学习模型都是 kitchen 场景过拟合模型，但训练使用 `kitchen_extended`、60 帧 camera replay 与 metadata lights；本基准为匹配已有参考图，使用 `kitchen_core` 的默认 Camera。因此 Kitchen 也不是训练轨迹回放，只能算同一场景族但不同输入分布；其余五个场景则是更明显的分布外测试。不要把这些结果解释为通用模型上限或原训练集过拟合成绩。",
+            "两个学习模型都在 `kitchen_extended` 的 60 帧 camera replay 上过拟合训练；本基准六个场景也全部使用 extended 资产，但使用每个资产的静态默认 Camera。Kitchen 属于同一资产、不同相机输入，其余五个场景是分布外测试。不要把这些结果解释为通用模型上限。",
             "",
             "## 输出",
             "",
