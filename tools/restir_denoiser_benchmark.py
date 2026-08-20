@@ -1,9 +1,9 @@
-"""Render and analyze the six-scene Tauray ReSTIR denoiser benchmark.
+"""Render and analyze the high-resolution Tauray ReSTIR denoiser benchmark.
 
-The 16384-spp references are deliberately reused from the 2026-08-18
-reference-preset run.  This tool never launches a reference render.  It renders
-the six current ReSTIR variants, collects Vulkan DEVICE 0 frame timings, and
-creates comparison sheets plus CSV/JSON/Markdown reports.
+The benchmark renders same-resolution 16384-spp reference-preset images, six
+current ReSTIR variants, and Vulkan DEVICE 0 frame timings.  Every phase is
+resumable.  Analysis creates native-pixel comparison sheets and keeps PSNR/GPU
+timing data in separate CSV/JSON/Markdown files.
 
 Analysis requires NumPy and Pillow.  On the development machine they are
 available in the weight-sharing training virtual environment.
@@ -29,8 +29,9 @@ from typing import Iterable, Sequence
 
 REPO_ROOT = Path(r"C:\code\tauray-restir-vr-oidn")
 SCENE_ROOT = Path(r"C:\code\scene\gltf-research-scenes\scenes")
-REFERENCE_ROOT = Path(r"C:\code\tauray\result\nrd-gltf-scenes-20260818")
-DEFAULT_OUTPUT_ROOT = REPO_ROOT / "result" / "restir-denoiser-comparison-20260820"
+DEFAULT_OUTPUT_ROOT = (
+    REPO_ROOT / "result" / "restir-denoiser-comparison-20260820-1024x720"
+)
 DEFAULT_TAURAY = REPO_ROOT / "build" / "oidn-nrd" / "tauray.exe"
 
 WSKP_MODEL = Path(
@@ -40,7 +41,7 @@ WSKP_MODEL = Path(
 )
 MRWSKP_MODEL = REPO_ROOT / "data" / "mrwskp" / "kitchen-restir-1spp-overfit.mrwskp"
 
-REFERENCE_COMMIT = "b0ea199600a8b3bb408c283044bc98f70efed7c2"
+ENGINE_BINARY_COMMIT = "c9793de387dc729efa9c9858267af5e2ec2cdc1e"
 REFERENCE_SEED = 20260821
 REFERENCE_SPP = 16384
 IMAGE_SEED = 20260818
@@ -59,15 +60,13 @@ class SceneSpec:
     width: int
     height: int
     scene_relative: str
-    reference_relative: str
 
     @property
     def scene_path(self) -> Path:
         return SCENE_ROOT / self.scene_relative
 
-    @property
-    def reference_path(self) -> Path:
-        return REFERENCE_ROOT / self.reference_relative
+    def reference_path(self, output_root: Path) -> Path:
+        return output_root / self.key / "reference-preset-16384" / "reference_0.raw"
 
 
 @dataclass(frozen=True)
@@ -83,50 +82,44 @@ SCENES = (
     SceneSpec(
         "cornell-box",
         "Cornell Box",
-        512,
-        512,
+        1024,
+        1024,
         r"cornell-box\gltf\cornell_box_core.gltf",
-        r"benchmark\cornell-box\reference-preset-16384\reference_0.raw",
     ),
     SceneSpec(
         "modern-hall",
         "Modern Hall",
-        512,
-        512,
+        1024,
+        1024,
         r"modern-hall\gltf\modern_hall_core.gltf",
-        r"benchmark\modern-hall\reference-preset-16384\reference_0.raw",
     ),
     SceneSpec(
         "kitchen",
         "Kitchen",
-        640,
-        360,
+        1280,
+        720,
         r"kitchen\gltf\kitchen_core.gltf",
-        r"benchmark\kitchen\reference-preset-16384\reference_0.raw",
     ),
     SceneSpec(
         "bathroom",
         "Bathroom",
-        512,
-        512,
+        1024,
+        1024,
         r"bathroom\gltf\bathroom_core.gltf",
-        r"benchmark-complex\bathroom\reference-preset-16384\reference_0.raw",
     ),
     SceneSpec(
         "staircase",
         "Staircase",
-        360,
-        640,
+        720,
+        1280,
         r"staircase\gltf\staircase_core.gltf",
-        r"benchmark-complex\staircase\reference-preset-16384\reference_0.raw",
     ),
     SceneSpec(
         "living-room-2",
         "Living Room 2",
-        640,
-        360,
+        1280,
+        720,
         r"living-room-2\gltf\living_room_2_core.gltf",
-        r"benchmark-complex\living-room-2\reference-preset-16384\reference_0.raw",
     ),
 )
 
@@ -227,16 +220,22 @@ def run_text(command: Sequence[str], cwd: Path = REPO_ROOT) -> str:
 def validate_inputs(tauray: Path) -> None:
     required = [tauray, WSKP_MODEL, MRWSKP_MODEL]
     required.extend(scene.scene_path for scene in SCENES)
-    required.extend(scene.reference_path for scene in SCENES)
     missing = [path for path in required if not path.is_file()]
     if missing:
         raise RuntimeError("Missing benchmark inputs:\n" + "\n".join(map(str, missing)))
+
+
+def validate_references(output_root: Path) -> None:
     for scene in SCENES:
+        path = scene.reference_path(output_root)
+        if not path.is_file():
+            raise RuntimeError(f"Missing same-resolution reference: {path}")
         expected = scene.width * scene.height * RAW_BYTES_PER_PIXEL
-        actual = scene.reference_path.stat().st_size
+        actual = path.stat().st_size
         if actual != expected:
             raise RuntimeError(
-                f"Reference size mismatch for {scene.key}: {actual} bytes, expected {expected}"
+                f"Reference size mismatch for {scene.key}: {actual} bytes, "
+                f"expected {expected}"
             )
 
 
@@ -297,6 +296,12 @@ def image_complete(root: Path, scene: SceneSpec) -> bool:
         and (root / f"frame_{frame}.raw").stat().st_size == expected_size
         for frame in range(IMAGE_FRAMES)
     )
+
+
+def reference_complete(output_root: Path, scene: SceneSpec) -> bool:
+    path = scene.reference_path(output_root)
+    expected_size = scene.width * scene.height * RAW_BYTES_PER_PIXEL
+    return path.is_file() and path.stat().st_size == expected_size
 
 
 FRAME_PATTERN = re.compile(r"^FRAME\s+(\d+):", re.MULTILINE)
@@ -376,6 +381,7 @@ def render_benchmark(
     tauray: Path,
     scenes: Sequence[SceneSpec],
     methods: Sequence[MethodSpec],
+    render_references: bool,
     render_images: bool,
     render_timings: bool,
     force: bool,
@@ -385,10 +391,49 @@ def render_benchmark(
     with command_path.open("w", encoding="utf-8") as command_log:
         command_log.write(
             f"# Generated {datetime.now().astimezone().isoformat()}\n"
-            "# Existing 16384-spp references are reused; no reference commands are run.\n"
+            "# High-resolution same-size references and ReSTIR candidates.\n"
         )
         for scene_index, scene in enumerate(scenes):
             scene_root = output_root / scene.key
+            if render_references:
+                reference_root = scene_root / "reference-preset-16384"
+                prefix = reference_root / "reference_"
+                log_path = reference_root / "render.log"
+                arguments = [
+                    "--preset=reference",
+                    "--samples-per-pixel=16384",
+                    "--devices=0",
+                    "--validation=off",
+                    "--display=headless",
+                    "--camera=Camera",
+                    f"--width={scene.width}",
+                    f"--height={scene.height}",
+                    "--frames=1",
+                    "--progress=on",
+                    "--samples-per-pass=8",
+                    f"--rng-seed={REFERENCE_SEED}",
+                    "--force-double-sided=on",
+                    "--tonemap=linear",
+                    "--exposure=1",
+                    "--filetype=raw",
+                    f"--headless={prefix}",
+                    str(scene.scene_path),
+                ]
+                if not force and reference_complete(output_root, scene):
+                    command_log.write(
+                        "# SKIP complete: "
+                        + subprocess.list2cmdline([str(tauray), *arguments])
+                        + "\n"
+                    )
+                    print(f"[skip] {scene.key} reference 16384 spp", flush=True)
+                else:
+                    invoke_tauray(
+                        tauray,
+                        arguments,
+                        log_path,
+                        f"{scene.key} reference preset 16384 spp",
+                        command_log,
+                    )
             if render_images:
                 # Rotate only the non-timing order.  It has no effect on the
                 # deterministic outputs, but exercises every integration early.
@@ -466,14 +511,15 @@ def render_benchmark(
 def write_provenance(output_root: Path, tauray: Path) -> None:
     references = []
     for scene in SCENES:
+        path = scene.reference_path(output_root)
         references.append(
             {
                 "scene": scene.key,
-                "path": str(scene.reference_path),
+                "path": str(path),
                 "width": scene.width,
                 "height": scene.height,
-                "bytes": scene.reference_path.stat().st_size,
-                "sha256": sha256(scene.reference_path),
+                "bytes": path.stat().st_size,
+                "sha256": sha256(path),
             }
         )
     payload = {
@@ -497,7 +543,8 @@ def write_provenance(output_root: Path, tauray: Path) -> None:
         "tauray": {
             "repo": str(REPO_ROOT),
             "branch": run_text(["git", "branch", "--show-current"]),
-            "engine_source_commit": run_text(["git", "rev-parse", "HEAD"]),
+            "repo_head_at_run": run_text(["git", "rev-parse", "HEAD"]),
+            "engine_binary_commit": ENGINE_BINARY_COMMIT,
             "status": run_text(["git", "status", "--short"]),
             "executable": str(tauray),
             "executable_sha256": sha256(tauray),
@@ -513,10 +560,9 @@ def write_provenance(output_root: Path, tauray: Path) -> None:
             "python": sys.version,
         },
         "references": {
-            "reused": True,
-            "rerendered": False,
-            "source_thread": "codex://threads/01a01299-7f7d-7441-820d-97db6f49e7cb",
-            "tauray_commit": REFERENCE_COMMIT,
+            "generated_for_this_resolution": True,
+            "same_executable_as_candidates": True,
+            "engine_binary_commit": ENGINE_BINARY_COMMIT,
             "seed": REFERENCE_SEED,
             "spp": REFERENCE_SPP,
             "preset": {
@@ -842,7 +888,8 @@ def analyze_benchmark(output_root: Path) -> None:
     quality_lookup: dict[tuple[str, str], dict] = {}
 
     for scene in SCENES:
-        reference = load_raw(scene.reference_path, scene, np)[..., :3]
+        reference_path = scene.reference_path(output_root)
+        reference = load_raw(reference_path, scene, np)[..., :3]
         exposure, q75 = choose_exposure(reference, np)
         reference_display = tone_map_u8(reference, exposure, np)
         reference_image = Image.fromarray(reference_display, mode="RGB")
@@ -854,11 +901,11 @@ def analyze_benchmark(output_root: Path) -> None:
                 "height": scene.height,
                 "reference_spp": REFERENCE_SPP,
                 "reference_seed": REFERENCE_SEED,
-                "reference_commit": REFERENCE_COMMIT,
+                "engine_binary_commit": ENGINE_BINARY_COMMIT,
                 "shared_exposure": exposure,
                 "reference_luminance_q75": q75,
-                "reference_path": str(scene.reference_path),
-                "reference_sha256": sha256(scene.reference_path),
+                "reference_path": str(reference_path),
+                "reference_sha256": sha256(reference_path),
             }
         )
         reference_png = output_root / "comparison" / scene.key / "reference_16384spp.png"
@@ -1139,7 +1186,7 @@ def write_metrics_markdown(
         "",
         "单位：dB。数值为预热 32 帧后保存的 8 帧显示域 PSNR 算术均值；越高越好。",
         "",
-        "| 场景（原始分辨率） | "
+        "| 场景（本轮指定分辨率） | "
         + " | ".join(method.short_label for method in METHODS)
         + " |",
         "|---|" + "---:|" * len(METHODS),
@@ -1163,7 +1210,7 @@ def write_metrics_markdown(
             "",
             "单位：ms。数值为预热 32 帧后 3 次×64 帧的 `DEVICE 0` 端到端 GPU 均值，共 192 个样本；越低越好。",
             "",
-            "| 场景（原始分辨率） | "
+            "| 场景（本轮指定分辨率） | "
             + " | ".join(method.short_label for method in METHODS)
             + " |",
             "|---|" + "---:|" * len(METHODS),
@@ -1256,7 +1303,7 @@ def write_report(
             "",
             "## 评测口径",
             "",
-            "- 六个场景严格沿用参考任务的原始分辨率：Cornell Box 512×512、Modern Hall 512×512、Kitchen 640×360、Bathroom 512×512、Staircase 360×640、Living Room 2 640×360。",
+            "- 分辨率按本轮要求固定：方形场景 Cornell Box、Modern Hall、Bathroom 为 1024×1024；横屏场景 Kitchen、Living Room 2 为 1280×720；Staircase 为 720×1280。",
             "- 总览和逐场景对比图按各场景源像素 1:1 拼接，不调用任何缩放或重采样；图片只包含场景/方法名称，所有指标均放在独立数据文件中。",
             "- 候选图：当前 Tauray ReSTIR PT，1 spp、8 bounce、uniform-random、temporal reuse、2 个 spatial samples、reconnection shift；静态 Camera。",
             "- 质量：预热 32 帧后保存 8 帧。每个场景只从 16384-spp 参考图计算一次共享曝光，再对候选和参考同时做逐通道 Reinhard 与 sRGB；主 PSNR 是 RGB8 显示域逐帧 PSNR 的算术均值。",
@@ -1266,13 +1313,13 @@ def write_report(
             "",
             "## 参考图与版本说明",
             "",
-            f"16384-spp reference preset 来自已有任务，Tauray 提交 `{REFERENCE_COMMIT}`、seed `{REFERENCE_SEED}`；本次只读取原始 RAW，没有重新渲染。候选由当前分支可执行文件生成。因为候选分支在参考提交之后包含 PT/ReSTIR 修改，PSNR 同时包含代码版本差异；这是按要求复用参考图的已知限制。",
+            f"本轮为上述新分辨率生成同尺寸 16384-spp reference preset，seed `{REFERENCE_SEED}`。参考图和候选图使用同一个 Tauray 可执行文件（对应引擎提交 `{ENGINE_BINARY_COMMIT}`），因此 PSNR 不混入不同引擎版本造成的偏差。旧任务只有较低分辨率参考图，未重复渲染那些既有尺寸。",
             "",
             "两个学习模型都是 kitchen 场景过拟合模型，但训练使用 `kitchen_extended`、60 帧 camera replay 与 metadata lights；本基准为匹配已有参考图，使用 `kitchen_core` 的默认 Camera。因此 Kitchen 也不是训练轨迹回放，只能算同一场景族但不同输入分布；其余五个场景则是更明显的分布外测试。不要把这些结果解释为通用模型上限或原训练集过拟合成绩。",
             "",
             "## 输出",
             "",
-            "- [六场景原分辨率总对比图](comparison_all.png)",
+            "- [六场景指定分辨率总对比图](comparison_all.png)",
             "- [独立 PSNR 与 GPU 帧时表](metrics.md)",
             "- [独立 PSNR CSV](psnr.csv)",
             "- [独立 GPU 帧时 CSV](gpu_frame_time.csv)",
@@ -1285,7 +1332,10 @@ def write_report(
         ]
     )
     for scene in SCENES:
-        lines.append(f"- [{scene.label} 原分辨率对比](comparison/{scene.key}/comparison.png)")
+        lines.append(
+            f"- [{scene.label} {scene.width}×{scene.height} 对比]"
+            f"(comparison/{scene.key}/comparison.png)"
+        )
     (output_root / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -1317,7 +1367,6 @@ def main() -> None:
     output_root = args.output.resolve()
     tauray = args.tauray.resolve()
     validate_inputs(tauray)
-    write_provenance(output_root, tauray)
     if args.mode in ("all", "render"):
         if args.images_only and args.timings_only:
             raise RuntimeError("--images-only and --timings-only are mutually exclusive")
@@ -1326,6 +1375,7 @@ def main() -> None:
             tauray,
             select_scenes(args.scenes),
             select_methods(args.methods),
+            render_references=not args.timings_only,
             render_images=not args.timings_only,
             render_timings=not args.images_only,
             force=args.force,
@@ -1333,7 +1383,13 @@ def main() -> None:
     if args.mode in ("all", "analyze"):
         if args.scenes or args.methods:
             raise RuntimeError("Analysis requires the complete six-scene, six-method result set")
+        validate_references(output_root)
+        write_provenance(output_root, tauray)
         analyze_benchmark(output_root)
+    elif args.mode == "render" and all(
+        reference_complete(output_root, scene) for scene in SCENES
+    ):
+        write_provenance(output_root, tauray)
 
 
 if __name__ == "__main__":
