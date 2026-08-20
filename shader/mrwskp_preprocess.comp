@@ -1,0 +1,96 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+#include "gbuffer.glsl"
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, set = 0, rgba16f) uniform readonly image2DArray in_color;
+layout(binding = 1, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
+layout(binding = 2, set = 0, rg16_snorm) uniform readonly image2DArray in_normal;
+layout(binding = 3, set = 0) uniform sampler2DArray in_depth;
+layout(binding = 4, set = 0, rgba32f) uniform writeonly image2DArray predictor;
+layout(binding = 5, set = 0, rgba32f) uniform writeonly image2DArray irradiance;
+layout(binding = 6, set = 0, rgba32f) uniform writeonly image2DArray modulation;
+layout(binding = 7, set = 0) readonly buffer depth_range_buffer_t
+{
+    uint values[];
+} depth_ranges;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+    uint predictor_groups;
+    float albedo_epsilon;
+} control;
+
+vec3 tungsten_filmic(vec3 color)
+{
+    vec3 x = max(vec3(0.0f), color - vec3(0.004f));
+    return (x * (6.2f * x + 0.5f)) /
+        (x * (6.2f * x + 1.7f) + 0.06f);
+}
+
+void store_predictor(ivec3 p, uint group, vec4 value)
+{
+    int packed_layer = p.z * int(control.predictor_groups) + int(group);
+    imageStore(predictor, ivec3(p.xy, packed_layer), value);
+}
+
+void main()
+{
+    ivec3 p = ivec3(gl_GlobalInvocationID);
+    if(p.x >= control.size.x || p.y >= control.size.y ||
+       p.z >= imageSize(in_color).z)
+        return;
+
+    vec4 original = imageLoad(in_color, p);
+    vec3 loaded_albedo = imageLoad(in_albedo, p).rgb;
+    bool finite_albedo = !any(isnan(loaded_albedo)) &&
+        !any(isinf(loaded_albedo));
+    vec3 source_albedo = finite_albedo ?
+        max(loaded_albedo, vec3(0.0f)) : vec3(0.0f);
+    float device_depth = texelFetch(in_depth, p, 0).r;
+    bool valid_surface = !isnan(device_depth) && !isinf(device_depth) &&
+        device_depth < 1.0f;
+    bool usable_albedo = valid_surface && finite_albedo;
+
+    // The standalone model reconstructs (albedo + 0.01) * irradiance.
+    // Unit modulation on misses keeps environment radiance representable.
+    vec3 color_modulation = usable_albedo ?
+        source_albedo + vec3(control.albedo_epsilon) : vec3(1.0f);
+    vec3 hdr_irradiance = original.rgb / color_modulation;
+    if(any(isnan(hdr_irradiance)) || any(isinf(hdr_irradiance)))
+        hdr_irradiance = vec3(0.0f);
+
+    vec3 normal = valid_surface ?
+        unpack_gbuffer_normal(imageLoad(in_normal, p).xy) : vec3(-1.0f);
+    vec3 encoded_normal = valid_surface ?
+        normal * 0.5f + 0.5f : vec3(0.0f);
+    vec3 predictor_albedo = valid_surface ? source_albedo : vec3(0.0f);
+    vec3 visible_color = tungsten_filmic(max(original.rgb, vec3(0.0f)));
+
+    uint min_bits = depth_ranges.values[uint(p.z) * 2u];
+    uint max_bits = depth_ranges.values[uint(p.z) * 2u + 1u];
+    float min_depth = uintBitsToFloat(min_bits);
+    float max_depth = uintBitsToFloat(max_bits);
+    float normalized_depth = 0.0f;
+    if(valid_surface && !isinf(min_depth) && max_depth > min_depth)
+    {
+        normalized_depth = clamp(
+            (device_depth - min_depth) / (max_depth - min_depth),
+            0.0f,
+            1.0f
+        );
+    }
+
+    store_predictor(p, 0u, vec4(visible_color, predictor_albedo.r));
+    store_predictor(
+        p, 1u, vec4(predictor_albedo.gb, encoded_normal.rg)
+    );
+    store_predictor(
+        p, 2u, vec4(encoded_normal.b, normalized_depth, 0.0f, 0.0f)
+    );
+    imageStore(irradiance, p, vec4(hdr_irradiance, original.a));
+    imageStore(modulation, p, vec4(color_modulation, original.a));
+}

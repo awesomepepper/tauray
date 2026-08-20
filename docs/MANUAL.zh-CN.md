@@ -741,7 +741,7 @@ Tauray 中有一些设置需要网络。总是会有一个 server 和一个 clie
 
 ## 去噪 {#denoising}
 
-`--denoiser=<none|svgf|bmfr|wskp|nrd|oidn>`
+`--denoiser=<none|svgf|bmfr|wskp|mrwskp|nrd|oidn>`
 
 去噪用于降低低每像素样本数产生的噪声。可用性取决于 renderer：内置 path-tracing
 去噪器与独立 ReSTIR 去噪器使用各自的管线；专用 Stereo ReSTIR renderer 只接受其
@@ -788,6 +788,28 @@ OIDN 接收完整线性 HDR beauty，以及首交点 albedo 和世界空间 norm
 ReSTIR、可选 raw capture、OIDN、tonemap、TAA、copy/display。每个 Tauray 渲染设备
 复用一个 OIDN device，每个 view 持有可复用的独立 filter。本集成只提供空间去噪，
 不额外承诺 temporal stability。
+
+### Tungsten MR-WSKP 参数 {#tungsten-mrwskp-parameters}
+
+`--denoiser=mrwskp`（也可写成更明确的别名 `tungsten-mrwskp`）选择 WSKP
+论文 64-spp Tungsten 实验使用的空间三分辨率网络。它支持独立的 `restir` 与
+`restir-hybrid` renderer，推理全程由原生 Vulkan compute 完成。
+
+`--mrwskp-model=<path>` 指定 `.mrwskp` 文件。Tauray 不附带训练权重；可用下面的
+命令导出兼容的 `TungstenMRWSKP` PyTorch checkpoint：
+
+```
+python tools/export_mrwskp.py checkpoint.pt data/mrwskp/tungsten-64spp.mrwskp
+```
+
+预测器输入为精确的 Tungsten Filmic 颜色、首交点 albedo、编码后的世界空间 normal
+和归一化 device depth。完整线性 HDR 颜色先除以 `albedo + 0.01`，去噪后再调制回来。
+只有当 checkpoint 训练时采用相同数值，才应通过
+`--mrwskp.albedo-epsilon=<number>` 修改该偏移量。
+
+`--restir.demodulated-output=auto` 会自动解析为 `off`，显式 `on` 会被拒绝。
+MR-WSKP 不保留 temporal history，因此 renderer accumulation 和 TAA 是互相独立的
+选择。精确的模型格式和信号契约见 `data/mrwskp/README.md`。
 
 ### WSKP 参数 {#wskp-parameters}
 

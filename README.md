@@ -35,6 +35,7 @@ separate license text files.
 - ReSTIR DI & PT (`--renderer=restir`)
   - DI is used when (`--max-ray-depth=2`, e.g. single bounce)
   - Supports reconnection shift, random replay shift and hybrid shift
+  - Native Vulkan three-resolution Tungsten MR-WSKP (`--denoiser=mrwskp`)
   - Optional NVIDIA NRD RELAX denoising (`--denoiser=nrd`)
   - Optional Intel Open Image Denoise RT denoising (`--denoiser=oidn`)
 - Offline rendering (`--headless=output_file`)
@@ -85,6 +86,24 @@ build/tauray --renderer=restir --denoiser=nrd my_scene.glb
 `--restir.demodulated-output=auto` selects the required diffuse/specular signal
 layout automatically. Run `build/tauray --help` for the `--nrd` history,
 denoising-range and validation-overlay settings.
+
+### Tungsten 64-spp multi-resolution WSKP
+
+The independent ReSTIR and ReSTIR Hybrid renderers can run the paper's
+three-resolution, five-level U-Net MR-WSKP architecture entirely in Vulkan
+compute. PyTorch is needed only to export a trained checkpoint; model weights
+are not included in this repository.
+
+```bash
+python tools/export_mrwskp.py checkpoint.pt data/mrwskp/tungsten-64spp.mrwskp
+build/tauray --renderer=restir --denoiser=mrwskp \
+  --mrwskp-model=data/mrwskp/tungsten-64spp.mrwskp my_scene.glb
+```
+
+`--restir.demodulated-output=auto` resolves to full linear HDR output (`off`).
+MR-WSKP is spatial-only, matching the 64-spp Tungsten experiment, and does not
+consume or retain temporal history. See `data/mrwskp/README.md` for the exact
+checkpoint contract and runtime pipeline.
 
 ### Optional Intel Open Image Denoise support
 

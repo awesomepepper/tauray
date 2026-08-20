@@ -40,7 +40,8 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
 
     bool has_taa = this->opt.taa_options.has_value();
     unsigned denoiser_count = unsigned(this->opt.svgf_options.has_value()) +
-        unsigned(this->opt.wskp_options.has_value());
+        unsigned(this->opt.wskp_options.has_value()) +
+        unsigned(this->opt.mrwskp_options.has_value());
 #ifdef TAURAY_ENABLE_NRD
     denoiser_count += unsigned(this->opt.nrd_options.has_value());
 #endif
@@ -49,6 +50,12 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
 #endif
     if(denoiser_count > 1)
         throw std::runtime_error("ReSTIR accepts only one denoiser at a time.");
+    if(this->opt.mrwskp_options && this->opt.demodulated_output)
+    {
+        throw std::runtime_error(
+            "ReSTIR/MR-WSKP requires full linear HDR beauty output."
+        );
+    }
     if(this->opt.wskp_options &&
        !this->opt.wskp_options->capture_directory.empty() &&
        ctx.get_display_count() != 1)
@@ -279,6 +286,15 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
                 &*scene_update, unsigned(i)
             );
         }
+        else if(opt.mrwskp_options)
+        {
+            cur = data.current_gbuffer.get_render_target(
+                devices[device_index].id, view
+            );
+            pv.mrwskp.emplace(
+                devices[device_index], cur, *opt.mrwskp_options
+            );
+        }
 
         cur = data.current_gbuffer.get_array_target(devices[device_index].id);
         prev = data.prev_gbuffer.get_array_target(devices[device_index].id);
@@ -480,6 +496,7 @@ void restir_renderer::render()
 #endif
         if(pv.svgf) deps = pv.svgf->run(deps);
         if(pv.wskp) deps = pv.wskp->run(deps);
+        if(pv.mrwskp) deps = pv.mrwskp->run(deps);
         deps = pv.tonemap->run(deps);
         if(pv.taa) deps = pv.taa->run(deps);
         deps = pv.copy->run(deps);

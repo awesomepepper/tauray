@@ -19,6 +19,7 @@
 #include "frame_client.hh"
 #include "rt_renderer.hh"
 #include "wskp_stage.hh"
+#include "mrwskp_stage.hh"
 #include "scene.hh"
 #include "camera.hh"
 #include "texture.hh"
@@ -489,6 +490,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
     // Interactive commands can recreate the renderer after startup, so keep
     // this validation here in addition to the pre-context check in main().
     validate_oidn_options(opt);
+    validate_mrwskp_options(opt);
 
     tonemap_stage::options tonemap;
     tonemap.tonemap_operator = opt.tonemap;
@@ -945,6 +947,13 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
                 else if(opt.denoiser == options::denoiser_type::WSKP)
                     re_opt.wskp_options = get_wskp_options();
+                else if(opt.denoiser == options::denoiser_type::MRWSKP)
+                {
+                    mrwskp_stage::options mrwskp_opt;
+                    mrwskp_opt.model_path = opt.mrwskp_model;
+                    mrwskp_opt.albedo_epsilon = opt.mrwskp.albedo_epsilon;
+                    re_opt.mrwskp_options = mrwskp_opt;
+                }
                 else if(opt.denoiser == options::denoiser_type::NRD)
                 {
 #ifdef TAURAY_ENABLE_NRD
@@ -1031,6 +1040,11 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                    re_opt.demodulated_output)
                     throw std::runtime_error(
                         "OIDN requires full linear HDR beauty; use "
+                        "--restir.demodulated-output=off (or auto)."
+                    );
+                if(re_opt.mrwskp_options && re_opt.demodulated_output)
+                    throw std::runtime_error(
+                        "MR-WSKP requires full linear HDR beauty; use "
                         "--restir.demodulated-output=off (or auto)."
                     );
                 if(re_opt.wskp_options)

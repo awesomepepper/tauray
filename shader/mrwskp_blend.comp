@@ -1,0 +1,57 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray fine_signal;
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray coarse_signal;
+layout(binding = 2, set = 0, rgba32f) uniform readonly image2DArray head;
+layout(binding = 3, set = 0, rgba32f) uniform writeonly image2DArray output_signal;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 fine_size;
+    ivec2 coarse_size;
+    uint head_groups;
+    uint pad;
+} control;
+
+float load_alpha(ivec2 p, uint view)
+{
+    const uint channel = 4u;
+    uint layer = view * control.head_groups + (channel >> 2u);
+    return max(0.0f, imageLoad(head, ivec3(p, int(layer)))[channel & 3u]);
+}
+
+void main()
+{
+    uvec3 invocation = gl_GlobalInvocationID;
+    if(invocation.x >= uint(control.fine_size.x) ||
+       invocation.y >= uint(control.fine_size.y) ||
+       invocation.z >= uint(imageSize(output_signal).z))
+        return;
+
+    ivec2 pixel = ivec2(invocation.xy);
+    uint view = invocation.z;
+    ivec2 coarse_pixel = min(pixel / 2, control.coarse_size - ivec2(1));
+    ivec2 origin = coarse_pixel * 2;
+    vec3 fine_low = vec3(0.0f);
+    float count = 0.0f;
+    for(int y = 0; y < 2; ++y)
+    for(int x = 0; x < 2; ++x)
+    {
+        ivec2 q = origin + ivec2(x, y);
+        if(any(greaterThanEqual(q, control.fine_size)))
+            continue;
+        fine_low += imageLoad(fine_signal, ivec3(q, int(view))).rgb;
+        count += 1.0f;
+    }
+    fine_low /= count;
+
+    vec3 fine = imageLoad(fine_signal, ivec3(pixel, int(view))).rgb;
+    vec3 coarse = imageLoad(
+        coarse_signal, ivec3(coarse_pixel, int(view))
+    ).rgb;
+    float alpha = load_alpha(pixel, view);
+    vec3 result = fine + alpha * (coarse - fine_low);
+    imageStore(output_signal, ivec3(pixel, int(view)), vec4(result, 1.0f));
+}

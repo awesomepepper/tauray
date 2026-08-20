@@ -28,6 +28,19 @@ bool oidn_rejected(const tr::options& opt, const char* expected)
     return false;
 }
 
+bool mrwskp_rejected(const tr::options& opt, const char* expected)
+{
+    try
+    {
+        tr::validate_mrwskp_options(opt);
+    }
+    catch(const std::runtime_error& error)
+    {
+        return std::string(error.what()).find(expected) != std::string::npos;
+    }
+    return false;
+}
+
 }
 
 int main()
@@ -131,6 +144,49 @@ int main()
         nrd_options.nrd.max_history_frames == 17 &&
         nrd_options.nrd.validation,
         "NRD options have incorrect values"
+    )) return 1;
+
+    tr::options mrwskp_options;
+    if(!require(
+        tr::parse_command(
+            "renderer restir\n"
+            "denoiser tungsten-mrwskp\n"
+            "mrwskp-model \"models/tungsten 64spp.mrwskp\"\n"
+            "mrwskp.albedo-epsilon 0.02\n",
+            mrwskp_options
+        ),
+        "failed to parse MR-WSKP options"
+    )) return 1;
+    if(!require(
+        mrwskp_options.denoiser == tr::options::denoiser_type::MRWSKP &&
+        mrwskp_options.mrwskp_model == "models/tungsten 64spp.mrwskp" &&
+        mrwskp_options.mrwskp.albedo_epsilon == 0.02f,
+        "MR-WSKP options have incorrect values"
+    )) return 1;
+    try
+    {
+        tr::validate_mrwskp_options(mrwskp_options);
+    }
+    catch(const std::runtime_error& error)
+    {
+        std::cerr << "valid MR-WSKP options were rejected: " << error.what()
+                  << '\n';
+        return 1;
+    }
+
+    tr::options mrwskp_wrong_renderer = mrwskp_options;
+    mrwskp_wrong_renderer.renderer = tr::options::PATH_TRACER;
+    if(!require(
+        mrwskp_rejected(mrwskp_wrong_renderer, "supported only"),
+        "MR-WSKP accepted an unsupported renderer"
+    )) return 1;
+
+    tr::options mrwskp_demodulated = mrwskp_options;
+    mrwskp_demodulated.restir.demodulated_output =
+        tr::options::restir_demodulated_output_mode::ON;
+    if(!require(
+        mrwskp_rejected(mrwskp_demodulated, "full linear HDR beauty"),
+        "MR-WSKP accepted explicitly demodulated ReSTIR output"
     )) return 1;
 
     tr::options oidn_options;

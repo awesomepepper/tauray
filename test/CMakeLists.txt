@@ -16,6 +16,12 @@ target_link_libraries(options_cpu_test PUBLIC tauray-core)
 target_include_directories(options_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
 add_test(NAME options_cpu_test COMMAND options_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+add_executable(mrwskp_model_cpu_test mrwskp_model_cpu_test.cc)
+target_link_libraries(mrwskp_model_cpu_test PUBLIC tauray-core)
+target_include_directories(mrwskp_model_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
+add_test(NAME mrwskp_model_cpu_test COMMAND mrwskp_model_cpu_test
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 if(TAURAY_ENABLE_OIDN AND WIN32 AND TAURAY_OIDN_RUNTIME_DIR)
     add_test(NAME oidn_runtime_deployment
         COMMAND ${CMAKE_COMMAND}

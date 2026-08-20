@@ -1,0 +1,44 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_features;
+layout(binding = 1, set = 0, rgba32f) uniform writeonly image2DArray out_features;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 input_size;
+    ivec2 output_size;
+    uint groups;
+} control;
+
+void main()
+{
+    uvec3 invocation = gl_GlobalInvocationID;
+    uint view = invocation.z / control.groups;
+    uint group = invocation.z % control.groups;
+    if(invocation.x >= uint(control.output_size.x) ||
+       invocation.y >= uint(control.output_size.y) ||
+       invocation.z >= uint(imageSize(out_features).z))
+        return;
+
+    ivec2 origin = ivec2(invocation.xy) * 2;
+    vec4 sum = vec4(0.0f);
+    float count = 0.0f;
+    for(int y = 0; y < 2; ++y)
+    for(int x = 0; x < 2; ++x)
+    {
+        ivec2 q = origin + ivec2(x, y);
+        if(any(greaterThanEqual(q, control.input_size)))
+            continue;
+        uint layer = view * control.groups + group;
+        sum += imageLoad(in_features, ivec3(q, int(layer)));
+        count += 1.0f;
+    }
+    uint output_layer = view * control.groups + group;
+    imageStore(
+        out_features,
+        ivec3(ivec2(invocation.xy), int(output_layer)),
+        sum / count
+    );
+}

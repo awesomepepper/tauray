@@ -1,0 +1,107 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_a;
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray in_b;
+layout(binding = 2, set = 0, rgba32f) uniform writeonly image2DArray out_features;
+layout(binding = 3, set = 0) readonly buffer parameter_buffer_t
+{
+    float values[];
+} parameters;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 output_size;
+    ivec2 input_size;
+    uint input_a_channels;
+    uint input_b_channels;
+    uint output_channels;
+    uint weight_offset;
+    uint bias_offset;
+    uint apply_activation;
+} control;
+
+float load_feature(ivec2 p, uint view, uint channel)
+{
+    uint a_groups = (control.input_a_channels + 3u) / 4u;
+    if(channel < control.input_a_channels)
+    {
+        uint layer = view * a_groups + (channel >> 2u);
+        return imageLoad(in_a, ivec3(p, int(layer)))[channel & 3u];
+    }
+    uint b_channel = channel - control.input_a_channels;
+    uint b_groups = (control.input_b_channels + 3u) / 4u;
+    uint layer = view * b_groups + (b_channel >> 2u);
+    return imageLoad(in_b, ivec3(p, int(layer)))[b_channel & 3u];
+}
+
+float load_weight(uint output_channel, uint input_channel, int x, int y)
+{
+    uint input_channels = control.input_a_channels + control.input_b_channels;
+    uint index = control.weight_offset +
+        (output_channel * input_channels + input_channel) * 9u +
+        uint(y * 3 + x);
+    return parameters.values[index];
+}
+
+void main()
+{
+    uvec3 invocation = gl_GlobalInvocationID;
+    uint output_groups = (control.output_channels + 3u) / 4u;
+    uint view = invocation.z / output_groups;
+    uint output_group = invocation.z % output_groups;
+    if(invocation.x >= uint(control.output_size.x) ||
+       invocation.y >= uint(control.output_size.y) ||
+       invocation.z >= uint(imageSize(out_features).z))
+        return;
+
+    vec4 result = vec4(0.0f);
+    for(uint component = 0u; component < 4u; ++component)
+    {
+        uint output_channel = output_group * 4u + component;
+        if(output_channel < control.output_channels)
+            result[component] = parameters.values[control.bias_offset + output_channel];
+    }
+
+    ivec2 output_pixel = ivec2(invocation.xy);
+    uint input_channels = control.input_a_channels + control.input_b_channels;
+    // PyTorch ConvTranspose2d: stride=2, padding=1, kernel=3. output_padding
+    // only chooses the final extent, which is supplied explicitly here.
+    for(int y = 0; y < 3; ++y)
+    for(int x = 0; x < 3; ++x)
+    {
+        ivec2 numerator = output_pixel + ivec2(1 - x, 1 - y);
+        if((numerator.x % 2) != 0 || (numerator.y % 2) != 0)
+            continue;
+        ivec2 q = numerator / 2;
+        if(any(lessThan(q, ivec2(0))) ||
+           any(greaterThanEqual(q, control.input_size)))
+            continue;
+        for(uint input_channel = 0u; input_channel < input_channels; ++input_channel)
+        {
+            float value = load_feature(q, view, input_channel);
+            for(uint component = 0u; component < 4u; ++component)
+            {
+                uint output_channel = output_group * 4u + component;
+                if(output_channel < control.output_channels)
+                {
+                    result[component] += value * load_weight(
+                        output_channel, input_channel, x, y
+                    );
+                }
+            }
+        }
+    }
+
+    if(control.apply_activation != 0u)
+        result = max(result, vec4(0.0f));
+    imageStore(
+        out_features,
+        ivec3(
+            output_pixel,
+            int(view * output_groups + output_group)
+        ),
+        result
+    );
+}

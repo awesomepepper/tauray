@@ -850,7 +850,7 @@ images.
 
 ## Denoising
 
-`--denoiser=<none|svgf|bmfr|wskp|nrd|oidn>`
+`--denoiser=<none|svgf|bmfr|wskp|mrwskp|nrd|oidn>`
 
 Denoising reduces noise when very few samples per pixel are taken. Availability
 is renderer-specific: the built-in path-tracing denoisers and the independent
@@ -907,6 +907,31 @@ an explicit `on` is rejected. The order is ReSTIR, optional raw capture, OIDN,
 tonemapping, TAA, and display/copy. One OIDN device is reused per Tauray render
 device and each view owns a reusable filter. OIDN is spatial only in this
 integration and does not add temporal stability.
+
+### Tungsten MR-WSKP parameters
+
+`--denoiser=mrwskp` (or the explicit alias `tungsten-mrwskp`) selects the
+spatial three-resolution network used by the WSKP paper's 64-spp Tungsten
+experiment. It is available for the independent `restir` and `restir-hybrid`
+renderers and runs entirely in native Vulkan compute.
+
+`--mrwskp-model=<path>` selects a `.mrwskp` file. Tauray does not ship trained
+weights. Export a compatible `TungstenMRWSKP` PyTorch checkpoint with:
+
+```
+python tools/export_mrwskp.py checkpoint.pt data/mrwskp/tungsten-64spp.mrwskp
+```
+
+The predictor uses exact Tungsten Filmic color, first-hit albedo, encoded world
+normal, and normalized device depth. Full linear HDR color is demodulated by
+`albedo + 0.01`, filtered, then remodulated. Change the offset with
+`--mrwskp.albedo-epsilon=<number>` only when the checkpoint was trained with
+the same value.
+
+`--restir.demodulated-output=auto` resolves to `off`; explicit `on` is
+rejected. MR-WSKP has no temporal history, so renderer accumulation and TAA are
+independent choices. See `data/mrwskp/README.md` for the precise model and
+signal contract.
 
 ### WSKP parameters
 

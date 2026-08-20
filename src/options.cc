@@ -268,6 +268,12 @@ void parse_command_line_options(char** argv, options& opt)
                         {"balanced", options::oidn_quality::BALANCED},
                         {"high", options::oidn_quality::HIGH}
                     });
+                ELSEIF(prefix(arg, "mrwskp-model="))
+                    opt.mrwskp_model = arg;
+                ELSEIF(prefix(arg, "mrwskp.albedo-epsilon="))
+                    opt.mrwskp.albedo_epsilon = parse_float(
+                        "mrwskp.albedo-epsilon", arg, 0.000001f, 1.0f
+                    );
 #define TR_BOOL_OPT(name, description, default) \
                 ELSEIF(cmp(arg, DASHIFY(name))) opt.name = true; \
                 ELSEIF(prefix(arg, DASHIFY(name)+"=")) \
@@ -530,6 +536,20 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
             got_any = true;
             continue;
         }
+        if(identifier == "mrwskp-model")
+        {
+            opt.mrwskp_model = arg;
+            got_any = true;
+            continue;
+        }
+        if(identifier == "mrwskp.albedo-epsilon")
+        {
+            opt.mrwskp.albedo_epsilon = parse_float(
+                "mrwskp.albedo-epsilon", arg, 0.000001f, 1.0f
+            );
+            got_any = true;
+            continue;
+        }
 
         if(identifier == "help")
         {
@@ -708,6 +728,25 @@ bool parse_command(const char* config_str, options& opt)
 
 void print_command_help(const std::string& command)
 {
+    if(command == "mrwskp-model")
+    {
+        std::cout << build_option_string(
+            "mrwskp-model", "string", '\0',
+            "Path to a 64-spp Tungsten .mrwskp model exported with "
+            "tools/export_mrwskp.py.",
+            "data/mrwskp/tungsten-64spp.mrwskp", false
+        );
+        return;
+    }
+    if(command == "mrwskp.albedo-epsilon")
+    {
+        std::cout << build_option_string(
+            "mrwskp.albedo-epsilon", "number", '\0',
+            "Albedo offset used to demodulate and reconstruct the Tungsten "
+            "irradiance signal.", "0.01", false
+        );
+        return;
+    }
     if(command == "oidn.device")
     {
         std::cout << build_option_string(
@@ -880,6 +919,17 @@ Options:
         "oidn.quality", "fast|balanced|high", '\0',
         "Select the OIDN RT filter quality mode.", "balanced"
     );
+    lopt(
+        "mrwskp-model", "string", '\0',
+        "Path to a 64-spp Tungsten .mrwskp model exported with "
+        "tools/export_mrwskp.py.",
+        "data/mrwskp/tungsten-64spp.mrwskp"
+    );
+    lopt(
+        "mrwskp.albedo-epsilon", "number", '\0',
+        "Albedo offset used to demodulate and reconstruct the Tungsten "
+        "irradiance signal.", "0.01"
+    );
 #undef TR_BOOL_OPT
 #undef TR_BOOL_SOPT
 #undef TR_INT_OPT
@@ -1015,6 +1065,18 @@ void print_options(options& opt, bool full)
             "high" : "balanced";
         dump("oidn.quality", value);
     }
+    if(full || opt.mrwskp_model !=
+       "data/mrwskp/tungsten-64spp.mrwskp")
+    {
+        dump("mrwskp-model", "\"" + opt.mrwskp_model + "\"");
+    }
+    if(full || opt.mrwskp.albedo_epsilon != 0.01f)
+    {
+        dump(
+            "mrwskp.albedo-epsilon",
+            std::to_string(opt.mrwskp.albedo_epsilon)
+        );
+    }
 #undef TR_BOOL_OPT
 #undef TR_BOOL_SOPT
 #undef TR_INT_OPT
@@ -1065,6 +1127,31 @@ void validate_oidn_options(const options& opt)
         );
     }
 #endif
+}
+
+void validate_mrwskp_options(const options& opt)
+{
+    if(opt.denoiser != options::denoiser_type::MRWSKP) return;
+
+    const auto* renderer_type =
+        std::get_if<options::basic_pipeline_type>(&opt.renderer);
+    if(!renderer_type ||
+       (*renderer_type != options::RESTIR &&
+        *renderer_type != options::RESTIR_HYBRID))
+    {
+        throw std::runtime_error(
+            "MR-WSKP is supported only by the ReSTIR and ReSTIR hybrid "
+            "renderers."
+        );
+    }
+    if(opt.restir.demodulated_output ==
+       options::restir_demodulated_output_mode::ON)
+    {
+        throw std::runtime_error(
+            "MR-WSKP requires full linear HDR beauty; use "
+            "--restir.demodulated-output=off (or auto)."
+        );
+    }
 }
 
 }

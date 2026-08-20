@@ -174,6 +174,8 @@ add_library(tauray-core STATIC
   src/misc.cc
   src/model.cc
   src/mitsuba.cc
+  src/mrwskp_model.cc
+  src/mrwskp_stage.cc
   src/assimp.cc
   src/openxr.cc
   src/options.cc

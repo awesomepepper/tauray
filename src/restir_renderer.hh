@@ -13,6 +13,7 @@
 #include "svgf_stage.hh"
 #include "taa_stage.hh"
 #include "wskp_stage.hh"
+#include "mrwskp_stage.hh"
 #include "restir_capture_stage.hh"
 #ifdef TAURAY_ENABLE_NRD
 #include "nrd_stage.hh"
@@ -46,6 +47,7 @@ public:
         float capture_albedo_epsilon = 0.001f;
         std::optional<svgf_stage::options> svgf_options;
         std::optional<wskp_stage::options> wskp_options;
+        std::optional<mrwskp_stage::options> mrwskp_options;
 #ifdef TAURAY_ENABLE_NRD
         std::optional<nrd_stage::options> nrd_options;
 #endif
@@ -100,6 +102,7 @@ private:
         std::optional<restir_capture_stage> capture;
         std::optional<svgf_stage> svgf;
         std::optional<wskp_stage> wskp;
+        std::optional<mrwskp_stage> mrwskp;
 #ifdef TAURAY_ENABLE_NRD
         std::optional<nrd_stage> nrd;
 #endif

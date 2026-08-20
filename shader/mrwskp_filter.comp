@@ -1,0 +1,67 @@
+#version 460
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray signal;
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray head;
+layout(binding = 2, set = 0, rgba32f) uniform writeonly image2DArray output_signal;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+    uint head_groups;
+    uint pad;
+} control;
+
+float load_head(ivec2 p, uint view, uint channel)
+{
+    uint layer = view * control.head_groups + (channel >> 2u);
+    return imageLoad(head, ivec3(p, int(layer)))[channel & 3u];
+}
+
+vec3 filter_kernel(ivec2 pixel, uint view, uint channel, int radius)
+{
+    int min_y = max(-radius, -pixel.y);
+    int max_y = min(radius, control.size.y - 1 - pixel.y);
+    int min_x = max(-radius, -pixel.x);
+    int max_x = min(radius, control.size.x - 1 - pixel.x);
+    float maximum = load_head(pixel, view, channel);
+    for(int y = min_y; y <= max_y; ++y)
+    for(int x = min_x; x <= max_x; ++x)
+        maximum = max(maximum, load_head(pixel + ivec2(x, y), view, channel));
+
+    vec3 weighted = vec3(0.0f);
+    float weight_sum = 0.0f;
+    for(int y = min_y; y <= max_y; ++y)
+    for(int x = min_x; x <= max_x; ++x)
+    {
+        ivec2 q = pixel + ivec2(x, y);
+        float weight = exp(load_head(q, view, channel) - maximum);
+        weighted += weight * imageLoad(signal, ivec3(q, int(view))).rgb;
+        weight_sum += weight;
+    }
+    return weighted / max(weight_sum, 1.0e-20f);
+}
+
+void main()
+{
+    uvec3 invocation = gl_GlobalInvocationID;
+    if(invocation.x >= uint(control.size.x) ||
+       invocation.y >= uint(control.size.y) ||
+       invocation.z >= uint(imageSize(output_signal).z))
+        return;
+
+    ivec2 pixel = ivec2(invocation.xy);
+    uint view = invocation.z;
+    vec3 k3 = filter_kernel(pixel, view, 0u, 1);
+    vec3 k5 = filter_kernel(pixel, view, 1u, 2);
+    float maximum = max(
+        load_head(pixel, view, 2u), load_head(pixel, view, 3u)
+    );
+    vec2 fusion = exp(vec2(
+        load_head(pixel, view, 2u), load_head(pixel, view, 3u)
+    ) - vec2(maximum));
+    fusion /= fusion.x + fusion.y;
+    vec3 result = fusion.x * k3 + fusion.y * k5;
+    imageStore(output_signal, ivec3(pixel, int(view)), vec4(result, 1.0f));
+}
