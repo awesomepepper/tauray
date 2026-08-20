@@ -1,0 +1,74 @@
+{
+  "schema": "tauray.wskp.model-provenance.v1",
+  "model": "kitchen-extended-restir-temporal-v5.wskp",
+  "model_sha256": "cbb83138902e9b7d922a94726767d6b2a9eaddea5869221408a69368d9fca6dc",
+  "model_size_bytes": 109316,
+  "fused_weight_count": 27300,
+  "architecture": "six-layer RepVGG-fused WSKP",
+  "training": {
+    "scene": "kitchen_extended",
+    "same_scene_overfit": true,
+    "input": "1-spp Tauray ReSTIR PT plus direct WSKP-compatible temporal accumulation C",
+    "target": "16384-spp Tauray PT reference preset",
+    "frames": 60,
+    "resolution": [1280, 720],
+    "epochs": 500,
+    "exported_epoch": 500,
+    "exported_validation_ssim": 0.9205081019302209,
+    "exported_validation_psnr_db": 33.3456322894348,
+    "best_validation_epoch": 450,
+    "best_validation_ssim": 0.9218194579581419,
+    "best_validation_psnr_db": 33.46458043711025,
+    "seed": 1337,
+    "fresh_epoch_zero_run": true,
+    "initial_model_sha256": "6375c18ef76d5ed455e97605d6c0b8fa613bae57bfc3122d4cbcae9273773db0",
+    "checkpoint_sha256": "446aba0ab41fb64834dfe33385d00530f9d35ff348d8a401671ba583230f317d",
+    "best_checkpoint_sha256": "37a7ec8d9bf286c6ab27e4a9a4640a3ca23528f168a15059d7457c8655cd5c0f",
+    "dataset_manifest_sha256": "c678cf938ee9a15974fe01b4fddc4220cd55dcb1aed3c02697c8ecc82c7a223a",
+    "dataset_marker_sha256": "b2460685bcf18c626bc92f78f2cd0e5ba543b728c2bf710710eb8ce63d1543a1",
+    "capture_marker_sha256": "3b88b8cdce530bb5e79c95696b9addc7adcd0f8fe733d93f2d8fdefeca96c7cc",
+    "temporal_file_set_sha256": "e0b49e459ee9839441cfc4819f7eae5e4a21bbc5df375713767af9e384a1a078",
+    "reference_file_set_sha256": "fae18fea4141d2f189b53e8866979741002feb25099824db4991af100f51dab5",
+    "reference_marker_sha256": "3a1628f014b342ce7809698cd27ee48546ead174bd4d629bf8f93556757c9ddf",
+    "camera_replay_sha256": "0b227c6dce0f33617a6780ff2d93af351c3721a2ecc1c129656fe7057f441fe9",
+    "training_implementation_sha256": "41490e5b82033a9f98f246c20873be35c066aa66d46dd835bcdcee16a4f10ad3",
+    "training_repository_commit": "3db247cc069bd052ed9d7b8399a7316f1e581c9f",
+    "tauray_renderer_commit": "068addf365b7e022f50dcd49f076bcde08812941",
+    "tauray_renderer_executable_sha256": "4f98b724561a7da43f0fd1fd91b8cc1123324623e17b8336b2a6075837a7e614"
+  },
+  "runtime_contract": {
+    "renderer": "ReSTIR PT at 1 spp with temporal reservoir reuse",
+    "renderer_accumulation": false,
+    "signal_contract": "legacy-bmfr",
+    "network_input": "bmfr-albedo-removed",
+    "network_output": "full",
+    "temporal_state": true,
+    "temporal_signal": "C = Beauty / Aeff",
+    "position_limit_squared": 0.0009,
+    "normal_limit_squared": 0.04,
+    "minimum_alpha": 0.2,
+    "effective_albedo_threshold": 0.001,
+    "required_arguments": [
+      "--wskp-input=bmfr-albedo-removed",
+      "--wskp-output=full",
+      "--wskp-temporal=on",
+      "--wskp=0.0009,0.04,0.2,0.001",
+      "--restir.demodulated-output=off",
+      "--accumulation=off"
+    ]
+  },
+  "vulkan_parity": {
+    "status": "passed",
+    "frames": [0, 30, 59],
+    "relative_l1": [
+      0.00046343327267095447,
+      0.0004608529561664909,
+      0.0003940531751140952
+    ],
+    "linear_hdr_psnr_db": [
+      77.52208141942083,
+      82.77204193112135,
+      91.89616833512713
+    ]
+  }
+}
