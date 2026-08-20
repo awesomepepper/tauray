@@ -619,13 +619,13 @@ def percentile(values: Sequence[float], fraction: float) -> float:
 def load_analysis_dependencies():
     try:
         import numpy as np
-        from PIL import Image, ImageDraw, ImageFont, ImageOps
+        from PIL import Image, ImageDraw, ImageFont
     except ImportError as error:
         raise RuntimeError(
             "Analysis requires NumPy and Pillow. Run this tool with "
             r"C:\code\weight-sharing-kernel-prediction-denoising\.venv\Scripts\python.exe"
         ) from error
-    return np, Image, ImageDraw, ImageFont, ImageOps
+    return np, Image, ImageDraw, ImageFont
 
 
 def load_raw(path: Path, scene: SceneSpec, np):
@@ -713,15 +713,13 @@ def create_scene_comparison(
     scene: SceneSpec,
     snapshots: dict[str, object],
     reference_image,
-    quality_lookup: dict[tuple[str, str], dict],
-    timing_lookup: dict[tuple[str, str], dict],
     Image,
     ImageDraw,
     ImageFont,
 ) -> Path:
     gutter = 8
     title_height = 54
-    label_height = 78
+    label_height = 44
     panels = [method.key for method in METHODS] + ["reference"]
     width = len(panels) * scene.width + (len(panels) - 1) * gutter
     height = title_height + label_height + scene.height
@@ -729,10 +727,9 @@ def create_scene_comparison(
     draw = ImageDraw.Draw(canvas)
     title_font = load_font(ImageFont, 25, bold=True)
     label_font = load_font(ImageFont, 17, bold=True)
-    small_font = load_font(ImageFont, 14)
     draw.text(
         (18, 12),
-        f"{scene.label} — current ReSTIR PT denoisers vs reused 16384-spp reference",
+        f"{scene.label} · {scene.width}×{scene.height} native-resolution panels · no resampling",
         font=title_font,
         fill=(240, 243, 248),
     )
@@ -741,28 +738,19 @@ def create_scene_comparison(
         if key == "reference":
             image = reference_image
             heading = "16384-spp reference preset"
-            detail = f"reused · {REFERENCE_COMMIT[:7]} · seed {REFERENCE_SEED}"
             color = (224, 224, 224)
         else:
             method = next(item for item in METHODS if item.key == key)
             image = snapshots[key]
-            quality = quality_lookup[(scene.key, key)]
-            timing = timing_lookup[(scene.key, key)]
             heading = method.label
-            detail = (
-                f"PSNR mean/final {quality['psnr_db_mean']:.2f}/{quality['psnr_db_final']:.2f} dB\n"
-                f"GPU {timing['gpu_mean_ms']:.2f} ms · {timing['fps']:.1f} FPS"
-            )
             color = method.color
+        if image.size != (scene.width, scene.height):
+            raise RuntimeError(
+                f"{scene.key}/{key}: got display image {image.size}, expected "
+                f"{scene.width}x{scene.height}"
+            )
         draw.rectangle((x, title_height, x + scene.width, title_height + label_height), fill=(28, 32, 41))
-        draw.text((x + 10, title_height + 8), heading, font=label_font, fill=color)
-        draw.multiline_text(
-            (x + 10, title_height + 36),
-            detail,
-            font=small_font,
-            fill=(204, 210, 219),
-            spacing=2,
-        )
+        draw.text((x + 10, title_height + 10), heading, font=label_font, fill=color)
         canvas.paste(image, (x, title_height + label_height))
     path = output_root / "comparison" / scene.key / "comparison.png"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -770,123 +758,81 @@ def create_scene_comparison(
     return path
 
 
-def create_contact_sheet(
+def create_native_contact_sheet(
     output_root: Path,
     scene_images: dict[tuple[str, str], object],
-    quality_lookup: dict[tuple[str, str], dict],
-    timing_lookup: dict[tuple[str, str], dict],
     Image,
     ImageDraw,
     ImageFont,
-    ImageOps,
 ) -> Path:
     columns = [method.key for method in METHODS] + ["reference"]
-    left = 172
-    cell_width = 274
-    image_box = (254, 174)
-    header = 76
-    row_height = 228
+    left = 184
+    gutter = 8
+    title_height = 66
+    label_height = 40
+    row_gap = 12
+    content_width = max(
+        len(columns) * scene.width + (len(columns) - 1) * gutter
+        for scene in SCENES
+    )
+    width = left + content_width
+    height = title_height + sum(
+        label_height + scene.height + row_gap for scene in SCENES
+    )
     canvas = Image.new(
-        "RGB", (left + len(columns) * cell_width, header + len(SCENES) * row_height), (17, 20, 26)
+        "RGB", (width, height), (17, 20, 26)
     )
     draw = ImageDraw.Draw(canvas)
-    header_font = load_font(ImageFont, 17, bold=True)
+    title_font = load_font(ImageFont, 25, bold=True)
+    header_font = load_font(ImageFont, 15, bold=True)
     scene_font = load_font(ImageFont, 20, bold=True)
-    small_font = load_font(ImageFont, 13)
-    for index, key in enumerate(columns):
-        x = left + index * cell_width
-        if key == "reference":
-            label = "Reference\n16384 spp"
-            color = (225, 225, 225)
-        else:
-            method = next(item for item in METHODS if item.key == key)
-            label = method.short_label
-            color = method.color
-        draw.multiline_text((x + 8, 16), label, font=header_font, fill=color, spacing=2, align="center")
-    for row, scene in enumerate(SCENES):
-        y = header + row * row_height
-        draw.rectangle((0, y, canvas.width, y + row_height - 2), fill=(23, 27, 35))
+    draw.text(
+        (18, 15),
+        "Native-resolution ReSTIR PT denoiser comparison · source pixels preserved 1:1",
+        font=title_font,
+        fill=(240, 243, 248),
+    )
+    y = title_height
+    for scene in SCENES:
+        row_height = label_height + scene.height
+        draw.rectangle((0, y, canvas.width, y + row_height), fill=(23, 27, 35))
         draw.multiline_text(
-            (16, y + 80),
+            (16, y + label_height + max(8, scene.height // 2 - 30)),
             f"{scene.label}\n{scene.width}×{scene.height}",
             font=scene_font,
             fill=(232, 236, 243),
             spacing=5,
         )
-        for column, key in enumerate(columns):
-            x = left + column * cell_width
+        x = left
+        for key in columns:
             source = scene_images[(scene.key, key)]
-            fitted = ImageOps.contain(source, image_box, method=Image.Resampling.LANCZOS)
-            px = x + (cell_width - fitted.width) // 2
-            py = y + 8 + (image_box[1] - fitted.height) // 2
-            canvas.paste(fitted, (px, py))
+            if source.size != (scene.width, scene.height):
+                raise RuntimeError(
+                    f"{scene.key}/{key}: got display image {source.size}, expected "
+                    f"{scene.width}x{scene.height}"
+                )
             if key == "reference":
-                text = "reused reference"
+                label = "Reference · 16384 spp"
+                color = (225, 225, 225)
             else:
-                quality = quality_lookup[(scene.key, key)]
-                timing = timing_lookup[(scene.key, key)]
-                text = f"{quality['psnr_db_mean']:.2f} dB  |  {timing['gpu_mean_ms']:.2f} ms"
-            box = draw.textbbox((0, 0), text, font=small_font)
-            tw = box[2] - box[0]
-            draw.text(
-                (x + (cell_width - tw) // 2, y + 190),
-                text,
-                font=small_font,
-                fill=(205, 211, 220),
+                method = next(item for item in METHODS if item.key == key)
+                label = method.short_label
+                color = method.color
+            draw.rectangle(
+                (x, y, x + scene.width, y + label_height),
+                fill=(28, 32, 41),
             )
+            draw.text((x + 9, y + 9), label, font=header_font, fill=color)
+            canvas.paste(source, (x, y + label_height))
+            x += scene.width + gutter
+        y += row_height + row_gap
     path = output_root / "comparison_all.png"
     canvas.save(path, optimize=True)
     return path
 
 
-def create_bar_chart(
-    path: Path,
-    title: str,
-    value_label: str,
-    lookup: dict[tuple[str, str], dict],
-    value_key: str,
-    Image,
-    ImageDraw,
-    ImageFont,
-) -> None:
-    all_values = [float(lookup[(scene.key, method.key)][value_key]) for scene in SCENES for method in METHODS]
-    maximum = max(all_values) * 1.08
-    left = 280
-    right = 1470
-    top = 82
-    bar_height = 20
-    bar_gap = 5
-    group_gap = 34
-    group_height = len(METHODS) * (bar_height + bar_gap) + group_gap
-    height = top + len(SCENES) * group_height + 50
-    canvas = Image.new("RGB", (1540, height), (18, 21, 27))
-    draw = ImageDraw.Draw(canvas)
-    title_font = load_font(ImageFont, 27, bold=True)
-    label_font = load_font(ImageFont, 15)
-    scene_font = load_font(ImageFont, 18, bold=True)
-    draw.text((24, 20), title, font=title_font, fill=(240, 243, 248))
-    draw.text((right - 190, 31), value_label, font=label_font, fill=(177, 184, 196))
-    for scene_index, scene in enumerate(SCENES):
-        group_y = top + scene_index * group_height
-        draw.text((18, group_y + 2), scene.label, font=scene_font, fill=(228, 232, 240))
-        for method_index, method in enumerate(METHODS):
-            y = group_y + 30 + method_index * (bar_height + bar_gap)
-            value = float(lookup[(scene.key, method.key)][value_key])
-            length = int((right - left) * value / max(maximum, 1.0e-12))
-            draw.text((92, y), method.short_label, font=label_font, fill=(188, 195, 207))
-            draw.rounded_rectangle(
-                (left, y, left + max(length, 2), y + bar_height),
-                radius=4,
-                fill=method.color,
-            )
-            suffix = f"{value:.2f}"
-            draw.text((left + max(length, 2) + 8, y), suffix, font=label_font, fill=(225, 229, 236))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    canvas.save(path, optimize=True)
-
-
 def analyze_benchmark(output_root: Path) -> None:
-    np, Image, ImageDraw, ImageFont, ImageOps = load_analysis_dependencies()
+    np, Image, ImageDraw, ImageFont = load_analysis_dependencies()
     frame_rows: list[dict] = []
     quality_rows: list[dict] = []
     timing_repeat_rows: list[dict] = []
@@ -1041,11 +987,47 @@ def analyze_benchmark(output_root: Path) -> None:
                 float(timing_lookup[(scene.key, method.key)]["gpu_mean_ms"]) - baseline
             )
 
+    scene_lookup = {scene.key: scene for scene in SCENES}
+    psnr_rows = [
+        {
+            "scene": row["scene"],
+            "scene_label": row["scene_label"],
+            "width": scene_lookup[row["scene"]].width,
+            "height": scene_lookup[row["scene"]].height,
+            "method": row["method"],
+            "method_label": row["method_label"],
+            "frames": row["frames"],
+            "psnr_db_mean": row["psnr_db_mean"],
+            "psnr_db_final": row["psnr_db_final"],
+        }
+        for row in quality_rows
+    ]
+    gpu_frame_time_rows = [
+        {
+            "scene": row["scene"],
+            "scene_label": row["scene_label"],
+            "width": scene_lookup[row["scene"]].width,
+            "height": scene_lookup[row["scene"]].height,
+            "method": row["method"],
+            "method_label": row["method_label"],
+            "samples": row["samples"],
+            "gpu_mean_ms": row["gpu_mean_ms"],
+            "gpu_median_ms": row["gpu_median_ms"],
+            "gpu_p95_ms": row["gpu_p95_ms"],
+            "gpu_stddev_ms": row["gpu_stddev_ms"],
+            "fps": row["fps"],
+            "gpu_overhead_vs_none_ms": row["gpu_overhead_vs_none_ms"],
+        }
+        for row in timing_rows
+    ]
+
     write_csv(output_root / "quality_frame_metrics.csv", frame_rows)
     write_csv(output_root / "quality_summary.csv", quality_rows)
     write_csv(output_root / "timing_repeats.csv", timing_repeat_rows)
     write_csv(output_root / "timing_summary.csv", timing_rows)
     write_csv(output_root / "reference_sources.csv", reference_rows)
+    write_csv(output_root / "psnr.csv", psnr_rows)
+    write_csv(output_root / "gpu_frame_time.csv", gpu_frame_time_rows)
 
     scene_comparisons = []
     for scene in SCENES:
@@ -1056,44 +1038,23 @@ def analyze_benchmark(output_root: Path) -> None:
                     scene,
                     {method.key: scene_images[(scene.key, method.key)] for method in METHODS},
                     scene_images[(scene.key, "reference")],
-                    quality_lookup,
-                    timing_lookup,
                     Image,
                     ImageDraw,
                     ImageFont,
                 )
             )
         )
-    contact_sheet = create_contact_sheet(
+    contact_sheet = create_native_contact_sheet(
         output_root,
         scene_images,
-        quality_lookup,
-        timing_lookup,
-        Image,
-        ImageDraw,
-        ImageFont,
-        ImageOps,
-    )
-    create_bar_chart(
-        output_root / "quality_psnr.png",
-        "Display-space PSNR by scene (higher is better)",
-        "mean of 8 frames · dB",
-        quality_lookup,
-        "psnr_db_mean",
         Image,
         ImageDraw,
         ImageFont,
     )
-    create_bar_chart(
-        output_root / "performance_gpu_ms.png",
-        "End-to-end GPU frame time by scene (lower is better)",
-        "3 × 64 measured frames · ms",
-        timing_lookup,
-        "gpu_mean_ms",
-        Image,
-        ImageDraw,
-        ImageFont,
-    )
+    # Older revisions embedded metric charts in PNGs.  Metrics now live only
+    # in independent data files and Markdown tables.
+    for obsolete in ("quality_psnr.png", "performance_gpu_ms.png"):
+        (output_root / obsolete).unlink(missing_ok=True)
 
     quality_means = {
         method.key: statistics.fmean(
@@ -1134,10 +1095,11 @@ def analyze_benchmark(output_root: Path) -> None:
             for method in METHODS
         },
         "artifacts": {
-            "contact_sheet": str(contact_sheet),
+            "native_resolution_contact_sheet": str(contact_sheet),
             "scene_comparisons": scene_comparisons,
-            "quality_chart": str(output_root / "quality_psnr.png"),
-            "performance_chart": str(output_root / "performance_gpu_ms.png"),
+            "psnr_csv": str(output_root / "psnr.csv"),
+            "gpu_frame_time_csv": str(output_root / "gpu_frame_time.csv"),
+            "metrics_markdown": str(output_root / "metrics.md"),
         },
     }
     (output_root / "summary.json").write_text(
@@ -1151,7 +1113,82 @@ def analyze_benchmark(output_root: Path) -> None:
         quality_means,
         timing_means,
     )
+    write_metrics_markdown(
+        output_root,
+        quality_lookup,
+        timing_lookup,
+        quality_means,
+        timing_means,
+    )
     print(f"Analysis complete: {output_root}", flush=True)
+
+
+def write_metrics_markdown(
+    output_root: Path,
+    quality_lookup: dict[tuple[str, str], dict],
+    timing_lookup: dict[tuple[str, str], dict],
+    quality_means: dict[str, float],
+    timing_means: dict[str, float],
+) -> None:
+    lines = [
+        "# PSNR 与 GPU 帧时数据",
+        "",
+        "本文件只包含独立指标数据；对比图片不嵌入 PSNR、GPU 帧时或 FPS。",
+        "",
+        "## PSNR",
+        "",
+        "单位：dB。数值为预热 32 帧后保存的 8 帧显示域 PSNR 算术均值；越高越好。",
+        "",
+        "| 场景（原始分辨率） | "
+        + " | ".join(method.short_label for method in METHODS)
+        + " |",
+        "|---|" + "---:|" * len(METHODS),
+    ]
+    for scene in SCENES:
+        lines.append(
+            f"| {scene.label} ({scene.width}×{scene.height}) | "
+            + " | ".join(
+                f"{quality_lookup[(scene.key, method.key)]['psnr_db_mean']:.2f}"
+                for method in METHODS
+            )
+            + " |"
+        )
+    lines.extend(
+        [
+            "| 六场景算术均值 | "
+            + " | ".join(f"{quality_means[method.key]:.2f}" for method in METHODS)
+            + " |",
+            "",
+            "## GPU 帧时",
+            "",
+            "单位：ms。数值为预热 32 帧后 3 次×64 帧的 `DEVICE 0` 端到端 GPU 均值，共 192 个样本；越低越好。",
+            "",
+            "| 场景（原始分辨率） | "
+            + " | ".join(method.short_label for method in METHODS)
+            + " |",
+            "|---|" + "---:|" * len(METHODS),
+        ]
+    )
+    for scene in SCENES:
+        lines.append(
+            f"| {scene.label} ({scene.width}×{scene.height}) | "
+            + " | ".join(
+                f"{timing_lookup[(scene.key, method.key)]['gpu_mean_ms']:.2f}"
+                for method in METHODS
+            )
+            + " |"
+        )
+    lines.extend(
+        [
+            "| 六场景算术均值 | "
+            + " | ".join(f"{timing_means[method.key]:.2f}" for method in METHODS)
+            + " |",
+            "",
+            "逐方法的 final-frame PSNR、GPU median/p95/stddev、FPS 与相对无降噪开销分别见 `psnr.csv` 和 `gpu_frame_time.csv`。",
+            "",
+        ]
+    )
+    (output_root / "metrics.md").write_text("\n".join(lines), encoding="utf-8")
 
 
 def write_report(
@@ -1219,6 +1256,8 @@ def write_report(
             "",
             "## 评测口径",
             "",
+            "- 六个场景严格沿用参考任务的原始分辨率：Cornell Box 512×512、Modern Hall 512×512、Kitchen 640×360、Bathroom 512×512、Staircase 360×640、Living Room 2 640×360。",
+            "- 总览和逐场景对比图按各场景源像素 1:1 拼接，不调用任何缩放或重采样；图片只包含场景/方法名称，所有指标均放在独立数据文件中。",
             "- 候选图：当前 Tauray ReSTIR PT，1 spp、8 bounce、uniform-random、temporal reuse、2 个 spatial samples、reconnection shift；静态 Camera。",
             "- 质量：预热 32 帧后保存 8 帧。每个场景只从 16384-spp 参考图计算一次共享曝光，再对候选和参考同时做逐通道 Reinhard 与 sRGB；主 PSNR 是 RGB8 显示域逐帧 PSNR 的算术均值。",
             "- 性能：预热 32 帧后，每种方法做 3 次、每次 64 帧；表中是 Tauray `DEVICE 0` 的端到端 GPU 帧时，合计 192 个样本。方法顺序按场景和重复轮换。",
@@ -1233,11 +1272,12 @@ def write_report(
             "",
             "## 输出",
             "",
-            "- [六场景总对比图](comparison_all.png)",
-            "- [PSNR 图](quality_psnr.png)",
-            "- [GPU 帧时图](performance_gpu_ms.png)",
-            "- [质量汇总 CSV](quality_summary.csv)",
-            "- [GPU 帧时汇总 CSV](timing_summary.csv)",
+            "- [六场景原分辨率总对比图](comparison_all.png)",
+            "- [独立 PSNR 与 GPU 帧时表](metrics.md)",
+            "- [独立 PSNR CSV](psnr.csv)",
+            "- [独立 GPU 帧时 CSV](gpu_frame_time.csv)",
+            "- [完整质量汇总 CSV](quality_summary.csv)",
+            "- [完整 GPU 帧时汇总 CSV](timing_summary.csv)",
             "- [完整 JSON](summary.json)",
             "- [版本、模型与参考哈希](provenance.json)",
             "- [全部实际命令](commands.txt)",
