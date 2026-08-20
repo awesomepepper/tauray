@@ -7,9 +7,17 @@ paper's 64-spp Tungsten architecture, retrained as a 60-frame same-scene
 kitchen overfit for 1-spp Tauray ReSTIR inputs and 16384-spp PT targets. Its
 full provenance and checksums are in the adjacent JSON file.
 
+`kitchen-extended-restir-temporal-v5.mrwskp` uses the same three-resolution
+architecture, retrained on a fresh `kitchen_extended` capture whose network
+input is Tauray ReSTIR PT plus WSKP-compatible temporal accumulation. Select it
+explicitly with `--mrwskp-model` and the temporal flags below. Its adjacent
+JSON records the exact checkpoint, dataset, renderer, and exported-model
+checksums.
+
 Other trained checkpoints must use the `TungstenMRWSKP` architecture from the
-companion `weight-sharing-kernel-prediction-denoising` checkout at commit
-`68cf4a5`, or an equivalent state-dict layout.
+companion `weight-sharing-kernel-prediction-denoising` checkout, or an
+equivalent state-dict layout. Each locally trained model's provenance JSON
+records the exact training revision and implementation hash.
 
 Export a checkpoint with PyTorch available:
 
@@ -29,6 +37,18 @@ build\tauray.exe scene.glb `
   --accumulation=off
 ```
 
+Models trained from WSKP-compatible temporal input additionally require:
+
+```powershell
+  --mrwskp-model=data\mrwskp\kitchen-extended-restir-temporal-v5.mrwskp `
+  --mrwskp-temporal=on `
+  --wskp=0.0009,0.04,0.2,0.001
+```
+
+The `--wskp` tuple supplies the shared temporal position/normal rejection,
+minimum alpha, and effective-albedo threshold. Renderer accumulation remains
+off; MR-WSKP owns this history.
+
 ## Runtime contract
 
 - effective albedo `Aeff`: raw first-hit albedo only when every channel is
@@ -40,7 +60,10 @@ build\tauray.exe scene.glb `
   decoder levels, and prediction heads at full, half, and quarter resolution;
 - reconstruction: shared 3x3 and 5x5 kernels followed by the paper's
   coarse-to-fine low-frequency replacement;
-- temporal state: none. This is the spatial 64-spp Tungsten variant.
+- temporal state: optional. With `--mrwskp-temporal=on`, Tauray reprojects and
+  accumulates `C = Beauty / Aeff` in RGBA32F before the network, using the same
+  camera/depth/normal validation and first-displayed-frame reset as WSKP. The
+  flag must match whether the selected model was trained from `acc_colors`.
 
 The albedo offset can be changed with `--mrwskp.albedo-epsilon`, but it must
 match the value used to prepare training irradiance and targets. The default is
