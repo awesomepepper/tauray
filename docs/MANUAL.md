@@ -921,18 +921,23 @@ spatial three-resolution network used by the WSKP paper's 64-spp Tungsten
 experiment. It is available for the independent `restir` and `restir-hybrid`
 renderers and runs entirely in native Vulkan compute.
 
-`--mrwskp-model=<path>` selects a `.mrwskp` file. Tauray does not ship trained
-weights. Export a compatible `TungstenMRWSKP` PyTorch checkpoint with:
+`--mrwskp-model=<path>` selects a `.mrwskp` file. The default is
+`data/mrwskp/kitchen-restir-1spp-overfit.mrwskp`, trained as a 60-frame
+same-scene kitchen overfit at 1 spp against 16384-spp PT references. Export a
+different compatible `TungstenMRWSKP` PyTorch checkpoint with:
 
 ```
-python tools/export_mrwskp.py checkpoint.pt data/mrwskp/tungsten-64spp.mrwskp
+python tools/export_mrwskp.py checkpoint.pt data/mrwskp/custom.mrwskp
 ```
 
-The predictor uses exact Tungsten Filmic color, first-hit albedo, encoded world
-normal, and normalized device depth. Full linear HDR color is demodulated by
-`albedo + 0.01`, filtered, then remodulated. Change the offset with
-`--mrwskp.albedo-epsilon=<number>` only when the checkpoint was trained with
-the same value.
+The predictor uses exact Tungsten Filmic color, effective first-hit albedo
+`Aeff`, encoded world normal, and normalized device depth. `Aeff` is the raw
+albedo only when every channel exceeds `0.001`, and `(1, 1, 1)` otherwise,
+matching the training capture. Full linear HDR color is demodulated by
+`Aeff + 0.01`, filtered, then remodulated. Change the offset with
+`--mrwskp.albedo-epsilon=<number>` or the raw-albedo cutoff with
+`--mrwskp.effective-albedo-threshold=<number>` only when the checkpoint's
+training data used the same values.
 
 `--restir.demodulated-output=auto` resolves to `off`; explicit `on` is
 rejected. MR-WSKP has no temporal history, so renderer accumulation and TAA are

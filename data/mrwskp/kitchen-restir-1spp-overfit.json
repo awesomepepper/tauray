@@ -1,0 +1,35 @@
+{
+  "schema": "tauray.mrwskp.model-provenance.v1",
+  "model": "kitchen-restir-1spp-overfit.mrwskp",
+  "model_sha256": "cc306edecd46f9c83710aee2fd9d3c28e6f139377919c4c0f63eff29ecad02fc",
+  "model_size_bytes": 1149716,
+  "parameter_count": 287343,
+  "architecture": "Tungsten 64-spp three-resolution MR-WSKP",
+  "training": {
+    "scene": "kitchen",
+    "same_scene_overfit": true,
+    "input": "1-spp Tauray ReSTIR PT with temporal reservoir reuse",
+    "target": "16384-spp Tauray PT reference preset",
+    "frames": 60,
+    "epochs": 500,
+    "selected_epoch": 475,
+    "validation_ssim": 0.9223312424619993,
+    "validation_psnr_db": 34.31424534757344,
+    "albedo_epsilon": 0.01,
+    "effective_albedo_threshold": 0.001,
+    "checkpoint_sha256": "82c5c03056cbe67273fa4ad7d418ce140567a8aacb85010a2cd4cfab844bfa9c",
+    "dataset_contract_sha256": "f1e37b1314d353d855d6a337f1fa7f6950b80b687d7786b8dd76f439f384d1e3",
+    "reference_file_set_sha256": "520f9eaf904448e28263e9dad4dead3ce9cde946b22f1eee8ae30c33b8bae941",
+    "training_repository_commit": "05875093abf7bcdaeaa227bab67d8441edc04c04",
+    "tauray_renderer_commit": "81b84dfdc7bb60d948177140ed0c771bf848c9b6",
+    "tauray_renderer_executable_sha256": "320cf3067056fa72e6871ce2b1df93e626a98bd8cd08c1c1d2710fd86ae5a38f",
+    "tauray_shader_tree_sha256": "602b309074ce1ac061ef0cd1a473268e58078b5bc387668327151f89d28a949c"
+  },
+  "runtime_contract": {
+    "effective_albedo": "Aeff=raw albedo when every channel is greater than 0.001; otherwise Aeff=1",
+    "predictor": "TungstenFilmic(beauty), Aeff, encoded world normal, normalized device depth",
+    "filtered_signal": "beauty / (Aeff + 0.01)",
+    "output": "denoised filtered signal * (Aeff + 0.01)",
+    "temporal_state": false
+  }
+}

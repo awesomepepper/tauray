@@ -800,17 +800,21 @@ ReSTIR、可选 raw capture、OIDN、tonemap、TAA、copy/display。每个 Taura
 论文 64-spp Tungsten 实验使用的空间三分辨率网络。它支持独立的 `restir` 与
 `restir-hybrid` renderer，推理全程由原生 Vulkan compute 完成。
 
-`--mrwskp-model=<path>` 指定 `.mrwskp` 文件。Tauray 不附带训练权重；可用下面的
-命令导出兼容的 `TungstenMRWSKP` PyTorch checkpoint：
+`--mrwskp-model=<path>` 指定 `.mrwskp` 文件。默认模型为
+`data/mrwskp/kitchen-restir-1spp-overfit.mrwskp`：它在 60 帧 kitchen 场景的
+1-spp ReSTIR 输入上进行同场景过拟合，目标是 16384-spp PT reference。可用下面的
+命令导出其他兼容的 `TungstenMRWSKP` PyTorch checkpoint：
 
 ```
-python tools/export_mrwskp.py checkpoint.pt data/mrwskp/tungsten-64spp.mrwskp
+python tools/export_mrwskp.py checkpoint.pt data/mrwskp/custom.mrwskp
 ```
 
-预测器输入为精确的 Tungsten Filmic 颜色、首交点 albedo、编码后的世界空间 normal
-和归一化 device depth。完整线性 HDR 颜色先除以 `albedo + 0.01`，去噪后再调制回来。
-只有当 checkpoint 训练时采用相同数值，才应通过
-`--mrwskp.albedo-epsilon=<number>` 修改该偏移量。
+预测器输入为精确的 Tungsten Filmic 颜色、首交点有效反照率 `Aeff`、编码后的世界空间
+normal 和归一化 device depth。仅当原始 albedo 每个通道都大于 `0.001` 时才直接作为
+`Aeff`，否则使用 `(1, 1, 1)`，与训练 capture 保持一致。完整线性 HDR 颜色先除以
+`Aeff + 0.01`，去噪后再调制回来。只有当 checkpoint 的训练数据采用相同数值，才应
+通过 `--mrwskp.albedo-epsilon=<number>` 修改偏移量，或通过
+`--mrwskp.effective-albedo-threshold=<number>` 修改原始 albedo 阈值。
 
 `--restir.demodulated-output=auto` 会自动解析为 `off`，显式 `on` 会被拒绝。
 MR-WSKP 不保留 temporal history，因此 renderer accumulation 和 TAA 是互相独立的

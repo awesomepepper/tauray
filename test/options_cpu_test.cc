@@ -325,13 +325,23 @@ int main()
         "NRD options have incorrect values"
     )) return 1;
 
+    tr::options mrwskp_defaults;
+    if(!require(
+        mrwskp_defaults.mrwskp_model ==
+            "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp" &&
+        mrwskp_defaults.mrwskp.albedo_epsilon == 0.01f &&
+        mrwskp_defaults.mrwskp.effective_albedo_threshold == 0.001f,
+        "MR-WSKP defaults have incorrect values"
+    )) return 1;
+
     tr::options mrwskp_options;
     if(!require(
         tr::parse_command(
             "renderer restir\n"
             "denoiser tungsten-mrwskp\n"
             "mrwskp-model \"models/tungsten 64spp.mrwskp\"\n"
-            "mrwskp.albedo-epsilon 0.02\n",
+            "mrwskp.albedo-epsilon 0.02\n"
+            "mrwskp.effective-albedo-threshold 0.003\n",
             mrwskp_options
         ),
         "failed to parse MR-WSKP options"
@@ -339,8 +349,21 @@ int main()
     if(!require(
         mrwskp_options.denoiser == tr::options::denoiser_type::MRWSKP &&
         mrwskp_options.mrwskp_model == "models/tungsten 64spp.mrwskp" &&
-        mrwskp_options.mrwskp.albedo_epsilon == 0.02f,
+        mrwskp_options.mrwskp.albedo_epsilon == 0.02f &&
+        mrwskp_options.mrwskp.effective_albedo_threshold == 0.003f,
         "MR-WSKP options have incorrect values"
+    )) return 1;
+
+    tr::options mrwskp_cli_options;
+    if(!require(
+        parse_cli({
+            "--renderer=restir",
+            "--denoiser=mrwskp",
+            "--mrwskp.effective-albedo-threshold=0.004",
+            "scene.gltf"
+        }, mrwskp_cli_options) &&
+        mrwskp_cli_options.mrwskp.effective_albedo_threshold == 0.004f,
+        "failed to parse command-line MR-WSKP effective albedo threshold"
     )) return 1;
     try
     {

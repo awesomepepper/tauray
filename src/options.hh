@@ -774,10 +774,11 @@ struct options
     } oidn;
 
     std::string mrwskp_model =
-        "data/mrwskp/tungsten-64spp.mrwskp";
+        "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp";
     struct
     {
         float albedo_epsilon = 0.01f;
+        float effective_albedo_threshold = 0.001f;
     } mrwskp;
 
     enum class wskp_output_mode

@@ -91,13 +91,14 @@ denoising-range and validation-overlay settings.
 
 The independent ReSTIR and ReSTIR Hybrid renderers can run the paper's
 three-resolution, five-level U-Net MR-WSKP architecture entirely in Vulkan
-compute. PyTorch is needed only to export a trained checkpoint; model weights
-are not included in this repository.
+compute. The bundled default weights were overfit on the 60-frame kitchen
+ReSTIR sequence at 1 spp against freshly rendered 16384-spp PT references.
+They are intended for this kitchen experiment; use `--mrwskp-model` to select
+other weights.
 
 ```bash
-python tools/export_mrwskp.py checkpoint.pt data/mrwskp/tungsten-64spp.mrwskp
 build/tauray --renderer=restir --denoiser=mrwskp \
-  --mrwskp-model=data/mrwskp/tungsten-64spp.mrwskp my_scene.glb
+  kitchen_extended.gltf
 ```
 
 `--restir.demodulated-output=auto` resolves to full linear HDR output (`off`).

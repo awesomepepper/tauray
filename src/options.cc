@@ -287,6 +287,13 @@ void parse_command_line_options(char** argv, options& opt)
                     opt.mrwskp.albedo_epsilon = parse_float(
                         "mrwskp.albedo-epsilon", arg, 0.000001f, 1.0f
                     );
+                ELSEIF(prefix(arg, "mrwskp.effective-albedo-threshold="))
+                    opt.mrwskp.effective_albedo_threshold = parse_float(
+                        "mrwskp.effective-albedo-threshold",
+                        arg,
+                        0.000001f,
+                        1.0f
+                    );
 #define TR_BOOL_OPT(name, description, default) \
                 ELSEIF(cmp(arg, DASHIFY(name))) opt.name = true; \
                 ELSEIF(prefix(arg, DASHIFY(name)+"=")) \
@@ -568,6 +575,17 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
             got_any = true;
             continue;
         }
+        if(identifier == "mrwskp.effective-albedo-threshold")
+        {
+            opt.mrwskp.effective_albedo_threshold = parse_float(
+                "mrwskp.effective-albedo-threshold",
+                arg,
+                0.000001f,
+                1.0f
+            );
+            got_any = true;
+            continue;
+        }
 
         if(identifier == "help")
         {
@@ -752,7 +770,7 @@ void print_command_help(const std::string& command)
             "mrwskp-model", "string", '\0',
             "Path to a 64-spp Tungsten .mrwskp model exported with "
             "tools/export_mrwskp.py.",
-            "data/mrwskp/tungsten-64spp.mrwskp", false
+            "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp", false
         );
         return;
     }
@@ -762,6 +780,15 @@ void print_command_help(const std::string& command)
             "mrwskp.albedo-epsilon", "number", '\0',
             "Albedo offset used to demodulate and reconstruct the Tungsten "
             "irradiance signal.", "0.01", false
+        );
+        return;
+    }
+    if(command == "mrwskp.effective-albedo-threshold")
+    {
+        std::cout << build_option_string(
+            "mrwskp.effective-albedo-threshold", "number", '\0',
+            "Threshold used to replace unusable raw G-buffer albedo with "
+            "the effective albedo Aeff=1.", "0.001", false
         );
         return;
     }
@@ -941,12 +968,17 @@ Options:
         "mrwskp-model", "string", '\0',
         "Path to a 64-spp Tungsten .mrwskp model exported with "
         "tools/export_mrwskp.py.",
-        "data/mrwskp/tungsten-64spp.mrwskp"
+        "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp"
     );
     lopt(
         "mrwskp.albedo-epsilon", "number", '\0',
         "Albedo offset used to demodulate and reconstruct the Tungsten "
         "irradiance signal.", "0.01"
+    );
+    lopt(
+        "mrwskp.effective-albedo-threshold", "number", '\0',
+        "Threshold used to replace unusable raw G-buffer albedo with "
+        "the effective albedo Aeff=1.", "0.001"
     );
 #undef TR_BOOL_OPT
 #undef TR_BOOL_SOPT
@@ -1084,7 +1116,7 @@ void print_options(options& opt, bool full)
         dump("oidn.quality", value);
     }
     if(full || opt.mrwskp_model !=
-       "data/mrwskp/tungsten-64spp.mrwskp")
+       "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp")
     {
         dump("mrwskp-model", "\"" + opt.mrwskp_model + "\"");
     }
@@ -1093,6 +1125,13 @@ void print_options(options& opt, bool full)
         dump(
             "mrwskp.albedo-epsilon",
             std::to_string(opt.mrwskp.albedo_epsilon)
+        );
+    }
+    if(full || opt.mrwskp.effective_albedo_threshold != 0.001f)
+    {
+        dump(
+            "mrwskp.effective-albedo-threshold",
+            std::to_string(opt.mrwskp.effective_albedo_threshold)
         );
     }
 #undef TR_BOOL_OPT

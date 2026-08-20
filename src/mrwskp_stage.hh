@@ -24,8 +24,10 @@ class mrwskp_stage: public single_device_stage
 public:
     struct options
     {
-        std::string model_path = "data/mrwskp/tungsten-64spp.mrwskp";
+        std::string model_path =
+            "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp";
         float albedo_epsilon = 0.01f;
+        float effective_albedo_threshold = 0.001f;
     };
 
     mrwskp_stage(

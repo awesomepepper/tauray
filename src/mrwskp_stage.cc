@@ -29,6 +29,7 @@ struct preprocess_push_constants
     pivec2 size;
     uint32_t predictor_groups;
     float albedo_epsilon;
+    float effective_albedo_threshold;
 };
 
 struct conv_push_constants
@@ -169,6 +170,12 @@ mrwskp_stage::mrwskp_stage(
     }
     if(!(opt.albedo_epsilon > 0.0f))
         throw std::runtime_error("MR-WSKP albedo epsilon must be positive.");
+    if(!(opt.effective_albedo_threshold > 0.0f))
+    {
+        throw std::runtime_error(
+            "MR-WSKP effective albedo threshold must be positive."
+        );
+    }
 
     const mrwskp_model_data model = load_mrwskp_model(opt.model_path);
     layers = model.layers;
@@ -368,7 +375,10 @@ void mrwskp_stage::record_command_buffers()
         }});
         preprocess_comp.push_descriptors(cb, preprocess_desc, 0);
         preprocess_comp.push_constants(cb, preprocess_push_constants{
-            full_size, PREDICTOR_GROUPS, opt.albedo_epsilon
+            full_size,
+            PREDICTOR_GROUPS,
+            opt.albedo_epsilon,
+            opt.effective_albedo_threshold
         });
         cb.dispatch(
             (uint32_t(full_size.x) + 15u) / 16u,

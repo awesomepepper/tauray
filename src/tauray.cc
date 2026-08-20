@@ -1084,6 +1084,8 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                     mrwskp_stage::options mrwskp_opt;
                     mrwskp_opt.model_path = opt.mrwskp_model;
                     mrwskp_opt.albedo_epsilon = opt.mrwskp.albedo_epsilon;
+                    mrwskp_opt.effective_albedo_threshold =
+                        opt.mrwskp.effective_albedo_threshold;
                     re_opt.mrwskp_options = mrwskp_opt;
                 }
                 else if(opt.denoiser == options::denoiser_type::NRD)

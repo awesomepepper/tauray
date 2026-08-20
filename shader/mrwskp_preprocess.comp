@@ -22,6 +22,7 @@ layout(push_constant) uniform push_constant_buffer_t
     ivec2 size;
     uint predictor_groups;
     float albedo_epsilon;
+    float effective_albedo_threshold;
 } control;
 
 vec3 tungsten_filmic(vec3 color)
@@ -53,12 +54,15 @@ void main()
     float device_depth = texelFetch(in_depth, p, 0).r;
     bool valid_surface = !isnan(device_depth) && !isinf(device_depth) &&
         device_depth < 1.0f;
-    bool usable_albedo = valid_surface && finite_albedo;
+    bool usable_albedo = valid_surface && finite_albedo && all(greaterThan(
+        source_albedo, vec3(control.effective_albedo_threshold)
+    ));
+    vec3 effective_albedo = usable_albedo ? source_albedo : vec3(1.0f);
 
-    // The standalone model reconstructs (albedo + 0.01) * irradiance.
-    // Unit modulation on misses keeps environment radiance representable.
-    vec3 color_modulation = usable_albedo ?
-        source_albedo + vec3(control.albedo_epsilon) : vec3(1.0f);
+    // Match restir_capture.comp: unusable raw albedo is represented as Aeff=1.
+    // The standalone model reconstructs (Aeff + 0.01) * irradiance.
+    vec3 color_modulation =
+        effective_albedo + vec3(control.albedo_epsilon);
     vec3 hdr_irradiance = original.rgb / color_modulation;
     if(any(isnan(hdr_irradiance)) || any(isinf(hdr_irradiance)))
         hdr_irradiance = vec3(0.0f);
@@ -67,7 +71,7 @@ void main()
         unpack_gbuffer_normal(imageLoad(in_normal, p).xy) : vec3(-1.0f);
     vec3 encoded_normal = valid_surface ?
         normal * 0.5f + 0.5f : vec3(0.0f);
-    vec3 predictor_albedo = valid_surface ? source_albedo : vec3(0.0f);
+    vec3 predictor_albedo = effective_albedo;
     vec3 visible_color = tungsten_filmic(max(original.rgb, vec3(0.0f)));
 
     uint min_bits = depth_ranges.values[uint(p.z) * 2u];
