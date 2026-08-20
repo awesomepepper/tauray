@@ -29,7 +29,18 @@ temporal_reprojection_stage::temporal_reprojection_stage(
     opt(opt),
     stage_timer(dev, "temporal reprojection (" + std::to_string(opt.active_viewport_count) + " viewports)")
 {
-    shader_source src("shader/temporal_reprojection.comp");
+    if(current_features.color.format != previous_features.color.format ||
+       current_features.normal.format != previous_features.normal.format ||
+       current_features.pos.format != previous_features.pos.format)
+    {
+        throw std::invalid_argument(
+            "Temporal reprojection requires matching current/previous "
+            "G-buffer formats."
+        );
+    }
+    std::map<std::string, std::string> defines;
+    current_features.get_storage_image_format_defines(defines);
+    shader_source src("shader/temporal_reprojection.comp", defines);
     desc.add(src);
     comp.init(src, {&desc});
 

@@ -528,14 +528,64 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
     taa.edge_dilation = opt.taa.edge_dilation;
 
     rt_camera_stage::options rc_opt;
-    s.foreach([&](camera& cam){ rc_opt.projection = cam.get_projection_type(); });
+    // Shader camera_data has a projection-specific ABI.  Pick the first
+    // enabled camera (the same ordering used by all camera-indexed stages),
+    // rather than letting an arbitrary or disabled camera decide the ABI.
+    std::vector<entity> enabled_cameras = get_sorted_cameras(s);
+    if(!enabled_cameras.empty())
+    {
+        rc_opt.projection =
+            s.get<camera>(enabled_cameras.front())->get_projection_type();
+    }
+    auto require_matrix_projected_cameras = [&](const char* renderer_name)
+    {
+        for(entity camera_entity: enabled_cameras)
+        {
+            const camera* cam = s.get<camera>(camera_entity);
+            if(cam && cam->get_projection_type() == camera::EQUIRECTANGULAR)
+            {
+                throw std::runtime_error(
+                    std::string(renderer_name) +
+                    " requires rasterized, matrix-projected G-buffers and "
+                    "does not support equirectangular cameras."
+                );
+            }
+        }
+    };
+    auto require_restir_ray_depth = [&](
+        const char* renderer_name, int max_depth = 64
+    )
+    {
+        // ReSTIR starts after the rasterized primary surface.  One internal
+        // bounce is therefore the two-edge camera->surface->light DI path.
+        // Clamping a user-requested one-edge path to that mode silently adds
+        // lighting beyond --max-ray-depth.
+        if(opt.max_ray_depth < 2 || opt.max_ray_depth > max_depth)
+        {
+            throw std::runtime_error(
+                std::string(renderer_name) +
+                " requires --max-ray-depth in [2, " +
+                std::to_string(max_depth) +
+                "]; depth 1 contains no surface-to-light edge for reservoir "
+                "sampling, and this renderer supports at most " +
+                std::to_string(max_depth - 1) + " path bounces."
+            );
+        }
+    };
     rc_opt.min_ray_dist = opt.min_ray_dist;
     rc_opt.max_ray_depth = opt.max_ray_depth;
     rc_opt.samples_per_pass = min(opt.samples_per_pass, opt.samples_per_pixel);
     // Round sample count to next multiple of samples_per_pass
-    rc_opt.samples_per_pixel =
-        ((opt.samples_per_pixel + rc_opt.samples_per_pass - 1)
+    int64_t rounded_samples =
+        ((int64_t(opt.samples_per_pixel) + rc_opt.samples_per_pass - 1)
          / rc_opt.samples_per_pass) * rc_opt.samples_per_pass;
+    if(rounded_samples > INT_MAX)
+    {
+        throw std::invalid_argument(
+            "Rounded samples-per-pixel exceeds the supported integer range."
+        );
+    }
+    rc_opt.samples_per_pixel = int(rounded_samples);
     rc_opt.rng_seed = opt.rng_seed;
     rc_opt.rng_frame_period = opt.rng_frame_period;
     rc_opt.local_sampler = opt.sampler;
@@ -715,6 +765,39 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::STRICT_IRRADIANCE:
         case options::PATH_TRACER:
             {
+                if(rc_opt.projection == camera::EQUIRECTANGULAR)
+                {
+                    if(opt.depth_of_field.f_stop != 0)
+                    {
+                        throw std::runtime_error(
+                            "Depth of field is not implemented for "
+                            "equirectangular path tracing."
+                        );
+                    }
+                    if(opt.denoiser == options::denoiser_type::SVGF)
+                    {
+                        throw std::runtime_error(
+                            "SVGF requires a matrix-projected G-buffer and "
+                            "does not support equirectangular path tracing."
+                        );
+                    }
+                    if(opt.taa.sequence_length != 0)
+                    {
+                        throw std::runtime_error(
+                            "TAA does not support equirectangular path "
+                            "tracing."
+                        );
+                    }
+                    if(!opt.spatial_reprojection.empty())
+                    {
+                        throw std::runtime_error(
+                            "Spatial reprojection requires matrix-projected "
+                            "cameras and does not support equirectangular "
+                            "path tracing."
+                        );
+                    }
+                }
+
                 path_tracer_renderer::options rt_opt;
                 (rt_camera_stage::options&)rt_opt = rc_opt;
                 rt_opt.use_shadow_terminator_fix =
@@ -778,6 +861,33 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
             }
         case options::DIRECT:
             {
+                if(rc_opt.projection == camera::EQUIRECTANGULAR)
+                {
+                    if(opt.denoiser == options::denoiser_type::SVGF)
+                    {
+                        throw std::runtime_error(
+                            "SVGF requires a matrix-projected G-buffer and "
+                            "does not support equirectangular direct "
+                            "rendering."
+                        );
+                    }
+                    if(opt.taa.sequence_length != 0)
+                    {
+                        throw std::runtime_error(
+                            "TAA does not support equirectangular direct "
+                            "rendering."
+                        );
+                    }
+                    if(!opt.spatial_reprojection.empty())
+                    {
+                        throw std::runtime_error(
+                            "Spatial reprojection requires matrix-projected "
+                            "cameras and does not support equirectangular "
+                            "direct rendering."
+                        );
+                    }
+                }
+
                 direct_renderer::options rt_opt;
                 (rt_camera_stage::options&)rt_opt = rc_opt;
                 rt_opt.film = opt.film;
@@ -815,7 +925,20 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 else if(opt.denoiser == options::denoiser_type::BMFR)
                     rt_opt.post_process.bmfr = bmfr_stage::options{ bmfr_stage::bmfr_settings::DIFFUSE_ONLY };
                 else if(opt.denoiser == options::denoiser_type::WSKP)
+                {
+                    if(opt.wskp_input ==
+                       options::wskp_input_mode::STRICT_IRRADIANCE)
+                    {
+                        throw std::runtime_error(
+                            "The direct renderer cannot produce the multi-bounce "
+                            "strict-irradiance signal required by WSKP."
+                        );
+                    }
                     rt_opt.post_process.wskp = get_wskp_options();
+                    rt_opt.use_rt_gbuffer =
+                        opt.wskp_input !=
+                        options::wskp_input_mode::RENDERER_DEFAULT;
+                }
                 rt_opt.scene_options = scene_options;
                 rt_opt.distribution.strategy = opt.distribution_strategy;
                 if(ctx.get_devices().size() == 1)
@@ -826,6 +949,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
             {
                 raster_renderer::options rr_opt;
                 rr_opt.msaa_samples = opt.samples_per_pixel;
+                rr_opt.transparent_background = opt.transparent_background;
                 rr_opt.sample_shading = opt.sample_shading;
                 if(opt.taa.sequence_length != 0)
                 {
@@ -841,6 +965,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::DSHGI:
             {
                 dshgi_renderer::options dr_opt;
+                dr_opt.transparent_background = opt.transparent_background;
                 dr_opt.sh_source = sh;
                 dr_opt.sh_order = opt.sh_order;
                 dr_opt.use_probe_visibility = opt.use_probe_visibility;
@@ -865,6 +990,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::DSHGI_CLIENT:
             {
                 dshgi_renderer::options dr_opt;
+                dr_opt.transparent_background = opt.transparent_background;
                 dshgi_client::options client;
                 client.server_address = opt.connect;
                 dr_opt.sh_source = client;
@@ -884,16 +1010,22 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::RESTIR:
         case options::RESTIR_HYBRID:
             {
+                require_matrix_projected_cameras("ReSTIR");
+                require_restir_ray_depth("ReSTIR");
+
                 restir_renderer::options re_opt;
                 re_opt.scene_options = scene_options;
+                re_opt.transparent_background = opt.transparent_background;
                 re_opt.tonemap_options = tonemap;
                 re_opt.sh_options = sh;
                 re_opt.sh_options.max_ray_depth = 4;
                 re_opt.sm_filter = sm_filter;
                 re_opt.restir_options.sampling_weights = sampling_weights;
-                re_opt.restir_options.max_bounces = opt.max_ray_depth-1;
+                re_opt.restir_options.max_bounces =
+                    max(opt.max_ray_depth-1, 1);
                 re_opt.restir_options.regularization_gamma = opt.regularization;
                 re_opt.restir_options.max_confidence = opt.restir.max_confidence;
+                re_opt.restir_options.accumulate = opt.accumulation;
                 re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
                 re_opt.restir_options.canonical_samples = opt.restir.canonical_samples;
                 re_opt.restir_options.spatial_samples = opt.restir.spatial_samples;
@@ -1063,6 +1195,8 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
             }
         case options::STEREO_RESTIR_V21:
             {
+                require_matrix_projected_cameras("Stereo ReSTIR PT v2.1");
+                require_restir_ray_depth("Stereo ReSTIR PT v2.1", 17);
                 if(opt.headless == "" || opt.headful ||
                    opt.camera_grid.w != 2 || opt.camera_grid.h != 1 ||
                    abs(opt.camera_grid.y) > 1e-7f ||
@@ -1099,6 +1233,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
 
                 stereo_restir_v21_renderer::options re_opt;
                 re_opt.scene_options = scene_options;
+                re_opt.transparent_background = opt.transparent_background;
                 re_opt.tonemap_options = tonemap;
                 re_opt.sm_filter = sm_filter;
                 re_opt.restir_options.sampling_weights = sampling_weights;
@@ -1144,14 +1279,18 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
 #ifdef TAURAY_ENABLE_LEGACY_STEREO
         case options::STEREO_RESTIR:
             {
+                require_matrix_projected_cameras("Stereo ReSTIR");
+                require_restir_ray_depth("Stereo ReSTIR");
                 stereo_restir_renderer::options re_opt;
                 re_opt.scene_options = scene_options;
+                re_opt.transparent_background = opt.transparent_background;
                 re_opt.tonemap_options = tonemap;
                 re_opt.sh_options = sh;
                 re_opt.sh_options.max_ray_depth = 4;
                 re_opt.sm_filter = sm_filter;
                 re_opt.restir_options.sampling_weights = sampling_weights;
-                re_opt.restir_options.max_bounces = opt.max_ray_depth-1;
+                re_opt.restir_options.max_bounces =
+                    max(opt.max_ray_depth-1, 1);
                 re_opt.restir_options.regularization_gamma = opt.regularization;
                 re_opt.restir_options.max_confidence = opt.restir.max_confidence;
                 re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
@@ -1171,6 +1310,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.assume_unchanged_acceleration_structures = opt.restir.assume_unchanged_acceleration_structures;
                 re_opt.restir_options.assume_unchanged_reconnection_radiance = opt.restir.assume_unchanged_reconnection_radiance;
                 re_opt.restir_options.assume_unchanged_temporal_visibility = opt.restir.assume_unchanged_temporal_visibility;
+                re_opt.restir_options.rng_seed = uint32_t(opt.rng_seed);
 
                 if(opt.taa.sequence_length > 1)
                     re_opt.taa_options = taa;
@@ -1193,14 +1333,18 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
             }
         case options::STEREO_RESTIR_V2:
             {
+                require_matrix_projected_cameras("Stereo ReSTIR v2");
+                require_restir_ray_depth("Stereo ReSTIR v2", 17);
                 stereo_restir_v2_renderer::options re_opt;
                 re_opt.scene_options = scene_options;
+                re_opt.transparent_background = opt.transparent_background;
                 re_opt.tonemap_options = tonemap;
                 re_opt.sh_options = sh;
                 re_opt.sh_options.max_ray_depth = 4;
                 re_opt.sm_filter = sm_filter;
                 re_opt.restir_options.sampling_weights = sampling_weights;
-                re_opt.restir_options.max_bounces = opt.max_ray_depth-1;
+                re_opt.restir_options.max_bounces =
+                    max(opt.max_ray_depth-1, 1);
                 re_opt.restir_options.regularization_gamma = opt.regularization;
                 re_opt.restir_options.max_confidence = opt.restir.max_confidence;
                 re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
@@ -1220,6 +1364,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.assume_unchanged_acceleration_structures = opt.restir.assume_unchanged_acceleration_structures;
                 re_opt.restir_options.assume_unchanged_reconnection_radiance = opt.restir.assume_unchanged_reconnection_radiance;
                 re_opt.restir_options.assume_unchanged_temporal_visibility = opt.restir.assume_unchanged_temporal_visibility;
+                re_opt.restir_options.rng_seed = uint32_t(opt.rng_seed);
                 re_opt.fusion_options.stereo_reuse =
                     opt.stereo_restir_v2.stereo_reuse;
                 switch(opt.stereo_restir_v2.reconnection_criterion)
@@ -1563,7 +1708,8 @@ void interactive_viewer(context& ctx, scene_data& sd, options& opt)
             cam->set_orientation(pitch, yaw, roll);
         }
 
-        if(camera_moved || !opt.accumulation || xr)
+        if(camera_moved || !opt.accumulation || xr ||
+           (!paused && is_playing(s)))
         {
             // With this commented line, sample counter restarts whenever the
             // camera moves. This makes the noise pattern look still when
@@ -1572,6 +1718,9 @@ void interactive_viewer(context& ctx, scene_data& sd, options& opt)
             // In VR mode, the HMD pose updates the camera every frame through
             // update_xr_views() which bypasses the camera_moved flag, so we
             // must always reset accumulation to avoid ghosting.
+            // Scene animation is applied immediately after this block. Its
+            // samples belong to a new scene state and must not be averaged
+            // with the previous animation frame.
             //if(rr) rr->reset_accumulation(opt.accumulation);
             if(rr) rr->reset_accumulation(false);
         }

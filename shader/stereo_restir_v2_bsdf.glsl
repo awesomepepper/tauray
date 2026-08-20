@@ -135,9 +135,10 @@ void stereo_v2_bsdf_sample_lobe(
         float q_diffuse = stereo_v2_lobe_probability(
             MATERIAL_LOBE_DIFFUSE, view_dir, mat
         );
-        if(uniform_random.z <= q_reflection)
+        float u_lobe = clamp(uniform_random.z, 0.0f, 0.99999994f);
+        if(u_lobe < q_reflection)
             selected_lobe = MATERIAL_LOBE_REFLECTION;
-        else if(uniform_random.z <= q_reflection + q_diffuse)
+        else if(u_lobe < q_reflection + q_diffuse)
             selected_lobe = MATERIAL_LOBE_DIFFUSE;
         else
             selected_lobe = MATERIAL_LOBE_TRANSMISSION;

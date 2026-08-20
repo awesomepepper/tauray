@@ -10,9 +10,9 @@
 
 layout (local_size_x = 16, local_size_y = 16) in;
 
-layout(binding = 0, set = 0, rgba16f) uniform image2DArray out_color;
-layout(binding = 1, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
-layout(binding = 2, set = 0, rg32f) uniform readonly image2DArray in_screen_motion;
+layout(binding = 0, set = 0, color_target_format) uniform image2DArray out_color;
+layout(binding = 1, set = 0, albedo_target_format) uniform readonly image2DArray in_albedo;
+layout(binding = 2, set = 0, screen_motion_target_format) uniform readonly image2DArray in_screen_motion;
 layout(binding = 3, set = 0, rgba16f) uniform image2DArray filtered_hist[2];
 layout(binding = 4, set = 0, rgba16f) uniform readonly image2DArray weighted_in[2];
 layout(binding = 5, set = 0, rgba16f) uniform image2DArray tmp_hist[2];
@@ -36,12 +36,15 @@ void main()
         uint accepts = uint(accept_buffer.accepts[offset + p.y * control.size.x + p.x]);
 
         float sum_w = 0.0;
+        bool has_history = (accepts & 0x0fu) != 0u;
+        vec2 motion = vec2(0.0f);
+        if(has_history)
         {
-            vec2 motion = vec2(imageLoad(in_screen_motion,p));
+            motion = imageLoad(in_screen_motion, p).xy;
             motion.y = 1.f - motion.y;
             motion = motion * vec2(control.size) - vec2(0.5);
 
-            ivec3 tl_sample = ivec3(motion.x, motion.y, p.z);
+            ivec3 tl_sample = ivec3(floor(motion), p.z);
             ivec3 tr_sample = ivec3(tl_sample.x+1, tl_sample.y, p.z);
             ivec3 bl_sample = ivec3(tl_sample.x, tl_sample.y+1, p.z);
             ivec3 br_sample = ivec3(tl_sample.x+1, tl_sample.y+1, p.z);  

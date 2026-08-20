@@ -24,6 +24,7 @@ public:
     {
         scene_stage::options scene_options;
         restir_stage::options restir_options;
+        bool transparent_background = false;
         std::optional<wskp_stage::options> wskp_options;
         std::optional<taa_stage::options> taa_options;
         tonemap_stage::options tonemap_options;

@@ -104,15 +104,18 @@ const gpu_buffer& model::get_joint_buffer() const
     return joint_buffer.value();
 }
 
-void model::update_joints(uint32_t frame_index)
+void model::update_joints(uint32_t frame_index, mat4* cpu_transforms)
 {
     if(!joint_buffer.has_value()) return;
     joint_buffer->foreach<joint_data_gpu>(
         frame_index, joints.size(),
         [&](joint_data_gpu& gpu_joint, size_t i){
-            gpu_joint.joint_transform =
+            mat4 joint_transform =
                 joints[i].node->get_global_transform() *
                 joints[i].inverse_bind_matrix;
+            gpu_joint.joint_transform = joint_transform;
+            if(cpu_transforms)
+                cpu_transforms[i] = joint_transform;
         }
     );
 }

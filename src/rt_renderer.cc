@@ -1,9 +1,12 @@
 #include "rt_renderer.hh"
 #include "scene_stage.hh"
 #include "misc.hh"
+#include "vulkan/vulkan_format_traits.hpp"
 #ifdef WIN32
 #include <vulkan/vulkan_win32.h>
 #endif
+
+#include <limits>
 
 namespace
 {
@@ -130,7 +133,8 @@ void rt_renderer<Pipeline>::render()
 
     display_deps = post_processing->render(display_deps);
     ctx->end_frame(display_deps);
-    accumulated_frames++;
+    if(accumulated_frames != std::numeric_limits<uint64_t>::max())
+        accumulated_frames++;
 }
 
 template<typename Pipeline>
@@ -179,7 +183,9 @@ void rt_renderer<Pipeline>::set_device_workloads(const std::vector<double>& rati
     // Temporarily blend non-primary GPU accumulation from stitching stage
     // instead.
     if(opt.accumulate)
-        stitch->set_blend_ratio(1.0f/(accumulated_frames+1));
+        stitch->set_blend_ratio(float(
+            1.0 / (double(accumulated_frames) + 1.0)
+        ));
     stitch->set_distribution_params(dist);
 }
 
@@ -372,10 +378,17 @@ void rt_renderer<Pipeline>::prepare_transfers(bool reserve)
         gbuffer_target target = gbuffer.get_array_target(i);
         gbuffer_target target_copy = r.gbuffer_copy.get_array_target(display_device.id);
 
-        for(size_t i = 0; i < MAX_GBUFFER_ENTRIES; ++i)
+        for(size_t entry = 0; entry < MAX_GBUFFER_ENTRIES; ++entry)
         {
-            if(!target_copy[i])
+            if(!target_copy[entry])
                 continue;
+            if(!target[entry] ||
+               target[entry].format != target_copy[entry].format)
+            {
+                throw std::runtime_error(
+                    "Multi-GPU transfer G-buffer formats do not match."
+                );
+            }
 
             uvec2 max_target_size = get_distribution_target_max_size(r.dist);
             uvec2 target_size = get_distribution_target_size(r.dist);
@@ -388,13 +401,11 @@ void rt_renderer<Pipeline>::prepare_transfers(bool reserve)
                 {0,0,0},
                 {transfer_size.x, transfer_size.y, 1}
             );
-            // TODO: This may be wasteful with some buffers if they're smaller
-            // than this.
-            unsigned color_format_size = sizeof(uint32_t)*4;
+            size_t pixel_format_size = vk::blockSize(target[entry].format);
             images.push_back(device_transfer_interface::image_transfer{
-                target[i].image,
-                target_copy[i].image,
-                color_format_size,
+                target[entry].image,
+                target_copy[entry].image,
+                pixel_format_size,
                 region
             });
         }

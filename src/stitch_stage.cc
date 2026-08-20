@@ -1,6 +1,8 @@
 #include "stitch_stage.hh"
 #include "misc.hh"
 #include <iostream>
+#include <stdexcept>
+#include <string_view>
 
 namespace
 {
@@ -77,6 +79,66 @@ stitch_stage::stitch_stage(
     params(params),
     stitch_timer(dev, "stitch (" + std::to_string(opt.active_viewport_count) + " viewports)")
 {
+    if(images.size() < 2 || params.size() != images.size())
+    {
+        throw std::invalid_argument(
+            "Stitching requires matching image and distribution lists for "
+            "at least two devices."
+        );
+    }
+    if(!dev.feats.shaderStorageImageReadWithoutFormat ||
+       !dev.feats.shaderStorageImageWriteWithoutFormat)
+    {
+        throw std::runtime_error(
+            "Mixed-format G-buffer stitching requires storage-image reads "
+            "and writes without format support."
+        );
+    }
+    size_t primary_count = 0;
+    for(const distribution_params& param: params)
+        primary_count += param.primary ? 1u : 0u;
+    if(primary_count != 1)
+        throw std::invalid_argument(
+            "Stitching requires exactly one primary device."
+        );
+
+    for(size_t entry = 0; entry < MAX_GBUFFER_ENTRIES; ++entry)
+    {
+        const render_target& reference = images.front()[entry];
+        for(size_t image = 1; image < images.size(); ++image)
+        {
+            const render_target& candidate = images[image][entry];
+            if(bool(reference) != bool(candidate) ||
+               (reference && reference.format != candidate.format))
+            {
+                throw std::invalid_argument(
+                    "All stitched G-buffers must contain the same entries "
+                    "with matching formats."
+                );
+            }
+        }
+        if(reference &&
+           !get_storage_image_format_qualifier(reference.format))
+        {
+            throw std::invalid_argument(
+                "Stitching encountered an unsupported G-buffer format."
+            );
+        }
+    }
+
+#define TR_GBUFFER_ENTRY(name, ...) \
+    if(images.front().name) \
+    { \
+        constexpr std::string_view entry_name = #name; \
+        blendable_entries.push_back( \
+            entry_name == "color" || entry_name == "diffuse" || \
+            entry_name == "reflection" || entry_name == "irradiance" || \
+            entry_name == "diffuse_only" || entry_name == "emission" \
+        ); \
+    }
+    TR_GBUFFER_ENTRIES
+#undef TR_GBUFFER_ENTRY
+
     // Bind descriptors
     std::vector<vk::DescriptorImageInfo> input_images;
     std::vector<vk::DescriptorImageInfo> output_images;
@@ -162,6 +224,9 @@ void stitch_stage::record_commands()
                     if(img_idx != primary_index)
                     {
                         images[img_idx].visit([&](const render_target&){
+                            control.blend_ratio =
+                                blendable_entries[control.output_img_id] ?
+                                blend_ratio : 1.0f;
                             comp.push_constants(cb, control);
                             unsigned int wg = (control.count+255)/256;
                             cb.dispatch(wg, 1, opt.active_viewport_count);
@@ -180,11 +245,17 @@ void stitch_stage::record_commands()
                 control.primary_index = primary_index;
                 control.subimage_count = images[0].entry_count();
                 control.subimage_index = subimage_index++;
-                control.blend_ratio = blend_ratio;
+                control.blend_ratio =
+                    blendable_entries[control.subimage_index] ?
+                    blend_ratio : 1.0f;
 
                 comp.push_constants(cb, control);
 
-                uvec2 wg = (uvec2(size.x, (size.y+1)/images.size())+15u)/16u;
+                uint32_t max_subimage_height = uint32_t(
+                    (size_t(size.y) + images.size() - 1) / images.size()
+                );
+                uvec2 wg =
+                    (uvec2(size.x, max_subimage_height) + 15u) / 16u;
                 cb.dispatch(wg.x, wg.y, (images.size()-1)*opt.active_viewport_count );
             });
             break;

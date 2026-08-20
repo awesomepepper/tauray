@@ -1,0 +1,17 @@
+ColorSpace "srgb"
+LookAt 0 0 -3  0 0 0  0 1 0
+Camera "perspective" "float fov" 45
+Film "rgb" "integer xresolution" 32 "integer yresolution" 32
+Integrator "path"
+
+WorldBegin
+AttributeBegin
+    # Equal IOR and zero roughness force Tauray's straight-through discrete
+    # transmission branch. Its surviving BSDF paths must sample the same
+    # direction-dependent environment values as the background control.
+    Material "dielectric" "float eta" 1 "float roughness" 0
+    Shape "trianglemesh"
+        "point3 P" [-2 -2 0  2 -2 0  2 2 0  -2 2 0]
+        "integer indices" [0 1 2  0 2 3]
+AttributeEnd
+LightSource "infinite" "string filename" "../../data/noise_vector_2d.exr"

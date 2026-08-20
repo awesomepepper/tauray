@@ -8,6 +8,10 @@
 #include "rt.glsl"
 #include "sampling.glsl"
 
+#ifdef CALC_PREV_VERTEX_POS
+#include "temporal_tables.glsl"
+#endif
+
 struct pt_vertex_data
 {
     vec3 pos;
@@ -28,12 +32,33 @@ struct intersection_pdf
     float envmap_pdf;
 };
 
+bool pt_finite(float value)
+{
+    return finite_value(value);
+}
+
+bool pt_finite(vec3 value)
+{
+    return finite_value(value);
+}
+
 #include "ggx.glsl"
 
 #include "rt_common_payload.glsl"
 
 float shadow_ray(vec3 pos, float min_dist, vec3 dir, float max_dist)
 {
+    // Light-sample outputs are validated before this helper is called, and
+    // min_dist is validated by the CPU option boundary.  The ray origin is the
+    // only additional external scene value consumed here.
+    if(!pt_finite(pos))
+        return 0.0f;
+    // There is no room for an independent blocker between the endpoint
+    // offsets. More importantly, issuing such a ray would violate tMin <=
+    // tMax and has undefined traversal behavior.
+    if(max_dist <= min_dist)
+        return 1.0f;
+
     shadow_visibility = 1.0f;
     traceRayEXT(
         tlas,
@@ -55,21 +80,30 @@ float bsdf_mis_pdf(
     intersection_pdf nee_pdf,
     float bsdf_pdf
 ){
+    // The initial value is zero and every later value has already passed the
+    // BSDF-sample boundary check at the end of the preceding bounce.
     if(bsdf_pdf == 0.0f) return 1.0f;
 
     float point_prob, triangle_prob, dir_prob, envmap_prob;
     get_nee_sampling_probabilities(point_prob, triangle_prob, dir_prob, envmap_prob);
 
+    // These PDFs are sanitized at their producer boundaries. Keep only the
+    // final arithmetic overflow guard below on this per-bounce hot path.
     float avg_nee_pdf =
-        nee_pdf.directional_light_pdf * dir_prob / max(scene_metadata.directional_light_count, 1) +
-        nee_pdf.tri_light_pdf * triangle_prob / max(scene_metadata.tri_light_count, 1) +
+        nee_pdf.directional_light_pdf * dir_prob /
+            max(scene_metadata.directional_light_count, 1) +
+        nee_pdf.tri_light_pdf * triangle_prob /
+            max(scene_metadata.tri_light_count, 1) +
         nee_pdf.envmap_pdf * envmap_prob +
-        nee_pdf.point_light_pdf * point_prob / max(scene_metadata.point_light_count, 1);
-
+        nee_pdf.point_light_pdf * point_prob /
+            max(scene_metadata.point_light_count, 1);
 #ifdef MIS_POWER_HEURISTIC
-    return (avg_nee_pdf * avg_nee_pdf + bsdf_pdf * bsdf_pdf) / bsdf_pdf;
+    float result = (avg_nee_pdf * avg_nee_pdf + bsdf_pdf * bsdf_pdf) /
+        bsdf_pdf;
+    return result > 0.0f && result <= FLT_MAX ? result : 1.0f / 0.0f;
 #elif defined(MIS_BALANCE_HEURISTIC)
-    return avg_nee_pdf + bsdf_pdf;
+    float result = avg_nee_pdf + bsdf_pdf;
+    return result > 0.0f && result <= FLT_MAX ? result : 1.0f / 0.0f;
 #else
     return avg_nee_pdf > 0 ? 1.0f / 0.0f : bsdf_pdf;
 #endif
@@ -77,12 +111,17 @@ float bsdf_mis_pdf(
 
 float nee_mis_pdf(float nee_pdf, float bsdf_pdf)
 {
-    if(nee_pdf <= 0.0f) return -nee_pdf;
+    if(!pt_finite(nee_pdf)) return 1.0f / 0.0f;
+    if(nee_pdf < 0.0f) return -nee_pdf;
+    if(nee_pdf == 0.0f) return 1.0f / 0.0f;
+    if(!(bsdf_pdf >= 0.0f && bsdf_pdf <= FLT_MAX)) bsdf_pdf = 0.0f;
 
 #ifdef MIS_POWER_HEURISTIC
-    return (nee_pdf * nee_pdf + bsdf_pdf * bsdf_pdf) / nee_pdf;
+    float result = (nee_pdf * nee_pdf + bsdf_pdf * bsdf_pdf) / nee_pdf;
+    return result > 0.0f && result <= FLT_MAX ? result : 1.0f / 0.0f;
 #elif defined(MIS_BALANCE_HEURISTIC)
-    return nee_pdf + bsdf_pdf;
+    float result = nee_pdf + bsdf_pdf;
+    return result > 0.0f && result <= FLT_MAX ? result : 1.0f / 0.0f;
 #else
     return nee_pdf;
 #endif
@@ -100,8 +139,6 @@ bool get_intersection_info(
     nee_pdf.directional_light_pdf = 0;
     nee_pdf.tri_light_pdf = 0;
     nee_pdf.envmap_pdf = 0;
-    mat.metallic = 1;
-    mat.albedo = vec4(0);
 
     if(payload.instance_id >= 0)
     {
@@ -133,10 +170,41 @@ bool get_intersection_info(
         v.instance_id = vd.instance_id;
         return true;
     }
-    else if(payload.primitive_id >= 0)
+
+    // Terminal point-light/background hits still become the first-hit
+    // G-buffer record. Initialize every field they do not overwrite only
+    // after the fully-defined mesh-hit hot path has returned.
+    mat.albedo = vec4(0);
+    mat.metallic = 0.0f;
+    mat.roughness = 1.0f;
+    mat.emission = vec3(0);
+    mat.transmittance = 0.0f;
+    mat.ior_in = 1.0f;
+    mat.ior_out = 1.0f;
+    mat.f0 = 0.0f;
+    mat.flags = 0u;
+    mat.shadow_terminator_mul = 1.0f;
+    v.pos = vec3(0);
+#ifdef CALC_PREV_VERTEX_POS
+    v.prev_pos = vec3(0);
+#endif
+    v.hard_normal = vec3(0);
+    v.smooth_normal = vec3(0);
+    v.mapped_normal = vec3(0);
+    v.instance_id = -1;
+    light = vec3(0);
+
+    if(payload.primitive_id >= 0)
     {
         point_light pl = point_lights.lights[payload.primitive_id];
-        vec3 color = get_spotlight_intensity(pl, view) * pl.color / (pl.radius * pl.radius * M_PI);
+        float radius2 = pl.radius * pl.radius;
+        vec3 color = vec3(0.0f);
+        if(radius2 > 0.0f && radius2 <= FLT_MAX)
+        {
+            color = get_spotlight_intensity(pl, view) * pl.color /
+                (radius2 * M_PI);
+            if(!pt_finite(color)) color = vec3(0.0f);
+        }
 #ifdef NEE_SAMPLE_POINT_LIGHTS
         mat.emission = vec3(0);
         light = color;
@@ -147,10 +215,33 @@ bool get_intersection_info(
 #endif
 
         v.pos = origin + payload.barycentrics.x * view;
-        #ifdef CALC_PREV_VERTEX_POS
-        v.prev_pos = v.pos; // TODO?
-        #endif
-        v.mapped_normal = normalize(v.pos - pl.pos);
+#ifdef CALC_PREV_VERTEX_POS
+        // Point lights are represented by geometric spheres, so their motion
+        // has to participate in the same previous-position contract as mesh
+        // hits. Preserve the local point on the sphere when its center or
+        // radius changes. A newly added/replaced light deliberately falls back
+        // to zero motion so temporal consumers can reject it via other guides.
+        v.prev_pos = v.pos;
+        uint current_light_id = uint(payload.primitive_id);
+        if(current_light_id < point_light_backward_map.array.length())
+        {
+            uint previous_light_id =
+                point_light_backward_map.array[current_light_id];
+            if(previous_light_id != 0xFFFFFFFFu &&
+               previous_light_id < prev_point_lights.lights.length())
+            {
+                point_light prev_pl =
+                    prev_point_lights.lights[previous_light_id];
+                if(pt_finite(prev_pl.pos) && pt_finite(prev_pl.radius) &&
+                   prev_pl.radius > 0.0f && pl.radius > 0.0f)
+                {
+                    v.prev_pos = prev_pl.pos +
+                        (v.pos - pl.pos) * (prev_pl.radius / pl.radius);
+                }
+            }
+        }
+#endif
+        v.mapped_normal = rt_safe_normalize(v.pos - pl.pos, vec3(0.0f));
         v.instance_id = -1;
         mat.albedo = vec4(0,0,0,1);
         return false;
@@ -169,15 +260,14 @@ bool get_intersection_info(
         for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
         {
             directional_light dl = directional_lights.lights[i];
-            if(dl.dir_cutoff >= 1.0f)
-                continue;
-            float visible = step(dl.dir_cutoff, dot(view, -dl.dir));
-            vec3 color = visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
+            float directional_pdf;
+            vec3 directional_color =
+                evaluate_directional_light(dl, view, directional_pdf);
 #ifdef NEE_SAMPLE_DIRECTIONAL_LIGHTS
-            light += color;
-            nee_pdf.directional_light_pdf += visible * sample_directional_light_pdf(dl);
+            light += directional_color;
+            nee_pdf.directional_light_pdf += directional_pdf;
 #else
-            mat.emission += color;
+            mat.emission += directional_color;
 #endif
         }
         v.instance_id = -1;
@@ -190,7 +280,10 @@ bool get_intersection_info(
 
 #ifdef NEE_SAMPLE_ENVMAP
         light += color.rgb;
-        nee_pdf.envmap_pdf = scene_metadata.environment_proj >= 0 ? sample_environment_map_pdf(view) : 0.0f;
+        float envmap_pdf = scene_metadata.environment_proj >= 0 ?
+            sample_environment_map_pdf(view) : 0.0f;
+        nee_pdf.envmap_pdf = envmap_pdf > 0.0f && envmap_pdf <= FLT_MAX ?
+            envmap_pdf : 0.0f;
 #else
         mat.emission += color.rgb;
 #endif
@@ -200,6 +293,9 @@ bool get_intersection_info(
 
 vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out float out_length, out float pdf)
 {
+    out_dir = vec3(0.0f, 0.0f, 1.0f);
+    out_length = 0.0f;
+    pdf = 0.0f;
     float point_prob, triangle_prob, dir_prob, envmap_prob;
     get_nee_sampling_probabilities(point_prob, triangle_prob, dir_prob, envmap_prob);
 
@@ -210,6 +306,11 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
     else if((u.w -= point_prob) < 0)
     { // Sample point light
         const int light_count = int(scene_metadata.point_light_count);
+        if(light_count <= 0)
+        {
+            pdf = 1.0f;
+            return vec3(0.0f);
+        }
         int light_index = 0;
         float weight = 0;
         random_sample_point_light(pos, u.z, light_count, weight, light_index);
@@ -225,6 +326,11 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
     else if((u.w -= triangle_prob) < 0)
     { // Sample triangle light
         const int light_count = int(scene_metadata.tri_light_count);
+        if(light_count <= 0)
+        {
+            pdf = 1.0f;
+            return vec3(0.0f);
+        }
         int light_index = clamp(int(u.z*light_count), 0, light_count-1);
         tri_light tl = tri_lights.lights[light_index];
         vec3 A = tl.pos[0]-pos;
@@ -236,21 +342,40 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
         float tri_pdf = 0.0f;
         out_dir = sample_triangle_light(u.xy, A, B, C, tri_pdf);
         out_length = ray_plane_intersection_dist(out_dir, A, B, C);
-        if(isinf(tri_pdf) || tri_pdf <= 0 || out_length <= control.min_ray_dist || any(isnan(out_dir)))
+        // The sampling and ray-plane helpers reject malformed or degenerate
+        // triangles. Ordered comparisons reject NaN without duplicating their
+        // geometry checks here.
+        bool valid_triangle =
+            tri_pdf > 0.0f && tri_pdf <= FLT_MAX &&
+            out_length > 2.0f * control.min_ray_dist &&
+            out_length <= FLT_MAX;
+
+        if(valid_triangle && tl.emission_tex_id >= 0)
+        { // Textured emissive triangle, so read texture.
+            vec3 bary = get_barycentric_coords(
+                out_dir * out_length, A, B, C
+            );
+            valid_triangle =
+                all(greaterThanEqual(bary, vec3(-1e-4f))) &&
+                all(lessThanEqual(bary, vec3(1.0001f)));
+            if(valid_triangle)
+            {
+                vec2 uv =
+                    bary.x * unpackHalf2x16(tl.uv[0]) +
+                    bary.y * unpackHalf2x16(tl.uv[1]) +
+                    bary.z * unpackHalf2x16(tl.uv[2]);
+                color *= texture(
+                    textures[nonuniformEXT(tl.emission_tex_id)], uv
+                ).rgb;
+                valid_triangle = finite_value(uv) && pt_finite(color);
+            }
+        }
+        if(!valid_triangle)
         { // Same triangle, trying to intersect itself... Or zero-area degenerate triangle.
             pdf = 1.0f;
             out_dir = vec3(0);
+            out_length = 0.0f;
             return vec3(0);
-        }
-
-        if(tl.emission_tex_id >= 0)
-        { // Textured emissive triangle, so read texture.
-            vec3 bary = get_barycentric_coords(out_dir*out_length, A, B, C);
-            vec2 uv =
-                bary.x * unpackHalf2x16(tl.uv[0]) +
-                bary.y * unpackHalf2x16(tl.uv[1]) +
-                bary.z * unpackHalf2x16(tl.uv[2]);
-            color *= texture(textures[nonuniformEXT(tl.emission_tex_id)], uv).rgb;
         }
 
         // Prevent shadow ray from intersecting with the target triangle
@@ -272,6 +397,11 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
     else if((u.w -= dir_prob) < 0)
     { // Sample directional light
         const int light_count = int(scene_metadata.directional_light_count);
+        if(light_count <= 0)
+        {
+            pdf = 1.0f;
+            return vec3(0.0f);
+        }
         int light_index = clamp(int(u.z*light_count), 0, light_count-1);
 
         directional_light dl = directional_lights.lights[light_index];
@@ -282,7 +412,7 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
         return color;
     }
 #endif
-    // Should never be reached, hopefully.
+    // Defensive fallback for malformed/empty light distributions.
     return vec3(0);
 }
 
@@ -324,18 +454,29 @@ vec3 next_event_estimation(
         // Sample lights
         vec3 contrib = sample_explicit_light(rand_uint, v.pos, out_dir, out_length, light_pdf);
 
+        float out_dir_length2 = dot(out_dir, out_dir);
+        if(!pt_finite(contrib) ||
+           !(out_dir_length2 > 1e-20f && out_dir_length2 <= FLT_MAX) ||
+           !pt_finite(out_length))
+        {
+            lobes = bsdf_lobes(0,0,0,0);
+            return vec3(0);
+        }
+
         vec3 shading_light = out_dir * tbn;
         lobes = bsdf_lobes(0,0,0,0);
         float bsdf_pdf = material_bsdf_pdf(shading_light, shading_view, mat, lobes);
 
         correct_lobes_for_normal_map(out_dir, v.hard_normal, lobes);
 
-        // TODO: Check if this conditional just hurts performance
-        if(any(greaterThan(contrib, vec3(0.0001f))))
+        // Even a dim light still needs a visibility test.  Skipping the ray
+        // below an arbitrary contribution threshold leaks light through
+        // occluders and introduces a systematic bias.
+        if(any(greaterThan(contrib, vec3(0.0f))))
             contrib *= shadow_ray(v.pos, control.min_ray_dist, out_dir, out_length);
 
-        contrib /= nee_mis_pdf(light_pdf, bsdf_pdf);
-        return contrib;
+        vec3 result = contrib / nee_mis_pdf(light_pdf, bsdf_pdf);
+        return pt_finite(result) ? result : vec3(0.0f);
     }
 #endif
     return vec3(0);
@@ -372,20 +513,25 @@ vec3 next_event_estimation_lambertian(
         vec3 contribution = sample_explicit_light(
             rand_uint, v.pos, out_dir, out_length, light_pdf
         );
+        float out_dir_length2 = dot(out_dir, out_dir);
+        if(!pt_finite(contribution) ||
+           !(out_dir_length2 > 1e-20f && out_dir_length2 <= FLT_MAX) ||
+           !pt_finite(out_length))
+            return vec3(0.0f);
         vec3 tangent_light = out_dir * tbn;
         float cosine = max(tangent_light.z, 0.0f);
         float bsdf_pdf = cosine / M_PI;
         if(dot(out_dir, v.hard_normal) <= 0.0f)
             bsdf_pdf = 0.0f;
         lobes.diffuse = bsdf_pdf;
-        if(any(greaterThan(contribution, vec3(0.0001f))))
+        if(any(greaterThan(contribution, vec3(0.0f))))
         {
             contribution *= shadow_ray(
                 v.pos, control.min_ray_dist, out_dir, out_length
             );
         }
-        contribution /= nee_mis_pdf(light_pdf, bsdf_pdf);
-        return contribution;
+        vec3 result = contribution / nee_mis_pdf(light_pdf, bsdf_pdf);
+        return pt_finite(result) ? result : vec3(0.0f);
     }
 #endif
     return vec3(0.0f);
@@ -396,20 +542,25 @@ vec3 next_event_estimation_lambertian(
 float ray_visibility(vec3 view, pt_vertex_data v)
 {
     vec3 h = v.mapped_normal + v.smooth_normal;
+    float h2 = dot(h, h);
+    if(h2 <= 1e-20f)
+        return 0.0f;
     float vh = dot(view, h);
     float nm = dot(v.mapped_normal, v.smooth_normal);
-    return step((1-nm) * dot(h, h), 2.0f * vh * vh);
+    return step((1-nm) * h2, 2.0f * vh * vh);
 }
 
-float clamp_contribution_mul(vec3 contrib)
+vec3 clamp_contribution(vec3 contrib)
 {
+    if(!pt_finite(contrib))
+        return vec3(0.0f);
     if(control.indirect_clamping > 0.0f)
     {
         float m = rgb_to_luminance(contrib);
         if(m > control.indirect_clamping)
-            return control.indirect_clamping / m;
+            contrib *= control.indirect_clamping / m;
     }
-    return 1;
+    return contrib;
 }
 
 void evaluate_ray(
@@ -491,7 +642,7 @@ void evaluate_ray(
         if(bounce != 0)
 #endif
         {
-            light *= clamp_contribution_mul(light);
+            light = clamp_contribution(light);
         }
         if(bounce == 0)
         {
@@ -555,13 +706,13 @@ void evaluate_ray(
             if(bounce != 0)
             {
                 radiance *= modulate_bsdf(mat, lobes);
-                radiance *= clamp_contribution_mul(radiance);
+                radiance = clamp_contribution(radiance);
             }
             else
             {
                 primary_lobes = lobes;
 #ifdef INDIRECT_CLAMP_FIRST_BOUNCE
-                radiance *= clamp_contribution_mul(radiance);
+                radiance = clamp_contribution(radiance);
 #endif
             }
             add_demodulated_color_split(
@@ -572,7 +723,11 @@ void evaluate_ray(
                 diffuse_only
             );
             if(bounce == 1)
-                diffuse.a = reflection.a = 1.0f / length(v.pos - pos);
+            {
+                float segment_length = length(v.pos - pos);
+                diffuse.a = reflection.a = segment_length > 1e-20f ?
+                    1.0f / segment_length : 0.0f;
+            }
         }
 
         if(terminal) break;
@@ -596,19 +751,40 @@ void evaluate_ray(
         }
         correct_lobes_for_normal_map(v.hard_normal, view, lobes);
 
+        float direction_length2 = dot(view, view);
+        vec3 sampled_throughput = modulate_bsdf(mat, lobes);
+        if(!(direction_length2 > 1e-20f && direction_length2 <= FLT_MAX) ||
+           !(bsdf_pdf >= 0.0f && bsdf_pdf <= FLT_MAX) ||
+           !pt_finite(sampled_throughput) ||
+           max(sampled_throughput.x,
+               max(sampled_throughput.y, sampled_throughput.z)) <= 0.0f)
+        {
+            break;
+        }
+
         float visibility = ray_visibility(view, v);
+        if(visibility <= 0.0f)
+        {
+            if(bounce == 0)
+                primary_lobes = bsdf_lobes(0,0,0,0);
+            break;
+        }
         pos = v.pos;
 #ifdef USE_RUSSIAN_ROULETTE
         // This condition is fairly arbitrary again.
         float qi = min(1.0f, 1.0f / control.russian_roulette_delta);
-        if(ray_sample.w > qi) break;
+        // `ray_sample.w` is already the diffuse azimuth dimension in the
+        // material sampler. Reusing it here makes survival conditional on the
+        // sampled direction and biases anisotropically lit diffuse paths.
+        float roulette_sample = generate_uniform_random(lsampler.rs).x;
+        if(roulette_sample > qi) break;
         else visibility /= qi;
 #endif
         // ray_visibility rejects directions made invalid by normal mapping and
         // is part of the path throughput, including the primary demodulated lobe.
         if(bounce != 0)
         {
-            attenuation *= modulate_bsdf(mat, lobes) * visibility;
+            attenuation *= sampled_throughput * visibility;
         }
         else
         {
@@ -618,7 +794,9 @@ void evaluate_ray(
             lobes.metallic_reflection *= visibility;
             primary_lobes = lobes;
         }
-        if(max(attenuation.x, max(attenuation.y, attenuation.z)) <= 0.0f) break;
+        if(!pt_finite(attenuation) ||
+           max(attenuation.x, max(attenuation.y, attenuation.z)) <= 0.0f)
+            break;
     }
 }
 
@@ -662,6 +840,7 @@ void write_all_outputs(
     vec4 reflection,
     vec4 irradiance,
     vec4 diffuse_only,
+    float alpha,
     pt_vertex_data first_hit_vertex,
     sampled_material first_hit_material
 ){
@@ -680,14 +859,16 @@ void write_all_outputs(
             write_gbuffer_material(first_hit_material, p);
             write_gbuffer_normal(first_hit_vertex.mapped_normal, p);
             write_gbuffer_pos(first_hit_vertex.pos, p);
-            vec4 projected_pos = get_camera().view_proj *
-                vec4(first_hit_vertex.pos, 1.0f);
-            float ndc_depth =
-                dot(first_hit_vertex.mapped_normal,
-                    first_hit_vertex.mapped_normal) > 0.25f ?
-                projected_pos.z / projected_pos.w : 0.0f;
+            float linear_depth = 0.0f;
+            if(dot(first_hit_vertex.mapped_normal,
+                   first_hit_vertex.mapped_normal) > 0.25f)
+            {
+                linear_depth = get_camera_projection(
+                    get_camera(), first_hit_vertex.pos
+                ).z;
+            }
             write_gbuffer_linear_depth(
-                ndc_depth,
+                linear_depth,
                 first_hit_vertex.mapped_normal,
                 p
             );
@@ -699,12 +880,6 @@ void write_all_outputs(
             #endif
             write_gbuffer_instance_id(first_hit_vertex.instance_id, p);
         }
-
-#ifdef USE_TRANSPARENT_BACKGROUND
-        const float alpha = first_hit_material.albedo.a;
-#else
-        const float alpha = 1.0;
-#endif
 
         accumulate_gbuffer_color(vec4(color, alpha), p, control.samples, prev_samples);
         accumulate_gbuffer_diffuse(diffuse, p, control.samples, prev_samples);

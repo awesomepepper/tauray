@@ -2,7 +2,6 @@
 #define TAURAY_FRAME_DELAY_STAGE_HH
 #include "context.hh"
 #include "stage.hh"
-#include "timer.hh"
 #include "gbuffer.hh"
 
 namespace tr
@@ -28,7 +27,6 @@ protected:
 private:
     gbuffer_target output_features;
     std::unique_ptr<gbuffer_texture> textures;
-    timer delay_timer;
 };
 
 }

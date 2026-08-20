@@ -1,9 +1,15 @@
 #define SDL_MAIN_HANDLED
+#include "distribution_strategy.hh"
+#include "light.hh"
 #include "options.hh"
 
 #include <iostream>
+#include <initializer_list>
+#include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -39,6 +45,31 @@ bool mrwskp_rejected(const tr::options& opt, const char* expected)
         return std::string(error.what()).find(expected) != std::string::npos;
     }
     return false;
+}
+
+bool parse_cli(
+    std::initializer_list<const char*> args,
+    tr::options& opt,
+    std::string* error = nullptr
+){
+    std::vector<std::string> storage{"tauray"};
+    storage.insert(storage.end(), args.begin(), args.end());
+    std::vector<char*> argv;
+    argv.reserve(storage.size() + 1);
+    for(std::string& value: storage)
+        argv.push_back(value.data());
+    argv.push_back(nullptr);
+
+    try
+    {
+        tr::parse_command_line_options(argv.data(), opt);
+        return true;
+    }
+    catch(const tr::option_parse_error& e)
+    {
+        if(error) *error = e.what();
+        return false;
+    }
 }
 
 }
@@ -125,6 +156,154 @@ int main()
         command_line_options.stereo_restir_v21.status_output ==
             "results/command-status",
         "command-line status output has incorrect value"
+    )) return 1;
+
+    tr::options rr_zero_options;
+    if(!require(
+        parse_cli({"--russian-roulette=0", "scene.gltf"}, rr_zero_options) &&
+            rr_zero_options.russian_roulette == 0.0f,
+        "explicitly disabling Russian roulette must be accepted"
+    )) return 1;
+
+    tr::options invalid_options;
+    if(!require(
+        !parse_cli({"--russian-roulette=1", "scene.gltf"}, invalid_options),
+        "Russian roulette values in (0, 1] must be rejected"
+    )) return 1;
+    if(!require(
+        !parse_cli({"--film-radius=nan", "scene.gltf"}, invalid_options),
+        "NaN must be rejected for bounded floating-point options"
+    )) return 1;
+    if(!require(
+        !parse_cli({"--max-ray-depth=", "scene.gltf"}, invalid_options),
+        "empty integer option values must be rejected"
+    )) return 1;
+    if(!require(
+        !parse_cli(
+            {"--max-ray-depth=999999999999999999999", "scene.gltf"},
+            invalid_options
+        ),
+        "overflowing integer option values must be rejected"
+    )) return 1;
+
+    tr::options deep_path_options;
+    if(!require(
+        parse_cli({
+            "--renderer=path-tracer", "--max-ray-depth=65", "scene.gltf"
+        }, deep_path_options) && deep_path_options.max_ray_depth == 65,
+        "ordinary path tracing must accept ray depths above the ReSTIR limit"
+    )) return 1;
+    if(!require(
+        !parse_cli({"--width=0", "scene.gltf"}, invalid_options) &&
+        !parse_cli({"--height=0", "scene.gltf"}, invalid_options),
+        "zero-sized viewports must be rejected"
+    )) return 1;
+    if(!require(
+        !parse_cli({"--validation=", "scene.gltf"}, invalid_options),
+        "empty boolean option values must be rejected"
+    )) return 1;
+
+    tr::options default_svgf_options;
+    if(!require(
+        default_svgf_options.svgf.atrous_kernel_radius == 2,
+        "SVGF A-Trous kernel radius must default to two"
+    )) return 1;
+    tr::options configured_svgf_options;
+    if(!require(
+        parse_cli({
+            "--svgf.atrous-kernel-radius=16", "scene.gltf"
+        }, configured_svgf_options) &&
+            configured_svgf_options.svgf.atrous_kernel_radius == 16 &&
+        !parse_cli({
+            "--svgf.atrous-kernel-radius=17", "scene.gltf"
+        }, invalid_options),
+        "SVGF A-Trous kernel radius must remain configurable in [1, 16]"
+    )) return 1;
+
+    tr::options positional_restir_options;
+    if(!require(
+        parse_cli({
+            "--restir=16,on,off,,,1,2,off,1,on,hybrid-shift",
+            "scene.gltf"
+        }, positional_restir_options) &&
+        positional_restir_options.restir.demodulated_output ==
+            tr::options::restir_demodulated_output_mode::OFF &&
+        positional_restir_options.restir.shift_mapping_type ==
+            tr::restir_stage::HYBRID_SHIFT,
+        "positional structured enum values must parse before later members"
+    )) return 1;
+
+    tr::options workload_options;
+    workload_options.workload = {0.25, 0.75};
+    std::ostringstream workload_dump;
+    std::streambuf* previous_stdout = std::cout.rdbuf(workload_dump.rdbuf());
+    tr::print_options(workload_options, false);
+    std::cout.rdbuf(previous_stdout);
+    const std::string workload_config = workload_dump.str();
+    tr::options workload_roundtrip;
+    if(!require(
+        tr::parse_command(workload_config.c_str(), workload_roundtrip) &&
+        workload_roundtrip.workload.size() == 2 &&
+        workload_roundtrip.workload[0] == 0.25 &&
+        workload_roundtrip.workload[1] == 0.75,
+        "fractional workload weights must survive config print/parse roundtrip"
+    )) return 1;
+
+    if(!require(
+        tr::calculate_shuffled_strips_b(tr::uvec2(1, 1)) == 0 &&
+        tr::calculate_shuffled_strips_b(tr::uvec2(255, 1)) == 0 &&
+        tr::calculate_shuffled_strips_b(tr::uvec2(256, 1)) == 1 &&
+        tr::calculate_shuffled_strips_b(tr::uvec2(512, 1)) == 2,
+        "shuffled-strips region exponent is incorrect at power-of-two boundaries"
+    )) return 1;
+
+    tr::distribution_params shuffled_first =
+        tr::get_device_distribution_params(
+            tr::uvec2(3, 1), tr::DISTRIBUTION_SHUFFLED_STRIPS,
+            0.0, 0.5, 0, 2, true
+        );
+    tr::distribution_params shuffled_second =
+        tr::get_device_distribution_params(
+            tr::uvec2(3, 1), tr::DISTRIBUTION_SHUFFLED_STRIPS,
+            0.5, 0.5, 1, 2, false
+        );
+    if(!require(
+        shuffled_first.index == 0 && shuffled_first.count == 2 &&
+        shuffled_second.index == 2 && shuffled_second.count == 1,
+        "shuffled-strips did not partition a small image exactly"
+    )) return 1;
+
+    tr::distribution_params empty_scanline =
+        tr::get_device_distribution_params(
+            tr::uvec2(1, 1), tr::DISTRIBUTION_SCANLINE,
+            0.0, 0.0, 2, 3, false
+        );
+    tr::uvec2 empty_render_size =
+        tr::get_distribution_render_size(empty_scanline);
+    tr::uvec2 empty_target_size =
+        tr::get_distribution_target_size(empty_scanline);
+    if(!require(
+        empty_render_size.x == 1 && empty_render_size.y == 0 &&
+        empty_target_size.x == 1 && empty_target_size.y == 1,
+        "empty scanline partitions must have no rays and a valid backing extent"
+    )) return 1;
+
+    bool rejected_negative_light_radius = false;
+    bool rejected_nonfinite_light_radius = false;
+    try { tr::point_light invalid_light(tr::vec3(1.0f), -1.0f); }
+    catch(const std::invalid_argument&) { rejected_negative_light_radius = true; }
+    try
+    {
+        tr::point_light invalid_light(
+            tr::vec3(1.0f), std::numeric_limits<float>::infinity()
+        );
+    }
+    catch(const std::invalid_argument&) { rejected_nonfinite_light_radius = true; }
+    tr::point_light delta_light(tr::vec3(1.0f), 0.0f);
+    if(!require(
+        rejected_negative_light_radius && rejected_nonfinite_light_radius &&
+        delta_light.get_radius() == 0.0f,
+        "point-light radii must reject invalid values but allow delta lights"
     )) return 1;
 
     tr::options nrd_options;

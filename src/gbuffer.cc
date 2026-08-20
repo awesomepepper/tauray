@@ -1,8 +1,35 @@
 #include "gbuffer.hh"
 #include "misc.hh"
 
+#include <stdexcept>
+#include <string_view>
+
 namespace tr
 {
+
+const char* get_storage_image_format_qualifier(vk::Format format)
+{
+    switch(format)
+    {
+    case vk::Format::eR32G32B32A32Sfloat: return "rgba32f";
+    case vk::Format::eR16G16B16A16Sfloat: return "rgba16f";
+    case vk::Format::eR16G16B16A16Unorm: return "rgba16";
+    case vk::Format::eR8G8B8A8Unorm: return "rgba8";
+    case vk::Format::eR32G32B32A32Uint: return "rgba32ui";
+    case vk::Format::eR32G32B32A32Sint: return "rgba32i";
+    case vk::Format::eR32G32Sfloat: return "rg32f";
+    case vk::Format::eR16G16Sfloat: return "rg16f";
+    case vk::Format::eR32G32Uint: return "rg32ui";
+    case vk::Format::eR32G32Sint: return "rg32i";
+    case vk::Format::eR16G16Snorm: return "rg16_snorm";
+    case vk::Format::eR8G8Unorm: return "rg8";
+    case vk::Format::eR32Sfloat: return "r32f";
+    case vk::Format::eR16Sfloat: return "r16f";
+    case vk::Format::eR32Uint: return "r32ui";
+    case vk::Format::eR32Sint: return "r32i";
+    default: return nullptr;
+    }
+}
 
 size_t gbuffer_target::entry_count() const
 {
@@ -35,6 +62,23 @@ void gbuffer_target::set_raster_layouts()
         img.layout = vk::ImageLayout::eColorAttachmentOptimal;
     });
     depth.layout = vk::ImageLayout::eDepthAttachmentOptimal;
+}
+
+void gbuffer_target::get_storage_image_format_defines(
+    std::map<std::string, std::string>& defines
+) const {
+#define TR_GBUFFER_ENTRY(name, ...) \
+    if(name) \
+    { \
+        const char* qualifier = get_storage_image_format_qualifier(name.format); \
+        if(qualifier) defines[#name "_target_format"] = qualifier; \
+        else if(std::string_view(#name) != "depth") \
+            throw std::invalid_argument( \
+                "Unsupported G-buffer storage-image format for " #name \
+            ); \
+    }
+    TR_GBUFFER_ENTRIES
+#undef TR_GBUFFER_ENTRY
 }
 
 void gbuffer_target::set_layout(vk::ImageLayout layout)

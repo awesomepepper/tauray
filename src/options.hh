@@ -26,8 +26,8 @@
 #endif
 
 #define TR_OPTIONS \
-    TR_INT_SOPT(width, 'w', "Set viewport width.", 1280, 0, INT_MAX) \
-    TR_INT_SOPT(height, 'h', "Set viewport height.", 720, 0, INT_MAX) \
+    TR_INT_SOPT(width, 'w', "Set viewport width.", 1280, 1, INT_MAX) \
+    TR_INT_SOPT(height, 'h', "Set viewport height.", 720, 1, INT_MAX) \
     TR_BOOL_SOPT(fullscreen, 'f', "Enable fullscreen mode.") \
     TR_BOOL_SOPT(vsync, 's', "Enable vertical synchronization.") \
     TR_BOOL_SOPT( \
@@ -204,8 +204,9 @@
         0.0001f, 0.0f, FLT_MAX) \
     TR_INT_OPT(max_ray_depth, \
         "Sets the maximum number of times a ray can bounce or refract in its " \
-        "path.", \
-        8, 0, INT_MAX) \
+        "path. ReSTIR supports 2 through 64; Stereo ReSTIR v2/v2.1 " \
+        "supports 2 through 17.", \
+        8, 1, INT_MAX) \
     TR_INT_OPT(samples_per_pixel, \
         "Sets the number of samples per pixel for path tracing, or MSAA " \
         "samples for rasterization.", \
@@ -243,8 +244,9 @@
         "for most rendering methods.", \
         0.5f, 0.0f, FLT_MAX) \
     TR_FLOAT_OPT(russian_roulette, \
-        "Enables russian roulette sampling with the given delta.", \
-        0.0f, 1.000001f, FLT_MAX) \
+        "Enables Russian roulette sampling with a delta greater than one; " \
+        "zero disables it.", \
+        0.0f, 0.0f, FLT_MAX) \
     TR_FLOAT_OPT(indirect_clamping, \
         "Limits indirect light sample brightness, causing energy loss in " \
         "unlikely rays but reducing fireflies.", \
@@ -532,8 +534,8 @@
     TR_BOOL_OPT(accumulation, \
         "Whether to accumulate samples from multiple frames or not. " \
         "For interactive mode, samples are accumulated when the camera is " \
-        "still. For offline rendering, the specified number samples is " \
-        "reached by accumulating the same frame.", \
+        "still. Headless/replay output frames are independent and reset " \
+        "accumulation before every output frame.", \
         false \
     ) \
     TR_ENUM_OPT(tri_light_mode, tri_light_sampling_mode, \
@@ -634,7 +636,7 @@
     ) \
     TR_STRUCT_OPT(restir, \
         "Parameters for ReSTIR", \
-        TR_STRUCT_OPT_FLOAT(max_confidence, 16, 0, FLT_MAX) \
+        TR_STRUCT_OPT_FLOAT(max_confidence, 16, 1, 32767) \
         TR_STRUCT_OPT_BOOL(temporal_reuse, true) \
         TR_STRUCT_OPT_ENUM(demodulated_output, \
             options::restir_demodulated_output_mode, \
@@ -648,7 +650,7 @@
         TR_STRUCT_OPT_INT(canonical_samples, 1, 1, INT_MAX) \
         TR_STRUCT_OPT_INT(spatial_samples, 2, 0, 16) \
         TR_STRUCT_OPT_BOOL(opaque_only, false) \
-        TR_STRUCT_OPT_INT(passes, 1, 0, INT_MAX) \
+        TR_STRUCT_OPT_INT(passes, 1, 1, INT_MAX) \
         TR_STRUCT_OPT_BOOL(sample_spatial_disk, true) \
         TR_STRUCT_OPT_ENUM(shift_mapping_type, \
             restir_stage::shift_mapping_type, \

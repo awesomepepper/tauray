@@ -5,6 +5,8 @@
 #include "gbuffer.hh"
 #include "camera.hh"
 
+#include <cstdint>
+
 namespace tr
 {
 
@@ -47,7 +49,7 @@ protected:
         vk::CommandBuffer cb, uint32_t frame_index, uint32_t pass_index,
         bool first_in_command_buffer
     ) override;
-    int get_accumulated_samples() const;
+    uint64_t get_accumulated_samples() const;
 
     void get_descriptors(push_descriptor_set& desc);
 
@@ -65,7 +67,9 @@ private:
     options opt;
     gbuffer_target target;
 
-    int accumulated_samples;
+    uint64_t accumulated_samples;
+    uint64_t accumulation_scene_revision;
+    bool initial_layout_transition_pending;
 };
 
 }

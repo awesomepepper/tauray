@@ -51,6 +51,7 @@ private:
     push_descriptor_set desc;
     rt_pipeline gfx;
     options opt;
+    bool use_temporal_tables;
 };
 
 }

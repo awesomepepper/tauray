@@ -200,8 +200,34 @@ wskp_stage::wskp_stage(
         );
     }
 
+    const render_target& signal_target =
+        opt.strict_irradiance_input ? current_features.irradiance :
+        (opt.demodulated_input ? current_features.diffuse :
+        (opt.radiance_albedo_input || opt.bmfr_albedo_removed_input ?
+            current_features.color : current_features.diffuse));
+    if(!signal_target)
+    {
+        throw std::invalid_argument(
+            "WSKP input contract requires a signal target that is absent."
+        );
+    }
+    const char* signal_format =
+        get_storage_image_format_qualifier(signal_target.format);
+    if(!signal_format)
+    {
+        throw std::invalid_argument(
+            "WSKP signal target uses an unsupported storage-image format."
+        );
+    }
+    auto add_gbuffer_formats = [&](auto& defines)
+    {
+        current_features.get_storage_image_format_defines(defines);
+        defines["wskp_signal_format"] = signal_format;
+    };
+
     {
         std::map<std::string, std::string> defines;
+        add_gbuffer_formats(defines);
         if(opt.screen_space_depth)
             defines["WSKP_SCREEN_SPACE_DEPTH"];
         shader_source source("shader/wskp_depth.comp", defines);
@@ -210,6 +236,7 @@ wskp_stage::wskp_stage(
     }
     {
         std::map<std::string, std::string> defines;
+        add_gbuffer_formats(defines);
         if(opt.screen_space_geometry)
             defines["WSKP_SCREEN_SPACE_GEOMETRY"];
         if(opt.reconstruct_world_geometry_from_depth)
@@ -242,6 +269,7 @@ wskp_stage::wskp_stage(
     }
     {
         std::map<std::string, std::string> defines;
+        add_gbuffer_formats(defines);
         if(opt.screen_space_geometry)
             defines["WSKP_SCREEN_SPACE_GEOMETRY"];
         if(opt.rt_feature_guides)
@@ -486,18 +514,22 @@ void wskp_stage::update(uint32_t frame_index)
              opt.capture_frames.count(slot.frame_number) != 0);
     }
 
+    const bool history_available = history_initialized &&
+        dev->ctx->get_displayed_frame_counter() > 0u;
     runtime_data data{
         // Hidden renderer warmup is for ReSTIR reservoirs only. Keep WSKP at
         // logical frame one until the first displayed frame has completed, so
-        // displayed frame zero is raw and frame one is the first one allowed
-        // to consume WSKP history.
-        dev->ctx->get_displayed_frame_counter() + 1u,
+        // displayed frame zero is raw.  Also gate this on stage-local history:
+        // a renderer rebuilt mid-run owns newly allocated history images even
+        // though the context's displayed-frame counter is already nonzero.
+        history_available ? 2u : 1u,
         opt.position_limit_squared,
         opt.normal_limit_squared,
         opt.min_alpha,
         opt.albedo_epsilon
     };
     runtime_buffer.update(frame_index, &data, 0, sizeof(data));
+    history_initialized = true;
 
     if(opt.reconstruct_world_geometry_from_depth)
     {

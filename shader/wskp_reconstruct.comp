@@ -4,29 +4,20 @@ layout(local_size_x = 8, local_size_y = 8) in;
 
 layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray logits[4];
 layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray accumulated_irradiance;
-#ifdef WSKP_RT_FEATURE_GUIDES
-layout(binding = 2, set = 0, rgba32f) uniform readonly image2DArray in_albedo;
-#else
-layout(binding = 2, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
-#endif
+layout(binding = 2, set = 0, albedo_target_format) uniform readonly image2DArray in_albedo;
 #ifdef WSKP_SCREEN_SPACE_GEOMETRY
 layout(binding = 3, set = 0) uniform sampler2DArray in_pos;
 #else
-layout(binding = 3, set = 0, rgba32f) uniform readonly image2DArray in_pos;
+layout(binding = 3, set = 0, pos_target_format) uniform readonly image2DArray in_pos;
 #endif
-#ifdef WSKP_RT_FEATURE_GUIDES
-layout(binding = 4, set = 0, rgba32f) uniform readonly image2DArray current_irradiance;
-layout(binding = 5, set = 0, rgba32f) uniform image2DArray out_color;
-#else
-layout(binding = 4, set = 0, rgba16f) uniform readonly image2DArray current_irradiance;
-layout(binding = 5, set = 0, rgba16f) uniform image2DArray out_color;
-#endif
+layout(binding = 4, set = 0, wskp_signal_format) uniform readonly image2DArray current_irradiance;
+layout(binding = 5, set = 0, color_target_format) uniform image2DArray out_color;
 #ifdef WSKP_DEMODULATED_INPUT
-layout(binding = 6, set = 0, rgba16f) uniform readonly image2DArray in_reflection;
-layout(binding = 7, set = 0, rgba8) uniform readonly image2DArray in_material;
+layout(binding = 6, set = 0, reflection_target_format) uniform readonly image2DArray in_reflection;
+layout(binding = 7, set = 0, material_target_format) uniform readonly image2DArray in_material;
 #elif defined(WSKP_STRICT_IRRADIANCE_INPUT)
-layout(binding = 6, set = 0, rgba8) uniform readonly image2DArray in_material;
-layout(binding = 7, set = 0, rgba16f) uniform readonly image2DArray in_diffuse_only;
+layout(binding = 6, set = 0, material_target_format) uniform readonly image2DArray in_material;
+layout(binding = 7, set = 0, diffuse_only_target_format) uniform readonly image2DArray in_diffuse_only;
 #endif
 
 layout(push_constant) uniform push_constant_buffer_t

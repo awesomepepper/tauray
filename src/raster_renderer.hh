@@ -19,6 +19,7 @@ public:
     struct options: raster_stage::options
     {
         int msaa_samples = 1;
+        bool transparent_background = false;
         scene_stage::options scene_options = {};
         post_processing_renderer::options post_process = {};
         // Enabling the Z pre-pass can help with performance if the scene is

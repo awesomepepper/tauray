@@ -82,6 +82,7 @@ feature_stage::feature_stage(
     }
     std::map<std::string, std::string> defines;
     rt_camera_stage::get_common_defines(defines);
+    output_target.get_storage_image_format_defines(defines);
     defines["FEATURE"] = feature;
 
     rt_shader_sources src = {

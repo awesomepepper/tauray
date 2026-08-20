@@ -34,20 +34,58 @@ float get_mesh_hit_coverage(uint instance_id, uint primitive_index, vec2 barycen
 // Adapted from
 // https://viclw17.github.io/2018/07/16/raytracing-ray-sphere-intersection/
 float sphere_intersection(
-    vec3 sphere_pos, float sphere_radius, vec3 ray_origin, vec3 ray_direction
+    vec3 sphere_pos,
+    float sphere_radius,
+    vec3 ray_origin,
+    vec3 ray_direction,
+    float ray_min_t
 ){
+    // Point-light data is validated at the CPU upload boundary and the ray
+    // values come from Vulkan traversal. Validate the derived quantities once
+    // instead of repeating component-wise finite checks for those inputs.
+    float radius2 = sphere_radius * sphere_radius;
+    if(!(sphere_radius > 0.0f && radius2 > 0.0f && radius2 <= FLT_MAX))
+        return -1.0f;
     vec3 oc = ray_origin - sphere_pos;
     float a = dot(ray_direction, ray_direction);
     float b = 2.0f * dot(oc, ray_direction);
-    float c = dot(oc, oc) - sphere_radius * sphere_radius;
+    float c = dot(oc, oc) - radius2;
     float discriminant = b * b - 4.0f * a * c;
-    if(discriminant < 0) return -1.0f;
-    else return (-b - sqrt(discriminant)) / (2.0f * a);
+    if(!(a > 1e-20f && a <= FLT_MAX) ||
+       !(discriminant >= 0.0f && discriminant <= FLT_MAX))
+        return -1.0f;
+
+    float root = sqrt(discriminant);
+    // Stable quadratic roots avoid losing the near intersection when a small
+    // light is far from the ray origin.
+    float q = -0.5f * (b + (b >= 0.0f ? root : -root));
+    float hit0;
+    float hit1;
+    if(q == 0.0f)
+    {
+        hit0 = hit1 = -b / (2.0f * a);
+    }
+    else
+    {
+        hit0 = q / a;
+        hit1 = c / q;
+    }
+    float near_hit = min(hit0, hit1);
+    float far_hit = max(hit0, hit1);
+    // The nearest algebraic root can lie before the traversal interval even
+    // when the exit root is valid (for example after an origin offset near a
+    // light surface). Choose the first root accepted by the actual ray tMin.
+    if(near_hit >= ray_min_t && near_hit <= FLT_MAX)
+        return near_hit;
+    return far_hit >= ray_min_t && far_hit <= FLT_MAX ?
+        far_hit : -1.0f;
 }
 
-float get_point_light_hit_t(point_light pl, vec3 origin, vec3 dir)
+float get_point_light_hit_t(
+    point_light pl, vec3 origin, vec3 dir, float ray_min_t
+)
 {
-    return sphere_intersection(pl.pos, pl.radius, origin, dir);
+    return sphere_intersection(pl.pos, pl.radius, origin, dir, ray_min_t);
 }
 
 #ifdef USE_RAY_QUERIES
@@ -78,7 +116,9 @@ float trace_ray_query_visibility(rayQueryEXT rq)
         else if(type == gl_RayQueryCandidateIntersectionAABBEXT)
         { // Point lights
             point_light pl = point_lights.lights[rayQueryGetIntersectionPrimitiveIndexEXT(rq, false)];
-            float hit = get_point_light_hit_t(pl, origin, dir);
+            float hit = get_point_light_hit_t(
+                pl, origin, dir, rayQueryGetRayTMinEXT(rq)
+            );
             if(hit > 0) rayQueryGenerateIntersectionEXT(rq, hit);
         }
         */
@@ -119,7 +159,9 @@ hit_info trace_ray_query(rayQueryEXT rq, uint ray_seed)
         else if(type == gl_RayQueryCandidateIntersectionAABBEXT)
         { // Point lights
             point_light pl = point_lights.lights[rayQueryGetIntersectionPrimitiveIndexEXT(rq, false)];
-            float hit = get_point_light_hit_t(pl, origin, dir);
+            float hit = get_point_light_hit_t(
+                pl, origin, dir, rayQueryGetRayTMinEXT(rq)
+            );
             if(hit > 0) rayQueryGenerateIntersectionEXT(rq, hit);
         }
     }
@@ -172,7 +214,9 @@ float trace_ray_query_visibility_prev(rayQueryEXT rq)
         else if(type == gl_RayQueryCandidateIntersectionAABBEXT)
         { // Point lights
             point_light pl = prev_point_lights.lights[rayQueryGetIntersectionPrimitiveIndexEXT(rq, false)];
-            float hit = get_point_light_hit_t(pl, origin, dir);
+            float hit = get_point_light_hit_t(
+                pl, origin, dir, rayQueryGetRayTMinEXT(rq)
+            );
             if(hit > 0) rayQueryGenerateIntersectionEXT(rq, hit);
         }
         */
@@ -217,7 +261,9 @@ hit_info trace_ray_query_prev(rayQueryEXT rq, uint ray_seed)
         else if(type == gl_RayQueryCandidateIntersectionAABBEXT)
         { // Point lights
             point_light pl = prev_point_lights.lights[rayQueryGetIntersectionPrimitiveIndexEXT(rq, false)];
-            float hit = get_point_light_hit_t(pl, origin, dir);
+            float hit = get_point_light_hit_t(
+                pl, origin, dir, rayQueryGetRayTMinEXT(rq)
+            );
             if(hit > 0) rayQueryGenerateIntersectionEXT(rq, hit);
         }
     }

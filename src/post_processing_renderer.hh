@@ -76,6 +76,7 @@ private:
     // This delayer is for safely getting the gbuffer for the previous frame.
     std::unique_ptr<frame_delay_stage> delay;
     dependencies delay_deps[MAX_FRAMES_IN_FLIGHT];
+    bool temporal_history_initialized = false;
 };
 
 }
