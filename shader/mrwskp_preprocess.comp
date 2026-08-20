@@ -5,9 +5,13 @@
 
 layout(local_size_x = 16, local_size_y = 16) in;
 
-layout(binding = 0, set = 0, rgba16f) uniform readonly image2DArray in_color;
-layout(binding = 1, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
-layout(binding = 2, set = 0, rg16_snorm) uniform readonly image2DArray in_normal;
+#ifdef MRWSKP_TEMPORAL_INPUT
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_color;
+#else
+layout(binding = 0, set = 0, color_target_format) uniform readonly image2DArray in_color;
+#endif
+layout(binding = 1, set = 0, albedo_target_format) uniform readonly image2DArray in_albedo;
+layout(binding = 2, set = 0, normal_target_format) uniform readonly image2DArray in_normal;
 layout(binding = 3, set = 0) uniform sampler2DArray in_depth;
 layout(binding = 4, set = 0, rgba32f) uniform writeonly image2DArray predictor;
 layout(binding = 5, set = 0, rgba32f) uniform writeonly image2DArray irradiance;
@@ -59,11 +63,18 @@ void main()
     ));
     vec3 effective_albedo = usable_albedo ? source_albedo : vec3(1.0f);
 
+    vec3 beauty = original.rgb;
+#ifdef MRWSKP_TEMPORAL_INPUT
+    // The temporal image stores accumulated C = Beauty / Aeff. Reconstruct
+    // the temporally accumulated beauty used by the Python training contract.
+    beauty *= effective_albedo;
+#endif
+
     // Match restir_capture.comp: unusable raw albedo is represented as Aeff=1.
     // The standalone model reconstructs (Aeff + 0.01) * irradiance.
     vec3 color_modulation =
         effective_albedo + vec3(control.albedo_epsilon);
-    vec3 hdr_irradiance = original.rgb / color_modulation;
+    vec3 hdr_irradiance = beauty / color_modulation;
     if(any(isnan(hdr_irradiance)) || any(isinf(hdr_irradiance)))
         hdr_irradiance = vec3(0.0f);
 
@@ -72,7 +83,7 @@ void main()
     vec3 encoded_normal = valid_surface ?
         normal * 0.5f + 0.5f : vec3(0.0f);
     vec3 predictor_albedo = effective_albedo;
-    vec3 visible_color = tungsten_filmic(max(original.rgb, vec3(0.0f)));
+    vec3 visible_color = tungsten_filmic(max(beauty, vec3(0.0f)));
 
     uint min_bits = depth_ranges.values[uint(p.z) * 2u];
     uint max_bits = depth_ranges.values[uint(p.z) * 2u + 1u];

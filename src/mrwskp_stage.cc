@@ -1,6 +1,7 @@
 #include "mrwskp_stage.hh"
 
 #include "misc.hh"
+#include "scene_stage.hh"
 
 #include <map>
 #include <stdexcept>
@@ -16,6 +17,22 @@ constexpr uint32_t PREDICTOR_GROUPS =
     (MRWSKP_PREDICTOR_CHANNELS + 3u) / 4u;
 constexpr uint32_t HEAD_CHANNELS = MRWSKP_KERNEL_COUNT * 2u + 1u;
 constexpr uint32_t HEAD_GROUPS = (HEAD_CHANNELS + 3u) / 4u;
+
+struct temporal_push_constants
+{
+    pivec2 size;
+    int32_t base_camera_index;
+    int32_t pad;
+};
+
+struct temporal_runtime_data
+{
+    uint32_t frame_counter;
+    float position_limit_squared;
+    float normal_limit_squared;
+    float min_alpha;
+    float albedo_epsilon;
+};
 
 struct depth_push_constants
 {
@@ -83,6 +100,8 @@ struct output_push_constants
 };
 
 static_assert(sizeof(depth_push_constants) <= 128);
+static_assert(sizeof(temporal_push_constants) <= 128);
+static_assert(sizeof(temporal_runtime_data) == 20);
 static_assert(sizeof(preprocess_push_constants) <= 128);
 static_assert(sizeof(conv_push_constants) <= 128);
 static_assert(sizeof(deconv_push_constants) <= 128);
@@ -123,8 +142,11 @@ namespace tr
 
 mrwskp_stage::mrwskp_stage(
     device& dev,
-    gbuffer_target& features,
-    const options& opt
+    gbuffer_target& current_features,
+    gbuffer_target& previous_features,
+    const options& opt,
+    scene_stage* scene_data,
+    unsigned base_camera_index
 ):  single_device_stage(dev),
     nearest_sampler(
         dev,
@@ -137,6 +159,8 @@ mrwskp_stage::mrwskp_stage(
         true,
         false
     ),
+    temporal_desc(dev),
+    temporal_comp(dev),
     depth_desc(dev),
     depth_comp(dev),
     preprocess_desc(dev),
@@ -153,16 +177,25 @@ mrwskp_stage::mrwskp_stage(
     blend_comp(dev),
     output_desc(dev),
     output_comp(dev),
-    features(features),
+    current_features(current_features),
+    previous_features(previous_features),
     opt(opt),
+    scene_data(scene_data),
+    base_camera_index(base_camera_index),
+    bound_camera_buffer(),
+    temporal_runtime_buffer(
+        dev,
+        sizeof(temporal_runtime_data),
+        vk::BufferUsageFlagBits::eStorageBuffer
+    ),
     stage_timer(
         dev,
-        "mrwskp (" + std::to_string(features.get_layer_count()) +
+        "mrwskp (" + std::to_string(current_features.get_layer_count()) +
         " viewports)"
     )
 {
-    if(!features.color || !features.albedo || !features.normal ||
-       !features.depth)
+    if(!current_features.color || !current_features.albedo ||
+       !current_features.normal || !current_features.depth)
     {
         throw std::runtime_error(
             "MR-WSKP requires color, albedo, normal, and depth G-buffer inputs."
@@ -176,10 +209,40 @@ mrwskp_stage::mrwskp_stage(
             "MR-WSKP effective albedo threshold must be positive."
         );
     }
+    if(opt.temporal)
+    {
+        if(!scene_data || !current_features.screen_motion ||
+           !previous_features.normal || !previous_features.depth)
+        {
+            throw std::runtime_error(
+                "Temporal MR-WSKP requires screen motion, previous normal/"
+                "depth, and a scene stage with camera matrices."
+            );
+        }
+        if(!(opt.temporal_position_limit_squared > 0.0f) ||
+           !(opt.temporal_normal_limit_squared > 0.0f) ||
+           !(opt.temporal_min_alpha > 0.0f) ||
+           opt.temporal_min_alpha > 1.0f ||
+           !(opt.temporal_albedo_epsilon > 0.0f))
+        {
+            throw std::runtime_error(
+                "Temporal MR-WSKP parameters must be positive and min alpha "
+                "must not exceed one."
+            );
+        }
+    }
 
     const mrwskp_model_data model = load_mrwskp_model(opt.model_path);
     layers = model.layers;
 
+    if(opt.temporal)
+    {
+        std::map<std::string, std::string> defines;
+        current_features.get_storage_image_format_defines(defines);
+        shader_source source("shader/mrwskp_temporal.comp", defines);
+        temporal_desc.add(source);
+        temporal_comp.init(source, {&temporal_desc});
+    }
     {
         std::map<std::string, std::string> defines;
         defines["WSKP_SCREEN_SPACE_DEPTH"];
@@ -188,7 +251,11 @@ mrwskp_stage::mrwskp_stage(
         depth_comp.init(source, {&depth_desc});
     }
     {
-        shader_source source("shader/mrwskp_preprocess.comp");
+        std::map<std::string, std::string> defines;
+        current_features.get_storage_image_format_defines(defines);
+        if(opt.temporal)
+            defines["MRWSKP_TEMPORAL_INPUT"];
+        shader_source source("shader/mrwskp_preprocess.comp", defines);
         preprocess_desc.add(source);
         preprocess_comp.init(source, {&preprocess_desc});
     }
@@ -224,7 +291,8 @@ mrwskp_stage::mrwskp_stage(
     }
 
     init_resources(model);
-    record_command_buffers();
+    if(!opt.temporal)
+        record_command_buffers();
 }
 
 void mrwskp_stage::init_tensor(
@@ -232,7 +300,7 @@ void mrwskp_stage::init_tensor(
     uvec2 size,
     uint32_t groups
 ){
-    const uint32_t array_layers = features.get_layer_count() * groups;
+    const uint32_t array_layers = current_features.get_layer_count() * groups;
     value.image = std::make_unique<texture>(
         *dev,
         size,
@@ -253,7 +321,7 @@ void mrwskp_stage::init_tensor(
 void mrwskp_stage::init_resources(const mrwskp_model_data& model)
 {
     std::array<uvec2, 6> sizes;
-    sizes[0] = features.get_size();
+    sizes[0] = current_features.get_size();
     for(size_t i = 1; i < sizes.size(); ++i)
         sizes[i] = half_size(sizes[i - 1]);
 
@@ -284,6 +352,11 @@ void mrwskp_stage::init_resources(const mrwskp_model_data& model)
     for(size_t scale = 0; scale < irradiance.size(); ++scale)
         init_tensor(irradiance[scale], sizes[scale], 1);
     init_tensor(modulation, sizes[0], 1);
+    if(opt.temporal)
+    {
+        for(tensor& history: temporal_history)
+            init_tensor(history, sizes[0], 1);
+    }
 
     parameter_buffer = create_buffer(
         *dev,
@@ -300,7 +373,7 @@ void mrwskp_stage::init_resources(const mrwskp_model_data& model)
         *dev,
         vk::BufferCreateInfo(
             {},
-            features.get_layer_count() * 2u * sizeof(uint32_t),
+            current_features.get_layer_count() * 2u * sizeof(uint32_t),
             vk::BufferUsageFlagBits::eStorageBuffer,
             vk::SharingMode::eExclusive
         ),
@@ -308,11 +381,40 @@ void mrwskp_stage::init_resources(const mrwskp_model_data& model)
     );
 }
 
+void mrwskp_stage::update(uint32_t frame_index)
+{
+    if(!opt.temporal)
+        return;
+
+    const bool history_available = temporal_history_initialized &&
+        dev->ctx->get_displayed_frame_counter() > 0u;
+    temporal_runtime_data data{
+        // Hidden renderer warmup is for ReSTIR reservoirs only. Keep the
+        // model at logical frame one until the first displayed frame has
+        // completed, matching the WSKP training capture contract.
+        history_available ? 2u : 1u,
+        opt.temporal_position_limit_squared,
+        opt.temporal_normal_limit_squared,
+        opt.temporal_min_alpha,
+        opt.temporal_albedo_epsilon
+    };
+    temporal_runtime_buffer.update(frame_index, &data, 0, sizeof(data));
+    temporal_history_initialized = true;
+
+    const gpu_buffer& camera_data = scene_data->get_camera_data_buffer();
+    vk::Buffer camera_buffer = camera_data[dev->id];
+    if(camera_buffer != bound_camera_buffer)
+    {
+        bound_camera_buffer = camera_buffer;
+        record_command_buffers();
+    }
+}
+
 void mrwskp_stage::record_command_buffers()
 {
     clear_commands();
-    const uint32_t view_count = features.get_layer_count();
-    const pivec2 full_size = features.get_size();
+    const uint32_t view_count = current_features.get_layer_count();
+    const pivec2 full_size = current_features.get_size();
 
     for(uint32_t frame_index = 0;
         frame_index < MAX_FRAMES_IN_FLIGHT;
@@ -321,11 +423,95 @@ void mrwskp_stage::record_command_buffers()
         vk::CommandBuffer cb = begin_compute();
         stage_timer.begin(cb, dev->id, frame_index);
 
+        if(opt.temporal)
+        {
+            temporal_runtime_buffer.upload(dev->id, frame_index, cb);
+            vk::MemoryBarrier upload_barrier{
+                vk::AccessFlagBits::eTransferWrite,
+                vk::AccessFlagBits::eShaderRead
+            };
+            cb.pipelineBarrier(
+                vk::PipelineStageFlagBits::eTransfer,
+                vk::PipelineStageFlagBits::eComputeShader,
+                {}, upload_barrier, {}, {}
+            );
+
+            temporal_comp.bind(cb);
+            temporal_desc.set_image(
+                dev->id, "in_color", image_info(current_features.color)
+            );
+            temporal_desc.set_image(
+                dev->id, "in_albedo", image_info(current_features.albedo)
+            );
+            temporal_desc.set_image(
+                dev->id, "in_normal", image_info(current_features.normal)
+            );
+            temporal_desc.set_image(
+                dev->id,
+                "in_depth",
+                image_info(
+                    current_features.depth,
+                    nearest_sampler.get_sampler(dev->id)
+                )
+            );
+            temporal_desc.set_image(
+                dev->id,
+                "in_screen_motion",
+                image_info(current_features.screen_motion)
+            );
+            temporal_desc.set_image(
+                dev->id,
+                "previous_normal",
+                image_info(previous_features.normal)
+            );
+            temporal_desc.set_image(
+                dev->id,
+                "previous_depth",
+                image_info(
+                    previous_features.depth,
+                    nearest_sampler.get_sampler(dev->id)
+                )
+            );
+            temporal_desc.set_image(
+                dev->id,
+                "previous_history",
+                image_info(
+                    temporal_history[
+                        (frame_index + 1u) % MAX_FRAMES_IN_FLIGHT
+                    ].target
+                )
+            );
+            temporal_desc.set_image(
+                dev->id,
+                "current_history",
+                image_info(temporal_history[frame_index].target)
+            );
+            temporal_desc.set_buffer(dev->id, "camera", {{
+                bound_camera_buffer, 0, VK_WHOLE_SIZE
+            }});
+            temporal_desc.set_buffer(dev->id, "runtime", {{
+                temporal_runtime_buffer[dev->id], 0, VK_WHOLE_SIZE
+            }});
+            temporal_comp.push_descriptors(cb, temporal_desc, 0);
+            temporal_comp.push_constants(cb, temporal_push_constants{
+                full_size, int32_t(base_camera_index), 0
+            });
+            cb.dispatch(
+                (uint32_t(full_size.x) + 15u) / 16u,
+                (uint32_t(full_size.y) + 15u) / 16u,
+                view_count
+            );
+            compute_barrier(cb);
+        }
+
         depth_comp.bind(cb);
         depth_desc.set_image(
             dev->id,
             "in_depth",
-            image_info(features.depth, nearest_sampler.get_sampler(dev->id))
+            image_info(
+                current_features.depth,
+                nearest_sampler.get_sampler(dev->id)
+            )
         );
         depth_desc.set_buffer(dev->id, "depth_ranges", {{
             depth_range_buffer, 0, VK_WHOLE_SIZE
@@ -348,18 +534,26 @@ void mrwskp_stage::record_command_buffers()
 
         preprocess_comp.bind(cb);
         preprocess_desc.set_image(
-            dev->id, "in_color", image_info(features.color)
+            dev->id,
+            "in_color",
+            image_info(
+                opt.temporal ? temporal_history[frame_index].target :
+                    current_features.color
+            )
         );
         preprocess_desc.set_image(
-            dev->id, "in_albedo", image_info(features.albedo)
+            dev->id, "in_albedo", image_info(current_features.albedo)
         );
         preprocess_desc.set_image(
-            dev->id, "in_normal", image_info(features.normal)
+            dev->id, "in_normal", image_info(current_features.normal)
         );
         preprocess_desc.set_image(
             dev->id,
             "in_depth",
-            image_info(features.depth, nearest_sampler.get_sampler(dev->id))
+            image_info(
+                current_features.depth,
+                nearest_sampler.get_sampler(dev->id)
+            )
         );
         preprocess_desc.set_image(
             dev->id, "predictor", image_info(predictor.target)
@@ -592,7 +786,7 @@ void mrwskp_stage::record_command_buffers()
             dev->id, "modulation", image_info(modulation.target)
         );
         output_desc.set_image(
-            dev->id, "out_color", image_info(features.color)
+            dev->id, "out_color", image_info(current_features.color)
         );
         output_comp.push_descriptors(cb, output_desc, 0);
         output_comp.push_constants(cb, output_push_constants{full_size});

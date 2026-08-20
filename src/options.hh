@@ -779,6 +779,7 @@ struct options
     {
         float albedo_epsilon = 0.01f;
         float effective_albedo_threshold = 0.001f;
+        bool temporal = false;
     } mrwskp;
 
     enum class wskp_output_mode
@@ -885,4 +886,3 @@ void print_options(options& opt, bool full);
 }
 
 #endif
-

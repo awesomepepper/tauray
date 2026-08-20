@@ -316,8 +316,12 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
             cur = data.current_gbuffer.get_render_target(
                 devices[device_index].id, view
             );
+            prev = data.prev_gbuffer.get_render_target(
+                devices[device_index].id, view
+            );
             pv.mrwskp.emplace(
-                devices[device_index], cur, *opt.mrwskp_options
+                devices[device_index], cur, prev, *opt.mrwskp_options,
+                &*scene_update, unsigned(i)
             );
         }
 

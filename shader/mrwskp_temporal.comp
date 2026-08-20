@@ -1,0 +1,163 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+#include "camera.glsl"
+#include "gbuffer.glsl"
+
+struct camera_pair
+{
+    camera_data current;
+    camera_data previous;
+};
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, set = 0, color_target_format) uniform readonly
+    image2DArray in_color;
+layout(binding = 1, set = 0, albedo_target_format) uniform readonly
+    image2DArray in_albedo;
+layout(binding = 2, set = 0, normal_target_format) uniform readonly
+    image2DArray in_normal;
+layout(binding = 3, set = 0) uniform sampler2DArray in_depth;
+layout(binding = 4, set = 0, screen_motion_target_format) uniform readonly
+    image2DArray in_screen_motion;
+layout(binding = 5, set = 0, normal_target_format) uniform readonly image2DArray
+    previous_normal;
+layout(binding = 6, set = 0) uniform sampler2DArray previous_depth;
+layout(binding = 7, set = 0, rgba32f) uniform readonly image2DArray
+    previous_history;
+layout(binding = 8, set = 0, rgba32f) uniform writeonly image2DArray
+    current_history;
+
+layout(binding = 9, set = 0) readonly buffer camera_data_buffer
+{
+    camera_pair pairs[];
+}
+
+camera;
+
+layout(binding = 10, set = 0) readonly buffer runtime_buffer_t
+{
+    uint frame_counter;
+    float position_limit_squared;
+    float normal_limit_squared;
+    float min_alpha;
+    float albedo_epsilon;
+}
+
+runtime;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+    int base_camera_index;
+    int pad;
+}
+
+control;
+
+bool inside(ivec2 p)
+{
+    return all(greaterThanEqual(p, ivec2(0))) && all(lessThan(p, control.size));
+}
+
+vec3 unproject_gbuffer_depth(camera_data cam, ivec2 pixel, float depth)
+{
+    vec2 uv = (vec2(pixel) + vec2(0.5f)) / vec2(control.size);
+    vec2 ndc = vec2(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f);
+    vec4 world = cam.view_inverse * cam.proj_inverse * vec4(ndc, depth, 1.0f);
+    return world.xyz / world.w;
+}
+
+bool valid_history_sample(
+    ivec3 sample_pos,
+    vec3 current_pos,
+    vec3 current_normal
+)
+{
+    if(!inside(sample_pos.xy))
+        return false;
+
+    float old_depth = texelFetch(previous_depth, sample_pos, 0).r;
+    camera_data previous_camera =
+        camera.pairs[control.base_camera_index + sample_pos.z].previous;
+    vec3 old_pos =
+        unproject_gbuffer_depth(previous_camera, sample_pos.xy, old_depth);
+    vec3 old_normal =
+        unpack_gbuffer_normal(imageLoad(previous_normal, sample_pos).xy);
+    vec3 position_delta = current_pos - old_pos;
+    vec3 normal_delta = current_normal - old_normal;
+    return !isnan(old_depth) && !isinf(old_depth) && old_depth < 1.0f &&
+        !any(isnan(old_pos)) && !any(isinf(old_pos)) &&
+        dot(position_delta, position_delta) < runtime.position_limit_squared &&
+        dot(normal_delta, normal_delta) < runtime.normal_limit_squared;
+}
+
+void main()
+{
+    ivec3 p = ivec3(gl_GlobalInvocationID);
+    if(!inside(p.xy) || p.z >= imageSize(in_color).z)
+        return;
+
+    float current_depth = texelFetch(in_depth, p, 0).r;
+    camera_data current_camera =
+        camera.pairs[control.base_camera_index + p.z].current;
+    vec3 current_pos =
+        unproject_gbuffer_depth(current_camera, p.xy, current_depth);
+    vec3 current_normal = unpack_gbuffer_normal(imageLoad(in_normal, p).xy);
+    bool valid_surface = !isnan(current_depth) && !isinf(current_depth) &&
+        current_depth < 1.0f && !any(isnan(current_pos)) &&
+        !any(isinf(current_pos));
+
+    vec3 source_albedo = max(imageLoad(in_albedo, p).rgb, vec3(0.0f));
+    bool usable_albedo = valid_surface &&
+        all(greaterThan(source_albedo, vec3(runtime.albedo_epsilon)));
+    vec3 effective_albedo = usable_albedo ? source_albedo : vec3(1.0f);
+    vec3 current_c = imageLoad(in_color, p).rgb /
+        max(effective_albedo, vec3(runtime.albedo_epsilon));
+
+    vec3 previous_c = vec3(0.0f);
+    float previous_spp = 0.0f;
+    float total_weight = 0.0f;
+    if(runtime.frame_counter > 1u && valid_surface)
+    {
+        vec2 previous_pixel = imageLoad(in_screen_motion, p).xy;
+        // ReSTIR projection UV has the opposite vertical orientation from
+        // storage-image rows. This is the same conversion used by WSKP.
+        previous_pixel.y = 1.0f - previous_pixel.y;
+        previous_pixel = previous_pixel * vec2(control.size) - vec2(0.5f);
+        ivec2 top_left = ivec2(floor(previous_pixel));
+        vec2 fraction = previous_pixel - vec2(top_left);
+        vec4 weights = vec4(
+            (1.0f - fraction.x) * (1.0f - fraction.y),
+            fraction.x * (1.0f - fraction.y),
+            (1.0f - fraction.x) * fraction.y,
+            fraction.x * fraction.y
+        );
+        const ivec2 offsets[4] =
+            ivec2[4](ivec2(0, 0), ivec2(1, 0), ivec2(0, 1), ivec2(1, 1));
+        for(int i = 0; i < 4; ++i)
+        {
+            ivec3 q = ivec3(top_left + offsets[i], p.z);
+            if(valid_history_sample(q, current_pos, current_normal))
+            {
+                vec4 old_history = imageLoad(previous_history, q);
+                previous_c += weights[i] * old_history.rgb;
+                previous_spp += weights[i] * old_history.a;
+                total_weight += weights[i];
+            }
+        }
+    }
+
+    float alpha = 1.0f;
+    if(total_weight > 1e-6f)
+    {
+        previous_c /= total_weight;
+        previous_spp /= total_weight;
+        alpha = max(1.0f / (previous_spp + 1.0f), runtime.min_alpha);
+    }
+
+    vec3 accumulated_c = mix(previous_c, current_c, alpha);
+    float accumulated_spp = alpha < 1.0f ? previous_spp + 1.0f : 1.0f;
+    imageStore(current_history, p, vec4(accumulated_c, accumulated_spp));
+}

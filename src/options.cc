@@ -283,6 +283,12 @@ void parse_command_line_options(char** argv, options& opt)
                     });
                 ELSEIF(prefix(arg, "mrwskp-model="))
                     opt.mrwskp_model = arg;
+                ELSEIF(cmp(arg, "mrwskp-temporal"))
+                    opt.mrwskp.temporal = true;
+                ELSEIF(prefix(arg, "mrwskp-temporal="))
+                    opt.mrwskp.temporal = parse_toggle(
+                        "mrwskp-temporal", arg
+                    );
                 ELSEIF(prefix(arg, "mrwskp.albedo-epsilon="))
                     opt.mrwskp.albedo_epsilon = parse_float(
                         "mrwskp.albedo-epsilon", arg, 0.000001f, 1.0f
@@ -567,6 +573,14 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
             got_any = true;
             continue;
         }
+        if(identifier == "mrwskp-temporal")
+        {
+            opt.mrwskp.temporal = parse_toggle(
+                "mrwskp-temporal", arg
+            );
+            got_any = true;
+            continue;
+        }
         if(identifier == "mrwskp.albedo-epsilon")
         {
             opt.mrwskp.albedo_epsilon = parse_float(
@@ -774,6 +788,16 @@ void print_command_help(const std::string& command)
         );
         return;
     }
+    if(command == "mrwskp-temporal")
+    {
+        std::cout << build_option_string(
+            "mrwskp-temporal", "on|off", '\0',
+            "Temporally accumulate ReSTIR C = Beauty / Aeff before the "
+            "multi-resolution network. Uses the WSKP temporal thresholds.",
+            "off", false
+        );
+        return;
+    }
     if(command == "mrwskp.albedo-epsilon")
     {
         std::cout << build_option_string(
@@ -971,6 +995,12 @@ Options:
         "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp"
     );
     lopt(
+        "mrwskp-temporal", "on|off", '\0',
+        "Temporally accumulate ReSTIR C = Beauty / Aeff before the "
+        "multi-resolution network. Uses the WSKP temporal thresholds.",
+        "off"
+    );
+    lopt(
         "mrwskp.albedo-epsilon", "number", '\0',
         "Albedo offset used to demodulate and reconstruct the Tungsten "
         "irradiance signal.", "0.01"
@@ -1120,6 +1150,8 @@ void print_options(options& opt, bool full)
     {
         dump("mrwskp-model", "\"" + opt.mrwskp_model + "\"");
     }
+    if(full || opt.mrwskp.temporal)
+        dump("mrwskp-temporal", opt.mrwskp.temporal ? "on" : "off");
     if(full || opt.mrwskp.albedo_epsilon != 0.01f)
     {
         dump(

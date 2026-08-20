@@ -1086,6 +1086,14 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                     mrwskp_opt.albedo_epsilon = opt.mrwskp.albedo_epsilon;
                     mrwskp_opt.effective_albedo_threshold =
                         opt.mrwskp.effective_albedo_threshold;
+                    mrwskp_opt.temporal = opt.mrwskp.temporal;
+                    mrwskp_opt.temporal_position_limit_squared =
+                        opt.wskp.position_limit_squared;
+                    mrwskp_opt.temporal_normal_limit_squared =
+                        opt.wskp.normal_limit_squared;
+                    mrwskp_opt.temporal_min_alpha = opt.wskp.min_alpha;
+                    mrwskp_opt.temporal_albedo_epsilon =
+                        opt.wskp.albedo_epsilon;
                     re_opt.mrwskp_options = mrwskp_opt;
                 }
                 else if(opt.denoiser == options::denoiser_type::NRD)

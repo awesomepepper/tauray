@@ -4,6 +4,7 @@
 #include "compute_pipeline.hh"
 #include "descriptor_set.hh"
 #include "gbuffer.hh"
+#include "gpu_buffer.hh"
 #include "mrwskp_model.hh"
 #include "sampler.hh"
 #include "stage.hh"
@@ -15,6 +16,8 @@
 
 namespace tr
 {
+
+class scene_stage;
 
 // Spatial three-resolution U-Net denoiser used by the paper's 64-spp Tungsten
 // experiments. The network runs entirely in Vulkan compute and writes the
@@ -28,12 +31,20 @@ public:
             "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp";
         float albedo_epsilon = 0.01f;
         float effective_albedo_threshold = 0.001f;
+        bool temporal = false;
+        float temporal_position_limit_squared = 0.0009f;
+        float temporal_normal_limit_squared = 0.04f;
+        float temporal_min_alpha = 0.2f;
+        float temporal_albedo_epsilon = 0.001f;
     };
 
     mrwskp_stage(
         device& dev,
-        gbuffer_target& features,
-        const options& opt
+        gbuffer_target& current_features,
+        gbuffer_target& previous_features,
+        const options& opt,
+        scene_stage* scene_data = nullptr,
+        unsigned base_camera_index = 0
     );
     mrwskp_stage(const mrwskp_stage&) = delete;
     mrwskp_stage(mrwskp_stage&&) = delete;
@@ -50,8 +61,11 @@ private:
     void init_tensor(tensor& value, uvec2 size, uint32_t groups);
     void init_resources(const mrwskp_model_data& model);
     void record_command_buffers();
+    virtual void update(uint32_t frame_index) override;
 
     sampler nearest_sampler;
+    push_descriptor_set temporal_desc;
+    compute_pipeline temporal_comp;
     push_descriptor_set depth_desc;
     compute_pipeline depth_comp;
     push_descriptor_set preprocess_desc;
@@ -69,8 +83,12 @@ private:
     push_descriptor_set output_desc;
     compute_pipeline output_comp;
 
-    gbuffer_target features;
+    gbuffer_target current_features;
+    gbuffer_target previous_features;
     options opt;
+    scene_stage* scene_data;
+    unsigned base_camera_index;
+    vk::Buffer bound_camera_buffer;
     std::array<mrwskp_layer_description, MRWSKP_LAYER_COUNT> layers;
 
     tensor predictor;
@@ -84,9 +102,12 @@ private:
     std::array<tensor, 3> filtered;
     std::array<tensor, 3> blended;
     tensor modulation;
+    std::array<tensor, MAX_FRAMES_IN_FLIGHT> temporal_history;
 
     vkm<vk::Buffer> parameter_buffer;
     vkm<vk::Buffer> depth_range_buffer;
+    gpu_buffer temporal_runtime_buffer;
+    bool temporal_history_initialized = false;
     timer stage_timer;
 };
 
