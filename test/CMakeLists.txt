@@ -29,6 +29,35 @@ set_tests_properties(log_atomicity_test PROPERTIES
     TIMEOUT 20
 )
 
+add_executable(options_cpu_test
+    options_cpu_test.cc
+)
+target_compile_features(options_cpu_test PRIVATE cxx_std_17)
+target_include_directories(options_cpu_test PRIVATE
+    "${CMAKE_SOURCE_DIR}/src"
+)
+target_link_libraries(options_cpu_test PRIVATE
+    tauray-core
+)
+add_test(NAME options_cpu_test COMMAND options_cpu_test)
+set_tests_properties(options_cpu_test PROPERTIES
+    LABELS "cpu;options;pt;restir"
+    TIMEOUT 30
+)
+
+add_executable(pt_restir_sampling_cpu_test
+    pt_restir_sampling_cpu_test.cc
+)
+target_compile_features(pt_restir_sampling_cpu_test PRIVATE cxx_std_17)
+add_test(
+    NAME pt_restir_sampling_cpu_test
+    COMMAND pt_restir_sampling_cpu_test
+)
+set_tests_properties(pt_restir_sampling_cpu_test PROPERTIES
+    LABELS "cpu;sampling;pt;restir"
+    TIMEOUT 10
+)
+
 option(
     TAURAY_ENABLE_GPU_TESTS
     "Enable Tauray tests that require an available Vulkan ray-tracing GPU."
@@ -47,6 +76,9 @@ if(TAURAY_ENABLE_GPU_TESTS)
     )
     add_executable(ssc_hide_lights_gpu_test
         ssc_hide_lights_gpu_test.cc
+    )
+    add_executable(restir_mutation_gpu_test
+        restir_mutation_gpu_test.cc
     )
     target_compile_features(
         ssc_mutation_gpu_test PRIVATE cxx_std_17
@@ -69,6 +101,31 @@ if(TAURAY_ENABLE_GPU_TESTS)
     target_include_directories(
         ssc_hide_lights_gpu_test
         PRIVATE "${CMAKE_SOURCE_DIR}/src"
+    )
+    target_compile_features(
+        restir_mutation_gpu_test PRIVATE cxx_std_17
+    )
+    target_link_libraries(
+        restir_mutation_gpu_test
+        PRIVATE tauray-core SDL2::SDL2main
+    )
+    target_include_directories(
+        restir_mutation_gpu_test
+        PRIVATE "${CMAKE_SOURCE_DIR}/src"
+    )
+
+    add_test(NAME validate_pt_restir_numerics
+        COMMAND "${PYTHON_PROG}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/validate_pt_restir_gpu.py"
+            "--executable=$<TARGET_FILE:tauray>"
+            "--mutation-executable=$<TARGET_FILE:restir_mutation_gpu_test>"
+            "--output-directory=${CMAKE_BINARY_DIR}/pt-restir-gpu"
+    )
+    set_tests_properties(validate_pt_restir_numerics PROPERTIES
+        LABELS "gpu;pt;restir;numerics"
+        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+        RESOURCE_LOCK tauray_gpu
+        TIMEOUT 600
     )
 
     function(ssc_gpu_test name)

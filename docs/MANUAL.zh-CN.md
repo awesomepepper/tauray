@@ -250,6 +250,9 @@ Tauray 有__很多__选项，大多数内容都可以自定义。这里汇总了
 布尔 flag（`--some-boolean-flag=<on|off>`）还有一种简写形式：可以直接使用
 `--some-boolean-flag` 将值设为 `on`。
 
+数值和结构化参数会被严格解析。空值、尾随字符、整数溢出以及 `nan`、`inf` 等非有限
+值都会被拒绝，除非某个选项明确允许它们（例如 `--default-value`）。
+
 虽然这里都用命令行参数语法（带 `--` 等）来说明，但这些选项也可以在配置文件中
 使用。只需要去掉 `--`，并把等号替换为空格。
 
@@ -486,8 +489,10 @@ Tauray 中的 ReSTIR 实现极其可配置，以至于三个主要变体都可�
 实现。关于这些参数具体做什么，请参见
 [“A Gentle Introduction to ReSTIR”](https://intro-to-restir.cwyman.org/)。
 
-当 `--max-ray-depth=2` 时，该实现表现为 ReSTIR DI，否则为 PT。特殊的
-`restir-hybrid` renderer 类似于 ReSTIR GI。它只做一次 bounce，之后从 DDISH-GI
+当 `--max-ray-depth=2` 时，该实现表现为 ReSTIR DI，否则为 PT。单目 ReSTIR
+renderer 只接受 2 到 64，并在创建 renderer 时拒绝越界值；普通 path tracer 仍接受
+宿主整数类型能够表示的任意正深度。特殊的 `restir-hybrid` renderer 类似于 ReSTIR
+GI。它只做一次 bounce，之后从 DDISH-GI
 probe 和 punctual light 收集光照。直接显式光照也会使用 shadow map，因为这有助于
 性能，并且如果 PCSS 配置得当，通常不容易被注意到。
 
@@ -553,6 +558,12 @@ trace 路径剩余部分，对性能有不小帮助。当然，运动或光照�
 `--restir.assume-unchanged-temporal-visibility=<on|off>` 允许 temporal reuse 假设将
 上一帧样本 shift 到新帧时，reconnection 不会被遮挡。同样，它会在有运动时失效，
 有时也会因为选择上一像素时的舍入误差而失效。
+
+单目 PT 与 ReSTIR 共用相同的有限域材质和光源采样规则。随机数转换使用半开区间
+`[0,1)`；等 IOR transmission 作为 delta continuation 处理；非法或溢出的 light /
+reservoir 输入不会污染后续帧。ReSTIR 的 sample-color 与 accumulation history 使用
+独立的 ping-pong 资源；material、lighting 和动画 geometry revision 会重置受影响的
+accumulation 状态。
 
 ### Stable Sample Caching {#stable-sample-caching}
 
@@ -1180,6 +1191,8 @@ clamping 值大约是 10 到 100；更低的值会过度影响图像。
 较低 bounce 数。2 表示只有直接光（camera-\>surface-\>light）。1 只显示 emissive
 object（camera-\>light）。
 
+ReSTIR 要求该值位于 `[2,64]`；普通 path tracer 允许更大的正值。
+
 | ![dark cornell box](images/cornell3.png){width=50%} | ![bright cornell box](images/cornell8.png){width=50%} |
 |:---------------------------------------------------:|:-----------------------------------------------------:|
 | `--max-ray-depth=3`                                 | `--max-ray-depth=8`                                   |
@@ -1348,6 +1361,9 @@ Russian Roulette sampling 是一种随机终止场景中深层光线的方法。
 光线 bounce、但仍希望较快渲染图像的情况。数值越高，光线输掉 roulette 的概率越高。
 可以把这个数字理解为转轮手枪的弹巢数，其中只有一个弹巢*没有*子弹。
 
+0 会禁用 Russian roulette。启用时数值必须大于 1；`(0,1]` 和非有限值会被拒绝。
+终止判断使用独立于 BSDF lobe sample 的随机维度。
+
 | ![regular](images/cornell100.png)               | ![russian roulette](images/cornell100rr.png)    |
 |:-----------------------------------------------:|:-----------------------------------------------:|
 | 100 bounces，100k spp，无 russian roulette：22s | 相同设置，但使用 `--russian-roulette=4`：3s    |
@@ -1488,15 +1504,19 @@ Temporal reprojection 也可用于常规渲染，不过它在[交互模式](#int
 
 `--accumulation=<on|off>`
 
-在交互式 path tracer 中启用 accumulation，表示新帧会与前几帧混合，直到你移动。
-这样可以快速且交互式地预览高 SPP 场景：你可以正常飞行浏览，然后停止以累积高 SPP
-图像。不要在 headless 模式中使用 accumulation。
+在交互式 path tracer 和单目 ReSTIR 中启用 accumulation，表示新帧会与前几帧混合，
+直到你移动。这样可以快速且交互式地预览高 SPP 场景：你可以正常飞行浏览，然后停止
+以累积高 SPP 图像。ReSTIR 使用独立的 FP32 accumulation image，并在 material、
+lighting、scene 或动画 geometry revision 后重置。不要在 headless 模式中使用
+accumulation；headless 会有意为每个请求的输出帧重置 accumulation。
 
 ## 透明背景 {#transparent-background}
 
 `--transparent-background=<on|off>`
 
-如果想渲染背景透明的抠图图像，可以使用 `--transparent-background` 实现。
+如果想渲染背景透明的抠图图像，可以使用 `--transparent-background` 实现。Path
+tracing 与单目 ReSTIR 会在多 sample 和 accumulation 路径中保留 miss alpha 为 0，
+surface hit 的 alpha 保持为 1。
 
 ## 景深 {#depth-of-field}
 

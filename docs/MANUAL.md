@@ -298,6 +298,11 @@ For example, `--some-algorithm-selection=<algo-a|algo-b|algo-c>` means that
 listed three. Boolean flags (`--some-boolean-flag=<on|off>`) also have a short
 form: You can simply use `--some-boolean-flag` to set the value to `on`.
 
+Numeric and structured values are parsed strictly. Empty values, trailing
+characters, integer overflow, and non-finite values such as `nan` or `inf` are
+rejected unless an option explicitly documents them (for example,
+`--default-value`).
+
 While everything here is documented with the command-line parameter syntax (with
 the `--`, etc.), these options are also usable in configuration files. Just drop
 the `--` and replace the equals-sign with a space.
@@ -550,7 +555,10 @@ all three big variants can be achieved with simple configuration variables. See
 further details of what these parameters do.
 
 The implementation acts as ReSTIR DI if `--max-ray-depth=2`, otherwise it's PT.
-The special `restir-hybrid` renderer is similar to ReSTIR GI. It only does one
+The monoscopic ReSTIR renderers accept depths from 2 through 64 and reject
+values outside that range during renderer creation. The ordinary path tracer
+continues to accept any positive depth supported by the host integer type. The
+special `restir-hybrid` renderer is similar to ReSTIR GI. It only does one
 bounce, after which lighting is gathered from DDISH-GI probes and punctual
 lights. Direct explicit lighting uses shadow maps also, as this helps with
 performance and isn't always noticeable if PCSS is configured properly.
@@ -630,6 +638,14 @@ bit with performance. Of course, it biases with movement or lighting changes.
 assume that reconnection will not be blocked when shifting previous samples to
 the new frame. Again, this breaks with movement and sometimes also with rounding
 errors from the selection of the previous pixel.
+
+The monoscopic PT and ReSTIR paths share the same finite-domain material and
+light sampling rules. Random variates use a half-open `[0,1)` conversion,
+equal-IOR transmission is treated as a delta continuation, and invalid or
+overflowing light/reservoir inputs are prevented from contaminating later
+frames. ReSTIR keeps its sample-color and accumulation histories in separate
+ping-pong resources; material, lighting, and animated geometry revisions reset
+the affected accumulation state.
 
 
 ### Stable Sample Caching
@@ -1364,6 +1380,9 @@ just 3-4.  Especially in bright outdoor areas, you can get away with a low numbe
 of bounces. 2 is direct light only (camera-\>surface-\>light). 1 shows only
 emissive objects (camera-\>light)
 
+ReSTIR requires this value to be in `[2,64]`; the regular path tracer permits
+larger positive values.
+
 | ![dark cornell box](images/cornell3.png){width=50%} | ![bright cornell box](images/cornell8.png){width=50%} |
 |:---------------------------------------------------:|:-----------------------------------------------------:|
 | `--max-ray-depth=3`                                 | `--max-ray-depth=8`                                   |
@@ -1554,6 +1573,10 @@ want to render the image reasonably quickly. Higher numbers raise the odds of
 rays losing the roulette. You can think of the number as the number of chambers
 in the revolver, and only one of them *doesn't* have a bullet...
 
+Zero disables Russian roulette. Enabled values must be greater than one;
+values in `(0,1]` and non-finite values are rejected. The termination decision
+uses a random dimension independent from the BSDF lobe sample.
+
 | ![regular](images/cornell100.png)               | ![russian roulette](images/cornell100rr.png)    |
 |:-----------------------------------------------:|:-----------------------------------------------:|
 | 100 bounces, 100k spp, no russian roulette: 22s | Same, but with `--russian-roulette=4` : 3s      |
@@ -1716,18 +1739,22 @@ where 0 is no re-use and 0.5 is 50/50 new and old frame.
 
 `--accumulation=<on|off>`
 
-Enables accumulation in the interactive path tracer, meaning that new frames
-are blended with previous frames until you move. This lets you quickly and
-interactively preview scenes with high SPP counts, as you can fly around
-normally, then stop to accumulate a high-SPP image. Do not use accumulation in
-headless mode.
+Enables accumulation in the interactive path tracer and monoscopic ReSTIR,
+meaning that new frames are blended with previous frames until you move. This
+lets you quickly and interactively preview scenes with high SPP counts, as you
+can fly around normally, then stop to accumulate a high-SPP image. ReSTIR uses
+a dedicated FP32 accumulation image and resets it on material, lighting, scene,
+or animated-geometry revisions. Do not use accumulation in headless mode,
+which deliberately resets accumulation for each requested output frame.
 
 ## Transparent background
 
 `--transparent-background=<on|off>`
 
 If you want to render cut-out images where the background is transparent, you
-can use `--transparent-background` to achieve just that.
+can use `--transparent-background` to achieve just that. Path tracing and
+monoscopic ReSTIR preserve a miss alpha of zero through multi-sample and
+accumulation paths; surface hits retain alpha one.
 
 ## Depth of field
 

@@ -1113,6 +1113,11 @@ def compare_one_linear_rgb_mse(source, reference):
     return value
 
 
+def compare_indexed_linear_rgb_mse(index, source, reference):
+    """Process-pool entry point for one independently reproducible frame."""
+    return index, compare_one_linear_rgb_mse(source, reference)
+
+
 def compare_mse_series(
     name,
     sources,
@@ -1137,15 +1142,19 @@ def compare_mse_series(
     frame_results = [None] * pair_count
     errors = []
 
-    def task(index):
-        value = compare_one_linear_rgb_mse(
-            sources[index], references[index]
-        )
-        return index, value
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as executor:
+    executor_type = (
+        concurrent.futures.ProcessPoolExecutor
+        if jobs > 1
+        else concurrent.futures.ThreadPoolExecutor
+    )
+    with executor_type(max_workers=jobs) as executor:
         futures = {
-            executor.submit(task, index): index
+            executor.submit(
+                compare_indexed_linear_rgb_mse,
+                index,
+                sources[index],
+                references[index],
+            ): index
             for index in range(pair_count)
         }
         for future in concurrent.futures.as_completed(futures):
