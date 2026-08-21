@@ -13,6 +13,9 @@
 #include "rt_common.hh"
 #include "timer.hh"
 
+#include <string>
+#include <cstdint>
+
 namespace tr
 {
 
@@ -171,7 +174,28 @@ public:
         light_sampling_weights sampling_weights;
         int camera_index = 0;
 
+        // A stable per-run offset for every native ReSTIR random stream.
+        // Zero preserves the historical sequence.
+        uint32_t rng_seed = 0;
+
+        // Lets multi-view renderers expose per-eye timings without changing
+        // the native estimator or shader ABI.
+        std::string timer_prefix = "restir";
+
         bool expect_taa_jitter = false;
+    };
+
+    // Read-only view of the reservoir produced by the most recent native
+    // ReSTIR pass. Optional path fields are null when the selected shift
+    // mapping does not allocate them. HYBRID_SHIFT always exposes all four
+    // textures.
+    struct native_reservoir_view
+    {
+        const texture* ris_data = nullptr;
+        const texture* reconnection_data = nullptr;
+        const texture* reconnection_radiance = nullptr;
+        const texture* rng_seeds = nullptr;
+        uvec2 size = uvec2(0);
     };
 
     // TODO: Doesn't expect multi-view targets for now.
@@ -183,7 +207,20 @@ public:
         const options& opt
     );
 
-    void reset_accumulation();
+    void reset_accumulation(bool reset_history = false);
+
+    native_reservoir_view get_native_reservoir_view() const noexcept;
+
+    // Contribution corresponding to the selected active native reservoir.
+    // This is the native spatial-gather `out_value`, not the already summed
+    // final framebuffer color.
+    const texture* get_native_sample_color() const noexcept;
+
+    // Makes the active native reservoir visible to a later shader consumer.
+    // update() records this barrier before publishing its command buffer, so
+    // external stages normally only need this when they add writes between
+    // native ReSTIR and their read.
+    void barrier_native_reservoir_for_read(vk::CommandBuffer cmd) const;
 
 protected:
     void update(uint32_t frame_index) override;
@@ -191,6 +228,7 @@ protected:
 private:
     void record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_index, int pass_index);
     void record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool final_pass, int pass_index);
+    void restore_input_layouts(vk::CommandBuffer cmd);
 
     scene_stage* scene_data;
 
@@ -218,10 +256,14 @@ private:
     std::optional<texture> spatial_mis_data;
     std::optional<texture> spatial_candidate_color;
 
-    // Present if accumulation is used. Otherwise, this data is placed
-    // temporarily in the gbuffer instead. Not supported with demodulation,
-    // which disables accumulation anyway.
-    std::optional<texture> cached_sample_color;
+    // Sample colors must be ping-ponged across spatial gather. Binding one
+    // storage image through separate input/output descriptors is an alias that
+    // does not establish a defined imageLoad-before-imageStore order.
+    std::optional<texture> cached_sample_color[2];
+    int cached_sample_color_parity;
+    // Reference accumulation must not share the renderer's color target,
+    // because raster/environment stages overwrite that target every frame.
+    std::optional<texture> accumulated_color;
 
     // Even though textures are a bit clumsy, we pack our reservoir data there
     // to benefit from the locality-preserving curve that is likely used in
@@ -276,8 +318,10 @@ private:
     sampler gbuf_sampler;
 
     options opt;
-    unsigned accumulated_samples;
+    uint32_t accumulated_samples;
     uint64_t valid_history_frame;
+    uint64_t temporal_light_revision;
+    uint64_t accumulation_scene_revision;
     timer stage_timer;
     timer canonical_timer;
     timer temporal_timer;

@@ -31,6 +31,7 @@
 #include <thread>
 #include <numeric>
 #include <filesystem>
+#include <limits>
 
 namespace fs = std::filesystem;
 
@@ -409,14 +410,49 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
     taa.edge_dilation = opt.taa.edge_dilation;
 
     rt_camera_stage::options rc_opt;
-    s.foreach([&](camera& cam){ rc_opt.projection = cam.get_projection_type(); });
+    std::vector<entity> enabled_cameras = get_sorted_cameras(s);
+    if(!enabled_cameras.empty())
+    {
+        rc_opt.projection =
+            s.get<camera>(enabled_cameras.front())->get_projection_type();
+    }
+    auto require_matrix_projected_cameras = [&](const char* renderer_name)
+    {
+        for(entity camera_entity: enabled_cameras)
+        {
+            const camera* cam = s.get<camera>(camera_entity);
+            if(cam && cam->get_projection_type() == camera::EQUIRECTANGULAR)
+            {
+                throw std::runtime_error(
+                    std::string(renderer_name) +
+                    " requires matrix-projected G-buffers and does not "
+                    "support equirectangular cameras."
+                );
+            }
+        }
+    };
+    auto require_restir_ray_depth = [&](const char* renderer_name)
+    {
+        if(opt.max_ray_depth < 2 || opt.max_ray_depth > 64)
+        {
+            throw std::runtime_error(
+                std::string(renderer_name) +
+                " requires --max-ray-depth in [2, 64]."
+            );
+        }
+    };
     rc_opt.min_ray_dist = opt.min_ray_dist;
     rc_opt.max_ray_depth = opt.max_ray_depth;
     rc_opt.samples_per_pass = min(opt.samples_per_pass, opt.samples_per_pixel);
     // Round sample count to next multiple of samples_per_pass
-    rc_opt.samples_per_pixel =
-        ((opt.samples_per_pixel + rc_opt.samples_per_pass - 1)
+    int64_t rounded_samples =
+        ((int64_t(opt.samples_per_pixel) + rc_opt.samples_per_pass - 1)
          / rc_opt.samples_per_pass) * rc_opt.samples_per_pass;
+    if(rounded_samples > std::numeric_limits<int>::max())
+        throw std::invalid_argument(
+            "Rounded samples-per-pixel exceeds the supported integer range."
+        );
+    rc_opt.samples_per_pixel = int(rounded_samples);
     rc_opt.rng_seed = opt.rng_seed;
     rc_opt.local_sampler = opt.sampler;
     rc_opt.transparent_background = opt.transparent_background;
@@ -617,6 +653,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
             {
                 raster_renderer::options rr_opt;
                 rr_opt.msaa_samples = opt.samples_per_pixel;
+                rr_opt.transparent_background = opt.transparent_background;
                 rr_opt.sample_shading = opt.sample_shading;
                 if(opt.taa.sequence_length != 0)
                 {
@@ -632,6 +669,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::DSHGI:
             {
                 dshgi_renderer::options dr_opt;
+                dr_opt.transparent_background = opt.transparent_background;
                 dr_opt.sh_source = sh;
                 dr_opt.sh_order = opt.sh_order;
                 dr_opt.use_probe_visibility = opt.use_probe_visibility;
@@ -656,6 +694,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::DSHGI_CLIENT:
             {
                 dshgi_renderer::options dr_opt;
+                dr_opt.transparent_background = opt.transparent_background;
                 dshgi_client::options client;
                 client.server_address = opt.connect;
                 dr_opt.sh_source = client;
@@ -675,8 +714,12 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         case options::RESTIR:
         case options::RESTIR_HYBRID:
             {
+                require_matrix_projected_cameras("ReSTIR");
+                require_restir_ray_depth("ReSTIR");
+
                 restir_renderer::options re_opt;
                 re_opt.scene_options = scene_options;
+                re_opt.transparent_background = opt.transparent_background;
                 re_opt.tonemap_options = tonemap;
                 re_opt.sh_options = sh;
                 re_opt.sh_options.max_ray_depth = 4;
@@ -685,6 +728,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.max_bounces = opt.max_ray_depth-1;
                 re_opt.restir_options.regularization_gamma = opt.regularization;
                 re_opt.restir_options.max_confidence = opt.restir.max_confidence;
+                re_opt.restir_options.accumulate = opt.accumulation;
                 re_opt.restir_options.temporal_reuse = opt.restir.temporal_reuse;
                 re_opt.restir_options.canonical_samples = opt.restir.canonical_samples;
                 re_opt.restir_options.spatial_samples = opt.restir.spatial_samples;
@@ -698,6 +742,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.assume_unchanged_acceleration_structures = opt.restir.assume_unchanged_acceleration_structures;
                 re_opt.restir_options.assume_unchanged_reconnection_radiance = opt.restir.assume_unchanged_reconnection_radiance;
                 re_opt.restir_options.assume_unchanged_temporal_visibility = opt.restir.assume_unchanged_temporal_visibility;
+                re_opt.restir_options.rng_seed = uint32_t(opt.rng_seed);
                 re_opt.restir_options.shade_all_explicit_lights = *rtype == options::RESTIR_HYBRID;
                 re_opt.restir_options.shade_fake_indirect = *rtype == options::RESTIR_HYBRID && has_sh_grids;
 
@@ -1229,7 +1274,8 @@ void interactive_viewer(context& ctx, scene_data& sd, options& opt)
             cam->set_orientation(pitch, yaw, roll);
         }
 
-        if(camera_moved || !opt.accumulation || xr)
+        if(camera_moved || !opt.accumulation || xr ||
+           (!paused && is_playing(s)))
         {
             // With this commented line, sample counter restarts whenever the
             // camera moves. This makes the noise pattern look still when
