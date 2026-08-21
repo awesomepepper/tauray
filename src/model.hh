@@ -57,7 +57,10 @@ public:
     bool has_joints_buffer();
     const gpu_buffer& get_joint_buffer() const;
 
-    void update_joints(uint32_t frame_index);
+    // Writes joint matrices to the upload buffer. If cpu_transforms is not
+    // null, the already-computed matrices are also returned to the caller so
+    // change tracking does not repeat the matrix multiplication.
+    void update_joints(uint32_t frame_index, mat4* cpu_transforms = nullptr);
     void upload_joints(vk::CommandBuffer buf, device_id id, uint32_t frame_index);
 
     void set_shadow_terminator_offset(float offset = 0.0f);

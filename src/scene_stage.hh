@@ -13,6 +13,7 @@
 #include "atlas.hh"
 #include "camera.hh"
 #include "descriptor_set.hh"
+#include <array>
 
 namespace tr
 {
@@ -70,6 +71,14 @@ public:
     bool check_update(uint32_t categories, uint32_t& prev_counter) const;
     change_counters get_change_counters() const;
     bool has_prev_tlas() const;
+    // Revision of lighting state for which ReSTIR has no previous-frame GPU
+    // representation (environment and directional lights). Temporal reuse
+    // must be skipped when this changes.
+    uint64_t get_temporal_light_revision() const;
+    // Changes whenever a non-camera scene input that contributes to rendered
+    // radiance changes. Accumulating renderers use this to avoid blending
+    // samples from different scene states.
+    uint64_t get_accumulation_revision() const;
 
     environment_map* get_environment_map() const;
     vec3 get_ambient() const;
@@ -95,6 +104,8 @@ public:
     descriptor_set& get_descriptors();
     descriptor_set& get_raster_descriptors();
     descriptor_set& get_temporal_tables();
+    const gpu_buffer& get_camera_data_buffer() const;
+    size_t get_camera_count() const;
 
     void get_defines(std::map<std::string, std::string>& defines);
 
@@ -150,6 +161,35 @@ private:
     // Tracks descriptor/resource-handle replacement for pre-recorded stages.
     // It is intentionally separate from the semantic counters above.
     uint32_t descriptor_change_counter;
+    uint64_t temporal_light_revision;
+    uint64_t accumulation_revision;
+    // Exact state consumed by envmap_stage push constants.  The environment
+    // component can be mutated in place without an add/remove scene event.
+    std::vector<uint32_t> environment_state;
+    std::vector<uint32_t> next_environment_state;
+    std::vector<uint32_t> temporal_light_state;
+    std::vector<uint32_t> next_temporal_light_state;
+    // Materials are public mutable structs and do not emit scene events. Keep
+    // their three independent invalidation domains separate: numeric payload,
+    // sampled-image identity and BLAS geometry flags.
+    std::vector<uint32_t> material_payload_state;
+    std::vector<uint32_t> next_material_payload_state;
+    std::vector<uint32_t> material_texture_state;
+    std::vector<uint32_t> next_material_texture_state;
+    std::vector<uint32_t> material_as_state;
+    std::vector<uint32_t> next_material_as_state;
+    // Whether each instance participates in the recorded emissive-triangle
+    // extraction dispatch list. This changes commands, but not mesh BLASes.
+    std::vector<uint32_t> emissive_instance_state;
+    std::vector<uint32_t> next_emissive_instance_state;
+    // Exact state of inputs that can change without component events or
+    // descriptor reallocations. The next-state vectors retain their capacity
+    // across frames instead of allocating a temporary snapshot every update.
+    std::vector<uint32_t> joint_state;
+    std::vector<uint32_t> next_joint_state;
+    std::vector<mat4> joint_transform_scratch;
+    std::vector<uint32_t> sh_grid_state;
+    std::vector<uint32_t> next_sh_grid_state;
     bool geometry_outdated;
     // Set by model add/remove events so a same-frame equal-count replacement
     // cannot evade the semantic geometry counter through pointer reuse.
@@ -173,7 +213,12 @@ private:
     //==========================================================================
     environment_map* envmap;
     vec3 ambient;
-    std::optional<bottom_level_acceleration_structure> light_blas;
+    // Previous-TLAS tracking needs a distinct point-light BLAS for each frame
+    // parity. A cloned TLAS stores BLAS references, so updating one shared
+    // light BLAS in place would also mutate the geometry seen through the
+    // supposedly historical TLAS.
+    std::array<std::optional<bottom_level_acceleration_structure>, 2>
+        light_blas;
     gpu_buffer light_aabb_buffer;
 
     //==========================================================================
@@ -206,10 +251,20 @@ private:
     };
     std::unordered_map<uint64_t, blas_info> blas_cache;
     std::vector<instance> instances;
+    struct instance_identity
+    {
+        const material* mat;
+        const mesh* m;
+        const model* mod;
+    };
+    // The temporal matcher only needs identities from the preceding traversal;
+    // copying complete instance matrices here made static-scene updates O(N)
+    // with a needlessly large constant.
+    std::vector<instance_identity> previous_instance_identities;
     std::vector<instance_group> group_cache;
     blas_strategy group_strategy;
 
-    bool refresh_instance_cache();
+    bool refresh_instance_cache(bool* render_state_changed = nullptr);
     void ensure_blas();
     void assign_group_cache(
         uint64_t id,
@@ -220,7 +275,7 @@ private:
     );
     bool reserve_pre_transformed_vertices(size_t max_vertex_count);
     void clear_pre_transformed_vertices();
-    void update_temporal_tables(uint32_t frame_index);
+    bool update_temporal_tables(uint32_t frame_index);
 
     //==========================================================================
     // Shadow map stuff.
@@ -277,8 +332,17 @@ private:
     std::vector<uint32_t> forward_instance_ids;
     std::vector<uint32_t> backward_point_light_ids;
     std::vector<uint32_t> forward_point_light_ids;
+    // CPU copies are retained only to detect radiance changes for accumulation;
+    // previous-frame shader data is copied directly between GPU buffers.
+    std::vector<uint8_t> previous_point_light_entries;
+    std::vector<uint8_t> next_point_light_entries;
     size_t prev_instance_count;
     size_t prev_point_light_count;
+    // Descriptor ranges for the four temporal ID maps and the previous-light
+    // buffer. gpu_buffer::resize() reports only reallocations, while a Vulkan
+    // storage-buffer array length also changes when the logical range changes
+    // inside an existing allocation.
+    std::array<size_t, 5> temporal_descriptor_sizes{};
 
     gpu_buffer temporal_tables;
     gpu_buffer prev_point_light_data;

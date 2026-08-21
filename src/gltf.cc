@@ -13,6 +13,8 @@
 #include <stdexcept>
 #include <iostream>
 #include <algorithm>
+#include <cctype>
+#include <filesystem>
 #include <numeric>
 #include <unordered_set>
 
@@ -406,9 +408,15 @@ void load_gltf_node(
 
         if(c.type == "perspective")
         {
+            // In glTF, an omitted zfar selects an infinite projection.
+            // TinyGLTF represents the missing optional value as zero.
+            float far = c.perspective.zfar > c.perspective.znear ?
+                c.perspective.zfar : INFINITY;
+            float aspect = c.perspective.aspectRatio > 0.0 ?
+                c.perspective.aspectRatio : 1.0f;
             cam.perspective(
-                glm::degrees(c.perspective.yfov), c.perspective.aspectRatio,
-                c.perspective.znear, c.perspective.zfar
+                glm::degrees(c.perspective.yfov), aspect,
+                c.perspective.znear, far
             );
         }
         else if(c.type == "orthographic")
@@ -524,8 +532,19 @@ scene_assets load_gltf(
     // TinyGLTF uses stb_image too, and expects this value.
     stbi_set_flip_vertically_on_load(true);
 
-    if(!loader.LoadBinaryFromFile(&gltf_model, &err, &warn, path))
+    std::string extension = std::filesystem::path(path).extension().string();
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+        [](unsigned char c){ return static_cast<char>(std::tolower(c)); });
+
+    bool loaded = extension == ".glb" ?
+        loader.LoadBinaryFromFile(&gltf_model, &err, &warn, path) :
+        loader.LoadASCIIFromFile(&gltf_model, &err, &warn, path);
+
+    if(!loaded)
         throw std::runtime_error(err);
+
+    const std::filesystem::path source_dir =
+        std::filesystem::path(path).parent_path();
 
     for(tinygltf::Image& image: gltf_model.images)
     {
@@ -573,7 +592,13 @@ scene_assets load_gltf(
         }
         else
         {// URI
-            md.textures.emplace_back(new texture(dev, image.uri));
+            std::filesystem::path image_path =
+                std::filesystem::u8path(image.uri);
+            if(image_path.is_relative())
+                image_path = source_dir / image_path;
+            md.textures.emplace_back(new texture(
+                dev, image_path.lexically_normal().string()
+            ));
         }
     }
 

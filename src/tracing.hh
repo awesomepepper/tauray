@@ -6,6 +6,7 @@
 #include <map>
 #include <deque>
 #include <chrono>
+#include <optional>
 
 namespace tr
 {
@@ -42,6 +43,14 @@ public:
     vk::QueryPool get_timestamp_pool(size_t device_index, uint32_t frame_index);
 
     float get_duration(size_t device_index, const std::string& name) const;
+    // Exact-name, exact-frame lookup for structured diagnostics. Unlike
+    // get_duration(), this does not prefix-match or silently mix stages with
+    // similarly named child timers.
+    std::optional<double> get_exact_duration_ns(
+        size_t device_index,
+        uint32_t frame_number,
+        const std::string& name
+    ) const;
     void print_last_trace(trace_format format = SIMPLE);
 
 private:
@@ -74,9 +83,15 @@ private:
 
         std::set<int> available_queries;
         std::map<int, std::string> reserved_queries;
-        std::vector<uint64_t> last_results;
+        // Query pools are reused independently by frames in flight. Compare
+        // with the previous values from the same pool so an unchanged result
+        // is not reported again. Availability remains the completion check;
+        // timers must belong to the frame's completed dependency chain.
+        std::vector<std::vector<uint64_t>> last_results;
+        std::vector<uint64_t> query_results;
 
-        double device_reference_ns;
+        uint64_t device_reference_timestamp = 0;
+        uint64_t timestamp_mask = ~uint64_t(0);
     };
     std::vector<timing_data> timing_resources;
     std::chrono::steady_clock::time_point frame_start_time;

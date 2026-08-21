@@ -172,11 +172,6 @@ resolved_statistics empty_statistics()
     return result;
 }
 
-bool finite_value(vec4 value)
-{
-    return !any(isnan(value)) && !any(isinf(value));
-}
-
 bool valid_resolved_statistics(vec4 color, vec4 moments)
 {
     return color.a > 0.0f && moments.a > 0.0f &&

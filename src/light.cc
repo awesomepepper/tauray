@@ -1,5 +1,8 @@
 #include "light.hh"
 
+#include <cmath>
+#include <stdexcept>
+
 namespace tr
 {
 
@@ -32,10 +35,17 @@ void directional_light::set_angle(float angle)
 }
 
 point_light::point_light(vec3 color, float radius, float cutoff_brightness)
-: light(color), radius(radius), cutoff_brightness(cutoff_brightness) {}
+: light(color), radius(0.0f), cutoff_brightness(cutoff_brightness)
+{
+    set_radius(radius);
+}
 
 void point_light::set_radius(float radius)
 {
+    if(!std::isfinite(radius) || radius < 0.0f)
+        throw std::invalid_argument(
+            "Point-light radius must be finite and non-negative."
+        );
     this->radius = radius;
 }
 

@@ -44,7 +44,7 @@ struct instance
 {
     int light_base_id;
     int sh_grid_index;
-    uint pad;
+    uint has_prev_pos_data;
     float shadow_terminator_mul;
     mat4 model;
     mat4 model_normal;
@@ -84,6 +84,14 @@ layout(binding = 5, set = SCENE_SET) buffer index_buffer
 
 layout(binding = 6, set = SCENE_SET) uniform sampler2D textures[];
 
+// Animated meshes retain their previous model-space positions in a compact
+// vec4 stream. Static instances bind a harmless placeholder and are guarded by
+// instance.has_prev_pos_data before this array is read.
+layout(binding = 12, set = SCENE_SET, scalar) readonly buffer previous_vertex_position_buffer
+{
+    vec4 p[];
+} previous_vertex_positions[];
+
 #ifdef USE_EXPLICIT_GRADIENTS
 sampled_material sample_material(material mat, inout vertex_data v, vec2 duvdx, vec2 duvdy)
 #define sample_texture(index, uv) \
@@ -94,17 +102,30 @@ sampled_material sample_material(material mat, inout vertex_data v)
 #endif
 {
     sampled_material res;
+    // Untextured factors are sanitized when the instance buffer is written.
+    // Textured factors retain multiply-then-clamp semantics, so their sampled
+    // products still cross the trust boundary here.
     res.albedo = mat.albedo_factor;
     if(mat.albedo_tex_id >= 0)
     {
         vec4 tex_col = sample_texture(mat.albedo_tex_id, v.uv);
         tex_col.rgb = inverse_srgb_correction(tex_col.rgb);
         res.albedo *= tex_col;
+        if(any(isnan(res.albedo)) || any(isinf(res.albedo)))
+            res.albedo = vec4(0.0f);
+        else
+            res.albedo = clamp(res.albedo, vec4(0.0f), vec4(1.0f));
     }
 
     vec2 mr = mat.metallic_roughness_factor.xy;
     if(mat.metallic_roughness_tex_id >= 0)
+    {
         mr *= sample_texture(mat.metallic_roughness_tex_id, v.uv).bg;
+        if(any(isnan(mr)) || any(isinf(mr)))
+            mr = vec2(0.0f, 1.0f);
+        else
+            mr = clamp(mr, vec2(0.0f), vec2(1.0f));
+    }
     res.metallic = mr.x;
     // Squaring the roughness is just a thing artists like for some reason,
     // which is why roughness textures are authored to expect that. Which is why
@@ -119,28 +140,41 @@ sampled_material sample_material(material mat, inout vertex_data v)
             v.smooth_normal
         );
         vec3 ts_normal = normalize(sample_texture(mat.normal_tex_id, v.uv).xyz * 2.0f - 1.0f);
-        v.mapped_normal = normalize(tbn * (ts_normal * vec3(mat.normal_factor, mat.normal_factor, 1.0f)));
+        vec3 mapped_normal = tbn *
+            (ts_normal * vec3(mat.normal_factor, mat.normal_factor, 1.0f));
         // Sometimes annoying stuff happens and the normal is broken. This isn't
         // usually fatal in rasterization, but is one source of NaN values in
         // path tracing.
-        v.mapped_normal = any(isnan(v.mapped_normal)) ?
-            v.smooth_normal : v.mapped_normal;
+        float mapped_normal_length_squared = dot(mapped_normal, mapped_normal);
+        bool mapped_normal_valid = !any(isnan(mapped_normal)) &&
+            !any(isinf(mapped_normal)) && mapped_normal_length_squared > 1e-20f &&
+            !isnan(mapped_normal_length_squared) &&
+            !isinf(mapped_normal_length_squared);
+        v.mapped_normal = mapped_normal_valid ? normalize(mapped_normal) :
+            v.smooth_normal;
     }
 
     res.emission = mat.emission_factor.rgb;
     if(mat.emission_tex_id >= 0)
+    {
         res.emission *= sample_texture(mat.emission_tex_id, v.uv).rgb;
+        if(any(isnan(res.emission)) || any(isinf(res.emission)))
+            res.emission = vec3(0.0f);
+        else
+            res.emission = max(res.emission, vec3(0.0f));
+    }
 
     res.transmittance = mat.transmittance;
+    float ior = mat.ior;
     if(v.back_facing && res.transmittance > 0.0001f)
     {
-        res.ior_in = mat.ior;
+        res.ior_in = ior;
         res.ior_out = 1.0f;
     }
     else
     {
         res.ior_in = 1.0f;
-        res.ior_out = mat.ior;
+        res.ior_out = ior;
     }
 
     float f0 = (res.ior_out-res.ior_in)/(res.ior_out+res.ior_in);
@@ -167,7 +201,31 @@ layout(binding = 9, set = SCENE_SET, scalar) uniform scene_metadata_buffer
     uint tri_light_count;
     vec4 environment_factor;
     int environment_proj;
+    mat4 environment_to_world;
+    mat4 world_to_environment;
 } scene_metadata;
+
+vec3 environment_uv_to_world_direction(vec2 uv)
+{
+    vec3 local_dir=environment_uv_to_local_direction(uv,scene_metadata.environment_proj);
+    return normalize(mat3(scene_metadata.environment_to_world)*local_dir);
+}
+
+vec2 environment_world_direction_to_uv(vec3 direction)
+{
+    vec3 local_dir=normalize(mat3(scene_metadata.world_to_environment)*direction);
+    return environment_local_direction_to_uv(local_dir,scene_metadata.environment_proj);
+}
+
+int environment_world_direction_to_pixel_id(vec3 direction,ivec2 size)
+{
+    vec3 local_dir=normalize(mat3(scene_metadata.world_to_environment)*direction);
+    if(scene_metadata.environment_proj==0)
+        return latlong_direction_to_pixel_id(local_dir,size);
+    vec2 uv=environment_local_direction_to_uv(local_dir,scene_metadata.environment_proj);
+    ivec2 p=clamp(ivec2(uv*vec2(size)),ivec2(0),size-1);
+    return p.x+p.y*size.x;
+}
 
 #define POINT_LIGHT_FOR_BEGIN(world_pos) \
     for(uint item_index = 0; item_index < scene_metadata.point_light_count; ++item_index) {

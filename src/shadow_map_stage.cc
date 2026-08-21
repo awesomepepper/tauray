@@ -167,6 +167,9 @@ void shadow_map_stage::update(uint32_t frame_index)
 
             shadow_timer.begin(cb, dev->id, i);
             camera_data.upload(dev->id, i, cb);
+            bulk_upload_barrier(
+                cb, vk::PipelineStageFlagBits::eVertexShader
+            );
 
             unsigned cam_index = 0;
             auto render_cam = [&](

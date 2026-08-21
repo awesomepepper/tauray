@@ -119,6 +119,9 @@ void rt_stage::record_command_buffers()
             if(pass_count_left == pass_count)
                 rt_timer.begin(cb, dev->id, i);
             sampling_data.upload(dev->id, i, cb);
+            bulk_upload_barrier(
+                cb, vk::PipelineStageFlagBits::eRayTracingShaderKHR
+            );
             size_t local_pass_count = opt.max_passes_per_command_buffer == 0 ?
                 pass_count :
                 min(pass_count_left, opt.max_passes_per_command_buffer);

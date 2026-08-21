@@ -33,7 +33,7 @@ int main(int, char** argv) try
 
     return 0;
 }
-catch (std::runtime_error& e)
+catch (const std::exception& e)
 {
     // Can't use TR_ERR here, because the logger may not yet be initialized or
     // it's output file may already be closed.
