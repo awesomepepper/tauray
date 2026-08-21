@@ -1209,6 +1209,14 @@ bool get_intersection_info(
     info.envmap_pdf = 0.0f;
     info.local_pdf = 0.0f;
 
+    // Early temporal-map failures must still return a defined terminal
+    // vertex so callers can distinguish them from geometric endpoints.
+    candidate.instance_id = NULL_INSTANCE_ID;
+    candidate.primitive_id = 0;
+    candidate.hit_info = vec2(0);
+    candidate.radiance_estimate = vec3(0);
+    candidate.incident_direction = vec3(0, 0, 1);
+
     if(payload.instance_id >= 0)
     { // Mesh
 #ifdef RESTIR_TEMPORAL
@@ -1660,6 +1668,24 @@ light_sample sample_light(
     return ls;
 }
 
+// Terminal vertices do not have a material/TBN for continuing the path, but
+// they still have a valid geometric endpoint for reconnection. This preserves
+// the old shift strategy without reading an undefined next-domain material.
+bool allow_terminal_reconnection(inout bool as_head)
+{
+#ifdef USE_RECONNECTION_SHIFT
+    as_head = true;
+    return true;
+#elif defined(USE_RANDOM_REPLAY_SHIFT)
+    as_head = false;
+    return false;
+#elif defined(USE_HYBRID_SHIFT)
+    bool head = as_head;
+    as_head = true;
+    return head;
+#endif
+}
+
 float calculate_light_pdf(
     uint instance_id,
     uint primitive_id,
@@ -1728,7 +1754,9 @@ bool generate_bsdf_vertex(
     domain cur_domain,
     uint bounce_index,
     float regularization,
-    out domain next_domain, // Only valid if true is returned.
+    // Geometry is valid for every non-null vertex; material/TBN continuation
+    // data is valid only when true is returned.
+    out domain next_domain,
     out reconnection_vertex vertex,
     out float nee_pdf
 ){
@@ -1755,21 +1783,28 @@ bool generate_bsdf_vertex(
     nee_pdf = 0;
 #endif
 
+    // Every non-null vertex has enough geometric data for a terminal
+    // reconnection, even when the path cannot continue through it. Material
+    // and tangent-space fields remain valid only for continuing mesh hits.
+    if(vertex.instance_id != NULL_INSTANCE_ID)
+    {
+        next_domain.pos = info.vd.pos;
+        next_domain.flat_normal = info.vd.hard_normal;
+        next_domain.view = dir;
+    }
+
+    if(!bounces || bounce_index == MAX_BOUNCES-1)
+        return false;
+
     next_domain.mat = info.mat;
     next_domain.mat.emission = vertex.radiance_estimate;
-    next_domain.pos = info.vd.pos;
     next_domain.rc = cur_domain.rc;
     ray_cone_apply_dist(distance(cur_domain.pos, next_domain.pos), next_domain.rc);
     // TODO: Apply curvature?
     next_domain.tbn = create_tangent_space(info.vd.mapped_normal);
-    next_domain.flat_normal = info.vd.hard_normal;
-    next_domain.view = dir;
     next_domain.tview = view_to_tangent_space(next_domain.view, next_domain.tbn);
 
-    if(bounce_index == MAX_BOUNCES-1)
-        bounces = false;
-
-    return bounces;
+    return true;
 }
 
 bool replay_path_nee_leaf(
@@ -1865,9 +1900,20 @@ bool replay_path_bsdf_bounce(
     reconnection_vertex vertex;
 
     bool bounces = generate_bsdf_vertex(rand32, dir, in_past, src, bounce_index, regularization, dst, vertex, nee_pdf);
-    reconnected = allow_reconnection(distance(src.pos, dst.pos), dst.mat, bounces, head_allows_reconnection);
+    if(!bounces)
+    {
+        // dst contains terminal geometry only; retain the current domain and
+        // expose the terminal radiance through the field replay_path reads.
+        src.mat.emission = vertex.radiance_estimate;
+        reconnected = false;
+        return false;
+    }
+
+    reconnected = allow_reconnection(
+        distance(src.pos, dst.pos), dst.mat, true, head_allows_reconnection
+    );
     src = dst;
-    return bounces;
+    return true;
 }
 
 // Will return false if the path ends before the given bounce count was reached.
@@ -1981,11 +2027,13 @@ void update_tail_radiance(domain tail_domain, float regularization, bool end_nee
         float nee_pdf;
         bool bounces = generate_bsdf_vertex(rand32, dir, false, tail_domain, bounce, regularization, dst, vertex, nee_pdf);
 
-        tail_domain = dst;
-
-        radiance = path_throughput * dst.mat.emission;
+        // vertex is defined for both continuing and terminal BSDF samples;
+        // the complete destination domain exists only for the former.
+        radiance = path_throughput * vertex.radiance_estimate;
         if(!bounces)
             return;
+
+        tail_domain = dst;
     }
 
     if(end_nee)
