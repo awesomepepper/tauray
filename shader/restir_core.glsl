@@ -1672,6 +1672,24 @@ light_sample sample_light(
     return ls;
 }
 
+// Terminal vertices do not have a material/TBN for continuing the path, but
+// they still have a valid geometric endpoint for reconnection. This preserves
+// the old shift strategy without reading an undefined next-domain material.
+bool allow_terminal_reconnection(inout bool as_head)
+{
+#ifdef USE_RECONNECTION_SHIFT
+    as_head = true;
+    return true;
+#elif defined(USE_RANDOM_REPLAY_SHIFT)
+    as_head = false;
+    return false;
+#elif defined(USE_HYBRID_SHIFT)
+    bool head = as_head;
+    as_head = true;
+    return head;
+#endif
+}
+
 float calculate_light_pdf(
     uint instance_id,
     uint primitive_id,
@@ -1741,7 +1759,9 @@ bool generate_bsdf_vertex(
     domain cur_domain,
     uint bounce_index,
     float regularization,
-    out domain next_domain, // Only valid if true is returned.
+    // Geometry is valid for every non-null vertex; material/TBN continuation
+    // data is valid only when true is returned.
+    out domain next_domain,
     out reconnection_vertex vertex,
     out float nee_pdf
 ){
@@ -1768,22 +1788,25 @@ bool generate_bsdf_vertex(
     nee_pdf = 0;
 #endif
 
-    // info.mat and most of info.vd are intentionally undefined for terminal
-    // point-light and miss vertices. Likewise, the last allowed mesh vertex is
-    // terminal for this path. In both cases the caller consumes `vertex` and
-    // must not inspect next_domain.
+    // Every non-null vertex has enough geometric data for a terminal
+    // reconnection, even when the path cannot continue through it. Material
+    // and tangent-space fields remain valid only for continuing mesh hits.
+    if(vertex.instance_id != NULL_INSTANCE_ID)
+    {
+        next_domain.pos = info.vd.pos;
+        next_domain.flat_normal = info.vd.hard_normal;
+        next_domain.view = dir;
+    }
+
     if(!bounces || bounce_index == MAX_BOUNCES-1)
         return false;
 
     next_domain.mat = info.mat;
     next_domain.mat.emission = vertex.radiance_estimate;
-    next_domain.pos = info.vd.pos;
     next_domain.rc = cur_domain.rc;
     ray_cone_apply_dist(distance(cur_domain.pos, next_domain.pos), next_domain.rc);
     // TODO: Apply curvature?
     next_domain.tbn = create_tangent_space(info.vd.mapped_normal);
-    next_domain.flat_normal = info.vd.hard_normal;
-    next_domain.view = dir;
     next_domain.tview = view_to_tangent_space(next_domain.view, next_domain.tbn);
     next_domain.primary_camera_distance = cur_domain.primary_camera_distance;
 

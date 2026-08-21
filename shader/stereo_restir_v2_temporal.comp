@@ -301,6 +301,11 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
                 imageStore(out_color, p, output_color_function(primary_bsdf, value));
             }
         }
+
+        // A failed shift still contributes its packed proposal multiplicity;
+        // the one-time sum of two 15-bit values is finite and at most 65534.
+        if(!valid_shift)
+            r.confidence += prev_pixel.confidence;
     }
 
     // Update UCW

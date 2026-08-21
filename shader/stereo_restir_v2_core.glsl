@@ -1671,6 +1671,21 @@ light_sample sample_light(
     return ls;
 }
 
+bool allow_terminal_reconnection(inout bool as_head)
+{
+#ifdef USE_RECONNECTION_SHIFT
+    as_head = true;
+    return true;
+#elif defined(USE_RANDOM_REPLAY_SHIFT)
+    as_head = false;
+    return false;
+#elif defined(USE_HYBRID_SHIFT)
+    bool head = as_head;
+    as_head = true;
+    return head;
+#endif
+}
+
 float calculate_light_pdf(
     uint instance_id,
     uint primitive_id,
@@ -1739,7 +1754,9 @@ bool generate_bsdf_vertex(
     domain cur_domain,
     uint bounce_index,
     float regularization,
-    out domain next_domain, // Only valid if true is returned.
+    // Geometry is valid for every non-null vertex; material/TBN continuation
+    // data is valid only when true is returned.
+    out domain next_domain,
     out reconnection_vertex vertex,
     out float nee_pdf
 ){
@@ -1766,21 +1783,24 @@ bool generate_bsdf_vertex(
     nee_pdf = 0;
 #endif
 
-    // Terminal point-light/miss vertices do not define info.mat/info.vd and
-    // the last allowed mesh hit is terminal for this path.  Callers consume
-    // only vertex in those cases.
+    // Terminal vertices still provide the geometric endpoint needed by a
+    // reconnection Jacobian; only material/TBN continuation data is absent.
+    if(vertex.instance_id != NULL_INSTANCE_ID)
+    {
+        next_domain.pos = info.vd.pos;
+        next_domain.flat_normal = info.vd.hard_normal;
+        next_domain.view = dir;
+    }
+
     if(!bounces || bounce_index == MAX_BOUNCES-1)
         return false;
 
     next_domain.mat = info.mat;
     next_domain.mat.emission = vertex.radiance_estimate;
-    next_domain.pos = info.vd.pos;
     next_domain.rc = cur_domain.rc;
     ray_cone_apply_dist(distance(cur_domain.pos, next_domain.pos), next_domain.rc);
     // TODO: Apply curvature?
     next_domain.tbn = create_tangent_space(info.vd.mapped_normal);
-    next_domain.flat_normal = info.vd.hard_normal;
-    next_domain.view = dir;
     next_domain.tview = view_to_tangent_space(next_domain.view, next_domain.tbn);
     next_domain.primary_camera_distance = cur_domain.primary_camera_distance;
 

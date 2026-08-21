@@ -284,22 +284,38 @@ bool sample_path_bsdf_bounce(
         tail_throughput *= throughput;
 
     bool had_reconnection = candidate.vertex.instance_id != UNCONNECTED_PATH_ID;
-    if(!had_reconnection && bounces)
+    if(!had_reconnection && vertex.instance_id != NULL_INSTANCE_ID)
     {
-        float candidate_dist = distance(src.pos, dst.pos);
-        if(allow_reconnection(
-            candidate_dist, dst.mat, true, head_allows_reconnection
-        )){
-            candidate.vertex = vertex;
-            float half_jacobian = reconnection_shift_half_jacobian(
-                normalize(dst.pos-src.pos), candidate_dist, dst.flat_normal
-            );
-            candidate.base_path_jacobian_part = half_jacobian;
+        vec3 candidate_delta = dst.pos - src.pos;
+        float candidate_dist2 = dot(candidate_delta, candidate_delta);
+        if(candidate_dist2 > 1e-20f && candidate_dist2 <= FLT_MAX &&
+           stereo_v2_finite_vec3(dst.flat_normal))
+        {
+            float candidate_dist = sqrt(candidate_dist2);
+            bool reconnect;
+            if(bounces)
+                reconnect = allow_reconnection(
+                    candidate_dist, dst.mat, true, head_allows_reconnection
+                );
+            else
+                reconnect = allow_terminal_reconnection(
+                    head_allows_reconnection
+                );
+            if(reconnect)
+            {
+                candidate.vertex = vertex;
+                float half_jacobian = reconnection_shift_half_jacobian(
+                    candidate_delta / candidate_dist,
+                    candidate_dist,
+                    dst.flat_normal
+                );
+                candidate.base_path_jacobian_part = half_jacobian;
 #ifdef USE_PRIMARY_SAMPLE_SPACE
-            candidate.base_path_jacobian_part *= bsdf_pdf;
+                candidate.base_path_jacobian_part *= bsdf_pdf;
 #endif
-            candidate.head_lobe = sampled_lobe;
-            candidate.reconnect_index = min(event_index, 31u);
+                candidate.head_lobe = sampled_lobe;
+                candidate.reconnect_index = min(event_index, 31u);
+            }
         }
     }
 

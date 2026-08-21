@@ -294,8 +294,6 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
                  resampling_weight <= FLT_MAX))
                 valid_shift = false;
 
-            // Failed shifts carry no samples, so they must not increase the
-            // reservoir confidence either.
             // The candidate scalar fields are validated above, both
             // confidences come from packed non-negative fields, and the
             // canonical sum was sanitized before assignment.
@@ -310,6 +308,16 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
                     output_color_function(primary_bsdf, value)
                 );
             }
+        }
+
+        if(!valid_shift)
+        {
+            // Confidence is proposal multiplicity, not a count of successful
+            // shifts. Keep the failed source reservoir as a zero-weight
+            // candidate so later pairwise MIS remains normalized. Both values
+            // were unpacked from 15-bit fields, so their one-time sum is
+            // finite and at most 65534.
+            r.confidence += prev_pixel.confidence;
         }
     }
 
