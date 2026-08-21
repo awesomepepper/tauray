@@ -81,6 +81,7 @@ void main()
     vec3 sum_color = vec3(0,0,0);
     vec4 sum_diffuse = vec4(0,0,0,0);
     vec4 sum_reflection = vec4(0,0,0,0);
+    float sum_alpha = 0.0f;
 #if SAMPLES_PER_PASS != 1
     for(int i = 0; i < SAMPLES_PER_PASS; ++i)
 #else
@@ -115,12 +116,21 @@ void main()
 #ifdef USE_WHITE_ALBEDO_ON_FIRST_BOUNCE
         first_hit_material.albedo.rgb = old_color;
 #endif
+#ifdef USE_TRANSPARENT_BACKGROUND
+        // Alpha is a stochastic coverage sample just like RGB.
+        sum_alpha += first_hit_material.albedo.a;
+#endif
     }
 
     write_all_outputs(
         sum_color.rgb / SAMPLES_PER_PASS,
         sum_diffuse.rgba / SAMPLES_PER_PASS,
         sum_reflection.rgba / SAMPLES_PER_PASS,
+#ifdef USE_TRANSPARENT_BACKGROUND
+        sum_alpha / SAMPLES_PER_PASS,
+#else
+        1.0f,
+#endif
         first_hit_vertex,
         first_hit_material
     );
