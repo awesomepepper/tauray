@@ -15,13 +15,17 @@ import subprocess
 import sys
 import tempfile
 
-from ssc_benchmark import BenchmarkError, scan_uncompressed_exr
+from ssc_benchmark import BenchmarkError, parse_ssc_stats, scan_uncompressed_exr
 
 
 EXR_MAGIC = b"\x76\x2f\x31\x01"
 STATS_MARKER = "SSC_STATS"
 STEREO_STATS_MARKER = "SSC_STEREO_STATS"
 KEY_VALUE = re.compile(r"\b([A-Za-z_][A-Za-z0-9_-]*)=(-?\d+(?:\.\d+)?)")
+INTEGER_PAYLOAD = re.compile(
+    r"(?:[A-Za-z_][A-Za-z0-9_-]*=-?\d+)"
+    r"(?:\s+[A-Za-z_][A-Za-z0-9_-]*=-?\d+)*"
+)
 VALIDATION_ERROR = re.compile(
     r"(?:Validation Error|VUID-[A-Za-z0-9_-]+)",
     re.IGNORECASE,
@@ -403,33 +407,31 @@ def write_point_light_scene(directory):
 
 def parse_stats(output):
     """Return numeric key/value dictionaries for every SSC_STATS log line."""
-    records = []
-    for line in output.splitlines():
-        if STATS_MARKER not in line:
-            continue
-        values = {}
-        for key, value in KEY_VALUE.findall(line):
-            try:
-                values[key.replace("-", "_")] = int(value)
-            except ValueError:
-                values[key.replace("-", "_")] = float(value)
-        if values:
-            records.append(values)
-    return records
+    return parse_ssc_stats(output)
 
 
 def parse_stereo_stats(output):
     """Return numeric records emitted by debug-only stereo validation."""
     records = []
-    for line in output.splitlines():
+    for line_number, line in enumerate(output.splitlines(), start=1):
         if STEREO_STATS_MARKER not in line:
             continue
+        if line.count(STEREO_STATS_MARKER) != 1:
+            raise RuntimeError(
+                "line {} contains multiple {} markers".format(
+                    line_number, STEREO_STATS_MARKER
+                )
+            )
+        payload = line.split(STEREO_STATS_MARKER, 1)[1].strip()
+        if not INTEGER_PAYLOAD.fullmatch(payload):
+            raise RuntimeError(
+                "line {} has malformed {} integer payload: {}".format(
+                    line_number, STEREO_STATS_MARKER, payload
+                )
+            )
         values = {}
-        for key, value in KEY_VALUE.findall(line):
-            try:
-                values[key.replace("-", "_")] = int(value)
-            except ValueError:
-                values[key.replace("-", "_")] = float(value)
+        for key, value in KEY_VALUE.findall(payload):
+            values[key.replace("-", "_")] = int(value)
         if values:
             records.append(values)
     return records
@@ -467,7 +469,15 @@ def check_exr(path, width, height):
         )
 
 
-def check_gpu_invariants(stats, strict, frames):
+def check_gpu_invariants(
+    stats,
+    strict,
+    frames,
+    adaptive,
+    width,
+    height,
+    shading_rate,
+):
     gpu_records = [
         record for record in stats
         if record.get("gpu_ready", 0) == 1
@@ -508,15 +518,18 @@ def check_gpu_invariants(stats, strict, frames):
         "worklist_overflow",
         "invalid_masks",
         "invalid_first_hits",
+        "resolve_reference_mismatch",
+        "resolve_nearest_unshaded_hits",
     }
 
     zero_counters = (
         "nonfinite_radiance",
-        "empty_resolve_pixels",
         "worklist_overflow",
         "invalid_masks",
         "invalid_first_hits",
+        "resolve_reference_mismatch",
     )
+    observed_nearest_unshaded_hit = False
     for record in gpu_records:
         if strict:
             missing = sorted(required_counters.difference(record))
@@ -572,6 +585,47 @@ def check_gpu_invariants(stats, strict, frames):
                 "shade_evaluated={} is outside [0, shade_selected={}]"
                 .format(frame, view, evaluated, selected)
             )
+        if adaptive:
+            observed_nearest_unshaded_hit |= \
+                record.get("resolve_nearest_unshaded_hits", 0) > 0
+            for counter in ("shade_forced", "fallback_primary_rays"):
+                if record.get(counter, 0) != 0:
+                    raise RuntimeError(
+                        "adaptive SSC exceeded the total shading budget at "
+                        "frame {}, view {}: {}={}".format(
+                            frame, view, counter, record.get(counter)
+                        )
+                    )
+            if selected is not None and evaluated is not None and \
+                    evaluated != selected:
+                raise RuntimeError(
+                    "adaptive SSC selected {} but evaluated {} samples at "
+                    "frame {}, view {}".format(
+                        selected, evaluated, frame, view
+                    )
+                )
+            requested = int(width * height * max(shading_rate, 0.0) + 0.5)
+            upper = int(requested * 1.02 + 0.999999)
+            if selected is not None and selected > upper:
+                raise RuntimeError(
+                    "adaptive SSC selected {} samples at frame {}, view {}; "
+                    "total budget is {} with 2% allowance ({})".format(
+                        selected, frame, view, requested, upper
+                    )
+                )
+        elif record.get("empty_resolve_pixels", 0) != 0:
+            raise RuntimeError(
+                "SSC GPU invariant failed at frame {}, view {}: "
+                "empty_resolve_pixels={}".format(
+                    frame, view, record.get("empty_resolve_pixels")
+                )
+            )
+    if strict and adaptive and shading_rate < 1.0 and gpu_records and \
+            not observed_nearest_unshaded_hit:
+        raise RuntimeError(
+            "--strict-stats adaptive cold-start did not exercise the "
+            "nearest visible hit without radiance"
+        )
     return bool(gpu_records)
 
 
@@ -661,6 +715,9 @@ def check_stereo_invariants(stats, strict, frames, expected_pixels):
         "right_symmetry_checked",
         "left_symmetry_mismatch",
         "right_symmetry_mismatch",
+        "neighborhood_changed",
+        "left_neighborhood_changed",
+        "right_neighborhood_changed",
     }.union(hash_keys)
 
     observed_failure = False
@@ -720,6 +777,32 @@ def check_stereo_invariants(stats, strict, frames, expected_pixels):
                 )
             )
 
+        for eye in ("left", "right"):
+            accepted = record.get(
+                "{}_correspondence_accepted".format(eye), 0
+            )
+            changed = record.get(
+                "{}_neighborhood_changed".format(eye), 0
+            )
+            if accepted <= 0:
+                raise RuntimeError(
+                    "SSC stereo exercised no accepted {}-eye "
+                    "correspondence at frame {}".format(eye, frame)
+                )
+            if changed <= 0:
+                raise RuntimeError(
+                    "SSC stereo target 3x3 neighborhood changed no {}-eye "
+                    "pixels at frame {}".format(eye, frame)
+                )
+        if record.get("neighborhood_changed") != (
+            record.get("left_neighborhood_changed", 0) +
+            record.get("right_neighborhood_changed", 0)
+        ):
+            raise RuntimeError(
+                "SSC stereo neighborhood counter total is inconsistent at "
+                "frame {}".format(frame)
+            )
+
         per_eye_expected = expected_pixels
         total_expected = 2 * per_eye_expected
         if (
@@ -747,6 +830,15 @@ def check_stereo_invariants(stats, strict, frames, expected_pixels):
             "exercised"
         )
     return bool(gpu_records)
+
+
+def option_value(arguments, name, default):
+    prefix = name + "="
+    value = default
+    for argument in arguments:
+        if argument.startswith(prefix):
+            value = argument[len(prefix):]
+    return value
 
 
 def validate_ssc(
@@ -835,7 +927,21 @@ def validate_ssc(
             check_exr(output, width, height)
 
         stats = parse_stats(combined_log)
-        check_gpu_invariants(stats, strict_stats, frames)
+        shade_mode = option_value(
+            extra_args, "--ssc.shade-mode", "adaptive"
+        )
+        shading_rate = float(option_value(
+            extra_args, "--ssc.shading-rate", "0.70"
+        ))
+        check_gpu_invariants(
+            stats,
+            strict_stats,
+            frames,
+            shade_mode == "adaptive",
+            width,
+            height,
+            shading_rate,
+        )
         reuse_checked = check_history_reuse(stats)
         expect_stereo = (
             any(

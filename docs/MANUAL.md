@@ -676,7 +676,7 @@ SSC options are:
 | `--ssc.density-tolerance=<number>` | `1` | Allowed density error before samples are added or removed. |
 | `--ssc.trace-mode=<single|multi|adaptive>` | `adaptive` | `single` rotates through one resident sample, `multi` validates every resident sample, and `adaptive` uses depth/silhouette tests plus background validation. |
 | `--ssc.shade-mode=<single|multi|adaptive>` | `adaptive` | `single` shades one visible sample per pixel, `multi` shades all visible samples, and `adaptive` prioritizes samples with little history under a global budget. |
-| `--ssc.shading-rate=<0..1>` | `0.70` | Regular adaptive-shading budget, expressed as expected shading invocations per output pixel. Mandatory newly created samples are shaded in addition to this budget and reported separately as `shade_forced`. |
+| `--ssc.shading-rate=<0..1>` | `0.70` | Total adaptive-shading budget, expressed as expected shading invocations per output pixel. The rotating baseline, newly created samples, and ordinary importance candidates all consume this budget. |
 | `--ssc.reprojection-mode=<two-pass|single-pass>` | `two-pass` | Reprojects cached samples. Two-pass first resolves ownership and then copies complete payloads. |
 | `--ssc.max-history=<integer>` | `0` | Maximum radiance history count. Zero means an unbounded running average; nonzero values must be at least 1. |
 | `--ssc.stereo-mode=<auto|off>` | `auto` | `auto` fuses exactly two views; `off` disables fusion. |
@@ -699,13 +699,23 @@ environment changes keep stable first hits but clear accumulated radiance.
 Recreating the renderer with a new resolution, view layout, or slot count also
 starts with an empty cache.
 
+Adaptive shading never performs budget-exempt fallback work. Consequently, an
+empty cache or a hard history reset can temporarily leave some pixels without a
+radiance estimate when the shading rate is below 1. These pixels are reported by
+`empty_resolve_pixels` and converge as the highest-priority unshaded samples are
+selected on later frames. The compatibility counter `shade_forced` remains in
+`SSC_STATS`, but is always zero in adaptive mode.
+
 SSC resolves the native cache into Tauray's standard G-buffer contract:
 color, diffuse/specular lighting, albedo, material, normal, position/depth,
 screen motion, instance ID, emission, and luminance moments. Existing tonemap,
 TAA, SVGF, and BMFR stages therefore consume SSC output through the same
 post-processing path as the ordinary path tracer. Stereo fusion writes a
 separate color image and never modifies either eye's native cache or feature
-buffers.
+buffers. The resolved color is the `c_s`-weighted first raw moment. The RGB
+channels of the SSC moments target contain the corresponding `c_s`-weighted
+second raw moment; its alpha channel contains the total effective sample count
+`sum(c_s)` for the pixel.
 
 The cache has a high device-memory cost because both parities retain first-hit
 (including packed RNG state) and radiance data for every slot. At 1920x1080

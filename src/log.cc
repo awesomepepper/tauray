@@ -1,4 +1,12 @@
 #include "log.hh"
+#include <mutex>
+
+namespace
+{
+
+std::mutex log_write_mutex;
+
+}
 
 namespace tr
 {
@@ -37,6 +45,17 @@ void apply_color(log_type type, std::ostream& os)
         break;
     }
 #endif
+}
+
+void write_log_line(log_type type, const std::string& line)
+{
+    std::lock_guard<std::mutex> lock(log_write_mutex);
+    std::ostream& output = *log_output_streams[(uint32_t)type];
+
+    apply_color(type, output);
+    output << line << '\n';
+    apply_color(log_type::GENERAL, output);
+    output.flush();
 }
 
 std::chrono::system_clock::time_point get_initial_time()

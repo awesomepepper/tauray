@@ -77,7 +77,7 @@ struct alignas(16) ssc_stereo_gpu_stats
     uint32_t failure_output_mismatch[2];
     uint32_t symmetry_checked[2];
     uint32_t symmetry_mismatch[2];
-    uint32_t reserved[2];
+    uint32_t neighborhood_changed[2];
 };
 
 struct ssc_shade_worklist_state
@@ -114,6 +114,10 @@ struct alignas(16) ssc_gpu_stats
     uint32_t worklist_overflow;
     uint32_t invalid_masks;
     uint32_t invalid_first_hits;
+
+    uint32_t resolve_reference_mismatch;
+    uint32_t resolve_nearest_unshaded_hits;
+    uint32_t reserved[2];
 };
 
 static_assert(sizeof(ssc_push_constant_buffer) == 100);
@@ -127,7 +131,7 @@ static_assert(
     offsetof(ssc_shade_worklist_state, command) == 8u
 );
 static_assert(sizeof(ssc_shade_worklist_state) == 32u);
-static_assert(sizeof(ssc_gpu_stats) == 20u * sizeof(uint32_t));
+static_assert(sizeof(ssc_gpu_stats) == 24u * sizeof(uint32_t));
 
 ssc_push_constant_buffer make_control(
     const ssc_stage::options& opt,
@@ -1064,7 +1068,11 @@ void ssc_stage::consume_debug_stats(uint32_t frame_index)
         " nonfinite_radiance=", stats.nonfinite_radiance,
         " worklist_overflow=", stats.worklist_overflow,
         " invalid_masks=", stats.invalid_masks,
-        " invalid_first_hits=", stats.invalid_first_hits
+        " invalid_first_hits=", stats.invalid_first_hits,
+        " resolve_reference_mismatch=",
+            stats.resolve_reference_mismatch,
+        " resolve_nearest_unshaded_hits=",
+            stats.resolve_nearest_unshaded_hits
     );
     slot.pending = false;
 }
@@ -1899,18 +1907,32 @@ void ssc_stage::update(uint32_t frame_index)
         );
     }
     record_shade(cmd);
-    barrier_cache(
-        cmd, destination,
-        vk::AccessFlagBits::eShaderWrite,
-        vk::AccessFlagBits::eShaderRead |
-            vk::AccessFlagBits::eShaderWrite
-    );
-    record_fallback(cmd);
-    barrier_cache(
-        cmd, destination,
-        vk::AccessFlagBits::eShaderWrite,
-        vk::AccessFlagBits::eShaderRead
-    );
+    if(opt.shading == shade_mode::ADAPTIVE)
+    {
+        // Adaptive mode's requested rate is a strict total shading budget.
+        // A fallback ray would be additional, unbudgeted work; unresolved
+        // pixels are therefore allowed while a cold cache converges.
+        barrier_cache(
+            cmd, destination,
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead
+        );
+    }
+    else
+    {
+        barrier_cache(
+            cmd, destination,
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead |
+                vk::AccessFlagBits::eShaderWrite
+        );
+        record_fallback(cmd);
+        barrier_cache(
+            cmd, destination,
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead
+        );
+    }
     shade_timer.end(cmd, dev->id, frame_index);
 
     resolve_timer.begin(cmd, dev->id, frame_index);
@@ -2157,6 +2179,9 @@ void ssc_stereo_stage::consume_debug_stats(uint32_t frame_index)
     const uint32_t checked =
         stats.symmetry_checked[0] +
         stats.symmetry_checked[1];
+    const uint32_t neighborhood_changed =
+        stats.neighborhood_changed[0] +
+        stats.neighborhood_changed[1];
     const uint32_t expected_pixels =
         output[0].size.x * output[0].size.y * 2u;
 
@@ -2174,6 +2199,7 @@ void ssc_stereo_stage::consume_debug_stats(uint32_t frame_index)
         " symmetry_checked=", checked,
         " symmetry_expected=", expected_pixels,
         " symmetry_mismatch=", symmetry_mismatch,
+        " neighborhood_changed=", neighborhood_changed,
         " left_correspondence_failed=",
             stats.correspondence_failed[0],
         " right_correspondence_failed=",
@@ -2190,6 +2216,10 @@ void ssc_stereo_stage::consume_debug_stats(uint32_t frame_index)
         " right_symmetry_checked=", stats.symmetry_checked[1],
         " left_symmetry_mismatch=", stats.symmetry_mismatch[0],
         " right_symmetry_mismatch=", stats.symmetry_mismatch[1],
+        " left_neighborhood_changed=",
+            stats.neighborhood_changed[0],
+        " right_neighborhood_changed=",
+            stats.neighborhood_changed[1],
         " left_hash_before_0=", stats.cache_hash[0][0][0],
         " left_hash_before_1=", stats.cache_hash[0][0][1],
         " left_hash_before_2=", stats.cache_hash[0][0][2],
@@ -2225,13 +2255,14 @@ void ssc_stereo_stage::update(uint32_t frame_index)
         cmd, vk::ImageLayout::eGeneral, true, true
     );
 
-    // Stereo statistics are derived directly from immutable native cache
-    // records. This preserves the paper's c_s-weighted raw moments while the
-    // display resolve remains an equal-weight average of stable samples.
+    // Fusion consumes the c_s-weighted resolve products. Native cache records
+    // are read only by the optional integrity hash below.
     left->record_cache_read_barrier(cmd);
     right->record_cache_read_barrier(cmd);
     ssc_stage::cache_view left_cache = left->get_current_cache();
     ssc_stage::cache_view right_cache = right->get_current_cache();
+    render_target left_moments = left->get_moments();
+    render_target right_moments = right->get_moments();
 
     auto bind_blend_targets = [&](push_descriptor_set& set) {
         set_render_target(
@@ -2241,10 +2272,10 @@ void ssc_stereo_stage::update(uint32_t frame_index)
             set, dev->id, "right_color", right->get_output()
         );
         set_render_target(
-            set, dev->id, "left_cache_mask", left_cache.mask
+            set, dev->id, "left_moments", left_moments
         );
         set_render_target(
-            set, dev->id, "right_cache_mask", right_cache.mask
+            set, dev->id, "right_moments", right_moments
         );
         set_render_target(
             set, dev->id, "left_depth", left->get_stable_depth()
@@ -2257,12 +2288,6 @@ void ssc_stereo_stage::update(uint32_t frame_index)
         );
         set_render_target(
             set, dev->id, "right_hit", right->get_stable_hit()
-        );
-        set_render_target(
-            set, dev->id, "left_cache_radiance", left_cache.radiance
-        );
-        set_render_target(
-            set, dev->id, "right_cache_radiance", right_cache.radiance
         );
         set_render_target(
             set, dev->id, "left_output", output[0]
@@ -2410,12 +2435,12 @@ void ssc_stereo_stage::update(uint32_t frame_index)
             left->get_output()
         );
         set_render_target(
-            validate_set, dev->id, "left_cache_mask",
-            right_cache.mask
+            validate_set, dev->id, "left_moments",
+            right_moments
         );
         set_render_target(
-            validate_set, dev->id, "right_cache_mask",
-            left_cache.mask
+            validate_set, dev->id, "right_moments",
+            left_moments
         );
         set_render_target(
             validate_set, dev->id, "left_depth",
@@ -2432,14 +2457,6 @@ void ssc_stereo_stage::update(uint32_t frame_index)
         set_render_target(
             validate_set, dev->id, "right_hit",
             left->get_stable_hit()
-        );
-        set_render_target(
-            validate_set, dev->id, "left_cache_radiance",
-            right_cache.radiance
-        );
-        set_render_target(
-            validate_set, dev->id, "right_cache_radiance",
-            left_cache.radiance
         );
         set_render_target(
             validate_set, dev->id, "left_output", output[1]

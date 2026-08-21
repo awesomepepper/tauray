@@ -114,6 +114,8 @@ public:
     void invalidate_history(history_reset_reason reason);
 
     const render_target& get_output() const;
+    // RGB stores the c_s-weighted second raw radiance moment; alpha stores
+    // the total effective sample count sum(c_s) for the resolved pixel.
     render_target get_moments() const;
     render_target get_stable_depth() const;
     render_target get_stable_hit() const;

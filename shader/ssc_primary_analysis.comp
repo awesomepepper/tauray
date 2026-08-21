@@ -144,7 +144,7 @@ void main()
     float density_error = desired_density - density;
     int delta = 0;
     if(center_visible == 0u)
-        delta = max(1, int(ceil(max(density_error, 0.0f))));
+        delta = 1;
     else if(abs(density_error) > control.density_tolerance)
         delta = int(sign(density_error) * ceil(abs(density_error)));
 

@@ -24,11 +24,11 @@ EVENT = re.compile(
     r"\s+expected_frame=(\d+)"
 )
 ZERO_COUNTERS = (
-    "empty_resolve_pixels",
     "nonfinite_radiance",
     "worklist_overflow",
     "invalid_masks",
     "invalid_first_hits",
+    "resolve_reference_mismatch",
 )
 
 
@@ -179,7 +179,15 @@ def validate_mutation(executable, scene, envmap, timeout):
             )
 
         stats = parse_stats(output)
-        check_gpu_invariants(stats, strict=True, frames=TOTAL_FRAMES)
+        check_gpu_invariants(
+            stats,
+            strict=True,
+            frames=TOTAL_FRAMES,
+            adaptive=True,
+            width=WIDTH,
+            height=HEIGHT,
+            shading_rate=0.70,
+        )
         material = require_single_record(
             stats, events["material"], "material mutation"
         )

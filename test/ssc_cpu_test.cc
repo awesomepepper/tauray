@@ -301,57 +301,57 @@ vec3_reference unproject_pinhole(const std::array<double, 3>& projected)
 
 struct histogram_threshold_reference
 {
-    uint32_t crossing_bin;
+    uint32_t crossing_priority;
     double crossing_probability;
     uint32_t selected_before;
-    uint32_t requested_regular;
-    uint32_t baseline_regular;
-    uint32_t mandatory_forced;
-    uint32_t unavoidable_regular_over_budget;
+    uint32_t requested;
 };
 
 histogram_threshold_reference histogram_threshold(
-    const std::array<uint32_t, 13>& bins,
-    uint32_t baseline,
-    uint32_t mandatory,
+    const std::array<uint32_t, 15>& priorities,
     uint32_t pixel_count,
     double shading_rate
 ){
-    const uint32_t requested_regular = uint32_t(std::llround(
+    const uint32_t requested = uint32_t(std::llround(
         std::max(shading_rate, 0.0) * double(pixel_count)
     ));
-    // Baseline samples are preselected regular work. Mandatory c_s=0 samples
-    // are forced in addition to the complete regular budget.
-    const uint32_t unavoidable_regular_over_budget =
-        baseline > requested_regular ?
-            baseline - requested_regular : 0u;
-    double remaining = std::max(
-        double(requested_regular) - double(baseline),
-        0.0
-    );
+    double remaining = double(requested);
     uint32_t selected = 0u;
-    for(uint32_t bin = 0u; bin < bins.size(); ++bin)
+    for(uint32_t priority = 0u; priority < priorities.size(); ++priority)
     {
-        if(remaining >= double(bins[bin]))
+        if(remaining >= double(priorities[priority]))
         {
-            remaining -= double(bins[bin]);
-            selected += bins[bin];
+            remaining -= double(priorities[priority]);
+            selected += priorities[priority];
             continue;
         }
         return {
-            bin,
-            bins[bin] == 0u ? 0.0 : remaining / double(bins[bin]),
+            priority,
+            priorities[priority] == 0u ?
+                0.0 : remaining / double(priorities[priority]),
             selected,
-            requested_regular,
-            baseline,
-            mandatory,
-            unavoidable_regular_over_budget
+            requested
         };
     }
-    return {
-        13u, 0.0, selected, requested_regular,
-        baseline, mandatory, unavoidable_regular_over_budget
-    };
+    return {15u, 0.0, selected, requested};
+}
+
+uint32_t least_shaded_slot_reference(const std::vector<float>& counts)
+{
+    uint32_t best_slot = MAX_SLOTS;
+    float best_count = std::numeric_limits<float>::max();
+    for(uint32_t slot = 0u; slot < counts.size(); ++slot)
+    {
+        float count = counts[slot];
+        if(!std::isfinite(count) || count <= 0.0f)
+            count = 0.0f;
+        if(best_slot == MAX_SLOTS || count < best_count)
+        {
+            best_slot = slot;
+            best_count = count;
+        }
+    }
+    return best_slot;
 }
 
 struct positive_float_range_reference
@@ -899,88 +899,78 @@ void test_projection_roundtrip()
 
 void test_histogram_threshold_and_roughness()
 {
-    const std::array<uint32_t, 13> bins = {
-        10u, 20u, 30u, 40u, 50u, 0u, 0u,
-        0u, 0u, 0u, 0u, 0u, 0u
+    // Priority 0 is the rotating baseline, priority 1 contains unshaded
+    // samples, and priorities 2..14 are the logarithmic importance bins.
+    const std::array<uint32_t, 15> priorities = {
+        5u, 7u, 10u, 20u, 30u, 40u, 50u, 0u,
+        0u, 0u, 0u, 0u, 0u, 0u, 0u
     };
     const histogram_threshold_reference threshold =
-        histogram_threshold(bins, 5u, 0u, 100u, 0.70);
-    SSC_EXPECT(threshold.requested_regular == 70u);
-    SSC_EXPECT(threshold.baseline_regular == 5u);
-    SSC_EXPECT(threshold.mandatory_forced == 0u);
-    SSC_EXPECT(threshold.crossing_bin == 3u);
-    SSC_EXPECT(threshold.selected_before == 60u);
+        histogram_threshold(priorities, 100u, 0.70);
+    SSC_EXPECT(threshold.requested == 70u);
+    SSC_EXPECT(threshold.crossing_priority == 4u);
+    SSC_EXPECT(threshold.selected_before == 42u);
     SSC_EXPECT(
-        std::abs(threshold.crossing_probability - 0.125) < 1e-12
+        std::abs(threshold.crossing_probability - 28.0 / 30.0) < 1e-12
     );
     const double expected =
-        5.0 + double(threshold.selected_before) +
-        threshold.crossing_probability * bins[threshold.crossing_bin];
+        double(threshold.selected_before) +
+        threshold.crossing_probability *
+            priorities[threshold.crossing_priority];
     SSC_EXPECT(std::abs(expected - 70.0) < 1e-12);
 
     const histogram_threshold_reference all =
-        histogram_threshold(bins, 0u, 0u, 1000u, 1.0);
-    SSC_EXPECT(all.crossing_bin == 13u);
-    SSC_EXPECT(all.selected_before == 150u);
+        histogram_threshold(priorities, 1000u, 1.0);
+    SSC_EXPECT(all.crossing_priority == 15u);
+    SSC_EXPECT(all.selected_before == 162u);
 
-    const histogram_threshold_reference with_mandatory =
-        histogram_threshold(bins, 5u, 7u, 100u, 0.70);
-    SSC_EXPECT(with_mandatory.requested_regular == 70u);
-    SSC_EXPECT(with_mandatory.baseline_regular == 5u);
-    SSC_EXPECT(with_mandatory.mandatory_forced == 7u);
-    SSC_EXPECT(with_mandatory.crossing_bin == 3u);
-    SSC_EXPECT(with_mandatory.selected_before == 60u);
-    SSC_EXPECT(std::abs(
-        with_mandatory.crossing_probability - 0.125
-    ) < 1e-12);
-    const double mandatory_regular =
-        double(with_mandatory.baseline_regular) +
-        double(with_mandatory.selected_before) +
-        with_mandatory.crossing_probability * bins[3];
-    SSC_EXPECT(std::abs(mandatory_regular - 70.0) < 1e-12);
-    SSC_EXPECT(std::abs(
-        mandatory_regular + double(with_mandatory.mandatory_forced) - 77.0
-    ) < 1e-12);
-
+    std::array<uint32_t, 15> cold{};
+    cold[1] = 100u;
     const histogram_threshold_reference first_frame =
-        histogram_threshold(bins, 0u, 100u, 100u, 1.0);
-    SSC_EXPECT(first_frame.requested_regular == 100u);
-    SSC_EXPECT(first_frame.baseline_regular == 0u);
-    SSC_EXPECT(first_frame.mandatory_forced == 100u);
-    SSC_EXPECT(first_frame.crossing_bin == 4u);
-    SSC_EXPECT(first_frame.selected_before == 100u);
-    SSC_EXPECT(first_frame.crossing_probability == 0.0);
-
-    const histogram_threshold_reference forced_additional =
-        histogram_threshold(bins, 8u, 7u, 100u, 0.10);
-    SSC_EXPECT(forced_additional.requested_regular == 10u);
-    SSC_EXPECT(forced_additional.baseline_regular == 8u);
-    SSC_EXPECT(forced_additional.mandatory_forced == 7u);
-    SSC_EXPECT(forced_additional.unavoidable_regular_over_budget == 0u);
-    SSC_EXPECT(forced_additional.crossing_bin == 0u);
-    SSC_EXPECT(forced_additional.selected_before == 0u);
+        histogram_threshold(cold, 100u, 0.70);
+    SSC_EXPECT(first_frame.requested == 70u);
+    SSC_EXPECT(first_frame.crossing_priority == 1u);
+    SSC_EXPECT(first_frame.selected_before == 0u);
     SSC_EXPECT(std::abs(
-        forced_additional.crossing_probability - 0.2
+        first_frame.crossing_probability - 0.70
     ) < 1e-12);
 
+    std::array<uint32_t, 15> baseline{};
+    baseline[0] = 15u;
     const histogram_threshold_reference baseline_over_budget =
-        histogram_threshold(bins, 15u, 7u, 100u, 0.10);
-    SSC_EXPECT(baseline_over_budget.requested_regular == 10u);
-    SSC_EXPECT(baseline_over_budget.baseline_regular == 15u);
-    SSC_EXPECT(baseline_over_budget.mandatory_forced == 7u);
-    SSC_EXPECT(
-        baseline_over_budget.unavoidable_regular_over_budget == 5u
-    );
-    SSC_EXPECT(baseline_over_budget.crossing_bin == 0u);
-    SSC_EXPECT(baseline_over_budget.crossing_probability == 0.0);
+        histogram_threshold(baseline, 100u, 0.10);
+    SSC_EXPECT(baseline_over_budget.requested == 10u);
+    SSC_EXPECT(baseline_over_budget.crossing_priority == 0u);
+    SSC_EXPECT(std::abs(
+        baseline_over_budget.crossing_probability - 2.0 / 3.0
+    ) < 1e-12);
 
+    const histogram_threshold_reference zero =
+        histogram_threshold(baseline, 100u, 0.0);
+    SSC_EXPECT(zero.requested == 0u);
+    SSC_EXPECT(zero.crossing_priority == 0u);
+    SSC_EXPECT(zero.crossing_probability == 0.0);
+
+    std::array<uint32_t, 15> rounded{};
+    rounded[1] = 2u;
+    rounded[2] = 7u;
     const histogram_threshold_reference half_up =
-        histogram_threshold(bins, 0u, 2u, 9u, 0.5);
-    SSC_EXPECT(half_up.requested_regular == 5u);
-    SSC_EXPECT(half_up.baseline_regular == 0u);
-    SSC_EXPECT(half_up.mandatory_forced == 2u);
-    SSC_EXPECT(half_up.crossing_bin == 0u);
-    SSC_EXPECT(std::abs(half_up.crossing_probability - 0.5) < 1e-12);
+        histogram_threshold(rounded, 9u, 0.5);
+    SSC_EXPECT(half_up.requested == 5u);
+    SSC_EXPECT(half_up.selected_before == 2u);
+    SSC_EXPECT(half_up.crossing_priority == 2u);
+    SSC_EXPECT(std::abs(
+        half_up.crossing_probability - 3.0 / 7.0
+    ) < 1e-12);
+
+    // Invalid histories must still produce a deterministic priority-0
+    // baseline candidate, with ties resolved in favor of the lowest slot.
+    SSC_EXPECT(least_shaded_slot_reference({
+        std::numeric_limits<float>::quiet_NaN(),
+        std::numeric_limits<float>::infinity(),
+        -1.0f,
+    }) == 0u);
+    SSC_EXPECT(least_shaded_slot_reference({2.0f, 2.0f, 3.0f}) == 0u);
 
     SSC_EXPECT(roughness_min_alpha(false, 1.0f, 1.0f, 0.0f) == 0.0f);
     SSC_EXPECT(roughness_min_alpha(true, 0.0f, 0.0f, 1.0f) == 0.0f);
@@ -1218,10 +1208,10 @@ struct resolve_reference
 {
     std::array<float, 3> color{};
     std::array<float, 3> second_moment{};
-    uint32_t contributing_samples = 0u;
+    float effective_count = 0.0f;
 };
 
-resolve_reference resolve_equal_weight(
+resolve_reference resolve_history_weighted(
     uint32_t mask,
     uint32_t slots,
     const std::vector<std::array<float, 4>>& radiance
@@ -1235,16 +1225,17 @@ resolve_reference resolve_equal_weight(
             continue;
         for(uint32_t channel = 0u; channel < 3u; ++channel)
         {
-            result.color[channel] += radiance[slot][channel];
+            result.color[channel] +=
+                radiance[slot][3] * radiance[slot][channel];
             result.second_moment[channel] +=
-                radiance[slot][channel] * radiance[slot][channel];
+                radiance[slot][3] * radiance[slot][channel] *
+                    radiance[slot][channel];
         }
-        result.contributing_samples++;
+        result.effective_count += radiance[slot][3];
     }
-    if(result.contributing_samples != 0u)
+    if(result.effective_count > 0.0f)
     {
-        const float normalization =
-            1.0f / float(result.contributing_samples);
+        const float normalization = 1.0f / result.effective_count;
         for(uint32_t channel = 0u; channel < 3u; ++channel)
         {
             result.color[channel] *= normalization;
@@ -1254,7 +1245,7 @@ resolve_reference resolve_equal_weight(
     return result;
 }
 
-void test_resolve_equal_sample_weight()
+void test_resolve_history_weighted_moments()
 {
     constexpr uint32_t slots = 4u;
     uint32_t mask = set_visible(0u, slots, 0u);
@@ -1263,18 +1254,213 @@ void test_resolve_equal_sample_weight()
         slots, {0.0f, 0.0f, 0.0f, 0.0f}
     );
 
-    // History counts differ by two orders of magnitude, but both stable
-    // subpixel estimates have exactly one spatial reconstruction vote.
     radiance[0] = {1.0f, 0.0f, 0.0f, 100.0f};
     radiance[1] = {0.0f, 0.0f, 1.0f, 1.0f};
     const resolve_reference result =
-        resolve_equal_weight(mask, slots, radiance);
-    SSC_EXPECT(result.contributing_samples == 2u);
-    SSC_EXPECT(std::abs(result.color[0] - 0.5f) < 1e-7f);
+        resolve_history_weighted(mask, slots, radiance);
+    SSC_EXPECT(result.effective_count == 101.0f);
+    SSC_EXPECT(std::abs(result.color[0] - 100.0f / 101.0f) < 1e-7f);
     SSC_EXPECT(std::abs(result.color[1]) < 1e-7f);
-    SSC_EXPECT(std::abs(result.color[2] - 0.5f) < 1e-7f);
-    SSC_EXPECT(std::abs(result.second_moment[0] - 0.5f) < 1e-7f);
-    SSC_EXPECT(std::abs(result.second_moment[2] - 0.5f) < 1e-7f);
+    SSC_EXPECT(std::abs(result.color[2] - 1.0f / 101.0f) < 1e-7f);
+    SSC_EXPECT(std::abs(
+        result.second_moment[0] - 100.0f / 101.0f
+    ) < 1e-7f);
+    SSC_EXPECT(std::abs(
+        result.second_moment[2] - 1.0f / 101.0f
+    ) < 1e-7f);
+
+    radiance[1][3] = std::numeric_limits<float>::quiet_NaN();
+    const resolve_reference finite =
+        resolve_history_weighted(mask, slots, radiance);
+    SSC_EXPECT(finite.effective_count == 100.0f);
+    SSC_EXPECT(finite.color[0] == 1.0f);
+    SSC_EXPECT(finite.color[2] == 0.0f);
+}
+
+uint32_t nearest_visible_slot(
+    uint32_t mask,
+    uint32_t slots,
+    const std::vector<float>& depths,
+    const std::vector<bool>& environments
+){
+    const uint32_t visible = visibility(mask, slots);
+    uint32_t nearest = MAX_SLOTS;
+    uint32_t first_environment = MAX_SLOTS;
+    float nearest_depth = std::numeric_limits<float>::infinity();
+    for(uint32_t slot = 0u; slot < slots; ++slot)
+    {
+        if((visible & (1u << slot)) == 0u)
+            continue;
+        if(environments.at(slot))
+        {
+            if(first_environment == MAX_SLOTS)
+                first_environment = slot;
+            continue;
+        }
+        const float depth = depths.at(slot);
+        if(std::isfinite(depth) && depth > 0.0f && depth < nearest_depth)
+        {
+            nearest_depth = depth;
+            nearest = slot;
+        }
+    }
+    return nearest != MAX_SLOTS ? nearest : first_environment;
+}
+
+void test_resolve_hit_selection_independent_of_radiance()
+{
+    constexpr uint32_t slots = 4u;
+    uint32_t mask = set_visible(0u, slots, 0u);
+    mask = set_visible(mask, slots, 1u);
+    mask = set_visible(mask, slots, 2u);
+    std::vector<std::array<float, 4>> radiance(
+        slots, {0.0f, 0.0f, 0.0f, 0.0f}
+    );
+    radiance[1] = {0.0f, 1.0f, 0.0f, 3.0f};
+    const std::vector<float> depths = {1.0f, 2.0f, 0.0f, 0.0f};
+    const std::vector<bool> environments = {false, false, true, false};
+
+    // Slot zero has no radiance, but is still the closest visibility sample.
+    SSC_EXPECT(nearest_visible_slot(
+        mask, slots, depths, environments
+    ) == 0u);
+    const resolve_reference resolved =
+        resolve_history_weighted(mask, slots, radiance);
+    SSC_EXPECT(resolved.effective_count == 3.0f);
+    SSC_EXPECT(resolved.color[1] == 1.0f);
+
+    // Equal depths retain the lower slot index deterministically.
+    std::vector<float> equal_depths = depths;
+    equal_depths[1] = 1.0f;
+    SSC_EXPECT(nearest_visible_slot(
+        mask, slots, equal_depths, environments
+    ) == 0u);
+
+    mask = disable_slot(mask, slots, 0u);
+    mask = disable_slot(mask, slots, 1u);
+    SSC_EXPECT(nearest_visible_slot(
+        mask, slots, depths, environments
+    ) == 2u);
+}
+
+float dodgson_weight(float distance, float r)
+{
+    const float x = std::abs(distance);
+    const float x2 = x * x;
+    if(x <= 0.5f)
+        return -2.0f * r * x2 + 0.5f * (r + 1.0f);
+    if(x < 1.5f)
+        return r * x2 - (2.0f * r + 0.5f) * x +
+            0.75f * (r + 1.0f);
+    return 0.0f;
+}
+
+float dodgson_resample_1d(
+    const std::vector<float>& samples,
+    float coordinate,
+    float r
+){
+    const int center = int(std::floor(coordinate + 0.5f));
+    const float phase = coordinate - float(center);
+    float result = 0.0f;
+    for(int offset = -1; offset <= 1; ++offset)
+    {
+        result += dodgson_weight(phase - float(offset), r) *
+            samples.at(size_t(center + offset));
+    }
+    return result;
+}
+
+std::array<float, 2> target_moment_filter(
+    const std::vector<std::array<float, 2>>& moments,
+    const std::vector<bool>& valid,
+    uint32_t width,
+    uint32_t height,
+    uint32_t x,
+    uint32_t y,
+    float sharpness
+){
+    std::array<float, 2> result{};
+    float weight_sum = 0.0f;
+    for(int oy = -1; oy <= 1; ++oy)
+    for(int ox = -1; ox <= 1; ++ox)
+    {
+        const int sx = int(x) + ox;
+        const int sy = int(y) + oy;
+        if(sx < 0 || sy < 0 || sx >= int(width) || sy >= int(height))
+            continue;
+        const size_t index = size_t(sy) * width + size_t(sx);
+        if(!valid.at(index))
+            continue;
+        const float weight = ox == 0 && oy == 0 ?
+            1.0f : 1.0f - sharpness;
+        result[0] += weight * moments[index][0];
+        result[1] += weight * moments[index][1];
+        weight_sum += weight;
+    }
+    if(weight_sum > 0.0f)
+    {
+        result[0] /= weight_sum;
+        result[1] /= weight_sum;
+    }
+    return result;
+}
+
+void test_stereo_moment_filter_reference()
+{
+    std::vector<std::array<float, 2>> moments(
+        9u, {1.0f, 1.0f}
+    );
+    moments[4] = {0.0f, 0.0f};
+    const std::vector<bool> valid(9u, true);
+    const std::array<float, 2> smooth =
+        target_moment_filter(moments, valid, 3u, 3u, 1u, 1u, 0.0f);
+    SSC_EXPECT(std::abs(smooth[0] - 8.0f / 9.0f) < 1e-7f);
+    SSC_EXPECT(std::abs(smooth[1] - 8.0f / 9.0f) < 1e-7f);
+    SSC_EXPECT(std::abs(
+        smooth[1] - smooth[0] * smooth[0] - 8.0f / 81.0f
+    ) < 1e-7f);
+
+    const std::array<float, 2> sharp =
+        target_moment_filter(moments, valid, 3u, 3u, 1u, 1u, 1.0f);
+    SSC_EXPECT(sharp[0] == 0.0f && sharp[1] == 0.0f);
+
+    const std::vector<std::array<float, 2>> corner_moments = {
+        {0.0f, 0.0f}, {1.0f, 1.0f},
+        {1.0f, 1.0f}, {1.0f, 1.0f}
+    };
+    const std::vector<bool> corner_valid(4u, true);
+    const std::array<float, 2> corner = target_moment_filter(
+        corner_moments, corner_valid, 2u, 2u, 0u, 0u, 0.0f
+    );
+    SSC_EXPECT(std::abs(corner[0] - 0.75f) < 1e-7f);
+
+    SSC_EXPECT(std::abs(dodgson_weight(-1.0f, 0.0f) - 0.25f) < 1e-7f);
+    SSC_EXPECT(std::abs(dodgson_weight(0.0f, 0.0f) - 0.5f) < 1e-7f);
+    SSC_EXPECT(std::abs(dodgson_weight(1.0f, 0.0f) - 0.25f) < 1e-7f);
+    SSC_EXPECT(dodgson_weight(-1.0f, 1.0f) == 0.0f);
+    SSC_EXPECT(dodgson_weight(0.0f, 1.0f) == 1.0f);
+    SSC_EXPECT(dodgson_weight(1.0f, 1.0f) == 0.0f);
+
+    const std::vector<float> fixed_samples = {
+        2.0f, 5.0f, 13.0f, 29.0f, 31.0f
+    };
+    SSC_EXPECT(std::abs(
+        dodgson_resample_1d(fixed_samples, 2.25f, 0.0f) - 18.0f
+    ) < 1e-7f);
+    SSC_EXPECT(std::abs(
+        dodgson_resample_1d(fixed_samples, 2.25f, 1.0f) - 16.5f
+    ) < 1e-7f);
+
+    const float target_mean = 0.5f;
+    const float target_second = 0.5f;
+    const float source_mean = 1.0f;
+    const float source_second = 1.0f;
+    const float variance = target_second - target_mean * target_mean;
+    const float denominator = source_second + target_second -
+        2.0f * source_mean * target_mean;
+    const float beta = 1.0f - variance / denominator;
+    SSC_EXPECT(std::abs(beta - 0.5f) < 1e-7f);
 }
 
 void test_resolve_fallback_decision()
@@ -1322,7 +1508,9 @@ int main()
         test_single_primary_ray_cap();
         test_invalidation_state_machine();
         test_history_and_options();
-        test_resolve_equal_sample_weight();
+        test_resolve_history_weighted_moments();
+        test_resolve_hit_selection_independent_of_radiance();
+        test_stereo_moment_filter_reference();
         test_resolve_fallback_decision();
         std::cout << "SSC CPU tests passed\n";
         return EXIT_SUCCESS;

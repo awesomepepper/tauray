@@ -52,6 +52,10 @@ NUMBER_PATTERN = (
 KEY_VALUE_RE = re.compile(
     r"\b([A-Za-z_][A-Za-z0-9_.-]*)=(" + NUMBER_PATTERN + r")"
 )
+SSC_STATS_PAYLOAD_RE = re.compile(
+    r"(?:[A-Za-z_][A-Za-z0-9_.-]*=[+-]?\d+)"
+    r"(?:\s+[A-Za-z_][A-Za-z0-9_.-]*=[+-]?\d+)*"
+)
 FRAME_RE = re.compile(r"\bFRAME\s+(\d+)\s*:")
 DEVICE_RE = re.compile(r"\bDEVICE\s+(\d+)\s*:")
 HOST_RE = re.compile(r"\bHOST\s*:")
@@ -89,6 +93,8 @@ REQUIRED_SSC_GPU_KEYS = (
     "worklist_overflow",
     "invalid_masks",
     "invalid_first_hits",
+    "resolve_reference_mismatch",
+    "resolve_nearest_unshaded_hits",
 )
 
 
@@ -113,11 +119,23 @@ def normalize_key(key):
 def parse_ssc_stats(output):
     """Return one numeric dictionary for each line containing SSC_STATS."""
     records = []
-    for line in output.splitlines():
+    for line_number, line in enumerate(output.splitlines(), start=1):
         if SSC_STATS_MARKER not in line:
             continue
+        if line.count(SSC_STATS_MARKER) != 1:
+            raise BenchmarkError(
+                "line {} contains multiple SSC_STATS markers".format(
+                    line_number
+                )
+            )
+        payload = line.split(SSC_STATS_MARKER, 1)[1].strip()
+        if not SSC_STATS_PAYLOAD_RE.fullmatch(payload):
+            raise BenchmarkError(
+                "line {} has malformed SSC_STATS integer payload: {}"
+                .format(line_number, payload)
+            )
         values = {}
-        for key, value in KEY_VALUE_RE.findall(line):
+        for key, value in KEY_VALUE_RE.findall(payload):
             values[normalize_key(key)] = parse_number(value)
         if values:
             records.append(values)
@@ -291,12 +309,12 @@ def check_gpu_counter_contract(
     details = {}
     failed = False
     frame_sets = {}
-    zero_keys = (
-        "empty_resolve_pixels",
+    common_zero_keys = (
         "nonfinite_radiance",
         "worklist_overflow",
         "invalid_masks",
         "invalid_first_hits",
+        "resolve_reference_mismatch",
     )
 
     for name, records in runs.items():
@@ -380,7 +398,31 @@ def check_gpu_counter_contract(
                 invariant_errors.append(
                     "frame {} has inconsistent shading counters".format(frame)
                 )
-            for key in zero_keys:
+            # Both SSC benchmark variants use adaptive shading; only their
+            # primary-ray tracing modes differ.
+            adaptive_shading = name in ("ssc_adaptive", "ssc_multi")
+            if adaptive_shading:
+                if forced != 0:
+                    invariant_errors.append(
+                        "frame {} has adaptive shade_forced={}"
+                        .format(frame, forced)
+                    )
+                if int(record["fallback_primary_rays"]) != 0:
+                    invariant_errors.append(
+                        "frame {} has adaptive fallback_primary_rays={}"
+                        .format(frame, record["fallback_primary_rays"])
+                    )
+                if evaluated != selected:
+                    invariant_errors.append(
+                        "frame {} selected {} samples but evaluated {}"
+                        .format(frame, selected, evaluated)
+                    )
+            elif int(record["empty_resolve_pixels"]) != 0:
+                invariant_errors.append(
+                    "frame {} has empty_resolve_pixels={}"
+                    .format(frame, record["empty_resolve_pixels"])
+                )
+            for key in common_zero_keys:
                 if int(record[key]) != 0:
                     invariant_errors.append(
                         "frame {} has {}={}".format(
@@ -490,17 +532,17 @@ def check_shading_budget(
             "No completed adaptive GPU records were available for shading.",
         )
 
-    # The regular budget uses positive round-half-up, matching the shader and
-    # C++ oracle. Rotating 4x4 baseline samples consume this budget; mandatory
-    # c_s=0 samples are reported by shade_forced and are additional.
+    # The total budget uses positive round-half-up, matching the shader and
+    # C++ oracle. Baseline, unshaded, and ordinary importance candidates all
+    # participate in the same probabilistic threshold.
     expected = float(math.floor(
         float(width * height) * max(shading_rate, 0.0) + 0.5
     ))
     frames = []
     outlier_frames = []
     accounting_errors = []
-    selected_non_forced_values = []
-    evaluated_non_forced_values = []
+    selected_values = []
+    evaluated_values = []
     forced_total = 0.0
 
     def relative_error(value):
@@ -512,7 +554,10 @@ def check_shading_budget(
         frame = int(record.get("frame", -1))
         missing = [
             key
-            for key in ("shade_selected", "shade_evaluated", "shade_forced")
+            for key in (
+                "shade_selected", "shade_evaluated", "shade_forced",
+                "fallback_primary_rays", "worklist_overflow",
+            )
             if key not in record
         ]
         if missing:
@@ -530,24 +575,24 @@ def check_shading_budget(
         selected = float(record["shade_selected"])
         evaluated = float(record["shade_evaluated"])
         forced = float(record["shade_forced"])
-        selected_non_forced = selected - forced
-        evaluated_non_forced = evaluated - forced
+        fallback = float(record["fallback_primary_rays"])
+        overflow = float(record["worklist_overflow"])
         accounting_valid = (
             all(math.isfinite(value) for value in (
-                selected, evaluated, forced
+                selected, evaluated, forced, fallback, overflow
             )) and
-            forced >= 0.0 and
-            forced <= evaluated and
-            evaluated <= selected and
-            selected_non_forced >= 0.0 and
-            evaluated_non_forced >= 0.0
+            selected >= 0.0 and
+            evaluated == selected and
+            forced == 0.0 and
+            fallback == 0.0 and
+            overflow == 0.0
         )
         selected_relative_error = (
-            relative_error(selected_non_forced)
+            relative_error(selected)
             if accounting_valid else None
         )
         evaluated_relative_error = (
-            relative_error(evaluated_non_forced)
+            relative_error(evaluated)
             if accounting_valid else None
         )
         within_frame_tolerance = (
@@ -562,9 +607,8 @@ def check_shading_budget(
             "selected_total": selected,
             "evaluated_total": evaluated,
             "forced": forced,
-            "selected_non_forced": selected_non_forced,
-            "evaluated_non_forced": evaluated_non_forced,
-            "expected_non_forced": expected,
+            "fallback_primary_rays": fallback,
+            "expected_total": expected,
             "selected_relative_error": selected_relative_error,
             "evaluated_relative_error": evaluated_relative_error,
             "accounting_valid": accounting_valid,
@@ -575,28 +619,30 @@ def check_shading_budget(
             accounting_errors.append({
                 "frame": frame,
                 "error": (
-                    "requires 0 <= forced <= evaluated <= selected with "
-                    "finite non-forced counts"
+                    "requires finite selected=evaluated, shade_forced=0, "
+                    "fallback_primary_rays=0, and worklist_overflow=0"
                 ),
                 "selected": selected,
                 "evaluated": evaluated,
                 "forced": forced,
+                "fallback_primary_rays": fallback,
+                "worklist_overflow": overflow,
             })
             continue
 
         forced_total += forced
-        selected_non_forced_values.append(selected_non_forced)
-        evaluated_non_forced_values.append(evaluated_non_forced)
+        selected_values.append(selected)
+        evaluated_values.append(evaluated)
         if not within_frame_tolerance:
             outlier_frames.append(item)
 
-    valid_frame_count = len(selected_non_forced_values)
+    valid_frame_count = len(selected_values)
     selected_mean = (
-        math.fsum(selected_non_forced_values) / valid_frame_count
+        math.fsum(selected_values) / valid_frame_count
         if valid_frame_count else None
     )
     evaluated_mean = (
-        math.fsum(evaluated_non_forced_values) / valid_frame_count
+        math.fsum(evaluated_values) / valid_frame_count
         if valid_frame_count else None
     )
     selected_mean_relative_error = (
@@ -637,13 +683,13 @@ def check_shading_budget(
             )
         ),
         accounting=(
-            "shade_selected and shade_evaluated each minus separately "
-            "reported shade_forced"
+            "shade_selected and shade_evaluated are the complete adaptive "
+            "shading budget"
         ),
         selected_key="shade_selected",
         semantics=(
-            "baseline is regular budgeted work; mandatory c_s=0 work is "
-            "forced outside the regular budget"
+            "baseline, c_s=0, and ordinary importance work share one budget; "
+            "adaptive fallback is disabled"
         ),
         rounding="positive round-half-up of shading_rate * pixel_count",
         acceptance_scope=(
@@ -653,9 +699,9 @@ def check_shading_budget(
         total_key="shade_evaluated",
         forced_key="shade_forced",
         forced_total=forced_total,
-        expected_non_forced_per_frame=expected,
-        selected_non_forced_mean=selected_mean,
-        evaluated_non_forced_mean=evaluated_mean,
+        expected_total_per_frame=expected,
+        selected_mean=selected_mean,
+        evaluated_mean=evaluated_mean,
         selected_mean_relative_error=selected_mean_relative_error,
         evaluated_mean_relative_error=evaluated_mean_relative_error,
         aggregate_within_tolerance=aggregate_within_tolerance,
@@ -1845,12 +1891,12 @@ def benchmark(args):
                 "reprojection is identity."
             ),
             "adaptive_shading_budget": (
-                "Across completed frames, mean regular selected and evaluated "
+                "Across completed frames, mean total selected and evaluated "
                 "work must be within ±2% of positive round-half-up of "
                 "shading-rate times pixel count. Per-frame deviations remain "
                 "diagnostics because crossing-bin selection is probabilistic. "
-                "The rotating baseline consumes regular budget; mandatory "
-                "c_s=0 work is additional shade_forced."
+                "Baseline, c_s=0, and ordinary importance work all consume "
+                "the same total adaptive budget."
             ),
         },
         "runs": remove_private_fields(runs),
@@ -1949,7 +1995,7 @@ def _make_test_exr(path, values):
     _make_test_exr_channels(path, {"R": values})
 
 
-def _make_completed_stats(frame, primary_rays, shade_evaluated=72):
+def _make_completed_stats(frame, primary_rays, shade_evaluated=70):
     primary_validation = primary_rays // 2
     primary_new = primary_rays - primary_validation
     return {
@@ -1966,9 +2012,9 @@ def _make_completed_stats(frame, primary_rays, shade_evaluated=72):
         "primary_validation_rays": primary_validation,
         "validation_passed": primary_validation,
         "validation_failed": 0,
-        "fallback_primary_rays": 1,
+        "fallback_primary_rays": 0,
         "shade_selected": shade_evaluated,
-        "shade_forced": 2,
+        "shade_forced": 0,
         "shade_evaluated": shade_evaluated,
         "secondary_rays": 12,
         "shadow_rays": 8,
@@ -1979,6 +2025,8 @@ def _make_completed_stats(frame, primary_rays, shade_evaluated=72):
         "worklist_overflow": 0,
         "invalid_masks": 0,
         "invalid_first_hits": 0,
+        "resolve_reference_mismatch": 0,
+        "resolve_nearest_unshaded_hits": 1,
     }
 
 
@@ -1987,14 +2035,14 @@ class ParserSelfTests(unittest.TestCase):
         log = (
             "noise\n"
             "SSC_STATS frame=1 history-valid=0 primary_rays=10\n"
-            "SSC_STATS frame=1 shading=7.0 forced=1\n"
-            "SSC_STATS frame=2 history_valid=1 primary_rays=4e1\n"
+            "SSC_STATS frame=1 shading=7 forced=0\n"
+            "SSC_STATS frame=2 history_valid=1 primary_rays=40\n"
         )
         records = merge_stats_by_frame(parse_ssc_stats(log))
         self.assertEqual(len(records), 2)
         self.assertEqual(records[0]["primary_rays"], 10)
-        self.assertEqual(records[0]["shading"], 7.0)
-        self.assertEqual(records[1]["primary_rays"], 40.0)
+        self.assertEqual(records[0]["shading"], 7)
+        self.assertEqual(records[1]["primary_rays"], 40)
         self.assertEqual(records[1]["history_valid"], 1)
 
     def test_gpu_timing_parser_excludes_host(self):
@@ -2074,18 +2122,26 @@ class ParserSelfTests(unittest.TestCase):
             check_gpu_counter_contract([invalid], [valid])["status"], "fail"
         )
 
-    def test_shading_budget_rounding_and_forced_semantics(self):
-        # 9 * 0.5 rounds half-up to five regular invocations. Two mandatory
-        # invocations are additional, so seven total evaluated is correct.
-        record = _make_completed_stats(17, 10, shade_evaluated=7)
-        self.assertEqual(record["shade_forced"], 2)
+    def test_shading_budget_rounding_and_total_semantics(self):
+        # 9 * 0.5 rounds half-up to five total invocations.
+        record = _make_completed_stats(17, 10, shade_evaluated=5)
+        self.assertEqual(record["shade_forced"], 0)
         result = check_shading_budget([record], 3, 3, 0.5)
         self.assertEqual(result["status"], "pass")
-        self.assertEqual(result["expected_non_forced_per_frame"], 5.0)
+        self.assertEqual(result["expected_total_per_frame"], 5.0)
+
+        old_behavior = _make_completed_stats(18, 10, shade_evaluated=170)
+        old_behavior["shade_forced"] = 100
+        self.assertEqual(
+            check_shading_budget(
+                [old_behavior], 10, 10, 0.70
+            )["status"],
+            "fail",
+        )
 
     def test_shading_budget_two_percent_boundary(self):
-        at_limit = _make_completed_stats(17, 10, shade_evaluated=104)
-        above_limit = _make_completed_stats(18, 10, shade_evaluated=105)
+        at_limit = _make_completed_stats(17, 10, shade_evaluated=102)
+        above_limit = _make_completed_stats(18, 10, shade_evaluated=103)
         self.assertEqual(
             check_shading_budget([at_limit], 10, 10, 1.0)["status"],
             "pass",
@@ -2096,20 +2152,19 @@ class ParserSelfTests(unittest.TestCase):
         )
 
     def test_shading_budget_checks_selected_and_evaluated(self):
-        record = _make_completed_stats(17, 10, shade_evaluated=72)
+        record = _make_completed_stats(17, 10, shade_evaluated=70)
         record["shade_selected"] = 80
-        # Evaluated regular work is exactly 70, but selected regular work is
-        # 78 and must independently fail the budget contract.
+        # Selected work and evaluated work must describe the same total budget.
         self.assertEqual(
             check_shading_budget([record], 10, 10, 0.70)["status"],
             "fail",
         )
 
     def test_shading_budget_uses_mean_and_reports_frame_outliers(self):
-        high = _make_completed_stats(17, 10, shade_evaluated=79)
-        low = _make_completed_stats(18, 10, shade_evaluated=65)
-        # Non-forced work is 77 and 63. Its aggregate is exactly the requested
-        # 140. Both individual frames are diagnostics outside the ±2% band,
+        high = _make_completed_stats(17, 10, shade_evaluated=77)
+        low = _make_completed_stats(18, 10, shade_evaluated=63)
+        # The aggregate is exactly the requested 140. Both individual frames
+        # are diagnostics outside the ±2% band,
         # while the probabilistic-selection acceptance mean must pass.
         result = check_shading_budget([high, low], 10, 10, 0.70)
         self.assertEqual(result["status"], "pass")
@@ -2119,11 +2174,21 @@ class ParserSelfTests(unittest.TestCase):
         )
 
     def test_shading_budget_rejects_invalid_accounting(self):
-        record = _make_completed_stats(17, 10, shade_evaluated=72)
-        record["shade_forced"] = 73
+        record = _make_completed_stats(17, 10, shade_evaluated=70)
+        record["shade_forced"] = 1
         result = check_shading_budget([record], 10, 10, 0.70)
         self.assertEqual(result["status"], "fail")
         self.assertEqual(len(result["accounting_errors"]), 1)
+
+    def test_stats_parser_rejects_interleaved_log_lines(self):
+        with self.assertRaises(BenchmarkError):
+            parse_ssc_stats(
+                "SSC_STATS frame=1 gpu_ready=1 invalid_first_hits=012.201 ms"
+            )
+        with self.assertRaises(BenchmarkError):
+            parse_ssc_stats(
+                "SSC_STATS frame=1 gpu_ready=1 SSC_STATS frame=2 gpu_ready=1"
+            )
 
     def test_uncompressed_exr_finite_scan(self):
         with tempfile.TemporaryDirectory(prefix="ssc-benchmark-test-") as tmp:
@@ -2293,9 +2358,8 @@ def make_parser():
         type=float,
         default=0.70,
         help=(
-            "Mean regular adaptive shading budget across completed frames "
-            "(±2% acceptance); rotating baseline work is included, while "
-            "mandatory c_s=0 work is forced in addition. Per-frame "
+            "Mean total adaptive shading budget across completed frames "
+            "(±2% acceptance), including baseline and c_s=0 work. Per-frame "
             "probabilistic deviations are reported as diagnostics."
         ),
     )

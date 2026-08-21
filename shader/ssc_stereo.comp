@@ -23,8 +23,8 @@ layout(push_constant, scalar) uniform stereo_push_constant_buffer
 
 layout(binding = 0, set = 0, rgba32f) uniform readonly image2D left_color;
 layout(binding = 1, set = 0, rgba32f) uniform readonly image2D right_color;
-layout(binding = 2, set = 0, r32ui) uniform readonly uimage2D left_cache_mask;
-layout(binding = 3, set = 0, r32ui) uniform readonly uimage2D right_cache_mask;
+layout(binding = 2, set = 0, rgba32f) uniform readonly image2D left_moments;
+layout(binding = 3, set = 0, rgba32f) uniform readonly image2D right_moments;
 layout(binding = 4, set = 0, r32f) uniform readonly image2D left_depth;
 layout(binding = 5, set = 0, r32f) uniform readonly image2D right_depth;
 layout(binding = 6, set = 0, rgba32ui) uniform readonly uimage2D left_hit;
@@ -32,21 +32,13 @@ layout(binding = 7, set = 0, rgba32ui) uniform readonly uimage2D right_hit;
 #ifdef SSC_STEREO_VALIDATE
 layout(binding = 8, set = 0, rgba32f) uniform readonly image2D left_output;
 layout(binding = 9, set = 0, rgba32f) uniform readonly image2D right_output;
-layout(binding = 10, set = 0, rgba32f) uniform readonly
-    image2DArray left_cache_radiance;
-layout(binding = 11, set = 0, rgba32f) uniform readonly
-    image2DArray right_cache_radiance;
-layout(binding = 12, set = 0, scalar) buffer stereo_stats_buffer
+layout(binding = 10, set = 0, scalar) buffer stereo_stats_buffer
 {
     uint values[];
 } stereo_stats;
 #else
 layout(binding = 8, set = 0, rgba32f) uniform writeonly image2D left_output;
 layout(binding = 9, set = 0, rgba32f) uniform writeonly image2D right_output;
-layout(binding = 10, set = 0, rgba32f) uniform readonly
-    image2DArray left_cache_radiance;
-layout(binding = 11, set = 0, rgba32f) uniform readonly
-    image2DArray right_cache_radiance;
 #endif
 
 #include "scene.glsl"
@@ -64,18 +56,11 @@ vec4 load_color(uint eye, ivec2 pixel)
         imageLoad(right_color, pixel);
 }
 
-uint load_cache_mask(uint eye, ivec2 pixel)
+vec4 load_moments(uint eye, ivec2 pixel)
 {
     return eye == 0u ?
-        imageLoad(left_cache_mask, pixel).x :
-        imageLoad(right_cache_mask, pixel).x;
-}
-
-vec4 load_cache_radiance(uint eye, ivec3 coordinate)
-{
-    return eye == 0u ?
-        imageLoad(left_cache_radiance, coordinate) :
-        imageLoad(right_cache_radiance, coordinate);
+        imageLoad(left_moments, pixel) :
+        imageLoad(right_moments, pixel);
 }
 
 float load_depth(uint eye, ivec2 pixel)
@@ -135,7 +120,18 @@ void dodgson_axis(
     );
 }
 
-vec4 dodgson_color(uint eye, vec2 coordinate, float R)
+vec4 load_resolved_value(uint eye, ivec2 pixel, bool second_moment)
+{
+    return second_moment ?
+        load_moments(eye, pixel) : load_color(eye, pixel);
+}
+
+vec4 dodgson_resolved_value(
+    uint eye,
+    vec2 coordinate,
+    float R,
+    bool second_moment
+)
 {
     int center_x;
     int center_y;
@@ -155,95 +151,144 @@ vec4 dodgson_color(uint eye, vec2 coordinate, float R)
             maximum
         );
         result += weight_x[ox + 1] * weight_y[oy + 1] *
-            load_color(eye, sample_pixel);
+            load_resolved_value(eye, sample_pixel, second_moment);
     }
     return max(result, vec4(0.0f));
 }
 
-struct cache_statistics
+struct resolved_statistics
 {
     vec3 first_moment;
     vec3 second_moment;
     float effective_count;
 };
 
-cache_statistics load_cache_statistics(uint eye, ivec2 pixel)
+resolved_statistics empty_statistics()
 {
-    cache_statistics result;
+    resolved_statistics result;
     result.first_moment = vec3(0.0f);
     result.second_moment = vec3(0.0f);
     result.effective_count = 0.0f;
+    return result;
+}
 
-    uint mask_value = load_cache_mask(eye, pixel);
-    uint slot_bits = (1u << control.slots) - 1u;
-    uint occupied = mask_value & slot_bits;
-    uint visible = occupied &
-        ((mask_value >> control.slots) & slot_bits);
-    for(uint slot = 0u; slot < control.slots; ++slot)
+bool finite_value(vec4 value)
+{
+    return !any(isnan(value)) && !any(isinf(value));
+}
+
+bool valid_resolved_statistics(vec4 color, vec4 moments)
+{
+    return color.a > 0.0f && moments.a > 0.0f &&
+        finite_value(color) && finite_value(moments);
+}
+
+resolved_statistics load_resolved_statistics(uint eye, ivec2 pixel)
+{
+    vec4 color = load_color(eye, pixel);
+    vec4 moments = load_moments(eye, pixel);
+    resolved_statistics result = empty_statistics();
+    if(valid_resolved_statistics(color, moments))
     {
-        if((visible & (1u << slot)) == 0u)
-            continue;
-        vec4 radiance = load_cache_radiance(
-            eye, ivec3(pixel, int(slot))
-        );
-        if(radiance.a <= 0.0f ||
-           any(isnan(radiance)) || any(isinf(radiance)))
-            continue;
-        result.first_moment += radiance.a * radiance.rgb;
-        result.second_moment +=
-            radiance.a * radiance.rgb * radiance.rgb;
-        result.effective_count += radiance.a;
-    }
-    if(result.effective_count > 0.0f)
-    {
-        float normalization = 1.0f / result.effective_count;
-        result.first_moment *= normalization;
-        result.second_moment *= normalization;
+        result.first_moment = color.rgb;
+        result.second_moment = max(moments.rgb, vec3(0.0f));
+        result.effective_count = moments.a;
     }
     return result;
 }
 
-cache_statistics dodgson_cache_statistics(
+#ifndef SSC_STEREO_VALIDATE
+resolved_statistics target_neighborhood_statistics(
     uint eye,
-    vec2 coordinate,
+    ivec2 pixel,
     float R
 )
 {
-    int center_x;
-    int center_y;
-    vec3 weight_x;
-    vec3 weight_y;
-    dodgson_axis(coordinate.x, R, center_x, weight_x);
-    dodgson_axis(coordinate.y, R, center_y, weight_y);
-
-    cache_statistics result;
-    result.first_moment = vec3(0.0f);
-    result.second_moment = vec3(0.0f);
-    result.effective_count = 0.0f;
-    ivec2 maximum = ivec2(control.display_size) - 1;
+    resolved_statistics result = empty_statistics();
+    float total_weight = 0.0f;
+    float neighbour_weight = 1.0f - clamp(R, 0.0f, 1.0f);
     for(int oy = -1; oy <= 1; ++oy)
     for(int ox = -1; ox <= 1; ++ox)
     {
-        ivec2 sample_pixel = clamp(
-            ivec2(center_x + ox, center_y + oy),
-            ivec2(0),
-            maximum
-        );
-        float weight = weight_x[ox + 1] * weight_y[oy + 1];
-        cache_statistics sample_stats =
-            load_cache_statistics(eye, sample_pixel);
+        ivec2 sample_pixel = pixel + ivec2(ox, oy);
+        if(any(lessThan(sample_pixel, ivec2(0))) ||
+           any(greaterThanEqual(
+               sample_pixel, ivec2(control.display_size)
+           )))
+            continue;
+        float weight = ox == 0 && oy == 0 ? 1.0f : neighbour_weight;
+        if(weight <= 0.0f)
+            continue;
+        resolved_statistics sample_statistics =
+            load_resolved_statistics(eye, sample_pixel);
+        if(sample_statistics.effective_count <= 0.0f)
+            continue;
         result.first_moment +=
-            weight * sample_stats.first_moment;
+            weight * sample_statistics.first_moment;
         result.second_moment +=
-            weight * sample_stats.second_moment;
+            weight * sample_statistics.second_moment;
         result.effective_count +=
-            weight * sample_stats.effective_count;
+            weight * sample_statistics.effective_count;
+        total_weight += weight;
     }
-    result.first_moment = max(result.first_moment, vec3(0.0f));
-    result.second_moment = max(result.second_moment, vec3(0.0f));
-    result.effective_count = max(result.effective_count, 0.0f);
+    if(total_weight > 0.0f)
+    {
+        float normalization = 1.0f / total_weight;
+        result.first_moment *= normalization;
+        result.second_moment *= normalization;
+        result.effective_count *= normalization;
+    }
     return result;
 }
+#else
+// The validation variant intentionally carries an explicit, independent 3x3
+// reference reduction instead of calling the production helper above.
+resolved_statistics reference_target_neighborhood_statistics(
+    uint eye,
+    ivec2 pixel,
+    float R
+)
+{
+    resolved_statistics reference = empty_statistics();
+    float reference_weight = 0.0f;
+    float outer_weight = 1.0f - clamp(R, 0.0f, 1.0f);
+    for(int reference_y = -1; reference_y != 2; ++reference_y)
+    for(int reference_x = -1; reference_x != 2; ++reference_x)
+    {
+        ivec2 coordinate = pixel + ivec2(reference_x, reference_y);
+        if(coordinate.x < 0 || coordinate.y < 0 ||
+           coordinate.x >= int(control.display_size.x) ||
+           coordinate.y >= int(control.display_size.y))
+            continue;
+
+        float spatial_weight =
+            reference_x == 0 && reference_y == 0 ? 1.0f : outer_weight;
+        if(spatial_weight == 0.0f)
+            continue;
+
+        vec4 reference_color = load_color(eye, coordinate);
+        vec4 reference_moments = load_moments(eye, coordinate);
+        if(reference_color.a <= 0.0f || reference_moments.a <= 0.0f ||
+           any(isnan(reference_color)) || any(isinf(reference_color)) ||
+           any(isnan(reference_moments)) || any(isinf(reference_moments)))
+            continue;
+
+        reference.first_moment += spatial_weight * reference_color.rgb;
+        reference.second_moment +=
+            spatial_weight * max(reference_moments.rgb, vec3(0.0f));
+        reference.effective_count +=
+            spatial_weight * reference_moments.a;
+        reference_weight += spatial_weight;
+    }
+    if(reference_weight != 0.0f)
+    {
+        reference.first_moment /= reference_weight;
+        reference.second_moment /= reference_weight;
+        reference.effective_count /= reference_weight;
+    }
+    return reference;
+}
+#endif
 
 void main()
 {
@@ -269,6 +314,9 @@ void main()
     vec4 target = load_color(target_eye, pixel);
     vec4 fused = target;
     bool correspondence_succeeded = false;
+#ifdef SSC_STEREO_VALIDATE
+    bool neighborhood_changed = false;
+#endif
 
     float target_depth = load_depth(target_eye, pixel);
     if(target_depth > 0.0f)
@@ -327,20 +375,51 @@ void main()
                 // separably. R=1 is interpolating/sharp; R=0 is the smoother
                 // endpoint used by the SSC paper for its best-quality result.
                 float R = clamp(control.sharpness, 0.0f, 1.0f);
-                vec4 source = dodgson_color(
-                    source_eye, source_pixel, R
+                vec4 source = dodgson_resolved_value(
+                    source_eye, source_pixel, R, false
                 );
-                cache_statistics source_stats =
-                    dodgson_cache_statistics(
-                    source_eye, source_pixel, R
+                vec4 source_moments = dodgson_resolved_value(
+                    source_eye, source_pixel, R, true
                 );
-                // Paper Eq. (5-8): raw moments use each stable slot's
-                // effective radiance count c_s. The target estimate is read
-                // directly from its cache pixel; no spatial neighbourhood is
-                // needed, which avoids the blur the sample cache was designed
-                // to eliminate.
-                cache_statistics target_stats =
-                    load_cache_statistics(target_eye, pixel);
+                resolved_statistics source_stats = empty_statistics();
+                if(valid_resolved_statistics(source, source_moments))
+                {
+                    source_stats.first_moment = source.rgb;
+                    source_stats.second_moment =
+                        max(source_moments.rgb, vec3(0.0f));
+                    source_stats.effective_count = source_moments.a;
+                }
+
+                // The current eye's resolved raw moments use the paper's 3x3
+                // kernel: center weight 1 and neighbour weight 1-R. Invalid
+                // and out-of-bounds texels do not contribute to normalization.
+#ifdef SSC_STEREO_VALIDATE
+                resolved_statistics target_stats =
+                    reference_target_neighborhood_statistics(
+                        target_eye, pixel, R
+                    );
+                resolved_statistics target_center =
+                    load_resolved_statistics(target_eye, pixel);
+                vec3 first_tolerance = 1e-6f *
+                    max(vec3(1.0f), abs(target_stats.first_moment));
+                vec3 second_tolerance = 1e-6f *
+                    max(vec3(1.0f), abs(target_stats.second_moment));
+                neighborhood_changed =
+                    any(greaterThan(
+                        abs(target_stats.first_moment -
+                            target_center.first_moment),
+                        first_tolerance
+                    )) || any(greaterThan(
+                        abs(target_stats.second_moment -
+                            target_center.second_moment),
+                        second_tolerance
+                    ));
+#else
+                resolved_statistics target_stats =
+                    target_neighborhood_statistics(
+                        target_eye, pixel, R
+                    );
+#endif
 
                 float target_variance = max(
                     dot(
@@ -358,7 +437,7 @@ void main()
                             target_stats.first_moment,
                     vec3(1.0f)
                 );
-                if(source.a > 0.0f &&
+                if(target.a > 0.0f && source.a > 0.0f &&
                    source_stats.effective_count > 0.0f &&
                    target_stats.effective_count > 0.0f &&
                    !isnan(denominator) &&
@@ -406,6 +485,8 @@ void main()
     {
         atomicAdd(stereo_stats.values[24u + eye_offset], 1u);
     }
+    if(neighborhood_changed)
+        atomicAdd(stereo_stats.values[26u + eye_offset], 1u);
 #else
     if(target_eye == 0u)
         imageStore(left_output, pixel, fused);

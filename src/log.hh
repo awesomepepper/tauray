@@ -3,6 +3,7 @@
 #define LOG_HH
 #include "math.hh"
 #include <string>
+#include <sstream>
 #include <chrono>
 #include <iostream>
 #include <iomanip>
@@ -75,6 +76,7 @@ extern bool enabled_log_types[5];
 extern std::ostream* log_output_streams[5];
 
 void apply_color(log_type type, std::ostream& os);
+void write_log_line(log_type type, const std::string& line);
 
 template<typename... Args>
 void log_message(
@@ -89,19 +91,17 @@ void log_message(
             std::chrono::system_clock::now();
         std::chrono::system_clock::duration d = now - get_initial_time();
 
-        std::ostream& o = *log_output_streams[(uint32_t)type];
-
-        apply_color(type, o);
+        std::ostringstream line_stream;
         if(type != log_type::TIMING)
         {
-            o << "[" << std::fixed << std::setprecision(3) <<
+            line_stream << "[" << std::fixed << std::setprecision(3) <<
                 std::chrono::duration_cast<
                     std::chrono::milliseconds
                 >(d).count()/1000.0
                 << "](" << file << ":" << line << ") ";
         }
-        o << make_string(rest...) << std::endl;
-        apply_color(log_type::GENERAL, o);
+        line_stream << make_string(rest...);
+        write_log_line(type, line_stream.str());
     }
 }
 

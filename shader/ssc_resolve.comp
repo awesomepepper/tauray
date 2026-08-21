@@ -113,13 +113,16 @@ void main()
     );
     vec3 color_sum = vec3(0.0f);
     vec3 second_moment_sum = vec3(0.0f);
-    float contributing_samples = 0.0f;
+    float effective_count = 0.0f;
 
     camera_data cam = camera.pairs[control.camera_index].current;
     float nearest_depth = 3.402823466e+38f;
     uvec4 nearest_hit = uvec4(SSC_INVALID_ID);
     uvec4 environment_hit = uvec4(SSC_INVALID_ID);
     bool has_environment_hit = false;
+#ifdef SSC_DEBUG_STATS
+    bool nearest_hit_has_radiance = false;
+#endif
 
     for(uint slot = 0u; slot < control.slots; ++slot)
     {
@@ -148,23 +151,18 @@ void main()
         bool valid_radiance = ssc_valid_radiance(radiance);
         if(valid_radiance)
         {
-            // Spatial reconstruction is an equal-weight average over stable
-            // samples. radiance.a controls only the temporal running mean of
-            // this slot; using it here would bias pixels toward slots that
-            // happened to receive more shading invocations.
-            color_sum += radiance.rgb;
-            second_moment_sum += radiance.rgb * radiance.rgb;
-            contributing_samples += 1.0f;
-        }
-        else
-        {
-            // Feature buffers must describe a sample that contributed to the
-            // reconstructed color. In particular, after the masked 1 spp
-            // fallback this makes its current-frame primary hit authoritative
-            // over visible-but-unshaded cache records.
-            continue;
+            // Paper Eq. (5-8) and the reference implementation weight each
+            // stable estimate by its effective shading count c_s.
+            color_sum += radiance.a * radiance.rgb;
+            second_moment_sum +=
+                radiance.a * radiance.rgb * radiance.rgb;
+            effective_count += radiance.a;
         }
 
+        // Stable geometry is selected from every visible record, independently
+        // of whether that record has accumulated radiance yet. This keeps the
+        // closest visibility sample authoritative during cold starts and after
+        // disocclusion while the strict adaptive shading budget catches up.
         if(ssc_is_environment(hit))
         {
             if(!has_environment_hit)
@@ -211,40 +209,89 @@ void main()
         {
             nearest_depth = depth;
             nearest_hit = hit;
+#ifdef SSC_DEBUG_STATS
+            nearest_hit_has_radiance = valid_radiance;
+#endif
         }
     }
 
-    vec3 color = contributing_samples > 0.0f ?
-        color_sum / contributing_samples : vec3(0.0f);
-    vec3 second_moment = contributing_samples > 0.0f ?
-        second_moment_sum / contributing_samples : vec3(0.0f);
+    vec3 color = effective_count > 0.0f ?
+        color_sum / effective_count : vec3(0.0f);
+    vec3 second_moment = effective_count > 0.0f ?
+        second_moment_sum / effective_count : vec3(0.0f);
     if(nearest_depth >= 3.402823466e+38f &&
        has_environment_hit)
         nearest_hit = environment_hit;
 #ifdef SSC_DEBUG_STATS
+    // Keep an intentionally separate reduction in the diagnostics variant so
+    // future changes to the production path cannot silently alter its c_s
+    // weighting contract.
+    vec3 reference_color_sum = vec3(0.0f);
+    vec3 reference_second_moment_sum = vec3(0.0f);
+    float reference_effective_count = 0.0f;
+    for(uint slot = 0u; slot < control.slots; ++slot)
+    {
+        if((visible & (1u << slot)) == 0u)
+            continue;
+        vec4 reference_radiance = imageLoad(
+            cache_radiance, ivec3(pixel, int(slot))
+        );
+        if(!ssc_valid_radiance(reference_radiance))
+            continue;
+        reference_color_sum +=
+            reference_radiance.rgb * reference_radiance.a;
+        reference_second_moment_sum +=
+            reference_radiance.rgb * reference_radiance.rgb *
+            reference_radiance.a;
+        reference_effective_count += reference_radiance.a;
+    }
+    vec3 reference_color = reference_effective_count > 0.0f ?
+        reference_color_sum / reference_effective_count : vec3(0.0f);
+    vec3 reference_second_moment = reference_effective_count > 0.0f ?
+        reference_second_moment_sum / reference_effective_count :
+        vec3(0.0f);
+    vec3 color_tolerance =
+        1e-5f * max(vec3(1.0f), abs(reference_color));
+    vec3 moment_tolerance =
+        1e-5f * max(vec3(1.0f), abs(reference_second_moment));
+    if(any(greaterThan(abs(color - reference_color), color_tolerance)) ||
+       any(greaterThan(
+           abs(second_moment - reference_second_moment),
+           moment_tolerance
+       )) || abs(effective_count - reference_effective_count) >
+           1e-5f * max(1.0f, reference_effective_count))
+    {
+        SSC_STATS_INC(resolve_reference_mismatch);
+    }
+    if(nearest_depth < 3.402823466e+38f &&
+       !nearest_hit_has_radiance)
+    {
+        SSC_STATS_INC(resolve_nearest_unshaded_hits);
+    }
+
     bool finite_resolve =
         !any(isnan(color)) && !any(isinf(color)) &&
         !any(isnan(second_moment)) &&
         !any(isinf(second_moment)) &&
-        !isnan(contributing_samples) && !isinf(contributing_samples);
+        !isnan(effective_count) && !isinf(effective_count);
     if(!finite_resolve)
     {
         SSC_STATS_INC(nonfinite_radiance);
         color = vec3(0.0f);
         second_moment = vec3(0.0f);
-        contributing_samples = 0.0f;
+        effective_count = 0.0f;
     }
-    if(contributing_samples <= 0.0f)
+    if(effective_count <= 0.0f)
         SSC_STATS_INC(empty_resolve_pixels);
 #endif
 
     imageStore(
         output_color, pixel,
-        vec4(color, contributing_samples > 0.0f ? 1.0f : 0.0f)
+        vec4(color, effective_count > 0.0f ? 1.0f : 0.0f)
     );
     imageStore(
         output_moments, pixel,
-        vec4(second_moment, contributing_samples)
+        vec4(second_moment, effective_count)
     );
     imageStore(
         output_depth, pixel,

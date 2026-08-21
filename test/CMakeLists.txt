@@ -11,6 +11,24 @@ set_tests_properties(ssc_cpu_test PROPERTIES
     TIMEOUT 10
 )
 
+add_executable(log_atomicity_test
+    log_atomicity_test.cc
+    "${CMAKE_SOURCE_DIR}/src/log.cc"
+)
+target_compile_features(log_atomicity_test PRIVATE cxx_std_17)
+target_include_directories(log_atomicity_test PRIVATE
+    "${CMAKE_SOURCE_DIR}/src"
+)
+target_link_libraries(log_atomicity_test PRIVATE
+    glm::glm
+    Threads::Threads
+)
+add_test(NAME log_atomicity_test COMMAND log_atomicity_test)
+set_tests_properties(log_atomicity_test PROPERTIES
+    LABELS "ssc;cpu;logging"
+    TIMEOUT 20
+)
+
 option(
     TAURAY_ENABLE_GPU_TESTS
     "Enable Tauray tests that require an available Vulkan ray-tracing GPU."

@@ -12,9 +12,10 @@
 
 layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
 layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray cache_radiance;
-// Entries 0..12 are logarithmic importance bins. Entry 13 counts the
-// rotating 4x4 baseline samples and entry 14 counts mandatory c_s=0
-// samples. Both classes are excluded from the regular histogram.
+// All candidates share one 15-entry priority histogram and therefore one
+// global budget. Priority 0 is the rotating 4x4 baseline, priority 1 is an
+// unshaded/invalid sample, and priorities 2..14 are the 13 logarithmic
+// importance bins.
 layout(binding = 2, set = 0, r32ui) uniform uimage2D histogram;
 // The previous frame's positive-float bit range maps this frame's bins. This
 // frame atomically gathers the range used on the next frame.
@@ -48,7 +49,9 @@ uint least_shaded_slot(ivec2 pixel, uint candidates)
         float count = imageLoad(
             cache_radiance, ivec3(pixel, int(slot))
         ).a;
-        if(count < best_count)
+        if(isnan(count) || isinf(count) || count <= 0.0f)
+            count = 0.0f;
+        if(best_slot == SSC_INVALID_ID || count < best_count)
         {
             best_count = count;
             best_slot = slot;
@@ -119,21 +122,12 @@ void main()
             unshaded |= bit;
     }
 
-    uint mandatory_count = uint(bitCount(unshaded));
-    if(mandatory_count != 0u)
-        imageAtomicAdd(
-            histogram, ivec2(14, 0), mandatory_count
-        );
-
     uint baseline_slot = SSC_INVALID_ID;
     uint block_index =
         (uint(pixel.y) & 3u) * 4u + (uint(pixel.x) & 3u);
-    if(mandatory_count == 0u &&
-       block_index == control.sample_index % 16u)
+    if(block_index == control.sample_index % 16u)
     {
         baseline_slot = least_shaded_slot(pixel, visible);
-        if(baseline_slot != SSC_INVALID_ID)
-            imageAtomicAdd(histogram, ivec2(13, 0), 1u);
     }
 
     for(uint slot = 0u; slot < control.slots; ++slot)
@@ -153,9 +147,15 @@ void main()
         imageAtomicMax(
             current_max, ivec2(0), importance_bits
         );
-        if(slot == baseline_slot || (unshaded & bit) != 0u)
-            continue;
-        uint bin = importance_bin(importance);
-        imageAtomicAdd(histogram, ivec2(int(bin), 0), 1u);
+        uint priority;
+        if(slot == baseline_slot)
+            priority = 0u;
+        else if((unshaded & bit) != 0u)
+            priority = 1u;
+        else
+            priority = 2u + importance_bin(importance);
+        imageAtomicAdd(
+            histogram, ivec2(int(priority), 0), 1u
+        );
     }
 }

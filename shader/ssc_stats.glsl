@@ -37,6 +37,15 @@ layout(binding = 15, set = 0, scalar) buffer ssc_stats_buffer
     uint worklist_overflow;
     uint invalid_masks;
     uint invalid_first_hits;
+
+    // Resolve-only reference checks. The first counter detects divergence
+    // between the production c_s-weighted reduction and an independent
+    // debug reduction. The second records pixels whose closest finite hit is
+    // visible but has no valid radiance yet.
+    uint resolve_reference_mismatch;
+    uint resolve_nearest_unshaded_hits;
+    uint reserved_0;
+    uint reserved_1;
 } ssc_stats;
 
 #define SSC_STATS_INC(member) atomicAdd(ssc_stats.member, 1u)

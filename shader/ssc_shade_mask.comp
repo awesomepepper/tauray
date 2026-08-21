@@ -76,7 +76,9 @@ uint select_least_shaded(ivec2 pixel, uint candidates)
         float count = imageLoad(
             cache_radiance, ivec3(pixel, int(slot))
         ).a;
-        if(count < best_count)
+        if(isnan(count) || isinf(count) || count <= 0.0f)
+            count = 0.0f;
+        if(best_slot == SSC_INVALID_ID || count < best_count)
         {
             best_count = count;
             best_slot = slot;
@@ -139,21 +141,6 @@ uint importance_bin(float importance)
     return min(uint(floor(normalized * 13.0f)), 12u);
 }
 
-void add_least_shaded(
-    ivec2 pixel,
-    uint visible,
-    uint count,
-    inout uint selected
-){
-    for(uint i = 0u; i < count; ++i)
-    {
-        uint slot = select_least_shaded(pixel, visible & ~selected);
-        if(slot == SSC_INVALID_ID)
-            return;
-        selected |= 1u << slot;
-    }
-}
-
 void main()
 {
     ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
@@ -192,24 +179,14 @@ void main()
                 unshaded |= bit;
         }
 
-        // Every c_s=0 sample is mandatory. Newly created stable samples are
-        // initialized immediately, accounted separately, and do not consume
-        // the regular adaptive budget.
-        if(unshaded != 0u)
-        {
-            selected |= unshaded;
-            SSC_STATS_ADD(
-                shade_forced, uint(bitCount(unshaded))
-            );
-        }
-
-        // A rotating 4x4 baseline prevents persistent holes. The global
-        // histogram pass has already excluded these baseline entries.
+        // The rotating baseline, unshaded/invalid samples, and the regular
+        // importance bins are mutually exclusive priorities in one global
+        // budget. In particular, adaptive mode never emits forced work.
         uint block_index =
             (uint(pixel.y) & 3u) * 4u + (uint(pixel.x) & 3u);
-        if(unshaded == 0u &&
-           block_index == control.sample_index % 16u)
-            add_least_shaded(pixel, visible, 1u, selected);
+        uint baseline_slot = SSC_INVALID_ID;
+        if(block_index == control.sample_index % 16u)
+            baseline_slot = select_least_shaded(pixel, visible);
 
         uvec4 threshold_data = imageLoad(threshold, ivec2(0));
         uint crossing_bin = threshold_data.x;
@@ -217,12 +194,20 @@ void main()
         for(uint slot = 0u; slot < control.slots; ++slot)
         {
             uint bit = 1u << slot;
-            if((visible & bit) == 0u || (selected & bit) != 0u)
+            if((visible & bit) == 0u)
                 continue;
-            float count = imageLoad(
-                cache_radiance, ivec3(pixel, int(slot))
-            ).a;
-            uint bin = importance_bin(sample_importance(count));
+            uint bin;
+            if(slot == baseline_slot)
+                bin = 0u;
+            else if((unshaded & bit) != 0u)
+                bin = 1u;
+            else
+            {
+                float count = imageLoad(
+                    cache_radiance, ivec3(pixel, int(slot))
+                ).a;
+                bin = 2u + importance_bin(sample_importance(count));
+            }
             if(bin < crossing_bin ||
                (bin == crossing_bin &&
                 dither(pixel, slot) < crossing_probability))

@@ -594,7 +594,7 @@ SSC 选项如下：
 | `--ssc.density-tolerance=<number>` | `1` | 增加或删除 sample 前允许的 density 误差。 |
 | `--ssc.trace-mode=<single|multi|adaptive>` | `adaptive` | `single` 轮换验证一个驻留 sample，`multi` 验证所有驻留 sample，`adaptive` 使用深度/轮廓测试并辅以后台验证。 |
 | `--ssc.shade-mode=<single|multi|adaptive>` | `adaptive` | `single` 为每像素 shading 一个可见 sample，`multi` shading 所有可见 sample，`adaptive` 在全局预算下优先处理历史较少的 sample。 |
-| `--ssc.shading-rate=<0..1>` | `0.70` | 常规 adaptive-shading 预算，单位是每个输出像素的预期 shading invocation 数。强制处理的新 sample 不占该预算，并单独计入 `shade_forced`。 |
+| `--ssc.shading-rate=<0..1>` | `0.70` | adaptive shading 的总预算，单位是每个输出像素的预期 shading invocation 数。4×4 baseline、新建 sample 和普通 importance 候选都占用同一预算。 |
 | `--ssc.reprojection-mode=<two-pass|single-pass>` | `two-pass` | 重投影 cache sample。Two-pass 先确定 slot ownership，再复制完整 payload。 |
 | `--ssc.max-history=<integer>` | `0` | radiance history count 上限。0 表示无上限 running average；非零值必须至少为 1。 |
 | `--ssc.stereo-mode=<auto|off>` | `auto` | `auto` 会融合恰好两个视图；`off` 禁用融合。 |
@@ -613,12 +613,19 @@ History invalidation 会区分 geometry 与 shading 变化。相机移动和普�
 保留稳定 first hit，但清除累计 radiance。以新的分辨率、视图布局或 slot 数重新创建
 renderer 时，也会从空 cache 开始。
 
+Adaptive shading 不执行预算外 fallback。因此当 shading rate 小于 1 时，空 cache 或
+hard history reset 后可能暂时有部分像素没有 radiance estimate；这些像素由
+`empty_resolve_pixels` 报告，并会随着高优先级的未着色 sample 在后续帧被选中而收敛。
+兼容字段 `shade_forced` 仍保留在 `SSC_STATS` 中，但在 adaptive 模式下恒为 0。
+
 SSC 会把 native cache resolve 为 Tauray 的标准 G-buffer：color、
 diffuse/specular lighting、albedo、material、normal、position/depth、
 screen motion、instance ID、emission 和 luminance moments。因此现有 tonemap、
 TAA、SVGF 与 BMFR 会通过和普通 path tracer 相同的后处理链消费 SSC 输出。
 Stereo fusion 写入独立的 color image，不会修改任一眼的 native cache 或 feature
-buffer。
+buffer。Resolve color 保存按 `c_s` 加权的一阶 raw moment；SSC moments target 的
+RGB 通道保存对应的按 `c_s` 加权二阶 raw moment，alpha 通道保存该像素的总
+effective sample count `sum(c_s)`。
 
 由于两个 parity 都要为每个 slot 保留 first-hit（其中打包了 RNG 状态）和 radiance
 数据，该 cache 的 device-memory 开销较高。1920x1080、12 slots 的默认配置下，

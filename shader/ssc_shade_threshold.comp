@@ -11,7 +11,7 @@
 #include "ssc_control.glsl"
 
 layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D histogram;
-// x: crossing bin (13 means all candidates)
+// x: crossing priority (15 means all candidates)
 // y: floatBitsToUint(probability within crossing bin)
 // z: selected entries in higher-priority bins
 // w: rounded requested global budget (diagnostic)
@@ -21,23 +21,17 @@ layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 
 void main()
 {
-    // The rotating 4x4 baseline is preselected regular work, so it consumes
-    // the regular budget. Mandatory c_s=0 samples are deliberately not
-    // subtracted here: they are forced work outside the requested budget and
-    // are reported separately by shade_forced.
+    // Baseline, unshaded/invalid, and ordinary importance candidates all
+    // consume the same requested global budget.
     float requested_float = max(control.shading_rate, 0.0f) *
         float(control.display_size.x * control.display_size.y);
     uint requested = uint(floor(requested_float + 0.5f));
-    uint baseline_count = imageLoad(histogram, ivec2(13, 0)).x;
-    float remaining_budget = max(
-        float(requested) - float(baseline_count),
-        0.0f
-    );
+    float remaining_budget = float(requested);
 
     uint selected_before = 0u;
-    uint crossing_bin = 13u;
+    uint crossing_bin = 15u;
     float crossing_probability = 0.0f;
-    for(uint bin = 0u; bin < 13u; ++bin)
+    for(uint bin = 0u; bin < 15u; ++bin)
     {
         uint count = imageLoad(
             histogram, ivec2(int(bin), 0)
