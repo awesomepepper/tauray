@@ -223,6 +223,8 @@ private:
     // Traces rays for spatial reuse candidates & calculates MIS weights.
     compute_pipeline spatial_trace;
     push_descriptor_set spatial_trace_set;
+    compute_pipeline hybrid_resolve_mis;
+    push_descriptor_set hybrid_resolve_mis_set;
     int selection_tile_size;
 
     // Gathers spatial samples and writes the final shade.
@@ -235,8 +237,8 @@ private:
     // float half_jacobian
     std::optional<texture> spatial_mis_data;
     std::optional<texture> spatial_candidate_color;
+    std::optional<texture> spatial_candidate_jacobian;
     std::optional<texture> spatial_candidate_path_probability;
-
     // Sample colors must be ping-ponged across spatial gather. Reading and
     // writing a single storage image through separate descriptors would not
     // establish a defined per-pixel imageLoad-before-imageStore ordering.
@@ -314,6 +316,10 @@ private:
     timer canonical_timer;
     timer temporal_timer;
     timer trace_timer;
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+    timer hybrid_retrace_timer;
+    timer hybrid_resolve_mis_timer;
+#endif
     timer gather_timer;
 };
 

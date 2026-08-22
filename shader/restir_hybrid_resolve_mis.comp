@@ -1,0 +1,4 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+#define RESTIR_HYBRID_REGULAR
+#include "restir_hybrid_resolve_mis_impl.glsl"

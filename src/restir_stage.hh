@@ -254,6 +254,10 @@ private:
     // Traces rays for spatial reuse candidates & calculates MIS weights.
     compute_pipeline spatial_trace;
     push_descriptor_set spatial_trace_set;
+    // HYBRID_SHIFT resolves pairwise MIS in a second, ray-free dispatch so
+    // variable path replay does not keep shared-reduction state live.
+    compute_pipeline hybrid_resolve_mis;
+    push_descriptor_set hybrid_resolve_mis_set;
     int selection_tile_size;
 
     // Gathers spatial samples and writes the final shade.
@@ -266,7 +270,10 @@ private:
     // float half_jacobian
     std::optional<texture> spatial_mis_data;
     std::optional<texture> spatial_candidate_color;
-
+    // Full-radiance Hybrid stores its shifted base-path Jacobian in the
+    // candidate color alpha. Demodulated output needs that alpha, so only
+    // that variant allocates this compact sidecar.
+    std::optional<texture> spatial_candidate_jacobian;
     // Sample colors must be ping-ponged across spatial gather. Binding one
     // storage image through separate input/output descriptors is an alias that
     // does not establish a defined imageLoad-before-imageStore order.
@@ -338,6 +345,10 @@ private:
     timer canonical_timer;
     timer temporal_timer;
     timer trace_timer;
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+    timer hybrid_retrace_timer;
+    timer hybrid_resolve_mis_timer;
+#endif
     timer gather_timer;
 };
 

@@ -155,6 +155,8 @@ stereo_restir_v2_native_stage::stereo_restir_v2_native_stage(
     temporal_set(dev),
     spatial_trace(dev),
     spatial_trace_set(dev),
+    hybrid_resolve_mis(dev),
+    hybrid_resolve_mis_set(dev),
     spatial_gather(dev),
     spatial_gather_set(dev),
     current_buffers(current_buffers),
@@ -171,6 +173,10 @@ stereo_restir_v2_native_stage::stereo_restir_v2_native_stage(
     canonical_timer(dev, "restir canonical"),
     temporal_timer(dev, "restir temporal"),
     trace_timer(dev, "restir trace"),
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+    hybrid_retrace_timer(dev, "restir hybrid retrace"),
+    hybrid_resolve_mis_timer(dev, "restir hybrid resolve mis"),
+#endif
     gather_timer(dev, "restir gather")
 {
     if(this->opt.passes == 0)
@@ -524,6 +530,7 @@ stereo_restir_v2_native_stage::stereo_restir_v2_native_stage(
     set.set_binding_params("spatial_selection", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
     set.set_binding_params("spatial_candidates", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
     set.set_binding_params("mis_data", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
+    set.set_binding_params("spatial_candidate_jacobian", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
     set.set_binding_params("spatial_path_probability", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
     set.set_binding_params("out_sample_color", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
     set.set_binding_params("accumulation_color", 1, vk::DescriptorBindingFlagBits::ePartiallyBound);
@@ -601,16 +608,51 @@ stereo_restir_v2_native_stage::stereo_restir_v2_native_stage(
             vk::ImageLayout::eGeneral,
             vk::SampleCountFlagBits::e1
         );
+        if(opt.shift_map == HYBRID_SHIFT && opt.demodulated_output)
+        {
+            spatial_candidate_jacobian.emplace(
+                dev,
+                size,
+                max(opt.spatial_samples, 1u),
+                vk::Format::eR32Sfloat,
+                0, nullptr,
+                vk::ImageTiling::eOptimal,
+                vk::ImageUsageFlagBits::eStorage,
+                vk::ImageLayout::eGeneral,
+                vk::SampleCountFlagBits::e1
+            );
+        }
     }
 
     if(opt.spatial_samples > 0)
     { // SPATIAL TRACE
-        shader_source shader = {"shader/stereo_restir_v2_spatial_trace.comp", defines};
+        shader_source shader = {
+            opt.shift_map == HYBRID_SHIFT ?
+                "shader/stereo_restir_v2_hybrid_trace.comp" :
+                "shader/stereo_restir_v2_spatial_trace.comp",
+            defines
+        };
         SET_BINDING_PARAMS(spatial_trace_set);
         spatial_trace.init(
             shader,
             {
                 &spatial_trace_set,
+                &ss.get_descriptors(),
+                &ss.get_raster_descriptors()
+            }
+        );
+    }
+
+    if(opt.spatial_samples > 0 && opt.shift_map == HYBRID_SHIFT)
+    { // HYBRID RESOLVE MIS
+        shader_source shader = {
+            "shader/stereo_restir_v2_hybrid_resolve_mis.comp", defines
+        };
+        SET_BINDING_PARAMS(hybrid_resolve_mis_set);
+        hybrid_resolve_mis.init(
+            shader,
+            {
+                &hybrid_resolve_mis_set,
                 &ss.get_descriptors(),
                 &ss.get_raster_descriptors()
             }
@@ -968,6 +1010,14 @@ void stereo_restir_v2_native_stage::update(uint32_t frame_index)
             vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
             vk::AccessFlagBits::eShaderWrite
         );
+        if(spatial_candidate_jacobian)
+        {
+            image_barrier(
+                cmd, spatial_candidate_jacobian,
+                vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
+                vk::AccessFlagBits::eShaderWrite
+            );
+        }
         image_barrier(
             cmd, selection_data,
             vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
@@ -1005,6 +1055,14 @@ void stereo_restir_v2_native_stage::update(uint32_t frame_index)
                     vk::AccessFlagBits::eShaderRead,
                     vk::AccessFlagBits::eShaderWrite
                 );
+                if(spatial_candidate_jacobian)
+                {
+                    image_barrier(
+                        cmd, spatial_candidate_jacobian,
+                        vk::AccessFlagBits::eShaderRead,
+                        vk::AccessFlagBits::eShaderWrite
+                    );
+                }
                 image_barrier(
                     cmd, selection_data,
                     vk::AccessFlagBits::eShaderRead,
@@ -1058,6 +1116,18 @@ void stereo_restir_v2_native_stage::update(uint32_t frame_index)
         set.set_image("out_reservoir_rng_seeds_tex", *out_reservoir_data.rng_seeds); \
     if(out_reservoir_data.path_record.has_value()) \
         set.set_image("out_reservoir_path_record_tex", *out_reservoir_data.path_record); \
+    if(in_reservoir_data.ris_data.has_value()) \
+        set.set_image("in_reservoir_ris_data_tex", *in_reservoir_data.ris_data); \
+    if(in_reservoir_data.reconnection_data.has_value()) \
+        set.set_image("in_reservoir_reconnection_data_tex", *in_reservoir_data.reconnection_data); \
+    if(in_reservoir_data.reconnection_radiance.has_value()) \
+        set.set_image("in_reservoir_reconnection_radiance_tex", *in_reservoir_data.reconnection_radiance); \
+    if(in_reservoir_data.rng_seeds.has_value()) \
+        set.set_image("in_reservoir_rng_seeds_tex", *in_reservoir_data.rng_seeds); \
+    if(in_reservoir_data.path_record.has_value()) \
+        set.set_image("in_reservoir_path_record_tex", *in_reservoir_data.path_record); \
+
+#define BIND_INPUT_RESERVOIRS \
     if(in_reservoir_data.ris_data.has_value()) \
         set.set_image("in_reservoir_ris_data_tex", *in_reservoir_data.ris_data); \
     if(in_reservoir_data.reconnection_data.has_value()) \
@@ -1192,14 +1262,23 @@ void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, u
     trace_timer.begin(cmd, dev->id, frame_index);
     if(opt.spatial_samples > 0)
     {
-        spatial_trace_set.set_image("spatial_selection", *selection_data);
         spatial_trace_set.set_image_array("spatial_candidates", *spatial_candidate_color);
         spatial_trace_set.set_image_array("mis_data", *spatial_mis_data);
+        if(spatial_candidate_jacobian)
+        {
+            spatial_trace_set.set_image_array(
+                "spatial_candidate_jacobian", *spatial_candidate_jacobian
+            );
+        }
         spatial_trace_set.set_image_array("spatial_path_probability", *spatial_candidate_path_probability);
+        if(opt.shift_map != HYBRID_SHIFT)
+            spatial_trace_set.set_image("spatial_selection", *selection_data);
 
-        auto& set = spatial_trace_set;
-        BIND_RESERVOIRS
-        USED_BUFFERS
+        {
+            auto& set = spatial_trace_set;
+            BIND_RESERVOIRS
+            USED_BUFFERS
+        }
 
         spatial_trace.bind(cmd);
         spatial_trace.push_descriptors(cmd, spatial_trace_set, 0);
@@ -1215,7 +1294,83 @@ void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, u
 
         spatial_trace.push_constants(cmd, pc);
         uvec3 wg = uvec3((ivec2(size) + selection_tile_size-1) / selection_tile_size, 1);
+        if(opt.shift_map == HYBRID_SHIFT)
+        {
+            TR_GPU_LABEL_BEGIN(*dev, cmd, "Stereo ReSTIR v2 Hybrid Trace");
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+            hybrid_retrace_timer.begin(cmd, dev->id, frame_index);
+#endif
+        }
         cmd.dispatch(wg.x, wg.y, wg.z);
+        if(opt.shift_map == HYBRID_SHIFT)
+        {
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+            hybrid_retrace_timer.end(cmd, dev->id, frame_index);
+#endif
+            TR_GPU_LABEL_END(*dev, cmd);
+
+            image_barrier(
+                cmd, spatial_mis_data,
+                vk::AccessFlagBits::eShaderWrite,
+                vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite
+            );
+            image_barrier(
+                cmd, spatial_candidate_color,
+                vk::AccessFlagBits::eShaderWrite,
+                vk::AccessFlagBits::eShaderRead
+            );
+            if(spatial_candidate_jacobian)
+            {
+                image_barrier(
+                    cmd, spatial_candidate_jacobian,
+                    vk::AccessFlagBits::eShaderWrite,
+                    vk::AccessFlagBits::eShaderRead
+                );
+            }
+            hybrid_resolve_mis_set.set_image(
+                "spatial_selection", *selection_data
+            );
+            hybrid_resolve_mis_set.set_image_array(
+                "spatial_candidates", *spatial_candidate_color
+            );
+            hybrid_resolve_mis_set.set_image_array(
+                "mis_data", *spatial_mis_data
+            );
+            if(spatial_candidate_jacobian)
+            {
+                hybrid_resolve_mis_set.set_image_array(
+                    "spatial_candidate_jacobian", *spatial_candidate_jacobian
+                );
+            }
+            {
+                auto& set = hybrid_resolve_mis_set;
+                BIND_INPUT_RESERVOIRS
+                USED_BUFFERS
+            }
+
+            TR_GPU_LABEL_BEGIN(
+                *dev, cmd, "Stereo ReSTIR v2 Hybrid Resolve MIS"
+            );
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+            hybrid_resolve_mis_timer.begin(cmd, dev->id, frame_index);
+#endif
+            hybrid_resolve_mis.bind(cmd);
+            hybrid_resolve_mis.push_descriptors(
+                cmd, hybrid_resolve_mis_set, 0
+            );
+            hybrid_resolve_mis.set_descriptors(
+                cmd, scene_data->get_descriptors(), 0, 1
+            );
+            hybrid_resolve_mis.set_descriptors(
+                cmd, scene_data->get_raster_descriptors(), 0, 2
+            );
+            hybrid_resolve_mis.push_constants(cmd, pc);
+            cmd.dispatch(wg.x, wg.y, wg.z);
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+            hybrid_resolve_mis_timer.end(cmd, dev->id, frame_index);
+#endif
+            TR_GPU_LABEL_END(*dev, cmd);
+        }
     }
 
     if(opt.spatial_samples > 0)
@@ -1227,7 +1382,7 @@ void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, u
         );
         image_barrier(
             cmd, spatial_candidate_color,
-            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
             vk::AccessFlagBits::eShaderRead
         );
         image_barrier(
