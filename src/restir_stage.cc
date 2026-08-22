@@ -766,7 +766,8 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
         canonical_push_constant_buffer pc;
         pc.config = config;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes + pass_index;
+        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes +
+            pass_index + opt.rng_seed;
         pc.first_pass = pass_index == 0;
 
         canonical.push_constants(cmd, pc);
@@ -809,7 +810,7 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
         pc.search_base_radius = opt.temporal_search_base_radius;
         pc.search_widening = opt.temporal_search_widening;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = frame_counter * opt.passes + pass_index;
+        pc.sample_index = frame_counter * opt.passes + pass_index + opt.rng_seed;
 
         scene* cur_scene = scene_data->get_scene();
         std::vector<entity> camera_entities = get_sorted_cameras(*cur_scene);
@@ -865,7 +866,8 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
         spatial_trace_push_constant_buffer pc;
         pc.config = config;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes + pass_index;
+        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes +
+            pass_index + opt.rng_seed;
 
         spatial_trace.push_constants(cmd, pc);
         uvec3 wg = uvec3((ivec2(size) + selection_tile_size-1) / selection_tile_size, 1);
@@ -928,7 +930,8 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
         pc.config = config;
         pc.display_size = size;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes + pass_index;
+        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes +
+            pass_index + opt.rng_seed;
         pc.accumulated_samples = accumulated_samples;
         pc.initialize_output = (opt.accumulate && pass_index == 0) || !opt.accumulate ? 1 : 0;
         pc.accumulate_color = opt.accumulate || pass_index == int(opt.passes)-1 ? 1 : 0;

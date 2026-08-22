@@ -170,6 +170,7 @@ public:
 
         light_sampling_weights sampling_weights;
         int camera_index = 0;
+        uint32_t rng_seed = 0;
 
         bool expect_taa_jitter = false;
     };
