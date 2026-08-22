@@ -184,17 +184,33 @@ size_t count_gbuffer_array_layers(const std::vector<T>& targets)
 void profile_tick();
 void profile_tock(const char* message = "Tock: ");
 
+void begin_debug_label(
+    const tr::device& device,
+    vk::CommandBuffer cmd,
+    const char* name
+);
+void end_debug_label(const tr::device& device, vk::CommandBuffer cmd);
+
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+#define TR_GPU_LABEL_BEGIN(device, cmd, name) \
+    tr::begin_debug_label(device, cmd, name)
+#define TR_GPU_LABEL_END(device, cmd) tr::end_debug_label(device, cmd)
+#else
+#define TR_GPU_LABEL_BEGIN(device, cmd, name) do {} while(false)
+#define TR_GPU_LABEL_END(device, cmd) do {} while(false)
+#endif
+
 template<typename T>
 void set_debug_object_name(const tr::device& device, const T& vulkan_object, const char* name)
 {
     assert(device.ctx);
-    if (device.ctx->has_validation())
+    if (device.ctx->has_debug_utils())
     {
         vk::DebugUtilsObjectNameInfoEXT info{};
         info.objectHandle = (uint64_t)static_cast<typename T::CType>(vulkan_object);
         info.objectType = vulkan_object.objectType;
         info.pObjectName = name;
-        device.logical.setDebugUtilsObjectNameEXT(&info);
+        (void)device.logical.setDebugUtilsObjectNameEXT(&info);
     }
 }
 

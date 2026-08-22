@@ -17,6 +17,8 @@ option(TAURAY_ENABLE_GPU_TESTS
   "Register opt-in Vulkan GPU smoke tests (requires a ray-tracing GPU)" OFF)
 option(TAURAY_ENABLE_NRD
   "Build NVIDIA Real-Time Denoisers support for ReSTIR PT" OFF)
+option(TAURAY_ENABLE_GPU_PROFILING
+  "Enable Vulkan GPU labels and pipeline executable statistics" OFF)
 
 if(TAURAY_ENABLE_NRD AND CMAKE_VERSION VERSION_LESS 3.30)
   message(FATAL_ERROR "TAURAY_ENABLE_NRD requires CMake 3.30 or newer (NRI requirement)")
@@ -303,6 +305,9 @@ set(DATA_PATH "${CMAKE_INSTALL_PREFIX}/share/tauray")
 target_compile_definitions(tauray-core  PUBLIC "TR_RESOURCE_PATH=\"${DATA_PATH}\"")
 if(VULKAN_VALIDATION)
     target_compile_definitions(tauray-core PUBLIC ENABLE_VULKAN_VALIDATION)
+endif()
+if(TAURAY_ENABLE_GPU_PROFILING)
+    target_compile_definitions(tauray-core PUBLIC TAURAY_ENABLE_GPU_PROFILING=1)
 endif()
 
 target_compile_features(tauray-core PUBLIC cxx_std_17)

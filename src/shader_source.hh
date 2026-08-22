@@ -34,6 +34,9 @@ struct shader_source
     std::map<std::string /* name */, binding_info> bindings;
     std::vector<vk::PushConstantRange> push_constant_ranges;
     std::vector<uint32_t> data;
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+    std::string debug_name;
+#endif
 
     static void clear_binary_cache();
 };

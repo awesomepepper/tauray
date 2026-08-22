@@ -1077,6 +1077,7 @@ void stereo_restir_v2_native_stage::record_canonical_pass(vk::CommandBuffer cmd,
 
     uvec2 size = current_buffers.albedo.size;
 
+    TR_GPU_LABEL_BEGIN(*dev, cmd, "Stereo ReSTIR v2 Canonical");
     canonical_timer.begin(cmd, dev->id, frame_index);
     { // CANONICAL
         canonical_set.set_image(
@@ -1116,8 +1117,10 @@ void stereo_restir_v2_native_stage::record_canonical_pass(vk::CommandBuffer cmd,
         );
     }
     canonical_timer.end(cmd, dev->id, frame_index);
+    TR_GPU_LABEL_END(*dev, cmd);
 
     uint64_t frame_counter = dev->ctx->get_frame_counter();
+    TR_GPU_LABEL_BEGIN(*dev, cmd, "Stereo ReSTIR v2 Temporal");
     temporal_timer.begin(cmd, dev->id, frame_index);
     if(pass_index == 0 && opt.temporal_reuse && valid_history_frame+1 == frame_counter)
     { // TEMPORAL
@@ -1172,6 +1175,7 @@ void stereo_restir_v2_native_stage::record_canonical_pass(vk::CommandBuffer cmd,
         );
     }
     temporal_timer.end(cmd, dev->id, frame_index);
+    TR_GPU_LABEL_END(*dev, cmd);
 
     reservoir_data_parity = 1-reservoir_data_parity;
 }
@@ -1184,6 +1188,7 @@ void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, u
 
     uvec2 size = current_buffers.albedo.size;
 
+    TR_GPU_LABEL_BEGIN(*dev, cmd, "Stereo ReSTIR v2 Spatial Trace");
     trace_timer.begin(cmd, dev->id, frame_index);
     if(opt.spatial_samples > 0)
     {
@@ -1237,6 +1242,7 @@ void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, u
         );
     }
     trace_timer.end(cmd, dev->id, frame_index);
+    TR_GPU_LABEL_END(*dev, cmd);
 
     // Temporal/canonical may have read the set that spatial gather is about
     // to overwrite. This is required even when spatial sampling is disabled.
@@ -1246,6 +1252,7 @@ void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, u
         vk::AccessFlagBits::eShaderWrite
     );
 
+    TR_GPU_LABEL_BEGIN(*dev, cmd, "Stereo ReSTIR v2 Gather");
     gather_timer.begin(cmd, dev->id, frame_index);
     {
         if(opt.spatial_samples > 0)
@@ -1304,6 +1311,7 @@ void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, u
         cmd.dispatch(wg.x, wg.y, wg.z);
     }
     gather_timer.end(cmd, dev->id, frame_index);
+    TR_GPU_LABEL_END(*dev, cmd);
 
     cached_sample_color_parity = 1-cached_sample_color_parity;
 

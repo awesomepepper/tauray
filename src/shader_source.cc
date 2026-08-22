@@ -95,6 +95,9 @@ shader_source::shader_source(
     const std::string& path,
     const std::map<std::string, std::string>& defines
 ){
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+    debug_name = path;
+#endif
     std::string res_path = get_resource_path(path);
     fs::path fs_path(res_path);
     std::string ext = fs_path.extension().string();
@@ -209,7 +212,16 @@ shader_source::shader_source(
 
         binaries[src] = *this;
     }
-    else operator=(it->second);
+    else
+    {
+        operator=(it->second);
+        // The binary cache is keyed by source text. Keep the call-site path
+        // even when two files compile to identical SPIR-V so profiler names
+        // remain useful.
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+        debug_name = path;
+#endif
+    }
 }
 
 void shader_source::clear_binary_cache()

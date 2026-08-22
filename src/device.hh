@@ -45,6 +45,7 @@ struct device
     vk::CommandPool present_pool;
     vk::CommandPool transfer_pool;
     vk::PipelineCache pp_cache;
+    bool has_pipeline_executable_properties = false;
     VmaAllocator allocator;
 };
 

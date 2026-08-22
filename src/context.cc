@@ -72,7 +72,7 @@ namespace tr
 context::context(const options& opt)
 :   image_array_layers(0), opt(opt), frame_counter(0),
     displayed_frame_counter(0), swapchain_index(0), frame_index(0),
-    is_displaying(true), timing(this), tracker(this)
+    is_displaying(true), debug_utils_enabled(false), timing(this), tracker(this)
 {}
 
 context::~context() {}
@@ -279,7 +279,8 @@ void context::init_vulkan(PFN_vkGetInstanceProcAddr getInstanceProcAddr)
     if(opt.enable_vulkan_validation)
     {
         validation_layers.push_back("VK_LAYER_KHRONOS_validation");
-        extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+        if(!has_extension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME, extensions))
+            extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
 
         std::vector<vk::LayerProperties> available_layers =
             vk::enumerateInstanceLayerProperties(vk::DispatchLoaderStatic());
@@ -305,6 +306,30 @@ void context::init_vulkan(PFN_vkGetInstanceProcAddr getInstanceProcAddr)
             }
         }
     }
+
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+    if(!has_extension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME, extensions))
+    {
+        std::vector<vk::ExtensionProperties> available_extensions =
+            vk::enumerateInstanceExtensionProperties(
+                nullptr, vk::DispatchLoaderStatic()
+            );
+        if(has_extension(
+            VK_EXT_DEBUG_UTILS_EXTENSION_NAME, available_extensions
+        )){
+            extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+        }
+        else
+        {
+            TR_WARN(
+                "GPU profiling enabled, but VK_EXT_debug_utils is unavailable; ",
+                "command and pipeline labels will be disabled."
+            );
+        }
+    }
+#endif
+    debug_utils_enabled =
+        has_extension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME, extensions);
 
     vk::ApplicationInfo app_info(
         "Tauray",
@@ -485,6 +510,31 @@ void context::init_devices()
             physical.enumerateDeviceExtensionProperties();
         std::vector<const char*> enabled_device_extensions =
             required_device_extensions;
+        device dev_data;
+
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+        vk::PhysicalDevicePipelineExecutablePropertiesFeaturesKHR
+            pipeline_executable_features{};
+        bool has_pipeline_executable_properties = has_extension(
+            VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME,
+            available_extensions
+        );
+        if(has_pipeline_executable_properties)
+        {
+            vk::PhysicalDeviceFeatures2 pipeline_feature_query{};
+            pipeline_feature_query.pNext = &pipeline_executable_features;
+            physical.getFeatures2(&pipeline_feature_query);
+            has_pipeline_executable_properties =
+                pipeline_executable_features.pipelineExecutableInfo;
+        }
+        if(has_pipeline_executable_properties)
+        {
+            enabled_device_extensions.push_back(
+                VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME
+            );
+            dev_data.has_pipeline_executable_properties = true;
+        }
+#endif
 
         // Request anisotropic filtering support
         feats.features.samplerAnisotropy = true;
@@ -507,7 +557,6 @@ void context::init_devices()
             vulkan_12_feats.pNext = nullptr;
 #endif
 
-        device dev_data;
         for(uint32_t i = 0; i < queue_family_props.size(); ++i)
         {
             auto flags = queue_family_props[i].queueFlags;
@@ -630,6 +679,14 @@ void context::init_devices()
                 enabled_device_extensions.data(),
                 nullptr
             );
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+            if(dev_data.has_pipeline_executable_properties)
+            {
+                pipeline_executable_features.pipelineExecutableInfo = VK_TRUE;
+                pipeline_executable_features.pNext = feats.pNext;
+                feats.pNext = &pipeline_executable_features;
+            }
+#endif
             device_create_info.pNext = &feats;
 
             dev_data.logical = create_device(physical, device_create_info);
@@ -785,6 +842,11 @@ void context::reset_image_views()
 bool context::has_validation() const
 {
     return validation_layers.size() > 0;
+}
+
+bool context::has_debug_utils() const
+{
+    return debug_utils_enabled;
 }
 
 void context::deinit_resources()

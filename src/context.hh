@@ -94,6 +94,7 @@ public:
     vk::Instance get_vulkan_instance() const;
 
     bool has_validation() const;
+    bool has_debug_utils() const;
 
 protected:
     virtual uint32_t prepare_next_image(uint32_t frame_index) = 0;
@@ -148,6 +149,7 @@ private:
     options opt;
     std::vector<const char*> validation_layers;
     vk::DebugUtilsMessengerEXT debug_messenger;
+    bool debug_utils_enabled;
     std::vector<device> devices;
     size_t display_device_index;
 

@@ -16,6 +16,37 @@ namespace fs = std::filesystem;
 namespace tr
 {
 
+void begin_debug_label(
+    const tr::device& device,
+    vk::CommandBuffer cmd,
+    const char* name
+){
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+    if(device.ctx && device.ctx->has_debug_utils())
+    {
+        vk::DebugUtilsLabelEXT label{};
+        label.pLabelName = name;
+        label.color = {{0.24f, 0.65f, 0.95f, 1.0f}};
+        cmd.beginDebugUtilsLabelEXT(label);
+    }
+#else
+    (void)device;
+    (void)cmd;
+    (void)name;
+#endif
+}
+
+void end_debug_label(const tr::device& device, vk::CommandBuffer cmd)
+{
+#ifdef TAURAY_ENABLE_GPU_PROFILING
+    if(device.ctx && device.ctx->has_debug_utils())
+        cmd.endDebugUtilsLabelEXT();
+#else
+    (void)device;
+    (void)cmd;
+#endif
+}
+
 vk::CommandBuffer begin_command_buffer(device& d)
 {
     vk::CommandBuffer cb = d.logical.allocateCommandBuffers({
