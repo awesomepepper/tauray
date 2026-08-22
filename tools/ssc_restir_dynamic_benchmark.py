@@ -74,6 +74,9 @@ LUMINANCE = (0.2126, 0.7152, 0.0722)
 HISTORICAL_EIGHT_METHOD_IMAGE_GENERATOR_SCRIPT_SHA256 = (
     "7e2ea1d82ec42317cbb40ab4860b0404b9a8c4232ef4d774582c8982f1669084"
 )
+SSC_APPEND_AND_NINE_METHOD_TIMING_GENERATOR_SCRIPT_SHA256 = (
+    "0852bd9f4e5fe40644a09eef8ac02b9646df54fc37fc2b683e512ec71abe15f2"
+)
 
 
 @dataclass(frozen=True)
@@ -1290,9 +1293,11 @@ def write_report(output_root, scenes, methods, timing_rows, variance_rows, direc
         "",
         f"生成时间：{datetime.now().astimezone().isoformat()}",
         "",
-        "四个输入均为 `*_extended.gltf`，每段动画 60 帧/60 Hz，正式输出前静止预热 16 帧。画质统计使用 8 个独立随机流，在相同场景时间逐像素计算无偏样本方差；相机运动本身不进入方差。各方法使用匹配的 seed ID，但不同 renderer 的 RNG 映射不同，因此这不是 common-random-number 设计。性能使用关闭文件输出的独立运行，3 次循环轮换（不是完整 Latin square），并剔除输出帧 0–4 与 58–59。",
+        "四个输入均为 `*_extended.gltf`，每段动画 60 帧/60 Hz，正式输出前静止预热 16 帧。画质统计使用 8 个独立随机流，在相同场景时间逐像素计算无偏样本方差；相机运动本身不进入方差。各方法使用匹配的 seed ID，但不同 renderer 的 RNG 映射不同，因此这不是 common-random-number 设计。历史八方法图像批次采用完整 8×8 循环轮换，Original SSC 随后以相同场景、seed、预热和相机协议独立追加。性能数据则将全部九方法重新进行 3 次循环轮换（不是完整 Latin square），并剔除输出帧 0–4 与 58–59。",
         "",
         "GPU 时间是 Tauray Vulkan 时间戳给出的 `DEVICE 0` 端到端帧跨度。汇总 spread 同时包含动画帧难度变化与三次运行抖动，逐次统计另见 CSV。方差为线性 Rec.709 亮度方差；它衡量随机噪声，不衡量偏差。这里的“无偏”只描述样本方差估计量，不表示 renderer 无偏。N=8 是筛选级估计，正态近似下方差估计的相对标准误约为 sqrt(2/7)=53%，因此不把细小方差差异解释为统计显著。",
+        "",
+        "Original SSC 使用 adaptive shading rate 0.70 与 `max-history=0`。其跨 seed 方差衡量经过 per-slot cache/history 累积后的最终 reconstruction 输出噪声，不是 raw 1-spp sample variance，也不衡量 bias。",
         "",
         "`baseline-lattice` 与 `baseline-lattice-adaptive`（Mode 2/3）没有 proposal-probability correction，属于 experimental 模式，不作严格无偏声明。",
         "",
@@ -1471,6 +1476,15 @@ def write_provenance(output_root: Path, tauray: Path, scenes, methods, seeds) ->
                 "baseline-lattice": "no proposal-probability correction",
                 "baseline-lattice-adaptive": "no proposal-probability correction",
             },
+            "original_ssc": {
+                "shading_rate": 0.70,
+                "max_history": 0,
+                "variance_interpretation": (
+                    "cross-seed noise of the final reconstructed output after "
+                    "per-slot cache/history accumulation; not raw 1-spp sample "
+                    "variance and not a bias measurement"
+                ),
+            },
         },
         "tauray": {
             "path": str(tauray.resolve()),
@@ -1510,8 +1524,11 @@ def write_provenance(output_root: Path, tauray: Path, scenes, methods, seeds) ->
             "historical_eight_method_image_generator_script_sha256": (
                 HISTORICAL_EIGHT_METHOD_IMAGE_GENERATOR_SCRIPT_SHA256
             ),
-            "ssc_append_generator_script_sha256": sha256(
-                Path(__file__).resolve()
+            "ssc_append_generator_script_sha256": (
+                SSC_APPEND_AND_NINE_METHOD_TIMING_GENERATOR_SCRIPT_SHA256
+            ),
+            "nine_method_timing_generator_script_sha256": (
+                SSC_APPEND_AND_NINE_METHOD_TIMING_GENERATOR_SCRIPT_SHA256
             ),
             "shader_tree_sha256": tree_sha256(
                 str((REPO_ROOT / "shader").resolve())
