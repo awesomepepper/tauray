@@ -99,6 +99,11 @@ public:
         // in the alpha channel.
         uint32_t passes = 1;
 
+        // Keep the selected native contribution from the final gather pass
+        // available to a later stage. Intermediate passes always keep it for
+        // the next pass; ordinary mono/legacy rendering has no final consumer.
+        bool preserve_native_sample_color = false;
+
         // Whether to create a new canonical sample for each pass. It's faster
         // with false, but this makes 'passes' cause sample impoverishment,
         // which will make your image less stable unless max_confidence is low,
@@ -211,9 +216,10 @@ public:
 
     native_reservoir_view get_native_reservoir_view() const noexcept;
 
-    // Contribution corresponding to the selected active native reservoir.
-    // This is the native spatial-gather `out_value`, not the already summed
-    // final framebuffer color.
+    // Contribution corresponding to the selected active native reservoir when
+    // options::preserve_native_sample_color was requested. This is the native
+    // spatial-gather `out_value`, not the already summed final framebuffer
+    // color. Returns null when the final contribution was not preserved.
     const texture* get_native_sample_color() const noexcept;
 
     // Makes the active native reservoir visible to a later shader consumer.
@@ -238,7 +244,12 @@ private:
 
     // Merges the canonical path with temporal history.
     compute_pipeline temporal;
+    // Equivalent specialization used only when the exact camera and all
+    // render-affecting scene inputs match the preceding frame.
+    compute_pipeline static_temporal;
     push_descriptor_set temporal_set;
+    bool static_temporal_available;
+    bool use_static_temporal;
 
     // Traces rays for spatial reuse candidates & calculates MIS weights.
     compute_pipeline spatial_trace;
@@ -322,6 +333,7 @@ private:
     uint64_t valid_history_frame;
     uint64_t temporal_light_revision;
     uint64_t accumulation_scene_revision;
+    uint64_t temporal_camera_revision;
     timer stage_timer;
     timer canonical_timer;
     timer temporal_timer;

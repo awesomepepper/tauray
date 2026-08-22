@@ -65,6 +65,10 @@ public:
     // radiance changes. Accumulating renderers use this to avoid blending
     // samples from different scene states.
     uint64_t get_accumulation_revision() const;
+    // Changes whenever the exact camera data consumed by shaders differs
+    // from the preceding frame. This includes transform, projection and
+    // jitter changes, but deliberately ignores an identical rewrite.
+    uint64_t get_camera_revision() const;
 
     environment_map* get_environment_map() const;
     vec3 get_ambient() const;
@@ -141,6 +145,7 @@ private:
     uint32_t light_change_counter;
     uint64_t temporal_light_revision;
     uint64_t accumulation_revision;
+    uint64_t camera_revision;
     // Exact state consumed by envmap_stage push constants.  The environment
     // component can be mutated in place without an add/remove scene event.
     std::vector<uint32_t> environment_state;

@@ -322,6 +322,7 @@ scene_stage::scene_stage(device_mask dev, const options& opt)
     light_change_counter(1),
     temporal_light_revision(1),
     accumulation_revision(1),
+    camera_revision(1),
     geometry_outdated(true),
     lights_outdated(true),
     force_instance_refresh_frames(0),
@@ -493,6 +494,7 @@ void scene_stage::set_scene(scene* target)
     light_change_counter++;
     temporal_light_revision++;
     accumulation_revision++;
+    camera_revision++;
     environment_state.clear();
     next_environment_state.clear();
     temporal_light_state.clear();
@@ -555,6 +557,11 @@ uint64_t scene_stage::get_temporal_light_revision() const
 uint64_t scene_stage::get_accumulation_revision() const
 {
     return accumulation_revision;
+}
+
+uint64_t scene_stage::get_camera_revision() const
+{
+    return camera_revision;
 }
 
 environment_map* scene_stage::get_environment_map() const
@@ -1743,7 +1750,8 @@ void scene_stage::update(uint32_t frame_index)
         camera_data_offsets.push_back({start_offset, buf_size});
         start_offset += buf_size;
     }
-    descriptor_ranges_outdated |= camera_data.get_size() != start_offset;
+    bool camera_changed = camera_data.get_size() != start_offset;
+    descriptor_ranges_outdated |= camera_changed;
     descriptor_ranges_outdated |= camera_data.resize(start_offset);
     old_camera_data.resize(start_offset);
     camera_data.map<uint8_t>(
@@ -1757,6 +1765,7 @@ void scene_stage::update(uint32_t frame_index)
                 uint8_t* cur_data = data + camera_data_offsets[i].first;
                 size_t buf_size = camera::get_projection_type_uniform_buffer_size(cam->get_projection_type());
                 cam->write_uniform_buffer(*t, cur_data);
+                camera_changed |= memcmp(cur_data, old_data, buf_size) != 0;
                 memcpy(cur_data + buf_size, old_data, buf_size);
                 memcpy(old_data, cur_data, buf_size);
                 old_data += buf_size;
@@ -1764,6 +1773,8 @@ void scene_stage::update(uint32_t frame_index)
             }
         }
     );
+    if(camera_changed)
+        camera_revision++;
 
     if(opt.shadow_mapping)
     {

@@ -45,9 +45,9 @@ int test_reuse_quality(ivec2 test_p, vec3 expected_prev_pos, camera_data prev_ca
     if(miss)
         return 0;
 #ifdef USE_FLAT_NORMAL
-    vec3 flat_normal = sample_gbuffer_normal(prev_flat_normal_tex, test_p);
+    vec3 flat_normal = sample_restir_flat_normal(prev_flat_normal_tex, test_p);
 #else
-    vec3 flat_normal = sample_gbuffer_normal(prev_normal_tex, test_p);
+    vec3 flat_normal = sample_restir_normal(prev_normal_tex, test_p);
 #endif
     float prev_frustum_size = get_frustum_size(prev_cam, pos);
     if(!restir_finite_vec3(flat_normal) ||

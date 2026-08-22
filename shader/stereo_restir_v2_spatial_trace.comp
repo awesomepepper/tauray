@@ -49,15 +49,17 @@ void main()
     uvec4 seed = uvec4(0);
     reservoir candidate;
     reservoir canonical_pixel;
-    vec4 canonical_primary_bsdf = vec4(0);
-    vec4 candidate_primary_bsdf = vec4(0);
+    vec4 canonical_primary_bsdf = vec4(0.0f);
+    vec4 candidate_primary_bsdf = vec4(0.0f);
     float jacobian_canonical_to_candidate = 0.0f;
     float jacobian_candidate_to_canonical = 0.0f;
-    vec3 canonical_in_other_value = vec3(0);
-    vec3 candidate_in_canonical_value = vec3(0);
+    vec3 canonical_in_other_value = vec3(0.0f);
+    vec3 candidate_in_canonical_value = vec3(0.0f);
     float canonical_in_other_target_function_value = 0.0f;
     float candidate_in_canonical_target_function_value = 0.0f;
-    bool pair_shifted = false;
+    bool candidate_available = false;
+    bool canonical_shift_valid = false;
+    bool candidate_shift_valid = false;
 
     if(is_active)
     {
@@ -132,6 +134,10 @@ void main()
                 );
                 if(!candidate_domain_miss && candidate.confidence > 0.0f)
                 {
+                    candidate_available = true;
+                    bool has_canonical_sample =
+                        canonical_pixel.target_function_value > 0.0f &&
+                        canonical_pixel.ucw > 0.0f;
                     bool canonical_shifted = shift_map(
                         seed.x, canonical_pixel.output_sample,
                         candidate_domain, true, false,
@@ -158,34 +164,33 @@ void main()
                             candidate_in_canonical_value
                         );
 
-                    pair_shifted = canonical_shifted && candidate_shifted &&
-                        stereo_v2_valid_shift_jacobian(
+                    canonical_shift_valid = has_canonical_sample &&
+                        canonical_shifted && stereo_v2_valid_shift_jacobian(
                             jacobian_canonical_to_candidate
                         ) &&
+                        canonical_pixel.target_function_value <= FLT_MAX &&
+                        canonical_in_other_target_function_value >= 0.0f &&
+                        canonical_in_other_target_function_value <= FLT_MAX &&
+                        canonical_pixel.ucw <= FLT_MAX;
+                    candidate_shift_valid = candidate_shifted &&
                         stereo_v2_valid_shift_jacobian(
                             jacobian_candidate_to_canonical
                         ) &&
-                        canonical_pixel.target_function_value >= 0.0f &&
-                        canonical_pixel.target_function_value <= FLT_MAX &&
-                        candidate.target_function_value >= 0.0f &&
+                        candidate.target_function_value > 0.0f &&
                         candidate.target_function_value <= FLT_MAX &&
-                        canonical_in_other_target_function_value >= 0.0f &&
-                        canonical_in_other_target_function_value <= FLT_MAX &&
                         candidate_in_canonical_target_function_value >= 0.0f &&
                         candidate_in_canonical_target_function_value <= FLT_MAX &&
-                        canonical_pixel.ucw >= 0.0f &&
-                        canonical_pixel.ucw <= FLT_MAX &&
-                        candidate.ucw >= 0.0f && candidate.ucw <= FLT_MAX;
+                        candidate.ucw > 0.0f && candidate.ucw <= FLT_MAX;
                 }
             }
         }
     }
 
     shared_selection_key[gl_LocalInvocationID.x][gl_LocalInvocationID.y][candidate_index] =
-        is_active && pair_shifted ?
+        is_active && candidate_available ?
         local_key << (candidate_index * 2u) : 0u;
     shared_floats[gl_LocalInvocationID.x][gl_LocalInvocationID.y][candidate_index] =
-        is_active && pair_shifted ? candidate.confidence : 0.0f;
+        is_active && candidate_available ? candidate.confidence : 0.0f;
     barrier();
 
     uint total_key = 0;
@@ -200,7 +205,7 @@ void main()
     // invocation overwrites its slot with a canonical MIS weight.
     barrier();
 
-    if(is_active && !pair_shifted)
+    if(is_active && !candidate_available)
     {
         // No candidate found, so write a failed shift.
         shared_floats[gl_LocalInvocationID.x][gl_LocalInvocationID.y][gl_LocalInvocationID.z] = 0;
@@ -210,23 +215,25 @@ void main()
     }
     else if(is_active)
     {
-        float canonical_resampling_mis_weight = mis_canonical_trusted(
-            canonical_pixel.confidence,
-            candidate.confidence,
-            total_confidence,
-            canonical_pixel.target_function_value,
-            canonical_in_other_target_function_value,
-            jacobian_canonical_to_candidate
-        );
+        float canonical_resampling_mis_weight =
+            canonical_shift_valid ? mis_canonical_trusted(
+                canonical_pixel.confidence,
+                candidate.confidence,
+                total_confidence,
+                canonical_pixel.target_function_value,
+                canonical_in_other_target_function_value,
+                jacobian_canonical_to_candidate
+            ) : 0.0f;
         shared_floats[gl_LocalInvocationID.x][gl_LocalInvocationID.y][gl_LocalInvocationID.z] = canonical_resampling_mis_weight;
-        float candidate_resampling_mis_weight = mis_noncanonical_trusted(
-            canonical_pixel.confidence,
-            candidate.confidence,
-            total_confidence,
-            candidate.target_function_value,
-            candidate_in_canonical_target_function_value,
-            jacobian_candidate_to_canonical
-        );
+        float candidate_resampling_mis_weight =
+            candidate_shift_valid ? mis_noncanonical_trusted(
+                canonical_pixel.confidence,
+                candidate.confidence,
+                total_confidence,
+                candidate.target_function_value,
+                candidate_in_canonical_target_function_value,
+                jacobian_candidate_to_canonical
+            ) : 0.0f;
         // Establish the finite/non-negative producer contract consumed by
         // spatial gather. Individually finite factors may still overflow when
         // multiplied.
@@ -237,9 +244,9 @@ void main()
         imageStore(
             spatial_candidates,
             ivec3(p, gl_GlobalInvocationID.z),
-            output_color_function(
+            candidate_shift_valid ? output_color_function(
                 candidate_primary_bsdf, candidate_in_canonical_value
-            )
+            ) : vec4(0.0f, 0.0f, 0.0f, -1.0f)
         );
         imageStore(
             mis_data,
@@ -247,14 +254,17 @@ void main()
             vec4(
                 candidate.confidence,
                 candidate_resampling_weight,
-                candidate.output_sample.base_path_jacobian_part,
-                candidate_in_canonical_target_function_value
+                candidate_shift_valid ?
+                    candidate.output_sample.base_path_jacobian_part : 0.0f,
+                candidate_shift_valid ?
+                    candidate_in_canonical_target_function_value : 0.0f
             )
         );
         imageStore(
             spatial_path_probability,
             ivec3(p, gl_GlobalInvocationID.z),
-            vec4(candidate.output_sample.source_lobe_probability)
+            vec4(candidate_shift_valid ?
+                candidate.output_sample.source_lobe_probability : 0.0f)
         );
     }
     else

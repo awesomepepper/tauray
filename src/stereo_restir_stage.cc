@@ -412,6 +412,13 @@ stereo_restir_stage::stereo_restir_stage(
     std::map<std::string, std::string> defines;
     ss.get_defines(defines);
     current_buffers.get_storage_image_format_defines(defines);
+    if(c.normal.format == vk::Format::eR16G16Snorm &&
+       p.normal.format == vk::Format::eR16G16Snorm)
+        defines["RESTIR_NORMAL_IS_RG16_SNORM"] = "";
+    if(c.flat_normal && p.flat_normal &&
+       c.flat_normal.format == vk::Format::eR16G16Snorm &&
+       p.flat_normal.format == vk::Format::eR16G16Snorm)
+        defines["RESTIR_FLAT_NORMAL_IS_RG16_SNORM"] = "";
 
     uint32_t visibility_ray_mask = 0xFF ^ 0x02;
     uint32_t ray_mask = 0xFF;

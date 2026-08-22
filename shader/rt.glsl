@@ -147,6 +147,82 @@ vertex_data get_interpolated_vertex(vec3 view, vec2 barycentrics, int instance_i
     return interp;
 }
 
+// Reconnection normally needs only the sampled position, geometric normal and
+// triangle-light PDF.  Avoid building the full shading frame (smooth normal,
+// tangent, bitangent, UV gradients and cached triangle corners) for that hot
+// path.  Unlike the old unchecked interpolation, a collapsed triangle is
+// rejected here so it cannot introduce a non-finite direction into reuse.
+bool get_reconnection_vertex(
+    vec2 barycentrics,
+    int instance_id,
+    int primitive_id,
+    vec3 sample_origin,
+    out vertex_data interp,
+    out float pdf
+){
+    instance o = instances.o[instance_id];
+    ivec3 i = ivec3(
+        indices[nonuniformEXT(instance_id)].i[3*primitive_id+0],
+        indices[nonuniformEXT(instance_id)].i[3*primitive_id+1],
+        indices[nonuniformEXT(instance_id)].i[3*primitive_id+2]
+    );
+    vertex v0 = vertices[nonuniformEXT(instance_id)].v[i.x];
+    vertex v1 = vertices[nonuniformEXT(instance_id)].v[i.y];
+    vertex v2 = vertices[nonuniformEXT(instance_id)].v[i.z];
+
+    vec3 b = vec3(1.0f - barycentrics.x - barycentrics.y, barycentrics);
+    vec4 model_pos = vec4(
+        v0.pos * b.x + v1.pos * b.y + v2.pos * b.z, 1.0f
+    );
+    interp.pos = TRANSFORM_MAT(o.model, model_pos).xyz;
+
+#ifdef CALC_PREV_VERTEX_POS
+    if(o.has_prev_pos_data != 0u)
+    {
+        vec3 prev_model_pos =
+            previous_vertex_positions[nonuniformEXT(instance_id)].p[i.x].xyz * b.x +
+            previous_vertex_positions[nonuniformEXT(instance_id)].p[i.y].xyz * b.y +
+            previous_vertex_positions[nonuniformEXT(instance_id)].p[i.z].xyz * b.z;
+        interp.prev_pos =
+            (o.model_prev * vec4(prev_model_pos, 1.0f)).xyz;
+    }
+    else
+    {
+#ifdef PRE_TRANSFORMED_VERTICES
+        interp.prev_pos =
+            (o.model_prev * inverse(o.model) * model_pos).xyz;
+#else
+        interp.prev_pos = (o.model_prev * model_pos).xyz;
+#endif
+    }
+#endif
+
+    vec3 hard_normal = TRANSFORM_MAT(
+        mat3(o.model_normal), cross(v1.pos-v0.pos, v2.pos-v0.pos)
+    );
+    float hard_normal_length2 = dot(hard_normal, hard_normal);
+    if(!(hard_normal_length2 > 1e-20f &&
+         hard_normal_length2 <= FLT_MAX))
+        return false;
+    interp.hard_normal = hard_normal * inversesqrt(hard_normal_length2);
+
+#ifdef NEE_SAMPLE_EMISSIVE_TRIANGLES
+    if(o.light_base_id >= 0)
+    {
+        pdf = sample_triangle_light_pdf(
+            interp.pos - sample_origin,
+            TRANSFORM_MAT(o.model, vec4(v0.pos, 1.0f)).xyz - sample_origin,
+            TRANSFORM_MAT(o.model, vec4(v1.pos, 1.0f)).xyz - sample_origin,
+            TRANSFORM_MAT(o.model, vec4(v2.pos, 1.0f)).xyz - sample_origin
+        );
+    }
+    else pdf = 0.0f;
+#else
+    pdf = 0.0f;
+#endif
+    return true;
+}
+
 void get_interpolated_vertex_light(vec3 view, vec2 barycentrics, int instance_id, int primitive_id, out vec2 uv)
 {
     instance o = instances.o[instance_id];

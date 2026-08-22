@@ -153,6 +153,7 @@ stereo_restir_v21_renderer::stereo_restir_v21_renderer(
         native_opt.timer_prefix = eye == 0 ?
             "restir native left" : "restir native right";
         native_opt.expect_taa_jitter = has_taa;
+        native_opt.preserve_native_sample_color = true;
         per_view[eye].restir.emplace(
             *render_device, *scene_update, current, previous, native_opt
         );

@@ -42,9 +42,9 @@ int test_reuse_quality(ivec2 test_p, vec3 expected_prev_pos, camera_data prev_ca
     bool miss = get_prev_pos(test_p, prev_cam, pos);
     if(miss)
         return 0;
-    mat3 tbn = create_tangent_space(sample_gbuffer_normal(prev_normal_tex, test_p));
+    mat3 tbn = create_tangent_space(sample_restir_normal(prev_normal_tex, test_p));
 #ifdef USE_FLAT_NORMAL
-    vec3 flat_normal = sample_gbuffer_normal(prev_flat_normal_tex, test_p);
+    vec3 flat_normal = sample_restir_flat_normal(prev_flat_normal_tex, test_p);
 #else
     vec3 flat_normal = tbn[2];
 #endif

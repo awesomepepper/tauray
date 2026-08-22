@@ -52,8 +52,16 @@ layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 void finish_output_color(ivec2 p, reservoir r, vec4 out_value, sum_contribution sc)
 {
     write_reservoir(r, p, pc.display_size);
+#ifdef PRESERVE_NATIVE_SAMPLE_COLOR
     imageStore(out_sample_color, p, out_value);
     if(pc.update_sample_color == 0)
+#else
+    if(pc.update_sample_color != 0)
+    {
+        imageStore(out_sample_color, p, out_value);
+    }
+    else
+#endif
     {
 #ifdef DEMODULATE_OUTPUT
         vec2 ray_lengths = imageLoad(out_reflection, p).rg;
@@ -120,7 +128,12 @@ void main()
         // Missed scene, so mark invalid so that temporal reprojection skips
         // this pixel.
         write_reservoir(r, p, pc.display_size);
+#ifdef PRESERVE_NATIVE_SAMPLE_COLOR
         imageStore(out_sample_color, p, vec4(0));
+#else
+        if(pc.update_sample_color != 0)
+            imageStore(out_sample_color, p, vec4(0));
+#endif
 #ifdef DEMODULATE_OUTPUT
         imageStore(out_diffuse, p, vec4(canonical_domain.mat.emission, 0.0f));
         imageStore(out_reflection, p, vec4(0));
@@ -200,11 +213,22 @@ void main()
     // Insert the pixel's own reservoir from the previous step. This must be
     // done last so that pairwise MIS works (we accumulate
     // canonical_resampling_mis_weight previously)
-    float resampling_weight = canonical_resampling_mis_weight * canonical_pixel.target_function_value * max(canonical_pixel.ucw, 0); // w_i
+    // This reservoir was produced by the canonical/temporal pass in the same
+    // pipeline. Its scalar fields have already crossed the checked pack/write
+    // boundary, so only the newly formed product can still overflow here.
+    float canonical_ucw = max(canonical_pixel.ucw, 0.0f);
+    float resampling_weight = sanitize_reservoir_weight(
+        canonical_resampling_mis_weight *
+        canonical_pixel.target_function_value *
+        canonical_ucw
+    ); // w_i
 
-    add_contribution(sc, canonical_value, canonical_resampling_mis_weight * max(canonical_pixel.ucw, 0));
+    add_contribution(
+        sc, canonical_value,
+        canonical_resampling_mis_weight * canonical_ucw
+    );
 
-    if(update_reservoir(
+    if(update_reservoir_trusted(
         generate_single_uniform_random(seed.x), r,
         canonical_pixel.target_function_value,
         resampling_weight,

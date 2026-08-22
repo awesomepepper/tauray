@@ -87,6 +87,24 @@ sampled_material get_material(ivec2 p)
     return mat;
 }
 
+vec3 sample_restir_normal(sampler2D tex, ivec2 p)
+{
+#ifdef RESTIR_NORMAL_IS_RG16_SNORM
+    return octahedral_unpack_trusted(texelFetch(tex, p, 0).rg);
+#else
+    return sample_gbuffer_normal(tex, p);
+#endif
+}
+
+vec3 sample_restir_flat_normal(sampler2D tex, ivec2 p)
+{
+#ifdef RESTIR_FLAT_NORMAL_IS_RG16_SNORM
+    return octahedral_unpack_trusted(texelFetch(tex, p, 0).rg);
+#else
+    return sample_gbuffer_normal(tex, p);
+#endif
+}
+
 vec3 unproject_gbuffer_depth(
     camera_data cam,
     ivec2 p,
@@ -94,6 +112,21 @@ vec3 unproject_gbuffer_depth(
     float depth
 ){
     vec2 uv = (vec2(p) + 0.5f) / vec2(size);
+    if(cam.projection_info.x < 0.0f)
+    {
+        float view_depth = linearize_depth(
+            depth * 2.0f - 1.0f,
+            cam.projection_info
+        );
+        vec3 view_pos = unproject_position(
+            view_depth,
+            vec2(uv.x, 1.0f - uv.y),
+            cam.projection_info,
+            cam.pan.xy
+        );
+        return mat3(cam.view_inverse) * view_pos + cam.view_inverse[3].xyz;
+    }
+
     vec2 ndc = vec2(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f);
     vec4 world = cam.view_inverse * cam.proj_inverse *
         vec4(ndc, depth, 1.0f);
@@ -105,14 +138,20 @@ vec3 unproject_view_depth(
     vec2 projection_uv,
     float view_depth
 ){
+    if(cam.projection_info.x < 0.0f)
+    {
+        vec3 view_pos = unproject_position(
+            view_depth, projection_uv, cam.projection_info, cam.pan.xy
+        );
+        return mat3(cam.view_inverse) * view_pos +
+            cam.view_inverse[3].xyz;
+    }
+
     vec2 ndc = projection_uv * 2.0f - 1.0f;
     vec4 view_h = cam.proj_inverse * vec4(ndc, 0.0f, 1.0f);
     vec3 view_pos = view_h.xyz / view_h.w;
 
-    if(cam.projection_info.x < 0.0f)
-        view_pos *= view_depth / view_pos.z;
-    else
-        view_pos.z = view_depth;
+    view_pos.z = view_depth;
 
     vec4 world = cam.view_inverse * vec4(view_pos, 1.0f);
     return world.xyz / world.w;
@@ -148,9 +187,9 @@ bool read_domain(camera_data cam, ivec2 p, out domain d)
         return true;
     }
 
-    d.tbn = create_tangent_space(sample_gbuffer_normal(normal_tex, p));
+    d.tbn = create_tangent_space(sample_restir_normal(normal_tex, p));
 #ifdef USE_FLAT_NORMAL
-    d.flat_normal = sample_gbuffer_normal(flat_normal_tex, p);
+    d.flat_normal = sample_restir_flat_normal(flat_normal_tex, p);
 #else
     d.flat_normal = d.tbn[2];
 #endif
@@ -250,9 +289,9 @@ bool read_prev_domain(camera_data cam, ivec2 p, domain cur_domain, out domain d)
         return true;
     }
 
-    d.tbn = create_tangent_space(sample_gbuffer_normal(prev_normal_tex, p));
+    d.tbn = create_tangent_space(sample_restir_normal(prev_normal_tex, p));
 #ifdef USE_FLAT_NORMAL
-    d.flat_normal = sample_gbuffer_normal(prev_flat_normal_tex, p);
+    d.flat_normal = sample_restir_flat_normal(prev_flat_normal_tex, p);
 #else
     d.flat_normal = d.tbn[2];
 #endif
@@ -723,28 +762,20 @@ bool stereo_v2_prepare_visibility_segment(
     ray_min = TR_RESTIR.min_ray_dist;
     ray_max = -1.0f;
 
-    if(!stereo_v2_finite_vec3(pos) || !stereo_v2_finite_vec3(dir) ||
-       !stereo_v2_finite_float(dist) || dist <= 0.0f)
+    if(!(dist > 0.0f && dist <= FLT_MAX))
         return false;
 
     vec3 target = pos + dir * dist;
-    if(!stereo_v2_finite_vec3(target))
-        return false;
-
-    float source_n2 = dot(source_normal, source_normal);
-    if(source_n2 > 1e-20f && source_n2 <= FLT_MAX)
-    {
-        vec3 n = source_normal * inversesqrt(source_n2);
-        float side = dot(n, dir) >= 0.0f ? 1.0f : -1.0f;
-        pos += n * side * stereo_v2_visibility_position_epsilon(pos);
-    }
+    float source_side = dot(source_normal, dir) >= 0.0f ? 1.0f : -1.0f;
+    pos += source_normal * source_side *
+        stereo_v2_visibility_position_epsilon(pos);
 
     float target_n2 = dot(target_normal, target_normal);
     if(target_n2 > 1e-20f && target_n2 <= FLT_MAX)
     {
-        vec3 n = target_normal * inversesqrt(target_n2);
-        float side = dot(n, -dir) >= 0.0f ? 1.0f : -1.0f;
-        target += n * side * stereo_v2_visibility_position_epsilon(target);
+        float side = dot(target_normal, -dir) >= 0.0f ? 1.0f : -1.0f;
+        target += target_normal * side *
+            stereo_v2_visibility_position_epsilon(target);
     }
 
     vec3 segment = target - pos;
@@ -755,7 +786,7 @@ bool stereo_v2_prepare_visibility_segment(
     dist = sqrt(segment_len2);
     dir = segment / dist;
     ray_max = dist - TR_RESTIR.min_ray_dist;
-    if(!stereo_v2_finite_float(ray_max))
+    if(!(ray_max <= FLT_MAX))
     {
         ray_max = -1.0f;
         return false;
@@ -871,6 +902,29 @@ struct resolved_vertex
     float bsdf_pdf;
     float nee_pdf;
 };
+
+bool stereo_v2_finish_reconnection_vertex(
+    uint head_lobe,
+    domain to_domain,
+    inout float regularization,
+    inout resolved_vertex to
+){
+    to.lobes = bsdf_lobes(0,0,0,0);
+    vec3 tdir = to.dir * to_domain.tbn;
+    to.bsdf_pdf = ggx_bsdf_lobe_pdf(
+        head_lobe, tdir, to_domain.tview, to_domain.mat, to.lobes
+    );
+    vec4 lobe_values = vec4(
+        to.lobes.transmission, to.lobes.diffuse,
+        to.lobes.dielectric_reflection, to.lobes.metallic_reflection
+    );
+    if(!(to.bsdf_pdf >= 0.0f && to.bsdf_pdf <= FLT_MAX) ||
+       !all(greaterThanEqual(lobe_values, vec4(0.0f))) ||
+       !all(lessThanEqual(lobe_values, vec4(FLT_MAX))))
+        return false;
+    update_regularization(to.bsdf_pdf, regularization);
+    return true;
+}
 
 bool resolve_reconnection_vertex(
     inout restir_sample rs,
@@ -1059,7 +1113,19 @@ bool resolve_reconnection_vertex(
 #endif
         // This value is not written when emissive-triangle NEE is disabled.
         float pdf = 0.0f;
-        vertex_data vd = get_interpolated_vertex(
+        vertex_data vd;
+#if !defined(SHADE_ALL_EXPLICIT_LIGHTS) || defined(ASSUME_UNCHANGED_RECONNECTION_RADIANCE)
+        if(!get_reconnection_vertex(
+            rs.vertex.hit_info,
+            int(rs.vertex.instance_id),
+            int(rs.vertex.primitive_id),
+            to_domain.pos,
+            vd,
+            pdf
+        ))
+            return false;
+#else
+        vd = get_interpolated_vertex(
             vec3(0),
             rs.vertex.hit_info,
             int(rs.vertex.instance_id),
@@ -1068,6 +1134,7 @@ bool resolve_reconnection_vertex(
             , to_domain.pos, pdf
 #endif
         );
+#endif
         vec3 cur_pos = vd.pos;
 #if defined(RESTIR_TEMPORAL) && !defined(STEREO_RESTIR_TEMPORAL_SOURCE)
         if(!rv_is_in_past)
@@ -1076,8 +1143,7 @@ bool resolve_reconnection_vertex(
 
         vec3 target_delta = vd.pos - to_domain.pos;
         float target_dist2 = dot(target_delta, target_delta);
-        if(!(target_dist2 > 1e-20f && target_dist2 <= FLT_MAX) ||
-           !stereo_v2_finite_vec3(vd.hard_normal))
+        if(!(target_dist2 > 1e-20f && target_dist2 <= FLT_MAX))
             return false;
         to.dist = sqrt(target_dist2);
         to.dir = target_delta / to.dist;
@@ -1088,6 +1154,9 @@ bool resolve_reconnection_vertex(
         // Normal operation: just find the emissiveness of the vertex.
         // TODO: Allow mesh triangle material changes?
         to.emission = rs.vertex.radiance_estimate;
+        return stereo_v2_finish_reconnection_vertex(
+            rs.head_lobe, to_domain, regularization, to
+        );
 #else
         vd.back_facing = dot(vd.hard_normal, to.dir) > 0;
         if(vd.back_facing)
@@ -1139,19 +1208,9 @@ bool resolve_reconnection_vertex(
        !stereo_v2_finite_float(to.nee_pdf) || to.nee_pdf < 0.0f)
         return false;
 
-    to.lobes = bsdf_lobes(0,0,0,0);
-    vec3 tdir = to.dir * to_domain.tbn;
-    to.bsdf_pdf = ggx_bsdf_lobe_pdf(rs.head_lobe, tdir, to_domain.tview, to_domain.mat, to.lobes);
-    vec4 lobe_values = vec4(
-        to.lobes.transmission, to.lobes.diffuse,
-        to.lobes.dielectric_reflection, to.lobes.metallic_reflection
+    return stereo_v2_finish_reconnection_vertex(
+        rs.head_lobe, to_domain, regularization, to
     );
-    if(!stereo_v2_finite_float(to.bsdf_pdf) || to.bsdf_pdf < 0.0f ||
-       !all(greaterThanEqual(lobe_values, vec4(0.0f))) ||
-       !all(lessThanEqual(lobe_values, vec4(FLT_MAX))))
-        return false;
-    update_regularization(to.bsdf_pdf, regularization);
-    return true;
 }
 #endif
 

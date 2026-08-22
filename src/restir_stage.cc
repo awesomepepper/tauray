@@ -196,7 +196,10 @@ restir_stage::restir_stage(
     canonical(dev),
     canonical_set(dev),
     temporal(dev),
+    static_temporal(dev),
     temporal_set(dev),
+    static_temporal_available(false),
+    use_static_temporal(false),
     spatial_trace(dev),
     spatial_trace_set(dev),
     spatial_gather(dev),
@@ -311,6 +314,7 @@ restir_stage::restir_stage(
     temporal_light_revision = scene_data->get_temporal_light_revision();
     accumulation_scene_revision =
         scene_data->get_accumulation_revision();
+    temporal_camera_revision = scene_data->get_camera_revision();
 
     gbuffer_target& c = current_buffers;
     gbuffer_target& p = previous_buffers;
@@ -447,6 +451,13 @@ restir_stage::restir_stage(
     std::map<std::string, std::string> defines;
     ss.get_defines(defines);
     current_buffers.get_storage_image_format_defines(defines);
+    if(c.normal.format == vk::Format::eR16G16Snorm &&
+       p.normal.format == vk::Format::eR16G16Snorm)
+        defines["RESTIR_NORMAL_IS_RG16_SNORM"] = "";
+    if(c.flat_normal && p.flat_normal &&
+       c.flat_normal.format == vk::Format::eR16G16Snorm &&
+       p.flat_normal.format == vk::Format::eR16G16Snorm)
+        defines["RESTIR_FLAT_NORMAL_IS_RG16_SNORM"] = "";
 
     uint32_t visibility_ray_mask = 0xFF ^ 0x02;
     uint32_t ray_mask = 0xFF;
@@ -500,6 +511,8 @@ restir_stage::restir_stage(
         defines["DEMODULATE_OUTPUT"];
     if(this->opt.accumulate)
         defines["ACCUMULATE_OUTPUT"];
+    if(this->opt.preserve_native_sample_color)
+        defines["PRESERVE_NATIVE_SAMPLE_COLOR"];
     if(this->opt.regularization_gamma > 0)
         defines["PATH_SPACE_REGULARIZATION"] = std::to_string(this->opt.regularization_gamma);
     if(this->opt.expect_taa_jitter)
@@ -568,7 +581,26 @@ restir_stage::restir_stage(
 
     { // TEMPORAL
         shader_source shader = {"shader/restir_temporal.comp", defines};
+        const bool already_static =
+            this->opt.assume_unchanged_material &&
+            this->opt.assume_unchanged_acceleration_structures &&
+            this->opt.assume_unchanged_reconnection_radiance &&
+            this->opt.assume_unchanged_temporal_visibility;
+        std::optional<shader_source> static_shader;
+        if(!already_static)
+        {
+            std::map<std::string, std::string> static_defines = defines;
+            static_defines["ASSUME_SAME_MATERIAL_IN_TEMPORAL"];
+            static_defines["ASSUME_UNCHANGED_ACCELERATION_STRUCTURES"];
+            static_defines["ASSUME_UNCHANGED_RECONNECTION_RADIANCE"];
+            static_defines["ASSUME_UNCHANGED_TEMPORAL_VISIBILITY"];
+            static_shader.emplace(
+                "shader/restir_temporal.comp", static_defines
+            );
+        }
         SET_BINDING_PARAMS(temporal_set);
+        if(static_shader)
+            temporal_set.add(*static_shader);
         temporal.init(
             shader,
             {
@@ -578,6 +610,19 @@ restir_stage::restir_stage(
                 &ss.get_temporal_tables()
             }
         );
+        if(static_shader)
+        {
+            static_temporal.init(
+                *static_shader,
+                {
+                    &temporal_set,
+                    &ss.get_descriptors(),
+                    &ss.get_raster_descriptors(),
+                    &ss.get_temporal_tables()
+                }
+            );
+            static_temporal_available = true;
+        }
     }
 
     if(opt.spatial_samples > 0)
@@ -685,6 +730,8 @@ restir_stage::get_native_reservoir_view() const noexcept
 
 const texture* restir_stage::get_native_sample_color() const noexcept
 {
+    if(!opt.preserve_native_sample_color)
+        return nullptr;
     const std::optional<texture>& active =
         cached_sample_color[cached_sample_color_parity];
     return active ? &*active : nullptr;
@@ -705,14 +752,20 @@ void restir_stage::update(uint32_t frame_index)
 
     uint64_t current_scene_revision =
         scene_data->get_accumulation_revision();
+    uint64_t current_camera_revision =
+        scene_data->get_camera_revision();
+    uint64_t current_light_revision =
+        scene_data->get_temporal_light_revision();
+    use_static_temporal = static_temporal_available &&
+        current_scene_revision == accumulation_scene_revision &&
+        current_camera_revision == temporal_camera_revision &&
+        current_light_revision == temporal_light_revision;
     if(current_scene_revision != accumulation_scene_revision)
     {
         accumulated_samples = 0;
         accumulation_scene_revision = current_scene_revision;
     }
 
-    uint64_t current_light_revision =
-        scene_data->get_temporal_light_revision();
     if(current_light_revision != temporal_light_revision)
     {
         // Previous point/spot lights have dedicated buffers and mappings, but
@@ -726,6 +779,7 @@ void restir_stage::update(uint32_t frame_index)
         accumulated_samples = 0;
         temporal_light_revision = current_light_revision;
     }
+    temporal_camera_revision = current_camera_revision;
 
     clear_commands();
 
@@ -1151,11 +1205,19 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
         BIND_RESERVOIRS
         USED_BUFFERS
 
-        temporal.bind(cmd);
-        temporal.push_descriptors(cmd, temporal_set, 0);
-        temporal.set_descriptors(cmd, scene_data->get_descriptors(), 0, 1);
-        temporal.set_descriptors(cmd, scene_data->get_raster_descriptors(), 0, 2);
-        temporal.set_descriptors(cmd, scene_data->get_temporal_tables(), 0, 3);
+        compute_pipeline& temporal_pipeline = use_static_temporal ?
+            static_temporal : temporal;
+        temporal_pipeline.bind(cmd);
+        temporal_pipeline.push_descriptors(cmd, temporal_set, 0);
+        temporal_pipeline.set_descriptors(
+            cmd, scene_data->get_descriptors(), 0, 1
+        );
+        temporal_pipeline.set_descriptors(
+            cmd, scene_data->get_raster_descriptors(), 0, 2
+        );
+        temporal_pipeline.set_descriptors(
+            cmd, scene_data->get_temporal_tables(), 0, 3
+        );
 
         temporal_push_constant_buffer pc;
         pc.config = config;
@@ -1177,7 +1239,7 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
             pc.jitter = clamp(cam->get_jitter() * vec2(config.display_size) * 0.5f, vec2(-0.49f), vec2(0.49f));
         pc.permutation = opt.temporal_permutation;
 
-        temporal.push_constants(cmd, pc);
+        temporal_pipeline.push_constants(cmd, pc);
         uvec3 wg = uvec3((size+DISPATCH_SIZE-1u)/DISPATCH_SIZE, 1);
         cmd.dispatch(wg.x, wg.y, wg.z);
 
