@@ -157,6 +157,7 @@
         {"restir", options::RESTIR}, \
         {"restir-hybrid", options::RESTIR_HYBRID}, \
         {"ssc", options::SSC}, \
+        {"ssc-restir", options::SSC_RESTIR}, \
         {"albedo", feature_stage::ALBEDO}, \
         {"world-normal", feature_stage::WORLD_NORMAL}, \
         {"view-normal", feature_stage::VIEW_NORMAL}, \
@@ -615,6 +616,48 @@
         TR_STRUCT_OPT_FLOAT(visibility_epsilon, 0.001f, 0.0f, FLT_MAX) \
         TR_STRUCT_OPT_FLOAT(edge_epsilon, 0.005f, 0.0f, FLT_MAX) \
         TR_STRUCT_OPT_BOOL(debug_stats, false) \
+    ) \
+    TR_STRUCT_OPT(ssc_restir, \
+        "Parameters for the experimental SSC-ReSTIR V1 renderer.", \
+        TR_STRUCT_OPT_INT(slots, 12, 1, 16) \
+        TR_STRUCT_OPT_FLOAT(target_density, 4.0f, 1.0f, 16.0f) \
+        TR_STRUCT_OPT_FLOAT(density_tolerance, 1.0f, 0.0f, 16.0f) \
+        TR_STRUCT_OPT_ENUM(trace_mode, \
+            options::ssc_trace_mode, \
+            options::ssc_trace_mode::ADAPTIVE, \
+            {"single", options::ssc_trace_mode::SINGLE}, \
+            {"multi", options::ssc_trace_mode::MULTI}, \
+            {"adaptive", options::ssc_trace_mode::ADAPTIVE} \
+        ) \
+        TR_STRUCT_OPT_ENUM(reprojection_mode, \
+            options::ssc_reprojection_mode, \
+            options::ssc_reprojection_mode::TWO_PASS, \
+            {"single-pass", options::ssc_reprojection_mode::SINGLE_PASS}, \
+            {"two-pass", options::ssc_reprojection_mode::TWO_PASS} \
+        ) \
+        TR_STRUCT_OPT_INT(baseline_size, 3, 1, 16) \
+        TR_STRUCT_OPT_ENUM(worklist_mode, \
+            options::ssc_restir_worklist_mode, \
+            options::ssc_restir_worklist_mode::EXPLICIT, \
+            {"direct", options::ssc_restir_worklist_mode::DIRECT}, \
+            {"explicit", options::ssc_restir_worklist_mode::EXPLICIT} \
+        ) \
+        TR_STRUCT_OPT_ENUM(spatial_mode, \
+            options::ssc_restir_spatial_mode, \
+            options::ssc_restir_spatial_mode::BASELINE_LATTICE_ADAPTIVE, \
+            {"restir", options::ssc_restir_spatial_mode::RESTIR}, \
+            {"baseline-lattice", \
+                options::ssc_restir_spatial_mode::BASELINE_LATTICE}, \
+            {"baseline-lattice-adaptive", \
+                options::ssc_restir_spatial_mode::BASELINE_LATTICE_ADAPTIVE} \
+        ) \
+        TR_STRUCT_OPT_INT(spatial_samples, 4, 0, 16) \
+        TR_STRUCT_OPT_INT(adaptive_spatial_samples, 2, 0, 16) \
+        TR_STRUCT_OPT_INT(adaptive_max_probes, 8, 0, 64) \
+        TR_STRUCT_OPT_FLOAT(visibility_epsilon, 0.001f, 0.0f, FLT_MAX) \
+        TR_STRUCT_OPT_FLOAT(edge_epsilon, 0.005f, 0.0f, FLT_MAX) \
+        TR_STRUCT_OPT_BOOL(reservoir_age_telemetry, false) \
+        TR_STRUCT_OPT_BOOL(debug_stats, false) \
     )
 //==============================================================================
 // END OF OPTIONS
@@ -715,6 +758,19 @@ struct options
         OFF
     };
 
+    enum class ssc_restir_worklist_mode
+    {
+        DIRECT,
+        EXPLICIT
+    };
+
+    enum class ssc_restir_spatial_mode
+    {
+        RESTIR,
+        BASELINE_LATTICE,
+        BASELINE_LATTICE_ADAPTIVE
+    };
+
     enum basic_pipeline_type
     {
         PATH_TRACER = 0,
@@ -725,7 +781,8 @@ struct options
         DSHGI_CLIENT,
         RESTIR,
         RESTIR_HYBRID,
-        SSC
+        SSC,
+        SSC_RESTIR
     };
     using renderer_option_type = std::variant<
         tr::options::basic_pipeline_type, feature_stage::feature>;

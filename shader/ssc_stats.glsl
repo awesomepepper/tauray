@@ -7,11 +7,15 @@
 #ifndef SSC_STATS_GLSL
 #define SSC_STATS_GLSL
 
+#ifndef SSC_STATS_BINDING
+#define SSC_STATS_BINDING 15
+#endif
+
 // Stable Sample Caching diagnostic counters. This descriptor and every
 // associated atomic operation are compiled out unless SSC_DEBUG_STATS is
 // defined for the SSC pipeline variant.
 #ifdef SSC_DEBUG_STATS
-layout(binding = 15, set = 0, scalar) buffer ssc_stats_buffer
+layout(binding = SSC_STATS_BINDING, set = 0, scalar) buffer ssc_stats_buffer
 {
     uint reprojection_attempts;
     uint reprojected;
@@ -44,7 +48,7 @@ layout(binding = 15, set = 0, scalar) buffer ssc_stats_buffer
     // visible but has no valid radiance yet.
     uint resolve_reference_mismatch;
     uint resolve_nearest_unshaded_hits;
-    uint reserved_0;
+    uint reset_refresh;
     uint reserved_1;
 } ssc_stats;
 

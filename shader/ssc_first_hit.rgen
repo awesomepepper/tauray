@@ -20,6 +20,11 @@ layout(binding = 0, set = 0, r32ui) uniform uimage2D cache_mask;
 layout(binding = 1, set = 0, rgba32ui) uniform uimage2DArray cache_first_hit;
 layout(binding = 2, set = 0, rgba32f) uniform image2DArray cache_radiance;
 layout(binding = 3, set = 0, rg32ui) uniform readonly uimage2D primary_analysis;
+#ifdef SSC_RESTIR_V1
+// Per-slot bits for samples that became freshly visible this frame. Every
+// in-bounds pixel writes this image exactly once, so no pre-clear is required.
+layout(binding = 4, set = 0, r32ui) uniform writeonly uimage2D new_visible_mask;
+#endif
 
 #include "path_tracer.glsl"
 #include "ssc_common.glsl"
@@ -77,6 +82,9 @@ void ssc_store_new_sample(
     ivec2 pixel,
     uint slot,
     inout uint mask_value
+#ifdef SSC_RESTIR_V1
+    , inout uint new_visible
+#endif
 ){
     vec2 jitter = clamp(
         ssc_halton32(pixel, slot),
@@ -98,6 +106,9 @@ void ssc_store_new_sample(
     imageStore(cache_first_hit, coordinate, ssc_encode_payload(direction));
     imageStore(cache_radiance, coordinate, vec4(0.0f));
     mask_value = ssc_set_visible(mask_value, slot);
+#ifdef SSC_RESTIR_V1
+    new_visible |= 1u << slot;
+#endif
 }
 
 bool ssc_validate_sample(
@@ -218,6 +229,9 @@ void main()
         return;
 
     uint mask_value = imageLoad(cache_mask, pixel).x;
+#ifdef SSC_RESTIR_V1
+    uint new_visible = 0u;
+#endif
     uvec2 analysis = imageLoad(primary_analysis, pixel).xy;
     ssc_apply_density_delta(pixel, int(analysis.y), mask_value);
 
@@ -251,6 +265,9 @@ void main()
         trace_mask &= ~(1u << slot);
         if(ssc_is_occupied(mask_value, slot))
         {
+#ifdef SSC_RESTIR_V1
+            bool was_visible = ssc_is_visible(mask_value, slot);
+#endif
             uvec4 hit = imageLoad(
                 cache_first_hit, ivec3(pixel, int(slot))
             );
@@ -270,6 +287,12 @@ void main()
                     hit
                 );
                 mask_value = ssc_set_visible(mask_value, slot);
+#ifdef SSC_RESTIR_V1
+                // A cached invisible sample that validates is a real 0->1
+                // visibility transition and must be refreshed.
+                if(!was_visible)
+                    new_visible |= 1u << slot;
+#endif
             }
             else
             {
@@ -292,12 +315,23 @@ void main()
                         vec4(0.0f)
                     );
                     mask_value = ssc_set_visible(mask_value, slot);
+#ifdef SSC_RESTIR_V1
+                    // The old surface was explicitly invalidated above before
+                    // this same-bit replacement was created.
+                    new_visible |= 1u << slot;
+#endif
                 }
             }
         }
         else
         {
+#ifdef SSC_RESTIR_V1
+            ssc_store_new_sample(
+                pixel, slot, mask_value, new_visible
+            );
+#else
             ssc_store_new_sample(pixel, slot, mask_value);
+#endif
             ++primary_rays_used;
         }
     }
@@ -319,8 +353,18 @@ void main()
                 slot = 0u;
         }
         SSC_STATS_INC(fallback_primary_rays);
+#ifdef SSC_RESTIR_V1
+        ssc_store_new_sample(pixel, slot, mask_value, new_visible);
+#else
         ssc_store_new_sample(pixel, slot, mask_value);
+#endif
     }
 
+#ifdef SSC_RESTIR_V1
+    imageStore(
+        new_visible_mask, pixel,
+        uvec4(new_visible, 0u, 0u, 0u)
+    );
+#endif
     imageStore(cache_mask, pixel, uvec4(mask_value, 0u, 0u, 0u));
 }

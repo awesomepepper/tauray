@@ -1,0 +1,253 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+#include "ssc_restir_common.glsl"
+#include "ssc_restir_canonical.glsl"
+
+void ssc_restir_temporal_merge(
+    inout uvec4 seed,
+    ivec2 pixel,
+    uint slot,
+    uvec4 encoded_hit,
+    domain current_domain,
+    inout reservoir current_reservoir,
+    inout vec4 selected_value
+){
+    if(pc.history_valid == 0u ||
+       ssc_restir_slot_newly_visible(pixel, slot))
+        return;
+
+    reservoir history = ssc_restir_read_input_reservoir(pixel, slot);
+    if(!ssc_restir_reservoir_valid(history))
+        return;
+
+    camera_data previous_camera =
+        camera.pairs[pc.camera_index].previous;
+    domain previous_domain;
+    if(!ssc_restir_read_domain(
+        previous_camera, pixel, encoded_hit, previous_domain
+    ))
+        return;
+
+    float current_confidence =
+        ssc_restir_nonnegative_finite(current_reservoir.confidence);
+    float history_confidence =
+        ssc_restir_nonnegative_finite(history.confidence);
+
+    // Pairwise MIS for the current canonical sample in the historical domain.
+    float current_in_history_jacobian = 0.0f;
+    vec3 current_in_history_value = vec3(0.0f);
+    vec4 current_in_history_bsdf = vec4(0.0f);
+    restir_sample current_sample = current_reservoir.output_sample;
+    bool current_shifted = current_confidence > 0.0f && shift_map(
+        seed.x,
+        current_sample,
+        previous_domain,
+        true,
+        false,
+        current_in_history_jacobian,
+        current_in_history_value,
+        current_in_history_bsdf
+    );
+    if(!current_shifted ||
+       !ssc_restir_finite(current_in_history_jacobian))
+        current_in_history_jacobian = 0.0f;
+    float current_in_history_target = current_shifted ?
+        ssc_restir_nonnegative_finite(target_function(
+            current_in_history_bsdf,
+            ssc_restir_finite_or_zero(current_in_history_value)
+        )) : 0.0f;
+
+    float current_numerator = current_confidence *
+        ssc_restir_nonnegative_finite(
+            current_reservoir.target_function_value
+        );
+    float current_denominator = current_numerator +
+        history_confidence * current_in_history_target *
+        ssc_restir_nonnegative_finite(current_in_history_jacobian);
+    float current_mis = current_denominator > 0.0f ?
+        current_numerator / current_denominator : 0.0f;
+    current_reservoir.sum_weight = ssc_restir_nonnegative_finite(
+        current_mis * current_reservoir.target_function_value *
+        current_reservoir.ucw
+    );
+
+    // Shift the historical selected path into the current SSC domain. The
+    // updated sample is stored if history wins, so Phase A output is expressed
+    // in the current receiver domain before the spatial pass starts.
+    restir_sample shifted_history_sample = history.output_sample;
+    float history_to_current_jacobian = 0.0f;
+    vec3 history_in_current_value = vec3(0.0f);
+    vec4 history_in_current_bsdf = vec4(0.0f);
+    bool history_shifted = shift_map(
+        seed.x,
+        shifted_history_sample,
+        current_domain,
+        true,
+        true,
+        history_to_current_jacobian,
+        history_in_current_value,
+        history_in_current_bsdf
+    );
+    if(!history_shifted ||
+       !ssc_restir_finite(history_to_current_jacobian))
+        history_to_current_jacobian = 0.0f;
+
+    history_in_current_value = ssc_restir_finite_or_zero(
+        history_in_current_value
+    );
+    float history_in_current_target = history_shifted ?
+        ssc_restir_nonnegative_finite(target_function(
+            history_in_current_bsdf,
+            history_in_current_value
+        )) : 0.0f;
+    float history_numerator = history_confidence *
+        ssc_restir_nonnegative_finite(history.target_function_value);
+    float history_denominator = history_numerator +
+        current_confidence * history_in_current_target *
+        ssc_restir_nonnegative_finite(history_to_current_jacobian);
+    float history_mis = history_denominator > 0.0f ?
+        history_numerator / history_denominator : 0.0f;
+    float history_weight = history_mis * history_in_current_target *
+        ssc_restir_nonnegative_finite(history.ucw) *
+        ssc_restir_nonnegative_finite(history_to_current_jacobian);
+
+    if(ssc_restir_update_reservoir(
+        generate_single_uniform_random(seed.x),
+        current_reservoir,
+        history_in_current_target,
+        history_weight,
+        history_confidence
+    ))
+    {
+        current_reservoir.output_sample = shifted_history_sample;
+        selected_value = output_color_function(
+            history_in_current_bsdf,
+            history_in_current_value
+        );
+    }
+
+    if(current_reservoir.target_function_value > 0.0f)
+        current_reservoir.ucw = ssc_restir_nonnegative_finite(
+            current_reservoir.sum_weight /
+            current_reservoir.target_function_value
+        );
+    else
+        current_reservoir.ucw = 0.0f;
+    selected_value.rgb = ssc_restir_finite_or_zero(selected_value.rgb);
+    selected_value.a = 0.0f;
+    ssc_restir_sanitize_reservoir(current_reservoir);
+}
+
+void main()
+{
+    ivec2 pixel;
+    uint slot;
+    if(!ssc_restir_get_work_item(pixel, slot))
+        return;
+    SSC_STATS_INC(shade_evaluated);
+    // Telemetry is deliberately write-only metadata: it never influences
+    // scheduling, donor filtering, confidence, or any ReSTIR weight.
+    ssc_restir_mark_updated(pixel, slot);
+
+    ivec3 cache_coordinate = ivec3(pixel, int(slot));
+    uint mask_value = imageLoad(ssc_cache_mask, pixel).x;
+    reservoir output_reservoir;
+    init_reservoir(output_reservoir);
+
+    // A malformed/stale worklist entry is converted to an invalid fresh value;
+    // U=0 never reaches this point and therefore still preserves all state.
+    if(!ssc_restir_slot_visible(mask_value, slot))
+    {
+        ssc_restir_write_output_reservoir(
+            pixel, slot, output_reservoir
+        );
+        imageStore(
+            ssc_output_radiance,
+            cache_coordinate,
+            vec4(0.0f)
+        );
+        return;
+    }
+
+    uvec4 encoded_hit = imageLoad(
+        ssc_cache_first_hit, cache_coordinate
+    );
+    camera_data current_camera =
+        camera.pairs[pc.camera_index].current;
+
+    // Point-light and environment records are terminal SSC samples. They do
+    // not participate in path reuse and always carry a null reservoir.
+    if(!ssc_restir_is_mesh(encoded_hit))
+    {
+        vec3 terminal = ssc_restir_terminal_radiance(
+            encoded_hit, current_camera
+        );
+        ssc_restir_write_output_reservoir(
+            pixel, slot, output_reservoir
+        );
+        imageStore(
+            ssc_output_radiance,
+            cache_coordinate,
+            vec4(terminal, 1.0f)
+        );
+        return;
+    }
+
+    domain current_domain;
+    if(!ssc_restir_read_domain(
+        current_camera, pixel, encoded_hit, current_domain
+    ))
+    {
+        ssc_restir_write_output_reservoir(
+            pixel, slot, output_reservoir
+        );
+        imageStore(
+            ssc_output_radiance,
+            cache_coordinate,
+            vec4(0.0f)
+        );
+        return;
+    }
+
+    uvec4 seed = uvec4(
+        uvec2(pixel),
+        slot ^ (pc.camera_index * 0x9E3779B9u),
+        pc.sample_index + pc.rng_seed
+    );
+    pcg4d(seed);
+
+    vec4 selected_value;
+    ssc_restir_generate_canonical(
+        seed,
+        current_domain,
+        output_reservoir,
+        selected_value
+    );
+    ssc_restir_temporal_merge(
+        seed,
+        pixel,
+        slot,
+        encoded_hit,
+        current_domain,
+        output_reservoir,
+        selected_value
+    );
+
+    ssc_restir_write_output_reservoir(
+        pixel, slot, output_reservoir
+    );
+
+    // RGB is the selected sample's unweighted contribution until Spatial
+    // replaces it with the final estimator. Alpha=0 deliberately prevents this
+    // transient record from being reconstructed as valid between the passes.
+    imageStore(
+        ssc_output_radiance,
+        cache_coordinate,
+        vec4(ssc_restir_finite_or_zero(selected_value.rgb), 0.0f)
+    );
+}

@@ -24,6 +24,22 @@ layout(binding = 3, set = 0, r32ui) uniform uimage2D dst_mask;
 layout(binding = 4, set = 0, rgba32ui) uniform uimage2DArray dst_first_hit;
 layout(binding = 5, set = 0, rgba32f) uniform image2DArray dst_radiance;
 layout(binding = 6, set = 0, r32ui) uniform uimage2DArray owner_map;
+#ifdef SSC_RESTIR_V1
+layout(binding = 7, set = 0, rgba32ui) uniform readonly uimage2D src_reservoir_ris;
+layout(binding = 8, set = 0, rgba32ui) uniform readonly uimage2D src_reservoir_reconnection;
+layout(binding = 9, set = 0, rgba32f) uniform readonly image2D src_reservoir_radiance;
+layout(binding = 10, set = 0, rgba32ui) uniform readonly uimage2D src_reservoir_rng;
+layout(binding = 11, set = 0, rgba32ui) uniform uimage2D dst_reservoir_ris;
+layout(binding = 12, set = 0, rgba32ui) uniform uimage2D dst_reservoir_reconnection;
+layout(binding = 13, set = 0, rgba32f) uniform image2D dst_reservoir_radiance;
+layout(binding = 14, set = 0, rgba32ui) uniform uimage2D dst_reservoir_rng;
+#ifdef SSC_RESTIR_AGE_TELEMETRY
+layout(binding = 16, set = 0, r32ui) uniform readonly uimage2DArray
+    src_last_reservoir_update_frame;
+layout(binding = 17, set = 0, r32ui) uniform writeonly uimage2DArray
+    dst_last_reservoir_update_frame;
+#endif
+#endif
 
 #define RAY_TRACING
 #include "rt.glsl"
@@ -59,6 +75,91 @@ bool ssc_map_temporal_hit(inout uvec4 hit)
     }
     return true;
 }
+
+#ifdef SSC_RESTIR_V1
+const uint SSC_RESTIR_POINT_LIGHT_ID = 0xFFFFFFFEu;
+const uint SSC_RESTIR_UNCONNECTED_ID = 0xFFFFFFFAu;
+
+ivec2 ssc_reservoir_atlas_coord(ivec3 coordinate)
+{
+    uint columns = max(control.reservoir_atlas_columns, 1u);
+    uint slot = uint(coordinate.z);
+    return coordinate.xy + ivec2(
+        int((slot % columns) * control.display_size.x),
+        int((slot / columns) * control.display_size.y)
+    );
+}
+
+bool ssc_map_temporal_reservoir(
+    ivec3 source_coord,
+    out uvec4 mapped_reconnection
+){
+    ivec2 source_atlas = ssc_reservoir_atlas_coord(source_coord);
+    uvec4 ris = imageLoad(src_reservoir_ris, source_atlas);
+    float ucw = uintBitsToFloat(ris.y);
+    mapped_reconnection = imageLoad(
+        src_reservoir_reconnection, source_atlas
+    );
+    // Null/terminal reservoirs carry no persistent scene identifier.
+    if(!(ucw > 0.0f) || isnan(ucw) || isinf(ucw))
+        return true;
+
+    uint id = mapped_reconnection.z;
+    if(id == SSC_RESTIR_POINT_LIGHT_ID)
+    {
+        uint light_id = mapped_reconnection.w;
+        if(light_id >= point_light_forward_map.array.length())
+            return false;
+        light_id = point_light_forward_map.array[light_id];
+        if(light_id == SSC_INVALID_ID)
+            return false;
+        mapped_reconnection.w = light_id;
+    }
+    else if(id < SSC_RESTIR_UNCONNECTED_ID)
+    {
+        if(id >= instance_forward_map.array.length())
+            return false;
+        id = instance_forward_map.array[id];
+        if(id == SSC_INVALID_ID)
+            return false;
+        mapped_reconnection.z = id;
+    }
+    return true;
+}
+
+void ssc_copy_temporal_reservoir(
+    ivec3 source_coord,
+    ivec3 destination_coord,
+    uvec4 mapped_reconnection
+){
+    ivec2 source_atlas = ssc_reservoir_atlas_coord(source_coord);
+    ivec2 destination_atlas =
+        ssc_reservoir_atlas_coord(destination_coord);
+    imageStore(
+        dst_reservoir_ris, destination_atlas,
+        imageLoad(src_reservoir_ris, source_atlas)
+    );
+    imageStore(
+        dst_reservoir_reconnection, destination_atlas,
+        mapped_reconnection
+    );
+    imageStore(
+        dst_reservoir_radiance, destination_atlas,
+        imageLoad(src_reservoir_radiance, source_atlas)
+    );
+    imageStore(
+        dst_reservoir_rng, destination_atlas,
+        imageLoad(src_reservoir_rng, source_atlas)
+    );
+#ifdef SSC_RESTIR_AGE_TELEMETRY
+    imageStore(
+        dst_last_reservoir_update_frame,
+        destination_coord,
+        imageLoad(src_last_reservoir_update_frame, source_coord)
+    );
+#endif
+}
+#endif
 
 bool ssc_reserve_single_pass(ivec2 pixel, bool visible, out uint slot)
 {
@@ -169,6 +270,15 @@ void main()
         uvec4 hit = imageLoad(src_first_hit, source_coord);
         if(!ssc_map_temporal_hit(hit))
             continue;
+#ifdef SSC_RESTIR_V1
+        uvec4 mapped_reconnection;
+        // A selected path whose persistent ID cannot be carried into the
+        // current scene invalidates the whole stable sample. Density control
+        // will recreate it through the normal new-visible path.
+        if(!ssc_map_temporal_reservoir(
+            source_coord, mapped_reconnection
+        )) continue;
+#endif
 
         ivec2 destination_pixel;
         if(!ssc_project_sample(hit, cam, destination_pixel))
@@ -193,6 +303,12 @@ void main()
                 dst_radiance, destination_coord,
                 imageLoad(src_radiance, source_coord)
             );
+#ifdef SSC_RESTIR_V1
+            ssc_copy_temporal_reservoir(
+                source_coord, destination_coord,
+                mapped_reconnection
+            );
+#endif
             SSC_STATS_INC(reprojected);
         }
     }

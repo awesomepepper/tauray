@@ -537,6 +537,7 @@ struct history_reference
 enum class pending_reset
 {
     none,
+    reservoir_only,
     radiance_only,
     hard
 };
@@ -546,6 +547,8 @@ struct invalidation_reference
     pending_reset pending = pending_reset::none;
     bool geometry_history = true;
     bool radiance_history = true;
+    bool reservoir_history = true;
+    bool reservoir_telemetry = true;
 
     void reset_accumulation(bool /*reset_sample_counter*/)
     {
@@ -556,6 +559,12 @@ struct invalidation_reference
     {
         if(pending != pending_reset::hard)
             pending = pending_reset::radiance_only;
+    }
+
+    void invalidate_reservoir()
+    {
+        if(pending == pending_reset::none)
+            pending = pending_reset::reservoir_only;
     }
 
     void invalidate_hard()
@@ -569,11 +578,16 @@ struct invalidation_reference
         {
             geometry_history = false;
             radiance_history = false;
+            reservoir_history = false;
+            reservoir_telemetry = false;
         }
         else if(pending == pending_reset::radiance_only)
         {
             radiance_history = false;
+            reservoir_history = false;
         }
+        else if(pending == pending_reset::reservoir_only)
+            reservoir_history = false;
         pending = pending_reset::none;
     }
 };
@@ -628,6 +642,356 @@ single_primary_plan_reference plan_single_primary(
     else if(no_visible_after_trace && selected_trace_is_validation)
     {
         result.reuse_failed_validation_hit = true;
+    }
+    return result;
+}
+
+struct pixel_reference
+{
+    int x = 0;
+    int y = 0;
+};
+
+bool operator==(pixel_reference a, pixel_reference b)
+{
+    return a.x == b.x && a.y == b.y;
+}
+
+bool in_bounds(pixel_reference pixel, pixel_reference size)
+{
+    return pixel.x >= 0 && pixel.y >= 0 &&
+        pixel.x < size.x && pixel.y < size.y;
+}
+
+uint32_t bit_count(uint32_t bits)
+{
+    uint32_t count = 0u;
+    while(bits != 0u)
+    {
+        bits &= bits - 1u;
+        ++count;
+    }
+    return count;
+}
+
+uint32_t choose_nth_bit(uint32_t bits, uint32_t n)
+{
+    const uint32_t count = bit_count(bits);
+    if(count == 0u)
+        return INVALID_ID;
+    n %= count;
+    for(uint32_t i = 0u; i < n; ++i)
+        bits &= bits - 1u;
+    for(uint32_t slot = 0u; slot < 32u; ++slot)
+        if((bits & (1u << slot)) != 0u)
+            return slot;
+    return INVALID_ID;
+}
+
+bool v1_baseline_pixel(
+    pixel_reference pixel,
+    uint32_t sample_index,
+    uint32_t baseline_size
+){
+    if(baseline_size == 0u || baseline_size > MAX_SLOTS ||
+       pixel.x < 0 || pixel.y < 0)
+        return false;
+    const uint32_t area = baseline_size * baseline_size;
+    const uint32_t local_index =
+        uint32_t(pixel.y) % baseline_size * baseline_size +
+        uint32_t(pixel.x) % baseline_size;
+    return local_index == sample_index % area;
+}
+
+uint32_t v1_baseline_slot(
+    uint32_t candidates,
+    uint32_t sample_index,
+    uint32_t baseline_size
+){
+    if(candidates == 0u || baseline_size == 0u ||
+       baseline_size > MAX_SLOTS)
+        return INVALID_ID;
+    const uint32_t area = baseline_size * baseline_size;
+    return choose_nth_bit(candidates, sample_index / area);
+}
+
+bool v1_scheduler_slot(
+    bool new_visible,
+    bool geometry_risk,
+    bool visible,
+    bool baseline_pixel,
+    bool baseline_slot,
+    bool reset_refresh
+){
+    return visible && (
+        new_visible || geometry_risk ||
+        (baseline_pixel && baseline_slot) || reset_refresh
+    );
+}
+
+uint32_t v1_shading_update_mask(
+    uint32_t mask,
+    uint32_t slots,
+    uint32_t new_visible,
+    bool geometry_risk,
+    pixel_reference pixel,
+    uint32_t sample_index,
+    uint32_t baseline_size,
+    bool reset_refresh
+){
+    const uint32_t visible = visibility(mask, slots);
+    uint32_t selected = new_visible & visible;
+    if(geometry_risk)
+        selected |= visible;
+    if(v1_baseline_pixel(pixel, sample_index, baseline_size))
+    {
+        const uint32_t baseline_slot = v1_baseline_slot(
+            visible, sample_index, baseline_size
+        );
+        if(baseline_slot != INVALID_ID)
+            selected |= 1u << baseline_slot;
+    }
+    if(reset_refresh)
+        selected = visible;
+    return selected;
+}
+
+enum class first_hit_event
+{
+    store_new,
+    validation_pass,
+    validation_fail
+};
+
+struct first_hit_transition_reference
+{
+    uint32_t mask = 0u;
+    uint32_t new_visible = 0u;
+    bool invalidated_before_replacement = false;
+    bool replacement_created = false;
+};
+
+void apply_first_hit_event(
+    first_hit_transition_reference& state,
+    uint32_t slots,
+    uint32_t slot,
+    first_hit_event event,
+    bool has_replacement = false
+){
+    const uint32_t bit = 1u << slot;
+    if(event == first_hit_event::store_new)
+    {
+        state.mask = set_visible(state.mask, slots, slot);
+        state.new_visible |= bit;
+        return;
+    }
+
+    const bool was_visible =
+        (visibility(state.mask, slots) & bit) != 0u;
+    if(event == first_hit_event::validation_pass)
+    {
+        state.mask = set_visible(state.mask, slots, slot);
+        if(!was_visible)
+            state.new_visible |= bit;
+        return;
+    }
+
+    state.mask = set_invisible(state.mask, slots, slot);
+    if(has_replacement && visibility(state.mask, slots) == 0u)
+    {
+        state.invalidated_before_replacement =
+            (visibility(state.mask, slots) & bit) == 0u;
+        state.mask = set_visible(state.mask, slots, slot);
+        state.new_visible |= bit;
+        state.replacement_created = true;
+    }
+}
+
+uint32_t positive_mod(int value, uint32_t modulus)
+{
+    const int signed_modulus = int(modulus);
+    const int remainder = value % signed_modulus;
+    return uint32_t(
+        remainder < 0 ? remainder + signed_modulus : remainder
+    );
+}
+
+struct lattice_tables_reference
+{
+    std::vector<uint32_t> ranges;
+    std::vector<pixel_reference> offsets;
+};
+
+lattice_tables_reference make_lattice_tables_reference(
+    uint32_t baseline_size,
+    float min_radius,
+    float max_radius
+){
+    if(baseline_size == 0u || baseline_size > MAX_SLOTS ||
+       !std::isfinite(min_radius) || !std::isfinite(max_radius) ||
+       min_radius < 0.0f || max_radius < min_radius)
+        throw std::invalid_argument("invalid V1 lattice parameters");
+
+    lattice_tables_reference result;
+    const uint32_t class_count = baseline_size * baseline_size;
+    result.ranges.reserve(size_t(class_count) + 1u);
+    const int extent = int(std::ceil(max_radius));
+    const float min_radius_sq = min_radius * min_radius;
+    const float max_radius_sq = max_radius * max_radius;
+    for(uint32_t delta_y = 0u; delta_y < baseline_size; ++delta_y)
+    for(uint32_t delta_x = 0u; delta_x < baseline_size; ++delta_x)
+    {
+        result.ranges.push_back(uint32_t(result.offsets.size()));
+        for(int y = -extent; y <= extent; ++y)
+        for(int x = -extent; x <= extent; ++x)
+        {
+            if(x == 0 && y == 0)
+                continue;
+            const float radius_sq = float(x * x + y * y);
+            if(radius_sq < min_radius_sq || radius_sq > max_radius_sq)
+                continue;
+            if(positive_mod(x, baseline_size) != delta_x ||
+               positive_mod(y, baseline_size) != delta_y)
+                continue;
+            result.offsets.push_back({x, y});
+        }
+    }
+    result.ranges.push_back(uint32_t(result.offsets.size()));
+    return result;
+}
+
+bool lattice_range_index(
+    pixel_reference receiver,
+    uint32_t phase_index,
+    uint32_t baseline_size,
+    uint32_t& range_index
+){
+    if(receiver.x < 0 || receiver.y < 0 || baseline_size == 0u ||
+       baseline_size > MAX_SLOTS ||
+       phase_index >= baseline_size * baseline_size)
+        return false;
+    const uint32_t phase_x = phase_index % baseline_size;
+    const uint32_t phase_y = phase_index / baseline_size;
+    const uint32_t residue_x = uint32_t(receiver.x) % baseline_size;
+    const uint32_t residue_y = uint32_t(receiver.y) % baseline_size;
+    const uint32_t delta_x =
+        (phase_x + baseline_size - residue_x) % baseline_size;
+    const uint32_t delta_y =
+        (phase_y + baseline_size - residue_y) % baseline_size;
+    range_index = delta_y * baseline_size + delta_x;
+    return true;
+}
+
+bool lattice_offset_at(
+    const lattice_tables_reference& table,
+    uint32_t range_index,
+    uint32_t local_index,
+    pixel_reference& offset
+){
+    if(range_index + 1u >= table.ranges.size())
+        return false;
+    const uint32_t begin = table.ranges[range_index];
+    const uint32_t end = table.ranges[range_index + 1u];
+    if(begin > end || end > table.offsets.size() ||
+       local_index >= end - begin)
+        return false;
+    offset = table.offsets[begin + local_index];
+    return true;
+}
+
+bool lattice_neighbor_reference(
+    const lattice_tables_reference& table,
+    uint32_t baseline_size,
+    pixel_reference receiver,
+    pixel_reference display_size,
+    uint32_t phase_index,
+    uint32_t local_index,
+    pixel_reference& neighbor
+){
+    if(!in_bounds(receiver, display_size))
+        return false;
+    uint32_t range_index;
+    if(!lattice_range_index(
+        receiver, phase_index, baseline_size, range_index
+    ))
+        return false;
+    pixel_reference offset;
+    if(!lattice_offset_at(
+        table, range_index, local_index, offset
+    ))
+        return false;
+    neighbor = {receiver.x + offset.x, receiver.y + offset.y};
+    return in_bounds(neighbor, display_size) && !(neighbor == receiver);
+}
+
+struct v1_sampling_options_reference
+{
+    uint32_t baseline_size = 3u;
+    uint32_t spatial_samples = 4u;
+    uint32_t adaptive_samples = 2u;
+    uint32_t adaptive_max_probes = 8u;
+    uint32_t max_bounces = 3u;
+    float min_radius = 1.0f;
+    float max_radius = 32.0f;
+    float max_confidence = 20.0f;
+
+    bool valid() const
+    {
+        return baseline_size >= 1u && baseline_size <= MAX_SLOTS &&
+            spatial_samples <= MAX_SLOTS &&
+            adaptive_samples <= spatial_samples &&
+            adaptive_max_probes >= adaptive_samples &&
+            adaptive_max_probes <= 64u &&
+            max_bounces >= 1u && max_bounces <= 63u &&
+            std::isfinite(min_radius) && std::isfinite(max_radius) &&
+            min_radius >= 0.0f && max_radius >= min_radius &&
+            max_radius <= 512.0f &&
+            std::isfinite(max_confidence) && max_confidence >= 1.0f;
+    }
+};
+
+struct donor_slot_reference
+{
+    bool occupied = false;
+    bool visible = false;
+    bool updated = false;
+    bool compatible = false;
+    float compatibility = -1.0f;
+};
+
+struct donor_choice_reference
+{
+    uint32_t slot = INVALID_ID;
+    float compatibility = -1.0f;
+
+    bool found() const
+    {
+        return slot != INVALID_ID;
+    }
+};
+
+donor_choice_reference choose_neighbor_donor(
+    pixel_reference receiver,
+    pixel_reference neighbor,
+    pixel_reference display_size,
+    const std::vector<donor_slot_reference>& slots
+){
+    donor_choice_reference result;
+    if(receiver == neighbor || !in_bounds(neighbor, display_size))
+        return result;
+    for(uint32_t slot = 0u; slot < slots.size(); ++slot)
+    {
+        const donor_slot_reference& candidate = slots[slot];
+        if(!candidate.occupied || !candidate.visible ||
+           !candidate.updated || !candidate.compatible ||
+           !std::isfinite(candidate.compatibility) ||
+           candidate.compatibility < 0.0f)
+            continue;
+        if(candidate.compatibility > result.compatibility)
+        {
+            result.slot = slot;
+            result.compatibility = candidate.compatibility;
+        }
     }
     return result;
 }
@@ -1123,19 +1487,39 @@ void test_invalidation_state_machine()
     state.reset_accumulation(true);
     SSC_EXPECT(state.geometry_history);
     SSC_EXPECT(state.radiance_history);
+    SSC_EXPECT(state.reservoir_history);
+    SSC_EXPECT(state.reservoir_telemetry);
 
+    state.invalidate_reservoir();
+    state.apply();
+    SSC_EXPECT(state.geometry_history);
+    SSC_EXPECT(state.radiance_history);
+    SSC_EXPECT(!state.reservoir_history);
+    SSC_EXPECT(state.reservoir_telemetry);
+
+    state.reservoir_history = true;
     state.invalidate_radiance();
     state.apply();
     SSC_EXPECT(state.geometry_history);
     SSC_EXPECT(!state.radiance_history);
+    SSC_EXPECT(!state.reservoir_history);
+    SSC_EXPECT(state.reservoir_telemetry);
 
     state.radiance_history = true;
+    state.reservoir_history = true;
+    state.invalidate_reservoir();
     state.invalidate_radiance();
+    SSC_EXPECT(state.pending == pending_reset::radiance_only);
+    state.invalidate_reservoir();
+    SSC_EXPECT(state.pending == pending_reset::radiance_only);
     state.invalidate_hard();
     state.invalidate_radiance();
+    state.invalidate_reservoir();
     state.apply();
     SSC_EXPECT(!state.geometry_history);
     SSC_EXPECT(!state.radiance_history);
+    SSC_EXPECT(!state.reservoir_history);
+    SSC_EXPECT(!state.reservoir_telemetry);
     SSC_EXPECT(state.pending == pending_reset::none);
 }
 
@@ -1179,6 +1563,424 @@ void test_history_and_options()
     history.rendered(100u);
     SSC_EXPECT(fast.valid() == deterministic.valid());
     SSC_EXPECT(history.can_reproject(101u));
+}
+
+void test_v1_scheduler_contract()
+{
+    // Exhaust the per-slot truth table. Visibility gates every ordinary
+    // cause, and reset_refresh is the sole cause outside frozen U=N|G|B.
+    for(uint32_t n = 0u; n < 2u; ++n)
+    for(uint32_t g = 0u; g < 2u; ++g)
+    for(uint32_t v = 0u; v < 2u; ++v)
+    for(uint32_t b = 0u; b < 2u; ++b)
+    for(uint32_t s = 0u; s < 2u; ++s)
+    for(uint32_t reset = 0u; reset < 2u; ++reset)
+    {
+        const bool expected = v != 0u && (
+            n != 0u || g != 0u ||
+            (b != 0u && s != 0u) || reset != 0u
+        );
+        SSC_EXPECT(v1_scheduler_slot(
+            n != 0u, g != 0u, v != 0u, b != 0u, s != 0u,
+            reset != 0u
+        ) == expected);
+    }
+
+    constexpr uint32_t slots = 4u;
+    uint32_t mask = set_visible(0u, slots, 0u);
+    mask = set_visible(mask, slots, 2u);
+    mask = set_visible(mask, slots, 3u);
+    const uint32_t visible = visibility(mask, slots);
+    SSC_EXPECT(visible == 0b1101u);
+
+    // B=2 revisits local pixel (0,0) every four frames. The epoch rotates
+    // deterministically through the visible candidate bits.
+    SSC_EXPECT(v1_baseline_slot(visible, 0u, 2u) == 0u);
+    SSC_EXPECT(v1_baseline_slot(visible, 4u, 2u) == 2u);
+    SSC_EXPECT(v1_baseline_slot(visible, 8u, 2u) == 3u);
+    SSC_EXPECT(v1_baseline_slot(visible, 12u, 2u) == 0u);
+
+    const pixel_reference baseline_pixel{0, 0};
+    const pixel_reference ordinary_pixel{1, 0};
+    SSC_EXPECT(v1_baseline_pixel(baseline_pixel, 4u, 2u));
+    SSC_EXPECT(!v1_baseline_pixel(ordinary_pixel, 4u, 2u));
+
+    // An N bit for an invisible slot is rejected. The fresh visible slot and
+    // exactly one deterministic baseline slot survive.
+    const uint32_t fresh = 0b1010u;
+    SSC_EXPECT(v1_shading_update_mask(
+        mask, slots, 0u, false, baseline_pixel, 4u, 2u, false
+    ) == 0b0100u);
+    SSC_EXPECT(v1_shading_update_mask(
+        mask, slots, fresh, false, baseline_pixel, 4u, 2u, false
+    ) == 0b1100u);
+    SSC_EXPECT(v1_shading_update_mask(
+        mask, slots, fresh, false, ordinary_pixel, 4u, 2u, false
+    ) == 0b1000u);
+    SSC_EXPECT(v1_shading_update_mask(
+        mask, slots, 0u, true, ordinary_pixel, 4u, 2u, false
+    ) == visible);
+
+    SSC_EXPECT(v1_shading_update_mask(
+        mask, slots, 0u, false, ordinary_pixel, 4u, 2u, false
+    ) == 0u);
+    SSC_EXPECT(v1_shading_update_mask(
+        mask, slots, 0u, false, ordinary_pixel, 4u, 2u, true
+    ) == visible);
+}
+
+void test_v1_new_visible_state_machine()
+{
+    constexpr uint32_t slots = 4u;
+
+    first_hit_transition_reference fresh;
+    apply_first_hit_event(
+        fresh, slots, 1u, first_hit_event::store_new
+    );
+    SSC_EXPECT(visibility(fresh.mask, slots) == 0b0010u);
+    SSC_EXPECT(fresh.new_visible == 0b0010u);
+
+    first_hit_transition_reference already_visible;
+    already_visible.mask = set_visible(0u, slots, 2u);
+    apply_first_hit_event(
+        already_visible, slots, 2u, first_hit_event::validation_pass
+    );
+    SSC_EXPECT(already_visible.new_visible == 0u);
+
+    first_hit_transition_reference true_zero_to_one;
+    true_zero_to_one.mask = set_invisible(0u, slots, 2u);
+    apply_first_hit_event(
+        true_zero_to_one, slots, 2u,
+        first_hit_event::validation_pass
+    );
+    SSC_EXPECT(visibility(true_zero_to_one.mask, slots) == 0b0100u);
+    SSC_EXPECT(true_zero_to_one.new_visible == 0b0100u);
+
+    first_hit_transition_reference invalid;
+    invalid.mask = set_visible(0u, slots, 0u);
+    apply_first_hit_event(
+        invalid, slots, 0u, first_hit_event::validation_fail, false
+    );
+    SSC_EXPECT(visibility(invalid.mask, slots) == 0u);
+    SSC_EXPECT(invalid.new_visible == 0u);
+    SSC_EXPECT(!invalid.replacement_created);
+
+    first_hit_transition_reference replacement;
+    replacement.mask = set_visible(0u, slots, 0u);
+    apply_first_hit_event(
+        replacement, slots, 0u,
+        first_hit_event::validation_fail, true
+    );
+    SSC_EXPECT(replacement.invalidated_before_replacement);
+    SSC_EXPECT(replacement.replacement_created);
+    SSC_EXPECT(visibility(replacement.mask, slots) == 0b0001u);
+    SSC_EXPECT(replacement.new_visible == 0b0001u);
+
+    // A failed slot cannot be replaced while another visible slot remains.
+    first_hit_transition_reference not_final;
+    not_final.mask = set_visible(0u, slots, 0u);
+    not_final.mask = set_visible(not_final.mask, slots, 3u);
+    apply_first_hit_event(
+        not_final, slots, 0u,
+        first_hit_event::validation_fail, true
+    );
+    SSC_EXPECT(!not_final.replacement_created);
+    SSC_EXPECT(visibility(not_final.mask, slots) == 0b1000u);
+    SSC_EXPECT(not_final.new_visible == 0u);
+
+    // A radiance-only reset affects U, not N or primary visibility state.
+    first_hit_transition_reference reset_only;
+    reset_only.mask = set_visible(0u, slots, 3u);
+    const uint32_t selected = v1_shading_update_mask(
+        reset_only.mask, slots, reset_only.new_visible, false,
+        {1, 0}, 4u, 2u, true
+    );
+    SSC_EXPECT(selected == 0b1000u);
+    SSC_EXPECT(reset_only.new_visible == 0u);
+    SSC_EXPECT(visibility(reset_only.mask, slots) == 0b1000u);
+}
+
+void test_v1_lattice_tables()
+{
+    constexpr uint32_t baseline_size = 3u;
+    constexpr float min_radius = 1.0f;
+    constexpr float max_radius = 5.0f;
+    const lattice_tables_reference table =
+        make_lattice_tables_reference(
+            baseline_size, min_radius, max_radius
+        );
+    SSC_EXPECT(table.ranges.size() == baseline_size * baseline_size + 1u);
+    SSC_EXPECT(table.ranges.front() == 0u);
+    SSC_EXPECT(table.ranges.back() == table.offsets.size());
+
+    for(uint32_t delta_y = 0u; delta_y < baseline_size; ++delta_y)
+    for(uint32_t delta_x = 0u; delta_x < baseline_size; ++delta_x)
+    {
+        const uint32_t range_index =
+            delta_y * baseline_size + delta_x;
+        const uint32_t begin = table.ranges[range_index];
+        const uint32_t end = table.ranges[range_index + 1u];
+        SSC_EXPECT(begin <= end);
+        SSC_EXPECT(end <= table.offsets.size());
+        SSC_EXPECT(begin < end);
+        for(uint32_t index = begin; index < end; ++index)
+        {
+            const pixel_reference offset = table.offsets[index];
+            SSC_EXPECT(offset.x != 0 || offset.y != 0);
+            const float radius_sq = float(
+                offset.x * offset.x + offset.y * offset.y
+            );
+            SSC_EXPECT(radius_sq >= min_radius * min_radius);
+            SSC_EXPECT(radius_sq <= max_radius * max_radius);
+            SSC_EXPECT(
+                positive_mod(offset.x, baseline_size) == delta_x
+            );
+            SSC_EXPECT(
+                positive_mod(offset.y, baseline_size) == delta_y
+            );
+
+            pixel_reference via_range;
+            SSC_EXPECT(lattice_offset_at(
+                table, range_index, index - begin, via_range
+            ));
+            SSC_EXPECT(via_range == offset);
+        }
+        pixel_reference invalid_offset;
+        SSC_EXPECT(!lattice_offset_at(
+            table, range_index, end - begin, invalid_offset
+        ));
+    }
+
+    // The range selected for a receiver/phase contains exactly the offsets
+    // that land the donor pixel on that phase's residue class.
+    for(int receiver_y = 0; receiver_y < 6; ++receiver_y)
+    for(int receiver_x = 0; receiver_x < 6; ++receiver_x)
+    for(uint32_t phase = 0u;
+        phase < baseline_size * baseline_size;
+        ++phase)
+    {
+        uint32_t range_index;
+        SSC_EXPECT(lattice_range_index(
+            {receiver_x, receiver_y}, phase, baseline_size, range_index
+        ));
+        const uint32_t expected_delta_x = (
+            phase % baseline_size + baseline_size -
+            uint32_t(receiver_x) % baseline_size
+        ) % baseline_size;
+        const uint32_t expected_delta_y = (
+            phase / baseline_size + baseline_size -
+            uint32_t(receiver_y) % baseline_size
+        ) % baseline_size;
+        SSC_EXPECT(range_index ==
+            expected_delta_y * baseline_size + expected_delta_x);
+
+        for(uint32_t index = table.ranges[range_index];
+            index < table.ranges[range_index + 1u];
+            ++index)
+        {
+            const pixel_reference offset = table.offsets[index];
+            SSC_EXPECT(positive_mod(
+                receiver_x + offset.x, baseline_size
+            ) == phase % baseline_size);
+            SSC_EXPECT(positive_mod(
+                receiver_y + offset.y, baseline_size
+            ) == phase / baseline_size);
+        }
+    }
+
+    uint32_t ignored_range;
+    SSC_EXPECT(!lattice_range_index(
+        {0, 0}, baseline_size * baseline_size,
+        baseline_size, ignored_range
+    ));
+    SSC_EXPECT(!lattice_range_index(
+        {-1, 0}, 0u, baseline_size, ignored_range
+    ));
+    pixel_reference ignored_offset;
+    SSC_EXPECT(!lattice_offset_at(
+        table, baseline_size * baseline_size, 0u, ignored_offset
+    ));
+
+    // Near an image edge the same valid discrete range contains both valid
+    // neighbors and candidates that must fail the final bounds check.
+    const pixel_reference receiver{0, 0};
+    const pixel_reference display_size{8, 8};
+    uint32_t range_index;
+    SSC_EXPECT(lattice_range_index(
+        receiver, 0u, baseline_size, range_index
+    ));
+    bool found_in_bounds = false;
+    bool found_out_of_bounds = false;
+    const uint32_t candidate_count =
+        table.ranges[range_index + 1u] - table.ranges[range_index];
+    for(uint32_t local = 0u; local < candidate_count; ++local)
+    {
+        pixel_reference neighbor;
+        if(lattice_neighbor_reference(
+            table, baseline_size, receiver, display_size,
+            0u, local, neighbor
+        ))
+        {
+            found_in_bounds = true;
+            SSC_EXPECT(!(neighbor == receiver));
+        }
+        else
+        {
+            found_out_of_bounds = true;
+        }
+    }
+    SSC_EXPECT(found_in_bounds);
+    SSC_EXPECT(found_out_of_bounds);
+    pixel_reference invalid_neighbor;
+    SSC_EXPECT(!lattice_neighbor_reference(
+        table, baseline_size, receiver, display_size,
+        0u, candidate_count, invalid_neighbor
+    ));
+
+    bool rejected_invalid_parameters = false;
+    try
+    {
+        (void)make_lattice_tables_reference(0u, 1.0f, 2.0f);
+    }
+    catch(const std::invalid_argument&)
+    {
+        rejected_invalid_parameters = true;
+    }
+    SSC_EXPECT(rejected_invalid_parameters);
+}
+
+void test_v1_sampling_constraints()
+{
+    const v1_sampling_options_reference defaults;
+    SSC_EXPECT(defaults.valid());
+
+    v1_sampling_options_reference boundary = defaults;
+    boundary.baseline_size = MAX_SLOTS;
+    boundary.spatial_samples = MAX_SLOTS;
+    boundary.adaptive_samples = MAX_SLOTS;
+    boundary.adaptive_max_probes = MAX_SLOTS;
+    SSC_EXPECT(boundary.valid());
+
+    v1_sampling_options_reference disabled = defaults;
+    disabled.spatial_samples = 0u;
+    disabled.adaptive_samples = 0u;
+    disabled.adaptive_max_probes = 0u;
+    SSC_EXPECT(disabled.valid());
+
+    v1_sampling_options_reference invalid = defaults;
+    invalid.baseline_size = 0u;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.baseline_size = MAX_SLOTS + 1u;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.spatial_samples = MAX_SLOTS + 1u;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.adaptive_samples = invalid.spatial_samples + 1u;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.adaptive_max_probes = invalid.adaptive_samples - 1u;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.adaptive_max_probes = 65u;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.max_bounces = 0u;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.max_bounces = 64u;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.min_radius = -1.0f;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.max_radius = invalid.min_radius - 1.0f;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.max_radius = std::numeric_limits<float>::infinity();
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.max_radius = 513.0f;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.max_confidence = 0.999f;
+    SSC_EXPECT(!invalid.valid());
+    invalid = defaults;
+    invalid.max_confidence =
+        std::numeric_limits<float>::infinity();
+    SSC_EXPECT(!invalid.valid());
+}
+
+void test_v1_neighbor_slot_selection()
+{
+    const pixel_reference receiver{3, 4};
+    const pixel_reference neighbor{4, 4};
+    const pixel_reference display_size{8, 8};
+    std::vector<donor_slot_reference> slots(7u);
+    slots[0] = {false, true, true, true, 100.0f};
+    slots[1] = {true, false, true, true, 90.0f};
+    slots[2] = {true, true, false, true, 80.0f};
+    slots[3] = {true, true, true, false, 70.0f};
+    slots[4] = {true, true, true, true, 2.0f};
+    slots[5] = {true, true, true, true, 3.0f};
+    slots[6] = {true, true, true, true, 3.0f};
+
+    const donor_choice_reference best = choose_neighbor_donor(
+        receiver, neighbor, display_size, slots
+    );
+    SSC_EXPECT(best.found());
+    SSC_EXPECT(best.slot == 5u);
+    SSC_EXPECT(best.compatibility == 3.0f);
+    SSC_EXPECT(bit_count(1u << best.slot) == 1u);
+    SSC_EXPECT(!choose_neighbor_donor(
+        receiver, receiver, display_size, slots
+    ).found());
+    SSC_EXPECT(!choose_neighbor_donor(
+        receiver, {-1, 4}, display_size, slots
+    ).found());
+    SSC_EXPECT(!choose_neighbor_donor(
+        receiver, {8, 4}, display_size, slots
+    ).found());
+
+    // Exhaust every O/V/U/compatible mask for four slots. A neighbor yields
+    // zero or one donor, and a selected slot always belongs to O&V&U&C.
+    constexpr uint32_t domain = 1u << 4u;
+    for(uint32_t occupied = 0u; occupied < domain; ++occupied)
+    for(uint32_t visible = 0u; visible < domain; ++visible)
+    for(uint32_t updated = 0u; updated < domain; ++updated)
+    for(uint32_t compatible = 0u; compatible < domain; ++compatible)
+    {
+        std::vector<donor_slot_reference> candidates(4u);
+        for(uint32_t slot = 0u; slot < 4u; ++slot)
+        {
+            const uint32_t bit = 1u << slot;
+            candidates[slot] = {
+                (occupied & bit) != 0u,
+                (visible & bit) != 0u,
+                (updated & bit) != 0u,
+                (compatible & bit) != 0u,
+                float(slot + 1u)
+            };
+        }
+        const donor_choice_reference choice = choose_neighbor_donor(
+            receiver, neighbor, display_size, candidates
+        );
+        const uint32_t qualifying =
+            occupied & visible & updated & compatible;
+        const uint32_t selected =
+            choice.found() ? 1u << choice.slot : 0u;
+        SSC_EXPECT(bit_count(selected) <= 1u);
+        SSC_EXPECT((selected & ~qualifying) == 0u);
+        SSC_EXPECT(choice.found() == (qualifying != 0u));
+        if(choice.found())
+        {
+            uint32_t expected = 3u;
+            while((qualifying & (1u << expected)) == 0u)
+                --expected;
+            SSC_EXPECT(choice.slot == expected);
+        }
+    }
 }
 
 bool valid_resolve_radiance(const std::array<float, 4>& value)
@@ -1508,6 +2310,11 @@ int main()
         test_single_primary_ray_cap();
         test_invalidation_state_machine();
         test_history_and_options();
+        test_v1_scheduler_contract();
+        test_v1_new_visible_state_machine();
+        test_v1_lattice_tables();
+        test_v1_sampling_constraints();
+        test_v1_neighbor_slot_selection();
         test_resolve_history_weighted_moments();
         test_resolve_hit_selection_independent_of_radiance();
         test_stereo_moment_filter_reference();

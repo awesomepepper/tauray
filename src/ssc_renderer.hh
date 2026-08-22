@@ -32,6 +32,9 @@ public:
         post_processing_renderer::options post_process;
         stereo_mode stereo = stereo_mode::AUTO;
         float stereo_sharpness = 0.0f;
+        // Reuse the SSC renderer shell while enforcing the stricter V1
+        // single-view/perspective contract in both construction and updates.
+        bool restir_v1 = false;
     };
 
     ssc_renderer(context& ctx, const options& opt);

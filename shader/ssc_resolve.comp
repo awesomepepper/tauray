@@ -48,6 +48,17 @@ layout(
     local_size_z = 1
 ) in;
 
+float ssc_reconstruction_weight(vec4 radiance)
+{
+#ifdef SSC_RESTIR_V1
+    // V1 stores validity in alpha. Reservoir confidence and the legacy SSC
+    // effective history count are intentionally excluded from reconstruction.
+    return ssc_valid_radiance(radiance) ? 1.0f : 0.0f;
+#else
+    return ssc_valid_radiance(radiance) ? radiance.a : 0.0f;
+#endif
+}
+
 float ssc_view_depth(camera_data cam, vec3 world_position)
 {
 #if CAMERA_PROJECTION_TYPE == 0 || CAMERA_PROJECTION_TYPE == 1
@@ -151,12 +162,17 @@ void main()
         bool valid_radiance = ssc_valid_radiance(radiance);
         if(valid_radiance)
         {
+#ifdef SSC_RESTIR_V1
+            const float reconstruction_weight = 1.0f;
+#else
             // Paper Eq. (5-8) and the reference implementation weight each
             // stable estimate by its effective shading count c_s.
-            color_sum += radiance.a * radiance.rgb;
+            const float reconstruction_weight = radiance.a;
+#endif
+            color_sum += reconstruction_weight * radiance.rgb;
             second_moment_sum +=
-                radiance.a * radiance.rgb * radiance.rgb;
-            effective_count += radiance.a;
+                reconstruction_weight * radiance.rgb * radiance.rgb;
+            effective_count += reconstruction_weight;
         }
 
         // Stable geometry is selected from every visible record, independently
@@ -238,12 +254,14 @@ void main()
         );
         if(!ssc_valid_radiance(reference_radiance))
             continue;
+        float reference_weight =
+            ssc_reconstruction_weight(reference_radiance);
         reference_color_sum +=
-            reference_radiance.rgb * reference_radiance.a;
+            reference_radiance.rgb * reference_weight;
         reference_second_moment_sum +=
             reference_radiance.rgb * reference_radiance.rgb *
-            reference_radiance.a;
-        reference_effective_count += reference_radiance.a;
+            reference_weight;
+        reference_effective_count += reference_weight;
     }
     vec3 reference_color = reference_effective_count > 0.0f ?
         reference_color_sum / reference_effective_count : vec3(0.0f);

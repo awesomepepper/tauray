@@ -312,6 +312,7 @@ scene_stage::scene_stage(device_mask dev, const options& opt)
     descriptor_change_counter(1),
     geometry_outdated(true),
     geometry_semantic_outdated(false),
+    geometry_motion_this_frame(false),
     lights_outdated(true),
     descriptor_sets_initialized(false),
     force_instance_refresh_frames(0),
@@ -493,6 +494,7 @@ void scene_stage::set_scene(scene* target)
     material_content_snapshot.clear();
     camera_layout_snapshot.clear();
     geometry_semantic_outdated = false;
+    geometry_motion_this_frame = false;
     geometry_outdated = true;
     lights_outdated = true;
 }
@@ -537,6 +539,11 @@ scene_stage::change_counters scene_stage::get_change_counters() const
 bool scene_stage::has_prev_tlas() const
 {
     return opt.track_prev_tlas;
+}
+
+bool scene_stage::has_geometry_motion_this_frame() const
+{
+    return geometry_motion_this_frame;
 }
 
 environment_map* scene_stage::get_environment_map() const
@@ -777,6 +784,7 @@ bool scene_stage::refresh_instance_cache()
     uint32_t i = 0;
     entity last_object_id = INVALID_ENTITY;
     group_cache.clear();
+    geometry_motion_this_frame = false;
 
     prev_instance_count = backward_instance_ids.size();
     backward_instance_ids.clear();
@@ -836,12 +844,23 @@ bool scene_stage::refresh_instance_cache()
                 });
             }
 
+            if(transform != prev_transform)
+                geometry_motion_this_frame = true;
+
             bool flip_winding_order = flipped_winding_order(transform);
             for(const auto& vg: mod)
             {
                 bool is_static = !vg.m->is_skinned() && !vg.m->get_animation_source();
                 if(static_mesh != is_static)
                     continue;
+
+                // Tauray updates deforming geometry every frame. Conservatively
+                // invalidate temporal proposal state even when a particular
+                // animation happens to be paused; custom in-place vertex
+                // mutation without these mesh markers is outside the scene
+                // API's tracked motion.
+                if(!is_static)
+                    geometry_motion_this_frame = true;
 
                 if(i == instances.size())
                 {

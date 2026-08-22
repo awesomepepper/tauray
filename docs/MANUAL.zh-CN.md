@@ -294,6 +294,9 @@ Tauray 有__很多__选项，大多数内容都可以自定义。这里汇总了
 | Stable Sample Caching 默认    |                                                                                        |
 | 配置。                        |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
+| `ssc-restir`：实验性的        |                                                                                        |
+| SSC-ReSTIR PT V1 默认配置。   |                                                                                        |
++-------------------------------+----------------------------------------------------------------------------------------+
 
 预设偶尔会发生小幅变化，因此不要依赖某个非常具体的行为（`reference` 预设除外）。
 
@@ -421,6 +424,9 @@ Table: Tauray 中包含的 renderer 概览。
 | `ssc`：用于时间样本复用的     |                                                                                        |
 | Stable Sample Caching。       |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
+| `ssc-restir`：实验性的        |                                                                                        |
+| SSC/ReSTIR PT 集成。          |                                                                                        |
++-------------------------------+----------------------------------------------------------------------------------------+
 | `albedo`：第一次交点的        | ![](images/albedo.png)                                                                 |
 | albedo。                      |                                                                                        |
 |                               |                                                                                        |
@@ -464,8 +470,8 @@ Table: Tauray 中包含的 renderer 概览。
 
 ### 主要 renderer {#primary-renderers}
 
-这些是 `path-tracer`、`restir`、`ssc`、`raster` 和 `dshgi` renderer。很多后续选项只影响
-其中的一部分。
+这些是 `path-tracer`、`restir`、`ssc`、`ssc-restir`、`raster` 和 `dshgi` renderer。
+很多后续选项只影响其中的一部分。
 
 你最可能感兴趣的是其中两个。`restir` 是先进 ReSTIR DI/GI/PT 算法的实现，并且按
 实时渲染标准来看噪声非常低。这些方法默认无偏。
@@ -639,6 +645,82 @@ device-local memory。如果 preflight 检查失败，请降低 `--ssc.slots`、
 长测试让 adaptive SSC 和 multi tracing 共用同一份 64 spp 线性参考，逐帧检查
 shading 预算，并把报告写到临时目录。若要保留 JSON/CSV 报告，请直接运行
 `ssc_benchmark.py` 并指定一个全新的 `--output-dir`。
+
+### SSC-ReSTIR V1 {#ssc-restir-v1}
+
+`--renderer=ssc-restir` 选择 Stable Sample Caching 与 ReSTIR PT 的实验性 V1 集成。
+它是单独启用的 renderer；原有 `--renderer=ssc` 路径、`--ssc.*` 选项、调度和重建
+行为均保持不变。建议从随附预设开始：
+
+```
+tauray scene.glb --preset=ssc-restir --devices=0
+```
+
+该预设选择每像素一个样本、hybrid shift mapping 和最大 ray depth 4。SSC-ReSTIR V1
+要求只选择一个 GPU、一个输出视图、一个启用的相机，并且只能使用透视投影。
+`--samples-per-pixel` 必须为 1，`--max-ray-depth` 必须在 2..64 范围内，且
+`--restir.shift-mapping-type` 必须为 `hybrid-shift`。Stereo、正交、等距柱状和多视图
+输出会被明确拒绝，而不会静默降级。缓存的 FirstHit 已消耗第一段路径，因此 V1
+reservoir 继续追踪 `max-ray-depth - 1` 段，与原生 ReSTIR 的路径长度约定一致。
+由于 reservoir codec 以整数保存 confidence，`--restir.max-confidence` 必须至少为 1。
+
+V1 在每个已占用的 SSC slot 中增加一个持久 ReSTIR PT reservoir，同时保留该 slot 的
+持久 first hit 与 cached radiance。重建仍然读取 cached radiance；只有本帧选中的 slot
+才更新其 reservoir 和 radiance。Geometry-risk、newly-visible 和 shading-update mask
+均为每帧重新生成的瞬时状态。固定的 reshade scheduler 为：
+
+```
+U_s = N_s OR (G(p) AND v_s)
+          OR (B_shade(p) AND s = s_baseline)
+```
+
+其中 `N_s` 表示新可见 slot，`G(p)` 表示 geometry-risk pixel，`v_s` 表示当前 slot
+可见，而 `B_shade` 是旋转方形 baseline lattice。Radiance-only reset 是唯一会刷新
+所有可见 slot 的例外；material、texture/sampler、light 和 environment 变化会请求
+这种 reset。V1 尚未实现基于上一帧几何的真正 ReSTIR temporal shift，因此刚体运动与
+变形/蒙皮 mesh 会令所有 slot 的 temporal reservoir state 全局失效，避免跨不兼容
+几何状态合并；FirstHit、CachedRadiance、mask、telemetry 和 scheduler 均不受这项
+维护操作影响。Geometry/topology 变化仍会执行 hard reset。
+
+工作提交与 spatial neighbor 策略可独立切换：
+
+* `direct` 遍历完整 pixel/slot 域，并在 shader 中读取 shading-update mask；
+  `explicit` 会先把选中的 slot 压缩为 shading work list。两者实现同一个 scheduler，
+  用于正确性与性能对比。
+* Spatial 模式 `restir` 保留原 ReSTIR PT 的 update-unaware neighbor 选择；
+  `baseline-lattice` 只从旋转 baseline lattice 生成 neighbor-pixel proposal；
+  `baseline-lattice-adaptive` 在 lattice proposal 上增加 adaptive active-pixel 分支。
+  后两种模式属于实验性的 update-aware proposal，**不提供严格无偏保证**。
+
+V1 的 spatial reuse 只从其他像素采样；同一像素中的 slot 不会互相 reuse。
+Reservoir age 只是可选 telemetry，不参与调度、reuse 权重、donor filtering 或
+reservoir confidence。
+
+SSC-ReSTIR 专用选项如下：
+
+| 选项 | 默认值 | 说明 |
+|:-----|:------:|:-----|
+| `--ssc-restir.slots=<1..16>` | `12` | 每像素最多持久保存的 sample 与 reservoir 数。 |
+| `--ssc-restir.target-density=<number>` | `4` | 期望平均 cache density；有效值会限制到所选 slot 数。 |
+| `--ssc-restir.density-tolerance=<number>` | `1` | 增加或删除 sample 前允许的 density 误差。 |
+| `--ssc-restir.trace-mode=<single|multi|adaptive>` | `adaptive` | 继承自 SSC 的 primary visibility validation 策略。 |
+| `--ssc-restir.reprojection-mode=<two-pass|single-pass>` | `two-pass` | Cache reprojection 策略；single-pass 仍是实验性的非确定性模式。 |
+| `--ssc-restir.baseline-size=<1..16>` | `3` | 旋转方形 baseline lattice 的边长。 |
+| `--ssc-restir.worklist-mode=<direct|explicit>` | `explicit` | 完整域 masked dispatch 或显式 compact shading work list。 |
+| `--ssc-restir.spatial-mode=<restir|baseline-lattice|baseline-lattice-adaptive>` | `baseline-lattice-adaptive` | 选择原 update-unaware reuse、lattice reuse，或 lattice 加 adaptive active-pixel reuse。 |
+| `--ssc-restir.spatial-samples=<0..16>` | `4` | Spatial donor 总预算 `K`。 |
+| `--ssc-restir.adaptive-spatial-samples=<0..K>` | `2` | Adaptive active-pixel 部分 `K_A`，不能超过 `K`。 |
+| `--ssc-restir.adaptive-max-probes=<0..64>` | `8` | 为寻找 `K_A` 个 adaptive donor 允许的最大 probe 数；必须至少为 `K_A`。 |
+| `--ssc-restir.visibility-epsilon=<number>` | `0.001` | Cached first-hit validation 使用的相对容差。 |
+| `--ssc-restir.edge-epsilon=<number>` | `0.005` | Geometry-risk 深度/轮廓容差。 |
+| `--ssc-restir.reservoir-age-telemetry=<on|off>` | `off` | 仅为诊断记录每个 slot 最后更新 reservoir 的帧号。 |
+| `--ssc-restir.debug-stats=<on|off>` | `off` | 启用异步 SSC/V1 GPU 诊断。 |
+
+共享的 `--restir.canonical-samples`、`--restir.max-confidence`、
+`--restir.reconnection-scale`、`--restir.min-search-radius` 和
+`--restir.max-search-radius` 会配置 V1 的 hybrid ReSTIR 操作。
+`--restir.sample-spatial-disk` 选择 Mode 1 以及 Mode 3 adaptive probe 使用的
+同一原生 neighbor generator。
 
 ### Feature buffer / AOV renderer {#feature-buffer-aov-renderers}
 

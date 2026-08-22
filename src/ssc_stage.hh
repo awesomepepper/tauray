@@ -44,10 +44,24 @@ public:
         TWO_PASS = 1
     };
 
+    enum class worklist_mode: uint32_t
+    {
+        DIRECT = 0,
+        EXPLICIT = 1
+    };
+
+    enum class spatial_mode: uint32_t
+    {
+        RESTIR = 0,
+        BASELINE_LATTICE = 1,
+        BASELINE_LATTICE_ADAPTIVE = 2
+    };
+
     enum class history_reset_reason: uint32_t
     {
         HARD = 0,
-        RADIANCE_ONLY = 1
+        RADIANCE_ONLY = 1,
+        RESERVOIR_ONLY = 2
     };
 
     struct options
@@ -66,6 +80,26 @@ public:
         float visibility_epsilon = 1e-3f;
         float edge_epsilon = 5e-3f;
         bool debug_stats = false;
+
+        // SSC-ReSTIR V1 is deliberately opt-in so the paper-fidelity SSC
+        // renderer keeps its original scheduling and reconstruction contract.
+        bool restir_v1 = false;
+        worklist_mode worklist = worklist_mode::EXPLICIT;
+        spatial_mode spatial = spatial_mode::BASELINE_LATTICE_ADAPTIVE;
+        uint32_t baseline_size = 3;
+        uint32_t spatial_samples = 4;
+        uint32_t adaptive_spatial_samples = 2;
+        uint32_t adaptive_max_probes = 8;
+        bool reservoir_age_telemetry = false;
+
+        // Hybrid ReSTIR controls. The V1 renderer always selects the hybrid
+        // shift mapping; these values mirror the shared ReSTIR CLI options.
+        uint32_t canonical_samples = 1;
+        float max_confidence = 16.0f;
+        float reconnection_scale = 2.0f;
+        float min_spatial_search_radius = 1.0f;
+        float max_spatial_search_radius = 32.0f;
+        bool spatial_sample_oriented_disk = true;
 
         // Path tracing and camera controls shared with Tauray's path tracer.
         float min_ray_dist = 1e-3f;
@@ -137,6 +171,13 @@ private:
         std::optional<texture> mask;
         std::optional<texture> first_hit;
         std::optional<texture> radiance;
+        // Hybrid reservoir payload. The native image2D codec is retained by
+        // tiling SSC slots in a 2D atlas; each record is 4x16 B.
+        std::optional<texture> reservoir_ris;
+        std::optional<texture> reservoir_reconnection;
+        std::optional<texture> reservoir_radiance;
+        std::optional<texture> reservoir_rng;
+        std::optional<texture> last_reservoir_update_frame;
     };
 
     void init_pipelines();
@@ -180,6 +221,8 @@ private:
     void record_shade_mask(vk::CommandBuffer cmd);
     void record_shade_finalize(vk::CommandBuffer cmd);
     void record_shade(vk::CommandBuffer cmd);
+    void record_restir_phase_a(vk::CommandBuffer cmd);
+    void record_restir_spatial(vk::CommandBuffer cmd);
     void record_fallback(vk::CommandBuffer cmd);
     void record_resolve(vk::CommandBuffer cmd);
 
@@ -194,6 +237,7 @@ private:
     uint64_t valid_history_frame = UINT64_MAX;
     bool pending_hard_reset = false;
     bool pending_radiance_reset = false;
+    bool pending_reservoir_reset = false;
     bool history_valid_this_frame = false;
 
     // Transient, full-resolution resources.
@@ -202,15 +246,22 @@ private:
     std::optional<texture> primary_depth_max;
     std::optional<texture> primary_depth_slope;
     std::optional<texture> primary_analysis;
+    std::optional<texture> geometry_risk_mask;
+    std::optional<texture> new_visible_mask;
     std::optional<texture> shading_histogram;
     std::optional<texture> shading_threshold;
     std::array<std::optional<texture>, 2> shading_importance_min;
     std::array<std::optional<texture>, 2> shading_importance_max;
     std::optional<texture> shade_mask;
+    std::optional<texture> lattice_ranges;
+    std::optional<texture> lattice_offsets;
     vkm<vk::Buffer> shade_worklist;
     vkm<vk::Buffer> shade_worklist_state;
     bool compact_shading = false;
     uint32_t shade_worklist_capacity = 0u;
+    // Number of display-sized tiles per row in the 2D reservoir atlas.
+    // A grid avoids exceeding maxImageDimension2D at common slot counts.
+    uint32_t reservoir_atlas_columns = 1u;
 
     // GPU diagnostics are compiled and allocated only when debug_stats is
     // enabled. Download buffers follow the context frame ring so the host can
@@ -256,6 +307,10 @@ private:
     push_descriptor_set shade_finalize_set;
     rt_pipeline shade;
     push_descriptor_set shade_set;
+    rt_pipeline restir_phase_a;
+    push_descriptor_set restir_phase_a_set;
+    rt_pipeline restir_spatial;
+    push_descriptor_set restir_spatial_set;
     rt_pipeline fallback;
     push_descriptor_set fallback_set;
     compute_pipeline resolve;

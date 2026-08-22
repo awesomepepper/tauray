@@ -1,0 +1,412 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+#ifndef SSC_RESTIR_MAX_SPATIAL_SAMPLES
+#define SSC_RESTIR_MAX_SPATIAL_SAMPLES 16
+#endif
+
+#include "ssc_restir_common.glsl"
+
+void main()
+{
+    ivec2 receiver_pixel;
+    uint receiver_slot;
+    if(!ssc_restir_get_work_item(receiver_pixel, receiver_slot))
+        return;
+
+    ivec3 receiver_cache_coordinate = ivec3(
+        receiver_pixel, int(receiver_slot)
+    );
+    uint receiver_mask = imageLoad(
+        ssc_cache_mask, receiver_pixel
+    ).x;
+
+    uvec4 receiver_hit = imageLoad(
+        ssc_cache_first_hit, receiver_cache_coordinate
+    );
+    reservoir receiver_reservoir =
+        ssc_restir_read_input_reservoir(
+            receiver_pixel, receiver_slot
+        );
+
+    if(!ssc_restir_slot_visible(receiver_mask, receiver_slot))
+    {
+        ssc_restir_write_output_reservoir(
+            receiver_pixel, receiver_slot, receiver_reservoir
+        );
+        imageStore(
+            ssc_output_radiance,
+            receiver_cache_coordinate,
+            imageLoad(ssc_input_radiance, receiver_cache_coordinate)
+        );
+        return;
+    }
+
+    // Phase A already wrote the final terminal radiance. Spatial only commits
+    // its null reservoir to persistent storage.
+    if(!ssc_restir_is_mesh(receiver_hit))
+    {
+        ssc_restir_write_output_reservoir(
+            receiver_pixel,
+            receiver_slot,
+            receiver_reservoir
+        );
+        imageStore(
+            ssc_output_radiance,
+            receiver_cache_coordinate,
+            imageLoad(ssc_input_radiance, receiver_cache_coordinate)
+        );
+        return;
+    }
+
+    camera_data current_camera =
+        camera.pairs[pc.camera_index].current;
+    domain receiver_domain;
+    if(!ssc_restir_read_domain(
+        current_camera,
+        receiver_pixel,
+        receiver_hit,
+        receiver_domain
+    ))
+    {
+        ssc_restir_write_output_reservoir(
+            receiver_pixel,
+            receiver_slot,
+            receiver_reservoir
+        );
+        imageStore(
+            ssc_output_radiance,
+            receiver_cache_coordinate,
+            imageLoad(ssc_input_radiance, receiver_cache_coordinate)
+        );
+        return;
+    }
+
+    uint sample_count = min(
+        pc.spatial_samples,
+        uint(SSC_RESTIR_MAX_SPATIAL_SAMPLES)
+    );
+    uint adaptive_count = min(pc.adaptive_samples, sample_count);
+    uint baseline_count = sample_count - adaptive_count;
+
+    ivec2 donor_pixels[SSC_RESTIR_MAX_SPATIAL_SAMPLES];
+    uint donor_slots[SSC_RESTIR_MAX_SPATIAL_SAMPLES];
+    float donor_confidences[SSC_RESTIR_MAX_SPATIAL_SAMPLES];
+    for(uint i = 0u;
+        i < uint(SSC_RESTIR_MAX_SPATIAL_SAMPLES);
+        ++i)
+    {
+        donor_pixels[i] = ivec2(-1);
+        donor_slots[i] = SSC_RESTIR_INVALID_ID;
+        donor_confidences[i] = 0.0f;
+    }
+
+    float max_plane_distance = get_frustum_size(
+        current_camera, receiver_domain.pos
+    );
+    mat3 flat_tangent_space = create_tangent_space(
+        receiver_domain.flat_normal
+    );
+    spatial_candidate_sampler native_sampler =
+        init_spatial_candidate_sampler(
+            current_camera,
+            receiver_domain.pos,
+            flat_tangent_space,
+            max_plane_distance
+        );
+
+    // Select a neighbor pixel, then resolve exactly one compatible O&V&U slot
+    // from it. No mode ever considers receiver_pixel, so there is no
+    // intra-pixel slot reuse.
+    for(uint candidate_index = 0u;
+        candidate_index < sample_count;
+        ++candidate_index)
+    {
+        ivec2 donor_pixel = receiver_pixel;
+        bool selected_pixel = false;
+
+        if(pc.spatial_mode == SSC_RESTIR_SPATIAL_RESTIR)
+        {
+            selected_pixel = ssc_restir_native_neighbor(
+                receiver_pixel,
+                current_camera,
+                receiver_domain,
+                native_sampler,
+                candidate_index,
+                donor_pixel
+            );
+        }
+        else if(pc.spatial_mode ==
+            SSC_RESTIR_SPATIAL_BASELINE_LATTICE)
+        {
+            donor_pixel = ssc_restir_lattice_neighbor(
+                receiver_pixel, candidate_index
+            );
+            selected_pixel = ssc_restir_in_bounds(donor_pixel) &&
+                donor_pixel != receiver_pixel;
+        }
+        else
+        {
+            if(candidate_index < baseline_count)
+            {
+                donor_pixel = ssc_restir_lattice_neighbor(
+                    receiver_pixel, candidate_index
+                );
+                selected_pixel = ssc_restir_in_bounds(donor_pixel) &&
+                    donor_pixel != receiver_pixel;
+            }
+            else
+            {
+                selected_pixel = ssc_restir_adaptive_neighbor(
+                    receiver_pixel,
+                    native_sampler,
+                    candidate_index,
+                    donor_pixel
+                );
+            }
+        }
+
+        if(!selected_pixel || donor_pixel == receiver_pixel)
+            continue;
+
+        uint donor_slot;
+        domain donor_domain;
+        float compatibility;
+        if(!ssc_restir_best_slot(
+            donor_pixel,
+            current_camera,
+            receiver_domain,
+            true,
+            donor_slot,
+            donor_domain,
+            compatibility
+        ))
+            continue;
+
+        reservoir donor = ssc_restir_read_input_reservoir(
+            donor_pixel, donor_slot
+        );
+        if(!ssc_restir_reservoir_valid(donor))
+            continue;
+
+        donor_pixels[candidate_index] = donor_pixel;
+        donor_slots[candidate_index] = donor_slot;
+        donor_confidences[candidate_index] = donor.confidence;
+    }
+
+    float total_confidence = ssc_restir_nonnegative_finite(
+        receiver_reservoir.confidence
+    );
+    for(uint i = 0u; i < sample_count; ++i)
+        total_confidence += ssc_restir_nonnegative_finite(
+            donor_confidences[i]
+        );
+    total_confidence = ssc_restir_nonnegative_finite(total_confidence);
+
+    uvec4 seed = uvec4(
+        uvec2(receiver_pixel),
+        receiver_slot ^ (pc.camera_index * 0x9E3779B9u),
+        pc.sample_index + pc.rng_seed + 0xA511E9B3u
+    );
+    pcg4d(seed);
+
+    reservoir output_reservoir;
+    init_reservoir(output_reservoir);
+    vec3 estimator = ssc_restir_finite_or_zero(
+        receiver_domain.mat.emission
+    );
+    vec3 receiver_selected_value = imageLoad(
+        ssc_input_radiance, receiver_cache_coordinate
+    ).rgb;
+    receiver_selected_value = ssc_restir_finite_or_zero(
+        receiver_selected_value
+    );
+
+    if(total_confidence <= 0.0f)
+    {
+        ssc_restir_write_output_reservoir(
+            receiver_pixel,
+            receiver_slot,
+            output_reservoir
+        );
+        imageStore(
+            ssc_output_radiance,
+            receiver_cache_coordinate,
+            vec4(estimator, 1.0f)
+        );
+        return;
+    }
+
+    float canonical_mis_sum =
+        ssc_restir_nonnegative_finite(receiver_reservoir.confidence) /
+        total_confidence;
+
+    // Donors are evaluated against the immutable Phase A reservoir atlas.
+    // Sequential updates here are race-free because only the receiver's
+    // persistent output record is written by this invocation.
+    for(uint candidate_index = 0u;
+        candidate_index < sample_count;
+        ++candidate_index)
+    {
+        uint donor_slot = donor_slots[candidate_index];
+        if(donor_slot == SSC_RESTIR_INVALID_ID)
+            continue;
+
+        ivec2 donor_pixel = donor_pixels[candidate_index];
+        reservoir donor_reservoir =
+            ssc_restir_read_input_reservoir(
+                donor_pixel, donor_slot
+            );
+        uvec4 donor_hit = imageLoad(
+            ssc_cache_first_hit,
+            ivec3(donor_pixel, int(donor_slot))
+        );
+        domain donor_domain;
+        if(!ssc_restir_read_domain(
+            current_camera,
+            donor_pixel,
+            donor_hit,
+            donor_domain
+        ))
+            continue;
+
+        restir_sample receiver_in_donor_sample =
+            receiver_reservoir.output_sample;
+        float receiver_to_donor_jacobian = 0.0f;
+        vec3 receiver_in_donor_value = vec3(0.0f);
+        vec4 receiver_in_donor_bsdf = vec4(0.0f);
+        bool receiver_shifted = shift_map(
+            seed.x,
+            receiver_in_donor_sample,
+            donor_domain,
+            true,
+            false,
+            receiver_to_donor_jacobian,
+            receiver_in_donor_value,
+            receiver_in_donor_bsdf
+        );
+        if(!receiver_shifted ||
+           !ssc_restir_finite(receiver_to_donor_jacobian))
+            receiver_to_donor_jacobian = 0.0f;
+        float receiver_in_donor_target = receiver_shifted ?
+            ssc_restir_nonnegative_finite(target_function(
+                receiver_in_donor_bsdf,
+                ssc_restir_finite_or_zero(receiver_in_donor_value)
+            )) : 0.0f;
+
+        float canonical_mis = mis_canonical(
+            ssc_restir_nonnegative_finite(
+                receiver_reservoir.confidence
+            ),
+            ssc_restir_nonnegative_finite(donor_reservoir.confidence),
+            total_confidence,
+            ssc_restir_nonnegative_finite(
+                receiver_reservoir.target_function_value
+            ),
+            receiver_in_donor_target,
+            ssc_restir_nonnegative_finite(
+                receiver_to_donor_jacobian
+            )
+        );
+        canonical_mis_sum += ssc_restir_nonnegative_finite(canonical_mis);
+
+        restir_sample shifted_donor_sample =
+            donor_reservoir.output_sample;
+        float donor_to_receiver_jacobian = 0.0f;
+        vec3 donor_in_receiver_value = vec3(0.0f);
+        vec4 donor_in_receiver_bsdf = vec4(0.0f);
+        bool donor_shifted = shift_map(
+            seed.x,
+            shifted_donor_sample,
+            receiver_domain,
+            true,
+            true,
+            donor_to_receiver_jacobian,
+            donor_in_receiver_value,
+            donor_in_receiver_bsdf
+        );
+        if(!donor_shifted ||
+           !ssc_restir_finite(donor_to_receiver_jacobian))
+            donor_to_receiver_jacobian = 0.0f;
+        donor_in_receiver_value = ssc_restir_finite_or_zero(
+            donor_in_receiver_value
+        );
+        float donor_in_receiver_target = donor_shifted ?
+            ssc_restir_nonnegative_finite(target_function(
+                donor_in_receiver_bsdf,
+                donor_in_receiver_value
+            )) : 0.0f;
+
+        float donor_mis = mis_noncanonical(
+            ssc_restir_nonnegative_finite(
+                receiver_reservoir.confidence
+            ),
+            ssc_restir_nonnegative_finite(donor_reservoir.confidence),
+            total_confidence,
+            ssc_restir_nonnegative_finite(
+                donor_reservoir.target_function_value
+            ),
+            donor_in_receiver_target,
+            ssc_restir_nonnegative_finite(
+                donor_to_receiver_jacobian
+            )
+        );
+        float estimator_weight = ssc_restir_nonnegative_finite(
+            donor_mis * donor_to_receiver_jacobian *
+            donor_reservoir.ucw
+        );
+        estimator += donor_in_receiver_value * estimator_weight;
+
+        if(ssc_restir_update_reservoir(
+            generate_single_uniform_random(seed.x),
+            output_reservoir,
+            donor_in_receiver_target,
+            estimator_weight * donor_in_receiver_target,
+            donor_reservoir.confidence
+        ))
+            output_reservoir.output_sample = shifted_donor_sample;
+    }
+
+    canonical_mis_sum = ssc_restir_nonnegative_finite(
+        canonical_mis_sum
+    );
+    float receiver_estimator_weight = ssc_restir_nonnegative_finite(
+        canonical_mis_sum * receiver_reservoir.ucw
+    );
+    estimator += receiver_selected_value * receiver_estimator_weight;
+    if(ssc_restir_update_reservoir(
+        generate_single_uniform_random(seed.x),
+        output_reservoir,
+        receiver_reservoir.target_function_value,
+        receiver_estimator_weight *
+            receiver_reservoir.target_function_value,
+        receiver_reservoir.confidence
+    ))
+        output_reservoir.output_sample =
+            receiver_reservoir.output_sample;
+
+    if(output_reservoir.target_function_value > 0.0f)
+        output_reservoir.ucw = ssc_restir_nonnegative_finite(
+            output_reservoir.sum_weight /
+            output_reservoir.target_function_value
+        );
+    else
+        output_reservoir.ucw = 0.0f;
+    ssc_restir_sanitize_reservoir(output_reservoir);
+
+    estimator = ssc_restir_finite_or_zero(estimator);
+    ssc_restir_write_output_reservoir(
+        receiver_pixel,
+        receiver_slot,
+        output_reservoir
+    );
+    imageStore(
+        ssc_output_radiance,
+        receiver_cache_coordinate,
+        vec4(estimator, 1.0f)
+    );
+}

@@ -70,6 +70,9 @@ public:
     bool check_update(uint32_t categories, uint32_t& prev_counter) const;
     change_counters get_change_counters() const;
     bool has_prev_tlas() const;
+    // Non-semantic per-frame signal. Unlike the geometry change counter, this
+    // includes ordinary instance motion and deforming/skinned meshes.
+    bool has_geometry_motion_this_frame() const;
 
     environment_map* get_environment_map() const;
     vec3 get_ambient() const;
@@ -154,6 +157,7 @@ private:
     // Set by model add/remove events so a same-frame equal-count replacement
     // cannot evade the semantic geometry counter through pointer reuse.
     bool geometry_semantic_outdated;
+    bool geometry_motion_this_frame;
     bool lights_outdated;
     bool descriptor_sets_initialized;
 

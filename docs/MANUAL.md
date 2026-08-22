@@ -343,6 +343,9 @@ the `--` and replace the equals-sign with a space.
 | defaults for temporally       |                                                                                        |
 | stable real-time rendering.   |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
+| `ssc-restir`: Experimental    |                                                                                        |
+| SSC-ReSTIR PT V1 defaults.    |                                                                                        |
++-------------------------------+----------------------------------------------------------------------------------------+
 
 Presets are subject to minor changes every now and then, so don't rely on
 specific behaviour (except for the `reference` preset).
@@ -483,6 +486,9 @@ Table: Summary of renderers included in Tauray.
 | `ssc`: Stable Sample Caching  |                                                                                        |
 | for temporal sample reuse.    |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
+| `ssc-restir`: Experimental    |                                                                                        |
+| SSC/ReSTIR PT integration.    |                                                                                        |
++-------------------------------+----------------------------------------------------------------------------------------+
 | `albedo`: Albedo of the first | ![](images/albedo.png)                                                                 |
 | intersection.                 |                                                                                        |
 +-------------------------------+----------------------------------------------------------------------------------------+
@@ -520,8 +526,8 @@ Table: Summary of renderers included in Tauray.
 
 ### Primary renderers
 
-These are the `path-tracer`, `restir`, `ssc`, `raster` and `dshgi` renderers.
-Many further options only affect some of these renderers.
+These are the `path-tracer`, `restir`, `ssc`, `ssc-restir`, `raster` and
+`dshgi` renderers. Many further options only affect some of these renderers.
 
 There's two that you'll most likely be interested in. `restir` is an
 implementation of the state-of-the-art ReSTIR DI/GI/PT algorithms, and has very
@@ -732,6 +738,93 @@ acceptance tests. The long test compares adaptive SSC and multi tracing against
 the same 64 spp linear reference, checks the per-frame shading budget, and
 writes its report in a temporary directory. Run `ssc_benchmark.py` directly
 with a fresh `--output-dir` when a persistent JSON/CSV report is desired.
+
+### SSC-ReSTIR V1
+
+`--renderer=ssc-restir` selects the experimental V1 integration of Stable
+Sample Caching and ReSTIR PT. It is a separate opt-in renderer: the legacy
+`--renderer=ssc` path, its `--ssc.*` options, scheduling, and reconstruction are
+unchanged. The supplied starting point is:
+
+```
+tauray scene.glb --preset=ssc-restir --devices=0
+```
+
+The preset selects one sample per pixel, hybrid shift mapping, and a maximum ray
+depth of 4. SSC-ReSTIR V1 requires exactly one selected GPU, one output view,
+one enabled camera, and perspective projection. `--samples-per-pixel` must be
+1, `--max-ray-depth` must be in the range 2..64, and
+`--restir.shift-mapping-type` must be `hybrid-shift`. Stereo, orthographic,
+equirectangular, and multi-view output are rejected rather than silently
+degraded. The cached FirstHit consumes the first path segment, so the V1
+reservoir traces `max-ray-depth - 1` additional segments, matching the
+native ReSTIR path-length convention. `--restir.max-confidence` must be at
+least 1 because the reservoir codec stores confidence as an integer.
+
+V1 adds a persistent ReSTIR PT reservoir to every occupied SSC slot while
+retaining the slot's persistent first hit and cached radiance. Reconstruction
+continues to consume cached radiance; only slots selected for the current frame
+update their reservoir and radiance. The transient geometry-risk, newly-visible,
+and shading-update masks are rebuilt every frame. The frozen scheduler is:
+
+```
+U_s = N_s OR (G(p) AND v_s)
+          OR (B_shade(p) AND s = s_baseline)
+```
+
+Here `N_s` marks a newly visible slot, `G(p)` marks a geometry-risk pixel,
+`v_s` is current slot visibility, and `B_shade` is the rotating square baseline
+lattice. A radiance-only reset is the sole all-visible refresh exception;
+material, texture/sampler, light, and environment changes request that reset.
+V1 does not yet perform a true previous-geometry ReSTIR shift, so moving rigid
+geometry and deforming/skinned meshes globally invalidate the per-slot temporal
+reservoir state instead of merging across incompatible geometry states.
+FirstHit, CachedRadiance, masks, telemetry, and the scheduler remain unchanged
+by that maintenance operation. Geometry/topology changes still perform a hard
+reset.
+
+The work submission and spatial-neighbor policies are independently selectable:
+
+* `direct` executes over the full pixel/slot domain and consults the shading
+  update mask in the shader. `explicit` first compacts selected slots into a
+  shading work list. They implement the same scheduler and are intended for
+  correctness/performance comparison.
+* Spatial mode `restir` retains the original update-unaware ReSTIR PT neighbor
+  selection. `baseline-lattice` restricts neighbor-pixel proposals to the
+  rotating baseline lattice. `baseline-lattice-adaptive` adds an adaptive
+  active-pixel branch to that lattice proposal. The latter two modes are
+  experimental update-aware proposal strategies and do **not** provide a
+  strict unbiasedness guarantee.
+
+Spatial reuse samples other pixels only; slots in the same pixel do not reuse
+one another in V1. Reservoir age is optional telemetry only and does not affect
+scheduling, reuse weights, donor filtering, or reservoir confidence.
+
+SSC-ReSTIR-specific options are:
+
+| Option | Default | Description |
+|:-------|:-------:|:------------|
+| `--ssc-restir.slots=<1..16>` | `12` | Maximum persistent samples and reservoirs per pixel. |
+| `--ssc-restir.target-density=<number>` | `4` | Desired average cache density, clamped to the selected slot count. |
+| `--ssc-restir.density-tolerance=<number>` | `1` | Allowed density error before samples are added or removed. |
+| `--ssc-restir.trace-mode=<single|multi|adaptive>` | `adaptive` | Primary visibility-validation policy inherited from SSC. |
+| `--ssc-restir.reprojection-mode=<two-pass|single-pass>` | `two-pass` | Cache reprojection policy. Single-pass remains experimental and non-deterministic. |
+| `--ssc-restir.baseline-size=<1..16>` | `3` | Side length of the rotating square baseline lattice. |
+| `--ssc-restir.worklist-mode=<direct|explicit>` | `explicit` | Full-domain masked dispatch or explicit compact shading work list. |
+| `--ssc-restir.spatial-mode=<restir|baseline-lattice|baseline-lattice-adaptive>` | `baseline-lattice-adaptive` | Selects original update-unaware reuse, lattice reuse, or lattice plus adaptive active-pixel reuse. |
+| `--ssc-restir.spatial-samples=<0..16>` | `4` | Total spatial donor budget, `K`. |
+| `--ssc-restir.adaptive-spatial-samples=<0..K>` | `2` | Adaptive active-pixel portion, `K_A`; it cannot exceed `K`. |
+| `--ssc-restir.adaptive-max-probes=<0..64>` | `8` | Maximum probes used to find the `K_A` adaptive donors; it must be at least `K_A`. |
+| `--ssc-restir.visibility-epsilon=<number>` | `0.001` | Relative cached-first-hit validation tolerance. |
+| `--ssc-restir.edge-epsilon=<number>` | `0.005` | Geometry-risk depth/silhouette tolerance. |
+| `--ssc-restir.reservoir-age-telemetry=<on|off>` | `off` | Records the last reservoir-update frame per slot for diagnostics only. |
+| `--ssc-restir.debug-stats=<on|off>` | `off` | Enables asynchronous SSC/V1 GPU diagnostics. |
+
+The shared `--restir.canonical-samples`, `--restir.max-confidence`,
+`--restir.reconnection-scale`, `--restir.min-search-radius`, and
+`--restir.max-search-radius` options configure V1's hybrid ReSTIR operations.
+`--restir.sample-spatial-disk` selects the same native neighbor generator used
+by Mode 1 and by Mode 3's adaptive probes.
 
 ### Feature buffer / AOV renderers
 

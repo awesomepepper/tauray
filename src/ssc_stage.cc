@@ -4,15 +4,18 @@
 #include "misc.hh"
 #include "scene_stage.hh"
 #include "shader_source.hh"
+#include "shadow_map.hh"
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstring>
 #include <limits>
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -22,6 +25,85 @@ constexpr uint32_t SSC_DISPATCH_WIDTH = 16;
 constexpr uint32_t SSC_DISPATCH_HEIGHT = 16;
 constexpr uint32_t SSC_SHADE_WORKLIST_ENTRY_BYTES =
     sizeof(uint32_t);
+
+struct ssc_lattice_tables
+{
+    std::vector<uint32_t> ranges;
+    std::vector<ivec2> offsets;
+};
+
+uint32_t choose_reservoir_atlas_columns(
+    uvec2 size,
+    uint32_t slots,
+    uint32_t max_dimension
+){
+    uint32_t best_columns = 0u;
+    uint64_t best_largest_dimension = std::numeric_limits<uint64_t>::max();
+    uint64_t best_area = std::numeric_limits<uint64_t>::max();
+    for(uint32_t columns = 1u; columns <= slots; ++columns)
+    {
+        const uint32_t rows = (slots + columns - 1u) / columns;
+        const uint64_t width = uint64_t(size.x) * columns;
+        const uint64_t height = uint64_t(size.y) * rows;
+        if(width > max_dimension || height > max_dimension)
+            continue;
+
+        const uint64_t largest_dimension = std::max(width, height);
+        const uint64_t area = width * height;
+        if(largest_dimension < best_largest_dimension ||
+           (largest_dimension == best_largest_dimension &&
+            area < best_area))
+        {
+            best_columns = columns;
+            best_largest_dimension = largest_dimension;
+            best_area = area;
+        }
+    }
+    return best_columns;
+}
+
+ssc_lattice_tables make_lattice_tables(
+    uint32_t baseline_size,
+    float min_radius,
+    float max_radius
+){
+    ssc_lattice_tables result;
+    const uint32_t class_count = baseline_size * baseline_size;
+    std::vector<std::vector<ivec2>> grouped(class_count);
+    const int extent = int(std::ceil(max_radius));
+    const double min_radius_sq = double(min_radius) * double(min_radius);
+    const double max_radius_sq = double(max_radius) * double(max_radius);
+    auto positive_mod = [baseline_size](int value) {
+        const int modulus = int(baseline_size);
+        const int remainder = value % modulus;
+        return uint32_t(remainder < 0 ? remainder + modulus : remainder);
+    };
+
+    for(int y = -extent; y <= extent; ++y)
+    for(int x = -extent; x <= extent; ++x)
+    {
+        if(x == 0 && y == 0)
+            continue;
+        const double radius_sq =
+            double(x) * double(x) + double(y) * double(y);
+        if(radius_sq < min_radius_sq || radius_sq > max_radius_sq)
+            continue;
+        const uint32_t delta_x = positive_mod(x);
+        const uint32_t delta_y = positive_mod(y);
+        grouped[delta_y * baseline_size + delta_x].emplace_back(x, y);
+    }
+
+    result.ranges.reserve(size_t(class_count) + 1u);
+    for(const std::vector<ivec2>& group: grouped)
+    {
+        result.ranges.push_back(uint32_t(result.offsets.size()));
+        result.offsets.insert(
+            result.offsets.end(), group.begin(), group.end()
+        );
+    }
+    result.ranges.push_back(uint32_t(result.offsets.size()));
+    return result;
+}
 
 struct ssc_push_constant_buffer
 {
@@ -48,6 +130,38 @@ struct ssc_push_constant_buffer
     float film_radius;
     float russian_roulette_delta;
     int32_t antialiasing;
+    float regularization_gamma;
+    uint32_t baseline_size;
+    uint32_t reset_refresh;
+    uint32_t reservoir_atlas_columns;
+};
+
+struct ssc_restir_config_buffer
+{
+    gpu_shadow_mapping_parameters sm_params;
+    puvec2 display_size;
+    float min_ray_dist;
+    float max_ray_dist;
+    float reconnection_scale;
+    float max_confidence;
+    float min_spatial_radius;
+    float max_spatial_radius;
+};
+
+struct ssc_restir_push_constant_buffer
+{
+    ssc_restir_config_buffer config;
+    uint32_t sample_index;
+    uint32_t camera_index;
+    uint32_t slots;
+    uint32_t spatial_mode;
+    uint32_t baseline_size;
+    uint32_t spatial_samples;
+    uint32_t adaptive_samples;
+    uint32_t adaptive_max_probes;
+    uint32_t history_valid;
+    uint32_t rng_seed;
+    uint32_t reservoir_atlas_columns;
     float regularization_gamma;
 };
 
@@ -117,11 +231,15 @@ struct alignas(16) ssc_gpu_stats
 
     uint32_t resolve_reference_mismatch;
     uint32_t resolve_nearest_unshaded_hits;
-    uint32_t reserved[2];
+    uint32_t reset_refresh;
+    uint32_t reserved;
 };
 
-static_assert(sizeof(ssc_push_constant_buffer) == 100);
+static_assert(sizeof(ssc_push_constant_buffer) == 112);
 static_assert(sizeof(ssc_push_constant_buffer) <= 128);
+static_assert(sizeof(ssc_restir_config_buffer) == 64);
+static_assert(sizeof(ssc_restir_push_constant_buffer) == 112);
+static_assert(sizeof(ssc_restir_push_constant_buffer) <= 128);
 static_assert(sizeof(stereo_push_constant_buffer) == 28);
 static_assert(sizeof(cache_hash_push_constant_buffer) == 16);
 static_assert(
@@ -137,7 +255,9 @@ ssc_push_constant_buffer make_control(
     const ssc_stage::options& opt,
     uvec2 display_size,
     uint32_t sample_index,
-    bool history_valid
+    bool history_valid,
+    bool reset_refresh = false,
+    uint32_t reservoir_atlas_columns = 1u
 ){
     ssc_push_constant_buffer control{};
     control.display_size = puvec2(display_size);
@@ -164,6 +284,9 @@ ssc_push_constant_buffer make_control(
     control.russian_roulette_delta = opt.russian_roulette_delta;
     control.antialiasing = 0;
     control.regularization_gamma = opt.regularization_gamma;
+    control.baseline_size = opt.baseline_size;
+    control.reset_refresh = reset_refresh ? 1u : 0u;
+    control.reservoir_atlas_columns = reservoir_atlas_columns;
     return control;
 }
 
@@ -179,7 +302,12 @@ uvec3 workgroups(uvec2 size, uint32_t layers = 1u)
 uint64_t estimate_ssc_bytes(
     uvec2 size,
     uint32_t slots,
-    uint32_t shade_worklist_capacity
+    uint32_t shade_worklist_capacity,
+    bool restir_v1,
+    bool reservoir_age_telemetry,
+    uint32_t reservoir_atlas_columns,
+    uint32_t lattice_range_count,
+    uint32_t lattice_offset_count
 )
 {
     const uint64_t pixels =
@@ -200,7 +328,26 @@ uint64_t estimate_ssc_bytes(
     // two-value importance ranges are images too. When
     // indirect tracing is available, also account for the compact uint
     // worklist and its count/overflow/indirect-command state buffer.
-    return pixels * per_pixel + 15u * 4u + 16u + 2u * 2u * 4u +
+    const uint64_t restir_per_pixel = restir_v1 ?
+        2u * 4u +
+            (reservoir_age_telemetry ?
+                uint64_t(slots) * 2u * 4u : 0u) :
+        0u;
+    const uint64_t reservoir_rows = restir_v1 ?
+        (uint64_t(slots) + reservoir_atlas_columns - 1u) /
+            reservoir_atlas_columns : 0u;
+    const uint64_t reservoir_pixels = restir_v1 ?
+        uint64_t(size.x) * reservoir_atlas_columns *
+        uint64_t(size.y) * reservoir_rows : 0u;
+    // Two cache parities, each with four 16-byte reservoir records.
+    const uint64_t reservoir_bytes =
+        reservoir_pixels * 2u * 4u * 16u;
+    const uint64_t lattice_bytes =
+        uint64_t(lattice_range_count) * 4u +
+        uint64_t(lattice_offset_count) * 8u;
+
+    return pixels * (per_pixel + restir_per_pixel) + reservoir_bytes +
+        15u * 4u + 16u + 2u * 2u * 4u + lattice_bytes +
         uint64_t(shade_worklist_capacity) *
             SSC_SHADE_WORKLIST_ENTRY_BYTES +
         (shade_worklist_capacity != 0u ?
@@ -269,6 +416,31 @@ std::map<std::string, std::string> make_shader_defines(
         defines["PATH_SPACE_REGULARIZATION"];
     if(opt.debug_stats)
         defines["SSC_DEBUG_STATS"];
+    if(opt.restir_v1)
+    {
+        defines["SSC_RESTIR_V1"];
+        defines["SSC_SPATIAL_MODE"] =
+            std::to_string(uint32_t(opt.spatial));
+        defines["SSC_SPATIAL_SAMPLES"] =
+            std::to_string(opt.spatial_samples);
+        defines["SSC_ADAPTIVE_SPATIAL_SAMPLES"] =
+            std::to_string(opt.adaptive_spatial_samples);
+        defines["SSC_ADAPTIVE_MAX_PROBES"] =
+            std::to_string(opt.adaptive_max_probes);
+        defines["CANONICAL_SAMPLES"] =
+            std::to_string(opt.canonical_samples);
+        defines["SSC_RESTIR_MAX_CONFIDENCE"] =
+            std::to_string(opt.max_confidence);
+        defines["SSC_RESTIR_RECONNECTION_SCALE"] =
+            std::to_string(opt.reconnection_scale);
+        defines["SSC_RESTIR_MIN_SPATIAL_RADIUS"] =
+            std::to_string(opt.min_spatial_search_radius);
+        defines["SSC_RESTIR_MAX_SPATIAL_RADIUS"] =
+            std::to_string(opt.max_spatial_search_radius);
+        defines["USE_HYBRID_SHIFT"];
+        if(opt.spatial_sample_oriented_disk)
+            defines["NEIGHBOR_SAMPLE_ORIENTED_DISKS"];
+    }
 
     add_defines(opt.sampling_weights, defines);
     add_defines(opt.mis_mode, defines);
@@ -352,6 +524,10 @@ ssc_stage::ssc_stage(
     shade_finalize_set(dev),
     shade(dev),
     shade_set(dev),
+    restir_phase_a(dev),
+    restir_phase_a_set(dev),
+    restir_spatial(dev),
+    restir_spatial_set(dev),
     fallback(dev),
     fallback_set(dev),
     resolve(dev),
@@ -402,14 +578,21 @@ ssc_stage::ssc_stage(
             "SSC requires at least one path-tracing bounce."
         );
     }
-    if(this->opt.target_density < 1.0f ||
+    if(!std::isfinite(this->opt.target_density) ||
+       this->opt.target_density < 1.0f ||
        this->opt.target_density > float(this->opt.slots))
     {
         throw std::runtime_error(
             "SSC target density must be between 1 and slot count."
         );
     }
-    if(this->opt.density_tolerance < 0.0f ||
+    if(!std::isfinite(this->opt.density_tolerance) ||
+       !std::isfinite(this->opt.shading_rate) ||
+       !std::isfinite(this->opt.min_ray_dist) ||
+       !std::isfinite(this->opt.visibility_epsilon) ||
+       !std::isfinite(this->opt.edge_epsilon) ||
+       !std::isfinite(this->opt.max_sample_history) ||
+       this->opt.density_tolerance < 0.0f ||
        this->opt.shading_rate < 0.0f ||
        this->opt.min_ray_dist <= 0.0f ||
        this->opt.visibility_epsilon < 0.0f ||
@@ -424,6 +607,59 @@ ssc_stage::ssc_stage(
         throw std::runtime_error(
             "SSC max sample history must be zero or at least one."
         );
+    }
+    if(this->opt.restir_v1)
+    {
+        if(this->opt.view_count != 1u ||
+           this->opt.projection != camera::PERSPECTIVE)
+        {
+            throw std::runtime_error(
+                "SSC-ReSTIR V1 supports one perspective view only."
+            );
+        }
+        if(this->opt.baseline_size == 0u ||
+           this->opt.baseline_size > 16u ||
+           this->opt.spatial_samples > 16u ||
+           this->opt.adaptive_spatial_samples >
+               this->opt.spatial_samples ||
+           this->opt.adaptive_max_probes <
+               this->opt.adaptive_spatial_samples ||
+           this->opt.adaptive_max_probes > 64u ||
+           this->opt.canonical_samples == 0u ||
+           this->opt.max_bounces > 63u ||
+           !std::isfinite(this->opt.max_confidence) ||
+           !std::isfinite(this->opt.reconnection_scale) ||
+           !std::isfinite(this->opt.indirect_clamping) ||
+           !std::isfinite(this->opt.film_radius) ||
+           !std::isfinite(this->opt.russian_roulette_delta) ||
+           !std::isfinite(this->opt.regularization_gamma) ||
+           this->opt.max_confidence < 1.0f ||
+           this->opt.reconnection_scale < 0.0f ||
+           !std::isfinite(this->opt.min_spatial_search_radius) ||
+           !std::isfinite(this->opt.max_spatial_search_radius) ||
+           this->opt.min_spatial_search_radius < 0.0f ||
+           this->opt.max_spatial_search_radius <
+               this->opt.min_spatial_search_radius ||
+           this->opt.max_spatial_search_radius > 512.0f)
+        {
+            throw std::runtime_error(
+                "Invalid SSC-ReSTIR V1 scheduling or sampling option."
+            );
+        }
+        this->reservoir_atlas_columns = choose_reservoir_atlas_columns(
+            this->output_target.size,
+            this->opt.slots,
+            dev.props.limits.maxImageDimension2D
+        );
+        if(this->reservoir_atlas_columns == 0u)
+        {
+            throw std::runtime_error(
+                "SSC-ReSTIR cannot fit its per-slot reservoir atlas within "
+                "maxImageDimension2D=" +
+                std::to_string(dev.props.limits.maxImageDimension2D) +
+                "; reduce the output size or slot count."
+            );
+        }
     }
 
     this->output_target.layout = vk::ImageLayout::eGeneral;
@@ -443,9 +679,21 @@ ssc_stage::ssc_stage(
             "because the high owner bit encodes visibility."
         );
     }
+    if(this->opt.restir_v1 &&
+       this->opt.worklist == worklist_mode::DIRECT &&
+       encoded_worklist_domain >
+           dev.rt_props.maxRayDispatchInvocationCount)
+    {
+        throw std::runtime_error(
+            "ssc-restir.worklist-mode=direct requires pixel_count * slots "
+            "to fit maxRayDispatchInvocationCount; select explicit mode "
+            "for this device/resolution."
+        );
+    }
     const uint64_t desired_worklist_capacity =
-        this->opt.shading == shade_mode::SINGLE ?
-            pixel_count : encoded_worklist_domain;
+        this->opt.restir_v1 ? encoded_worklist_domain :
+        (this->opt.shading == shade_mode::SINGLE ?
+            pixel_count : encoded_worklist_domain);
     const bool indirect_supported =
         dev.rt_feats.rayTracingPipelineTraceRaysIndirect == VK_TRUE;
     const bool capacity_supported =
@@ -462,10 +710,20 @@ ssc_stage::ssc_stage(
         desired_worklist_capacity <=
             uint64_t(dev.props.limits.maxStorageBufferRange) /
                 SSC_SHADE_WORKLIST_ENTRY_BYTES;
-    this->compact_shading =
-        this->opt.shading != shade_mode::MULTI &&
-        indirect_supported &&
-        capacity_supported;
+    const bool explicit_requested = this->opt.restir_v1 ?
+        this->opt.worklist == worklist_mode::EXPLICIT :
+        this->opt.shading != shade_mode::MULTI;
+    this->compact_shading = explicit_requested &&
+        indirect_supported && capacity_supported;
+    if(this->opt.restir_v1 && explicit_requested &&
+       !this->compact_shading)
+    {
+        throw std::runtime_error(
+            "ssc-restir.worklist-mode=explicit requires indirect ray "
+            "tracing and a worklist that fits the device limits; select "
+            "direct mode for this device/resolution."
+        );
+    }
     if(this->compact_shading)
     {
         this->shade_worklist_capacity =
@@ -476,7 +734,8 @@ ssc_stage::ssc_stage(
             " indirect_dispatch=1"
         );
     }
-    else if(this->opt.shading != shade_mode::MULTI)
+    else if(!this->opt.restir_v1 &&
+            this->opt.shading != shade_mode::MULTI)
     {
         TR_WARN(
             "SSC compact shading worklist unavailable; using ",
@@ -490,10 +749,73 @@ ssc_stage::ssc_stage(
         );
     }
 
+    ssc_lattice_tables lattice_tables;
+    if(this->opt.restir_v1 &&
+       this->opt.spatial != spatial_mode::RESTIR)
+    {
+        lattice_tables = make_lattice_tables(
+            this->opt.baseline_size,
+            this->opt.min_spatial_search_radius,
+            this->opt.max_spatial_search_radius
+        );
+    }
+    else if(this->opt.restir_v1)
+    {
+        // Mode 1 does not sample the lattice, but the shared shader ABI keeps
+        // the descriptors present. Bind a zero-length logical table.
+        lattice_tables.ranges = {0u, 0u};
+    }
+    const uint32_t lattice_range_count =
+        uint32_t(lattice_tables.ranges.size());
+    const uint64_t logical_lattice_offset_count =
+        uint64_t(lattice_tables.offsets.size());
+    const uint32_t max_lut_dimension =
+        dev.props.limits.maxImageDimension2D;
+    const uint32_t lattice_offset_width = uint32_t(std::max<uint64_t>(
+        1u,
+        std::min<uint64_t>(
+            logical_lattice_offset_count,
+            max_lut_dimension
+        )
+    ));
+    const uint64_t lattice_offset_height_64 =
+        (std::max<uint64_t>(logical_lattice_offset_count, 1u) +
+         lattice_offset_width - 1u) / lattice_offset_width;
+    if(lattice_offset_height_64 > max_lut_dimension)
+    {
+        throw std::runtime_error(
+            "SSC-ReSTIR lattice offset LUT exceeds the device's 2D image "
+            "dimension limit; reduce --restir.max-search-radius."
+        );
+    }
+    const uint32_t lattice_offset_height =
+        uint32_t(lattice_offset_height_64);
+    const uint64_t padded_lattice_offset_count =
+        uint64_t(lattice_offset_width) * lattice_offset_height;
+    if(padded_lattice_offset_count >
+       std::numeric_limits<uint32_t>::max())
+    {
+        throw std::runtime_error(
+            "SSC-ReSTIR lattice offset LUT is too large to index."
+        );
+    }
+    if(lattice_tables.offsets.empty())
+        lattice_tables.offsets.emplace_back(0, 0);
+    lattice_tables.offsets.resize(
+        size_t(padded_lattice_offset_count), ivec2(0)
+    );
+    const uint32_t lattice_offset_count =
+        uint32_t(padded_lattice_offset_count);
+
     const uint64_t required_bytes =
         estimate_ssc_bytes(
             size, this->opt.slots,
-            this->shade_worklist_capacity
+            this->shade_worklist_capacity,
+            this->opt.restir_v1,
+            this->opt.reservoir_age_telemetry,
+            this->reservoir_atlas_columns,
+            lattice_range_count,
+            lattice_offset_count
         ) + (this->opt.debug_stats ? sizeof(ssc_gpu_stats) : 0u);
     const uint64_t available_bytes =
         available_device_local_bytes(dev);
@@ -554,6 +876,52 @@ ssc_stage::ssc_stage(
             item.radiance, this->opt.slots,
             vk::Format::eR32G32B32A32Sfloat
         );
+        if(this->opt.restir_v1)
+        {
+            const uint32_t atlas_rows =
+                (this->opt.slots + this->reservoir_atlas_columns - 1u) /
+                this->reservoir_atlas_columns;
+            const uvec2 atlas_size(
+                size.x * this->reservoir_atlas_columns,
+                size.y * atlas_rows
+            );
+            auto allocate_atlas = [&] (
+                std::optional<texture>& target,
+                vk::Format format
+            ) {
+                target.emplace(
+                    device_mask(dev), atlas_size, 1u, format,
+                    0u, nullptr,
+                    vk::ImageTiling::eOptimal, usage,
+                    vk::ImageLayout::eGeneral,
+                    vk::SampleCountFlagBits::e1
+                );
+            };
+            allocate_atlas(
+                item.reservoir_ris,
+                vk::Format::eR32G32B32A32Uint
+            );
+            allocate_atlas(
+                item.reservoir_reconnection,
+                vk::Format::eR32G32B32A32Uint
+            );
+            allocate_atlas(
+                item.reservoir_radiance,
+                vk::Format::eR32G32B32A32Sfloat
+            );
+            allocate_atlas(
+                item.reservoir_rng,
+                vk::Format::eR32G32B32A32Uint
+            );
+            if(this->opt.reservoir_age_telemetry)
+            {
+                allocate(
+                    item.last_reservoir_update_frame,
+                    this->opt.slots,
+                    vk::Format::eR32Uint
+                );
+            }
+        }
       }
 
       allocate(
@@ -564,6 +932,11 @@ ssc_stage::ssc_stage(
       allocate(primary_depth_max, 1u, vk::Format::eR32Uint);
       allocate(primary_depth_slope, 1u, vk::Format::eR32Uint);
       allocate(primary_analysis, 1u, vk::Format::eR32G32Uint);
+      if(this->opt.restir_v1)
+      {
+          allocate(geometry_risk_mask, 1u, vk::Format::eR32Uint);
+          allocate(new_visible_mask, 1u, vk::Format::eR32Uint);
+      }
       shading_histogram.emplace(
           device_mask(dev),
           uvec2(15u, 1u),
@@ -612,6 +985,38 @@ ssc_stage::ssc_stage(
           );
       }
       allocate(shade_mask, 1u, vk::Format::eR32Uint);
+      if(this->opt.restir_v1)
+      {
+          // Initial-data textures are uploaded synchronously without mipmaps.
+          // Offsets are tiled across a 2D integer texture so a legal search
+          // radius is not constrained by maxImageDimension2D in one axis.
+          lattice_ranges.emplace(
+              device_mask(dev),
+              uvec2(uint32_t(lattice_tables.ranges.size()), 1u),
+              1u,
+              vk::Format::eR32Uint,
+              lattice_tables.ranges.size() * sizeof(uint32_t),
+              lattice_tables.ranges.data(),
+              vk::ImageTiling::eOptimal,
+              usage,
+              vk::ImageLayout::eGeneral,
+              vk::SampleCountFlagBits::e1,
+              false
+          );
+          lattice_offsets.emplace(
+              device_mask(dev),
+              uvec2(lattice_offset_width, lattice_offset_height),
+              1u,
+              vk::Format::eR32G32Sint,
+              lattice_tables.offsets.size() * sizeof(ivec2),
+              lattice_tables.offsets.data(),
+              vk::ImageTiling::eOptimal,
+              usage,
+              vk::ImageLayout::eGeneral,
+              vk::SampleCountFlagBits::e1,
+              false
+          );
+      }
       allocate(moments, 1u, vk::Format::eR32G32B32A32Sfloat);
       allocate(stable_depth, 1u, vk::Format::eR32Sfloat);
       allocate(stable_hit, 1u, vk::Format::eR32G32B32A32Uint);
@@ -686,7 +1091,13 @@ void ssc_stage::init_pipelines()
 {
     auto defines = make_shader_defines(*scene_data, opt);
     if(compact_shading)
+    {
         defines["SSC_COMPACT_SHADE_WORKLIST"];
+        if(opt.restir_v1)
+            defines["SSC_RESTIR_EXPLICIT_WORKLIST"];
+    }
+    if(opt.restir_v1 && opt.reservoir_age_telemetry)
+        defines["SSC_RESTIR_AGE_TELEMETRY"];
 
     {
         shader_source source("shader/ssc_reproject.comp", defines);
@@ -763,6 +1174,7 @@ void ssc_stage::init_pipelines()
             {&first_hit_set, &scene_data->get_descriptors()}
         );
     }
+    if(!opt.restir_v1)
     {
         shader_source source(
             "shader/ssc_shade_histogram.comp", defines
@@ -772,6 +1184,7 @@ void ssc_stage::init_pipelines()
             source, {&shade_histogram_set}
         );
     }
+    if(!opt.restir_v1)
     {
         shader_source source(
             "shader/ssc_shade_threshold.comp", defines
@@ -796,6 +1209,7 @@ void ssc_stage::init_pipelines()
             source, {&shade_finalize_set}
         );
     }
+    if(!opt.restir_v1)
     {
         rt_shader_sources sources = make_rt_sources(
             "shader/ssc_shade.rgen", defines
@@ -806,6 +1220,45 @@ void ssc_stage::init_pipelines()
             {&shade_set, &scene_data->get_descriptors()}
         );
     }
+    if(opt.restir_v1)
+    {
+        rt_shader_sources sources = make_rt_sources(
+            "shader/ssc_restir_phase_a.rgen", defines
+        );
+        restir_phase_a_set.add(sources);
+        for(const char* name: {
+            "depth_or_position_tex", "normal_tex", "flat_normal_tex",
+            "albedo_tex", "curvature_tex", "material_tex"
+        }){
+            restir_phase_a_set.set_binding_params(
+                name, 1u, vk::DescriptorBindingFlagBits::ePartiallyBound
+            );
+        }
+        restir_phase_a.init(
+            sources,
+            {&restir_phase_a_set, &scene_data->get_descriptors()}
+        );
+    }
+    if(opt.restir_v1)
+    {
+        rt_shader_sources sources = make_rt_sources(
+            "shader/ssc_restir_spatial.rgen", defines
+        );
+        restir_spatial_set.add(sources);
+        for(const char* name: {
+            "depth_or_position_tex", "normal_tex", "flat_normal_tex",
+            "albedo_tex", "curvature_tex", "material_tex"
+        }){
+            restir_spatial_set.set_binding_params(
+                name, 1u, vk::DescriptorBindingFlagBits::ePartiallyBound
+            );
+        }
+        restir_spatial.init(
+            sources,
+            {&restir_spatial_set, &scene_data->get_descriptors()}
+        );
+    }
+    if(!opt.restir_v1)
     {
         rt_shader_sources sources = make_rt_sources(
             "shader/ssc_fallback.rgen", defines
@@ -837,11 +1290,18 @@ void ssc_stage::invalidate_history(history_reset_reason reason)
     {
         pending_hard_reset = true;
         pending_radiance_reset = false;
+        pending_reservoir_reset = false;
         valid_history_frame = UINT64_MAX;
     }
-    else if(!pending_hard_reset)
+    else if(reason == history_reset_reason::RADIANCE_ONLY &&
+            !pending_hard_reset)
     {
         pending_radiance_reset = true;
+        pending_reservoir_reset = false;
+    }
+    else if(!pending_hard_reset && !pending_radiance_reset)
+    {
+        pending_reservoir_reset = true;
     }
 }
 
@@ -945,6 +1405,51 @@ void ssc_stage::barrier_cache(
     barrier(cmd, *item.mask, before, after);
     barrier(cmd, *item.first_hit, before, after);
     barrier(cmd, *item.radiance, before, after);
+    if(item.reservoir_ris)
+        barrier(cmd, *item.reservoir_ris, before, after);
+    if(item.reservoir_reconnection)
+        barrier(cmd, *item.reservoir_reconnection, before, after);
+    if(item.reservoir_radiance)
+        barrier(cmd, *item.reservoir_radiance, before, after);
+    if(item.reservoir_rng)
+        barrier(cmd, *item.reservoir_rng, before, after);
+    if(item.last_reservoir_update_frame)
+        barrier(cmd, *item.last_reservoir_update_frame, before, after);
+}
+
+ssc_restir_push_constant_buffer make_restir_control(
+    const ssc_stage::options& opt,
+    uvec2 display_size,
+    uint32_t sample_index,
+    bool history_valid,
+    uint32_t reservoir_atlas_columns
+){
+    ssc_restir_push_constant_buffer control{};
+    control.config.display_size = puvec2(display_size);
+    control.config.min_ray_dist = opt.min_ray_dist;
+    control.config.max_ray_dist = 1.0e9f;
+    const float inverse_width = display_size.x > 0u ?
+        1.0f / float(display_size.x) : 0.0f;
+    control.config.reconnection_scale = opt.reconnection_scale *
+        opt.max_spatial_search_radius * inverse_width;
+    control.config.max_confidence = opt.max_confidence;
+    control.config.min_spatial_radius =
+        opt.min_spatial_search_radius * inverse_width;
+    control.config.max_spatial_radius =
+        opt.max_spatial_search_radius * inverse_width;
+    control.sample_index = sample_index;
+    control.camera_index = uint32_t(opt.camera_index);
+    control.slots = opt.slots;
+    control.spatial_mode = uint32_t(opt.spatial);
+    control.baseline_size = opt.baseline_size;
+    control.spatial_samples = opt.spatial_samples;
+    control.adaptive_samples = opt.adaptive_spatial_samples;
+    control.adaptive_max_probes = opt.adaptive_max_probes;
+    control.history_valid = history_valid ? 1u : 0u;
+    control.rng_seed = opt.rng_seed;
+    control.reservoir_atlas_columns = reservoir_atlas_columns;
+    control.regularization_gamma = opt.regularization_gamma;
+    return control;
 }
 
 void ssc_stage::buffer_barrier(
@@ -1072,7 +1577,8 @@ void ssc_stage::consume_debug_stats(uint32_t frame_index)
         " resolve_reference_mismatch=",
             stats.resolve_reference_mismatch,
         " resolve_nearest_unshaded_hits=",
-            stats.resolve_nearest_unshaded_hits
+            stats.resolve_nearest_unshaded_hits,
+        " reset_refresh=", stats.reset_refresh
     );
     slot.pending = false;
 }
@@ -1098,6 +1604,47 @@ void ssc_stage::record_reproject(vk::CommandBuffer cmd)
     reproject_set.set_image_array(
         "owner_map", *reprojection_owner
     );
+    if(opt.restir_v1)
+    {
+        reproject_set.set_image(
+            "src_reservoir_ris", *source.reservoir_ris
+        );
+        reproject_set.set_image(
+            "src_reservoir_reconnection",
+            *source.reservoir_reconnection
+        );
+        reproject_set.set_image(
+            "src_reservoir_radiance", *source.reservoir_radiance
+        );
+        reproject_set.set_image(
+            "src_reservoir_rng", *source.reservoir_rng
+        );
+        reproject_set.set_image(
+            "dst_reservoir_ris", *destination.reservoir_ris
+        );
+        reproject_set.set_image(
+            "dst_reservoir_reconnection",
+            *destination.reservoir_reconnection
+        );
+        reproject_set.set_image(
+            "dst_reservoir_radiance",
+            *destination.reservoir_radiance
+        );
+        reproject_set.set_image(
+            "dst_reservoir_rng", *destination.reservoir_rng
+        );
+        if(opt.reservoir_age_telemetry)
+        {
+            reproject_set.set_image_array(
+                "src_last_reservoir_update_frame",
+                *source.last_reservoir_update_frame
+            );
+            reproject_set.set_image_array(
+                "dst_last_reservoir_update_frame",
+                *destination.last_reservoir_update_frame
+            );
+        }
+    }
     bind_debug_stats(reproject_set);
 
     reproject.bind(cmd);
@@ -1112,7 +1659,8 @@ void ssc_stage::record_reproject(vk::CommandBuffer cmd)
         cmd,
         make_control(
             opt, output_target.size, sample_index,
-            history_valid_this_frame
+            history_valid_this_frame, false,
+            reservoir_atlas_columns
         )
     );
     const uvec3 groups = workgroups(output_target.size);
@@ -1140,6 +1688,47 @@ void ssc_stage::record_reproject_copy(vk::CommandBuffer cmd)
     reproject_copy_set.set_image_array(
         "owner_map", *reprojection_owner
     );
+    if(opt.restir_v1)
+    {
+        reproject_copy_set.set_image(
+            "src_reservoir_ris", *source.reservoir_ris
+        );
+        reproject_copy_set.set_image(
+            "src_reservoir_reconnection",
+            *source.reservoir_reconnection
+        );
+        reproject_copy_set.set_image(
+            "src_reservoir_radiance", *source.reservoir_radiance
+        );
+        reproject_copy_set.set_image(
+            "src_reservoir_rng", *source.reservoir_rng
+        );
+        reproject_copy_set.set_image(
+            "dst_reservoir_ris", *destination.reservoir_ris
+        );
+        reproject_copy_set.set_image(
+            "dst_reservoir_reconnection",
+            *destination.reservoir_reconnection
+        );
+        reproject_copy_set.set_image(
+            "dst_reservoir_radiance",
+            *destination.reservoir_radiance
+        );
+        reproject_copy_set.set_image(
+            "dst_reservoir_rng", *destination.reservoir_rng
+        );
+        if(opt.reservoir_age_telemetry)
+        {
+            reproject_copy_set.set_image_array(
+                "src_last_reservoir_update_frame",
+                *source.last_reservoir_update_frame
+            );
+            reproject_copy_set.set_image_array(
+                "dst_last_reservoir_update_frame",
+                *destination.last_reservoir_update_frame
+            );
+        }
+    }
     bind_debug_stats(reproject_copy_set);
 
     reproject_copy.bind(cmd);
@@ -1154,7 +1743,8 @@ void ssc_stage::record_reproject_copy(vk::CommandBuffer cmd)
         cmd,
         make_control(
             opt, output_target.size, sample_index,
-            history_valid_this_frame
+            history_valid_this_frame, false,
+            reservoir_atlas_columns
         )
     );
     const uvec3 groups = workgroups(output_target.size, opt.slots);
@@ -1245,6 +1835,12 @@ void ssc_stage::record_primary_analysis(vk::CommandBuffer cmd)
     primary_analysis_set.set_image(
         "analysis_out", *primary_analysis
     );
+    if(opt.restir_v1)
+    {
+        primary_analysis_set.set_image(
+            "geometry_risk_mask", *geometry_risk_mask
+        );
+    }
 
     primary_analysis_pipeline.bind(cmd);
     primary_analysis_pipeline.push_descriptors(
@@ -1277,6 +1873,8 @@ void ssc_stage::record_first_hit(vk::CommandBuffer cmd)
     first_hit_set.set_image(
         "primary_analysis", *primary_analysis
     );
+    if(opt.restir_v1)
+        first_hit_set.set_image("new_visible_mask", *new_visible_mask);
     bind_debug_stats(first_hit_set);
 
     first_hit.bind(cmd);
@@ -1297,19 +1895,31 @@ void ssc_stage::record_first_hit(vk::CommandBuffer cmd)
 void ssc_stage::record_shade_mask(vk::CommandBuffer cmd)
 {
     cache_textures& current = cache[1u - cache_parity];
-    const uint32_t previous_index = 1u - (sample_index & 1u);
     shade_mask_set.set_image("cache_mask", *current.mask);
     shade_mask_set.set_image_array(
         "cache_radiance", *current.radiance
     );
     shade_mask_set.set_image("output_mask", *shade_mask);
-    shade_mask_set.set_image("threshold", *shading_threshold);
-    shade_mask_set.set_image(
-        "previous_min", *shading_importance_min[previous_index]
-    );
-    shade_mask_set.set_image(
-        "previous_max", *shading_importance_max[previous_index]
-    );
+    if(opt.restir_v1)
+    {
+        shade_mask_set.set_image(
+            "geometry_risk_mask", *geometry_risk_mask
+        );
+        shade_mask_set.set_image(
+            "new_visible_mask", *new_visible_mask
+        );
+    }
+    else
+    {
+        const uint32_t previous_index = 1u - (sample_index & 1u);
+        shade_mask_set.set_image("threshold", *shading_threshold);
+        shade_mask_set.set_image(
+            "previous_min", *shading_importance_min[previous_index]
+        );
+        shade_mask_set.set_image(
+            "previous_max", *shading_importance_max[previous_index]
+        );
+    }
     if(compact_shading)
     {
         shade_mask_set.set_buffer(
@@ -1333,7 +1943,8 @@ void ssc_stage::record_shade_mask(vk::CommandBuffer cmd)
         cmd,
         make_control(
             opt, output_target.size, sample_index,
-            history_valid_this_frame
+            history_valid_this_frame,
+            opt.restir_v1 && pending_radiance_reset
         )
     );
     const uvec3 groups = workgroups(output_target.size);
@@ -1473,6 +2084,208 @@ void ssc_stage::record_shade(vk::CommandBuffer cmd)
     }
 }
 
+void ssc_stage::record_restir_phase_a(vk::CommandBuffer cmd)
+{
+    cache_textures& persistent = cache[1u - cache_parity];
+    cache_textures& scratch = cache[cache_parity];
+
+    restir_phase_a_set.set_image(
+        "in_reservoir_ris_data_tex", *persistent.reservoir_ris
+    );
+    restir_phase_a_set.set_image(
+        "in_reservoir_reconnection_data_tex",
+        *persistent.reservoir_reconnection
+    );
+    restir_phase_a_set.set_image(
+        "in_reservoir_reconnection_radiance_tex",
+        *persistent.reservoir_radiance
+    );
+    restir_phase_a_set.set_image(
+        "in_reservoir_rng_seeds_tex", *persistent.reservoir_rng
+    );
+    restir_phase_a_set.set_image(
+        "out_reservoir_ris_data_tex", *scratch.reservoir_ris
+    );
+    restir_phase_a_set.set_image(
+        "out_reservoir_reconnection_data_tex",
+        *scratch.reservoir_reconnection
+    );
+    restir_phase_a_set.set_image(
+        "out_reservoir_reconnection_radiance_tex",
+        *scratch.reservoir_radiance
+    );
+    restir_phase_a_set.set_image(
+        "out_reservoir_rng_seeds_tex", *scratch.reservoir_rng
+    );
+    restir_phase_a_set.set_image("ssc_cache_mask", *persistent.mask);
+    restir_phase_a_set.set_image_array(
+        "ssc_cache_first_hit", *persistent.first_hit
+    );
+    restir_phase_a_set.set_image(
+        "ssc_shading_update_mask", *shade_mask
+    );
+    restir_phase_a_set.set_image(
+        "ssc_new_visible_mask", *new_visible_mask
+    );
+    restir_phase_a_set.set_image_array(
+        "ssc_input_radiance", *persistent.radiance
+    );
+    restir_phase_a_set.set_image(
+        "ssc_lattice_ranges", *lattice_ranges
+    );
+    restir_phase_a_set.set_image(
+        "ssc_lattice_offsets", *lattice_offsets
+    );
+    restir_phase_a_set.set_image_array(
+        "ssc_output_radiance", *scratch.radiance
+    );
+    if(compact_shading)
+    {
+        restir_phase_a_set.set_buffer(
+            dev->id,
+            "ssc_restir_worklist",
+            {{*shade_worklist, 0u, VK_WHOLE_SIZE}}
+        );
+    }
+    if(persistent.last_reservoir_update_frame)
+    {
+        restir_phase_a_set.set_image_array(
+            "ssc_last_reservoir_update_frame",
+            *persistent.last_reservoir_update_frame
+        );
+    }
+    bind_debug_stats(restir_phase_a_set);
+
+    restir_phase_a.bind(cmd);
+    restir_phase_a.push_descriptors(cmd, restir_phase_a_set, 0);
+    restir_phase_a.set_descriptors(
+        cmd, scene_data->get_descriptors(), 0, 1
+    );
+    restir_phase_a.push_constants(
+        cmd,
+        make_restir_control(
+            opt, output_target.size, sample_index,
+            history_valid_this_frame,
+            reservoir_atlas_columns
+        )
+    );
+    if(compact_shading)
+    {
+        restir_phase_a.trace_rays_indirect(
+            cmd,
+            shade_worklist_state.get_address() +
+                offsetof(ssc_shade_worklist_state, command)
+        );
+    }
+    else
+    {
+        restir_phase_a.trace_rays(
+            cmd, uvec3(output_target.size, opt.slots)
+        );
+    }
+}
+
+void ssc_stage::record_restir_spatial(vk::CommandBuffer cmd)
+{
+    cache_textures& scratch = cache[cache_parity];
+    cache_textures& persistent = cache[1u - cache_parity];
+
+    restir_spatial_set.set_image(
+        "in_reservoir_ris_data_tex", *scratch.reservoir_ris
+    );
+    restir_spatial_set.set_image(
+        "in_reservoir_reconnection_data_tex",
+        *scratch.reservoir_reconnection
+    );
+    restir_spatial_set.set_image(
+        "in_reservoir_reconnection_radiance_tex",
+        *scratch.reservoir_radiance
+    );
+    restir_spatial_set.set_image(
+        "in_reservoir_rng_seeds_tex", *scratch.reservoir_rng
+    );
+    restir_spatial_set.set_image(
+        "out_reservoir_ris_data_tex", *persistent.reservoir_ris
+    );
+    restir_spatial_set.set_image(
+        "out_reservoir_reconnection_data_tex",
+        *persistent.reservoir_reconnection
+    );
+    restir_spatial_set.set_image(
+        "out_reservoir_reconnection_radiance_tex",
+        *persistent.reservoir_radiance
+    );
+    restir_spatial_set.set_image(
+        "out_reservoir_rng_seeds_tex", *persistent.reservoir_rng
+    );
+    restir_spatial_set.set_image("ssc_cache_mask", *persistent.mask);
+    restir_spatial_set.set_image_array(
+        "ssc_cache_first_hit", *persistent.first_hit
+    );
+    restir_spatial_set.set_image(
+        "ssc_shading_update_mask", *shade_mask
+    );
+    restir_spatial_set.set_image(
+        "ssc_new_visible_mask", *new_visible_mask
+    );
+    restir_spatial_set.set_image_array(
+        "ssc_input_radiance", *scratch.radiance
+    );
+    restir_spatial_set.set_image(
+        "ssc_lattice_ranges", *lattice_ranges
+    );
+    restir_spatial_set.set_image(
+        "ssc_lattice_offsets", *lattice_offsets
+    );
+    restir_spatial_set.set_image_array(
+        "ssc_output_radiance", *persistent.radiance
+    );
+    if(compact_shading)
+    {
+        restir_spatial_set.set_buffer(
+            dev->id,
+            "ssc_restir_worklist",
+            {{*shade_worklist, 0u, VK_WHOLE_SIZE}}
+        );
+    }
+    if(persistent.last_reservoir_update_frame)
+    {
+        restir_spatial_set.set_image_array(
+            "ssc_last_reservoir_update_frame",
+            *persistent.last_reservoir_update_frame
+        );
+    }
+    bind_debug_stats(restir_spatial_set);
+
+    restir_spatial.bind(cmd);
+    restir_spatial.push_descriptors(cmd, restir_spatial_set, 0);
+    restir_spatial.set_descriptors(
+        cmd, scene_data->get_descriptors(), 0, 1
+    );
+    restir_spatial.push_constants(
+        cmd,
+        make_restir_control(
+            opt, output_target.size, sample_index,
+            history_valid_this_frame,
+            reservoir_atlas_columns
+        )
+    );
+    if(compact_shading)
+    {
+        restir_spatial.trace_rays_indirect(
+            cmd,
+            shade_worklist_state.get_address() +
+                offsetof(ssc_shade_worklist_state, command)
+        );
+    }
+    else
+    {
+        restir_spatial.trace_rays(
+            cmd, uvec3(output_target.size, opt.slots)
+        );
+    }
+}
+
 void ssc_stage::record_fallback(vk::CommandBuffer cmd)
 {
     cache_textures& current = cache[1u - cache_parity];
@@ -1607,6 +2420,7 @@ void ssc_stage::update(uint32_t frame_index)
     {
         pending_hard_reset = true;
         pending_radiance_reset = false;
+        pending_reservoir_reset = false;
         if(opt.debug_stats)
         {
             TR_LOG(
@@ -1635,6 +2449,46 @@ void ssc_stage::update(uint32_t frame_index)
         );
     }
 
+    auto clear_reservoir = [&](cache_textures& item)
+    {
+        clear_uint_texture(
+            cmd, *item.reservoir_ris, {0u, 0u, 0u, 0u}
+        );
+        clear_uint_texture(
+            cmd, *item.reservoir_reconnection, {0u, 0u, 0u, 0u}
+        );
+        clear_uint_texture(
+            cmd, *item.reservoir_radiance, {0u, 0u, 0u, 0u}
+        );
+        clear_uint_texture(
+            cmd, *item.reservoir_rng, {0u, 0u, 0u, 0u}
+        );
+        barrier(
+            cmd, *item.reservoir_ris,
+            vk::AccessFlagBits::eTransferWrite,
+            vk::AccessFlagBits::eShaderRead |
+                vk::AccessFlagBits::eShaderWrite
+        );
+        barrier(
+            cmd, *item.reservoir_reconnection,
+            vk::AccessFlagBits::eTransferWrite,
+            vk::AccessFlagBits::eShaderRead |
+                vk::AccessFlagBits::eShaderWrite
+        );
+        barrier(
+            cmd, *item.reservoir_radiance,
+            vk::AccessFlagBits::eTransferWrite,
+            vk::AccessFlagBits::eShaderRead |
+                vk::AccessFlagBits::eShaderWrite
+        );
+        barrier(
+            cmd, *item.reservoir_rng,
+            vk::AccessFlagBits::eTransferWrite,
+            vk::AccessFlagBits::eShaderRead |
+                vk::AccessFlagBits::eShaderWrite
+        );
+    };
+
     if(pending_hard_reset)
     {
         sample_index = 0u;
@@ -1657,6 +2511,23 @@ void ssc_stage::update(uint32_t frame_index)
                 vk::AccessFlagBits::eShaderRead |
                     vk::AccessFlagBits::eShaderWrite
             );
+            if(opt.restir_v1)
+            {
+                clear_reservoir(item);
+                if(item.last_reservoir_update_frame)
+                {
+                    clear_uint_texture(
+                        cmd, *item.last_reservoir_update_frame,
+                        {0xFFFFFFFFu, 0u, 0u, 0u}
+                    );
+                    barrier(
+                        cmd, *item.last_reservoir_update_frame,
+                        vk::AccessFlagBits::eTransferWrite,
+                        vk::AccessFlagBits::eShaderRead |
+                            vk::AccessFlagBits::eShaderWrite
+                    );
+                }
+            }
         }
     }
     else if(pending_radiance_reset)
@@ -1672,7 +2543,17 @@ void ssc_stage::update(uint32_t frame_index)
                 vk::AccessFlagBits::eShaderRead |
                     vk::AccessFlagBits::eShaderWrite
             );
+            if(opt.restir_v1)
+                clear_reservoir(item);
         }
+    }
+    else if(pending_reservoir_reset && opt.restir_v1)
+    {
+        // Geometry motion invalidates the temporal proposal state, not SSC's
+        // sparse radiance cache. This maintenance operation deliberately does
+        // not add a new cause to the frozen shading-update mask.
+        for(cache_textures& item: cache)
+            clear_reservoir(item);
     }
 
     history_valid_this_frame =
@@ -1775,6 +2656,14 @@ void ssc_stage::update(uint32_t frame_index)
         vk::AccessFlagBits::eShaderWrite,
         vk::AccessFlagBits::eShaderRead
     );
+    if(opt.restir_v1)
+    {
+        barrier(
+            cmd, *geometry_risk_mask,
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead
+        );
+    }
     record_first_hit(cmd);
     barrier_cache(
         cmd,
@@ -1783,10 +2672,18 @@ void ssc_stage::update(uint32_t frame_index)
         vk::AccessFlagBits::eShaderRead |
             vk::AccessFlagBits::eShaderWrite
     );
+    if(opt.restir_v1)
+    {
+        barrier(
+            cmd, *new_visible_mask,
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead
+        );
+    }
     primary_timer.end(cmd, dev->id, frame_index);
 
     shade_timer.begin(cmd, dev->id, frame_index);
-    if(opt.shading == shade_mode::ADAPTIVE)
+    if(!opt.restir_v1 && opt.shading == shade_mode::ADAPTIVE)
     {
         const uint32_t current_range_index = sample_index & 1u;
         const uint32_t previous_range_index =
@@ -1906,8 +2803,40 @@ void ssc_stage::update(uint32_t frame_index)
             vk::AccessFlagBits::eIndirectCommandRead
         );
     }
-    record_shade(cmd);
-    if(opt.shading == shade_mode::ADAPTIVE)
+    if(opt.restir_v1)
+    {
+        // Reprojection has finished consuming the previous parity. Reuse its
+        // reservoir/radiance payload as Phase-A scratch to avoid allocating a
+        // third per-slot reservoir set.
+        cache_textures& phase_a = cache[cache_parity];
+        barrier_cache(
+            cmd, phase_a,
+            vk::AccessFlagBits::eShaderRead,
+            vk::AccessFlagBits::eShaderWrite
+        );
+        record_restir_phase_a(cmd);
+        barrier_cache(
+            cmd, phase_a,
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead
+        );
+        barrier_cache(
+            cmd, destination,
+            vk::AccessFlagBits::eShaderRead,
+            vk::AccessFlagBits::eShaderRead |
+                vk::AccessFlagBits::eShaderWrite
+        );
+        record_restir_spatial(cmd);
+        barrier_cache(
+            cmd, destination,
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead
+        );
+    }
+    else
+    {
+      record_shade(cmd);
+      if(opt.shading == shade_mode::ADAPTIVE)
     {
         // Adaptive mode's requested rate is a strict total shading budget.
         // A fallback ray would be additional, unbudgeted work; unresolved
@@ -1918,7 +2847,7 @@ void ssc_stage::update(uint32_t frame_index)
             vk::AccessFlagBits::eShaderRead
         );
     }
-    else
+      else
     {
         barrier_cache(
             cmd, destination,
@@ -1932,6 +2861,7 @@ void ssc_stage::update(uint32_t frame_index)
             vk::AccessFlagBits::eShaderWrite,
             vk::AccessFlagBits::eShaderRead
         );
+    }
     }
     shade_timer.end(cmd, dev->id, frame_index);
 
@@ -1994,6 +2924,7 @@ void ssc_stage::update(uint32_t frame_index)
     valid_history_frame = frame_counter;
     pending_hard_reset = false;
     pending_radiance_reset = false;
+    pending_reservoir_reset = false;
     ++sample_index;
 }
 

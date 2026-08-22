@@ -11,14 +11,24 @@ ssc_renderer::ssc_renderer(context& ctx, const options& opt)
 {
     const size_t device_count = ctx.get_devices().size();
     const size_t view_count = ctx.get_display_count();
+    const char* renderer_name = this->opt.restir_v1 ?
+        "SSC-ReSTIR" : "SSC";
     if(device_count != 1)
     {
         throw std::runtime_error(
-            "The SSC renderer requires exactly one selected GPU; got " +
+            std::string("The ") + renderer_name +
+            " renderer requires exactly one selected GPU; got " +
             std::to_string(device_count) + "."
         );
     }
-    if(view_count < 1 || view_count > 2)
+    if(this->opt.restir_v1 && view_count != 1u)
+    {
+        throw std::runtime_error(
+            "The SSC-ReSTIR renderer requires exactly one output view; got " +
+            std::to_string(view_count) + "."
+        );
+    }
+    if(!this->opt.restir_v1 && (view_count < 1 || view_count > 2))
     {
         throw std::runtime_error(
             "The SSC renderer supports one or two views; got " +
@@ -27,17 +37,36 @@ ssc_renderer::ssc_renderer(context& ctx, const options& opt)
             "are not supported."
         );
     }
+    if(this->opt.restir_v1 &&
+       this->opt.ssc_options.projection != camera::PERSPECTIVE)
+    {
+        throw std::runtime_error(
+            "The SSC-ReSTIR renderer requires perspective projection."
+        );
+    }
 
     const bool stereo_enabled =
+        !this->opt.restir_v1 &&
         this->opt.stereo == stereo_mode::AUTO && view_count == 2;
     if(this->opt.ssc_options.reprojection ==
        ssc_stage::reprojection_mode::SINGLE_PASS)
     {
-        TR_WARN(
-            "ssc.reprojection-mode=single-pass is an experimental, "
-            "non-deterministic performance mode; use two-pass for "
-            "correctness and reproducible results."
-        );
+        if(this->opt.restir_v1)
+        {
+            TR_WARN(
+                "ssc-restir.reprojection-mode=single-pass is an "
+                "experimental, non-deterministic performance mode; use "
+                "two-pass for correctness and reproducible results."
+            );
+        }
+        else
+        {
+            TR_WARN(
+                "ssc.reprojection-mode=single-pass is an experimental, "
+                "non-deterministic performance mode; use two-pass for "
+                "correctness and reproducible results."
+            );
+        }
     }
 
     device& display_device = ctx.get_display_device();
@@ -164,6 +193,13 @@ ssc_renderer::~ssc_renderer()
 void ssc_renderer::validate_camera_configuration(scene& s) const
 {
     const std::vector<entity> cameras = get_sorted_cameras(s);
+    if(opt.restir_v1 && cameras.size() != 1u)
+    {
+        throw std::runtime_error(
+            "The SSC-ReSTIR renderer requires exactly one enabled camera; "
+            "got " + std::to_string(cameras.size()) + "."
+        );
+    }
     if(cameras.size() != per_view.size())
     {
         throw std::runtime_error(
@@ -177,7 +213,13 @@ void ssc_renderer::validate_camera_configuration(scene& s) const
     {
         const camera::projection_type projection =
             s.get<camera>(camera_id)->get_projection_type();
-        if(projection == camera::ORTHOGRAPHIC)
+        if(opt.restir_v1 && projection != camera::PERSPECTIVE)
+        {
+            throw std::runtime_error(
+                "The SSC-ReSTIR renderer requires a perspective camera."
+            );
+        }
+        if(!opt.restir_v1 && projection == camera::ORTHOGRAPHIC)
         {
             throw std::runtime_error(
                 "The SSC renderer does not support orthographic cameras. "
@@ -228,6 +270,13 @@ void ssc_renderer::render()
             current_changes.material != scene_changes.material ||
             current_changes.light != scene_changes.light ||
             current_changes.envmap != scene_changes.envmap;
+        // V1 does not yet bind the previous TLAS/vertex state required for a
+        // true temporal ReSTIR shift on moving geometry. Invalidate only the
+        // proposal state: cached correspondence/radiance and the frozen
+        // shading-update formula remain intact.
+        const bool geometry_motion =
+            opt.restir_v1 &&
+            scene_update->has_geometry_motion_this_frame();
 
         if(geometry_changed || camera_changed)
         {
@@ -249,11 +298,33 @@ void ssc_renderer::render()
         else if(radiance_changed)
         {
             if(opt.ssc_options.debug_stats)
-                TR_LOG("SSC_INVALIDATE reason=shading mode=radiance-only");
+            {
+                TR_LOG(
+                    "SSC_INVALIDATE reason=",
+                    "shading",
+                    " mode=radiance-only"
+                );
+            }
             for(auto& pv: per_view)
             {
                 pv.ssc->invalidate_history(
                     ssc_stage::history_reset_reason::RADIANCE_ONLY
+                );
+            }
+        }
+        else if(geometry_motion)
+        {
+            if(opt.ssc_options.debug_stats)
+            {
+                TR_LOG(
+                    "SSC_INVALIDATE reason=geometry-motion ",
+                    "mode=reservoir-only"
+                );
+            }
+            for(auto& pv: per_view)
+            {
+                pv.ssc->invalidate_history(
+                    ssc_stage::history_reset_reason::RESERVOIR_ONLY
                 );
             }
         }

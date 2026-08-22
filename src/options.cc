@@ -585,16 +585,12 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
             if(*arg == ',') arg++; \
         }
 #define TR_STRUCT_OPT(name, description, ...)\
-        else if(prefix(id, DASHIFY(name))) \
+        else if(identifier == DASHIFY(name) || \
+                prefix(id, DASHIFY(name)+".")) \
         {\
             std::string name_prefix = DASHIFY(name)+"."; \
             auto& s = opt.name; \
-            bool check_name = false; \
-            if(*id == '.') \
-            { \
-                check_name = true; \
-                id++; \
-            } \
+            bool check_name = identifier != DASHIFY(name); \
             __VA_ARGS__ \
             if(check_name && *arg != '\0') \
                 throw option_parse_error( \
@@ -728,7 +724,7 @@ Options:
     Show this information.
   --config=<string>
     Load the given config file.
-  --preset=<reference|quality|accumulation|denoised|ddish-gi|ssc>
+  --preset=<reference|quality|accumulation|denoised|ddish-gi|ssc|ssc-restir>
     Load the given preset file (config file that is shipped with Tauray).
 )";
     std::map<std::string, std::string> short_option_strings;

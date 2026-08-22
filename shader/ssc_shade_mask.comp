@@ -14,7 +14,9 @@
 layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
 layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray cache_radiance;
 layout(binding = 2, set = 0, r32ui) uniform writeonly uimage2D output_mask;
+#ifndef SSC_RESTIR_V1
 layout(binding = 3, set = 0, rgba32ui) uniform readonly uimage2D threshold;
+#endif
 #ifdef SSC_COMPACT_SHADE_WORKLIST
 layout(binding = 4, set = 0, scalar) writeonly buffer shade_worklist_buffer
 {
@@ -32,8 +34,15 @@ layout(binding = 5, set = 0, scalar) buffer shade_worklist_state_buffer
 #endif
 // Binding 4/5 remain the compact worklist ABI. The previous-frame range is
 // deliberately placed at 6/7 so both compact and full-screen variants match.
+#ifndef SSC_RESTIR_V1
 layout(binding = 6, set = 0, r32ui) uniform readonly uimage2D previous_min;
 layout(binding = 7, set = 0, r32ui) uniform readonly uimage2D previous_max;
+#endif
+#ifdef SSC_RESTIR_V1
+layout(binding = 8, set = 0, r32ui) uniform readonly uimage2D geometry_risk_mask;
+layout(binding = 9, set = 0, r32ui) uniform readonly uimage2D new_visible_mask;
+#include "ssc_scheduler_v1.glsl"
+#endif
 
 layout(
     local_size_x = DISPATCH_WIDTH,
@@ -53,6 +62,7 @@ uint visible_bits(uint mask_value)
         ((mask_value >> control.slots) & bits);
 }
 
+#ifndef SSC_RESTIR_V1
 uint nth_bit(uint bits, uint n)
 {
     uint count = bitCount(bits);
@@ -140,6 +150,7 @@ uint importance_bin(float importance)
     );
     return min(uint(floor(normalized * 13.0f)), 12u);
 }
+#endif
 
 void main()
 {
@@ -151,6 +162,30 @@ void main()
     uint visible = visible_bits(mask_value);
     uint selected = 0u;
 
+#ifdef SSC_RESTIR_V1
+    // Frozen V1 scheduler:
+    // U_s = N_s || (G(p) && v_s) ||
+    //       (B_shade(p) && s == s_baseline).
+    // A radiance-only history reset is the sole all-visible override and does
+    // not modify the independently produced new-visible mask.
+    uint new_visible = imageLoad(new_visible_mask, pixel).x & visible;
+    bool geometry_risk =
+        imageLoad(geometry_risk_mask, pixel).x != 0u;
+    selected = new_visible | (geometry_risk ? visible : 0u);
+
+    if(visible != 0u && ssc_v1_is_baseline_pixel(pixel))
+    {
+        uint baseline_slot = ssc_v1_baseline_slot(visible);
+        if(baseline_slot != SSC_INVALID_ID)
+            selected |= 1u << baseline_slot;
+    }
+
+    if(control.reset_refresh != 0u)
+    {
+        selected = visible;
+        SSC_STATS_ADD(reset_refresh, uint(bitCount(visible)));
+    }
+#else
     if(control.shading_mode == SSC_SHADE_MULTI)
     {
         selected = visible;
@@ -216,6 +251,7 @@ void main()
             }
         }
     }
+#endif
 
     imageStore(output_mask, pixel, uvec4(selected, 0u, 0u, 0u));
     SSC_STATS_ADD(shade_selected, uint(bitCount(selected)));

@@ -35,6 +35,11 @@ layout(push_constant, scalar) uniform ssc_push_constant_buffer
     float russian_roulette_delta;
     int antialiasing;
     float regularization_gamma;
+    // V1 scheduler controls. They remain in the shared ABI for every SSC
+    // pipeline, while legacy shaders leave them unread.
+    uint baseline_size;
+    uint reset_refresh;
+    uint reservoir_atlas_columns;
 } control;
 
 #define SSC_TRACE_SINGLE 0u

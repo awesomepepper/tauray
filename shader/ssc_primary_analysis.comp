@@ -21,11 +21,19 @@ layout(binding = 2, set = 0, r32ui) uniform readonly uimage2D depth_max;
 layout(binding = 3, set = 0, r32ui) uniform readonly uimage2D depth_slope;
 // x: trace mask; y: signed density delta encoded as uint.
 layout(binding = 4, set = 0, rg32ui) uniform writeonly uimage2D analysis_out;
+#ifdef SSC_RESTIR_V1
+// Pure geometry-risk predicate. This deliberately excludes the rotating
+// baseline validation lattice.
+layout(binding = 5, set = 0, r32ui) uniform writeonly uimage2D geometry_risk_mask;
+#endif
 
 #define RAY_TRACING
 #include "rt.glsl"
 #include "sampling.glsl"
 #include "ssc_common.glsl"
+#ifdef SSC_RESTIR_V1
+#include "ssc_scheduler_v1.glsl"
+#endif
 
 layout(
     local_size_x = DISPATCH_WIDTH,
@@ -63,6 +71,16 @@ void main()
     }
     else
     {
+#ifdef SSC_RESTIR_V1
+        // One rotating validation per configurable square block catches
+        // changes that do not originate at a visible edge.
+        if(center_occupied != 0u && ssc_v1_is_baseline_pixel(pixel))
+        {
+            uint slot = ssc_v1_baseline_slot(center_occupied);
+            if(slot != SSC_INVALID_ID)
+                trace_mask |= 1u << slot;
+        }
+#else
         // One rotating validation per 4x4 pixel block catches changes that do
         // not originate at a visible edge.
         uvec2 block_pixel = uvec2(pixel) & uvec2(3u);
@@ -76,6 +94,7 @@ void main()
             );
             trace_mask |= 1u << slot;
         }
+#endif
     }
 
     float density_sum = 0.0f;
@@ -126,6 +145,21 @@ void main()
         }
     }
 
+#ifdef SSC_RESTIR_V1
+    bool geometry_risk = false;
+    if(min_distance < 3.402823466e+38f)
+    {
+        float threshold = (1.0f + control.edge_epsilon) *
+            (min_distance + 2.0f * closest_slope);
+        geometry_risk = non_surface_sample || max_distance >= threshold;
+    }
+    imageStore(
+        geometry_risk_mask, pixel,
+        uvec4(geometry_risk ? 1u : 0u, 0u, 0u, 0u)
+    );
+    if(control.tracing_mode == SSC_TRACE_ADAPTIVE && geometry_risk)
+        trace_mask |= center_occupied;
+#else
     if(control.tracing_mode == SSC_TRACE_ADAPTIVE &&
        min_distance < 3.402823466e+38f)
     {
@@ -134,6 +168,7 @@ void main()
         if(non_surface_sample || max_distance >= threshold)
             trace_mask |= center_occupied;
     }
+#endif
 
     float desired_density = clamp(
         control.target_density, 1.0f, float(control.slots)

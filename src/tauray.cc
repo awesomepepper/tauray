@@ -267,13 +267,15 @@ context* create_context(const options& opt)
     const auto* renderer_type =
         std::get_if<options::basic_pipeline_type>(&opt.renderer);
     const bool ssc_requested =
-        renderer_type && *renderer_type == options::SSC;
+        renderer_type &&
+        (*renderer_type == options::SSC ||
+         *renderer_type == options::SSC_RESTIR);
     if(
         ssc_requested &&
         (opt.devices.size() > 1u || opt.fake_devices > 1)
     ){
         throw std::runtime_error(
-            "The SSC renderer supports exactly one GPU; an explicit "
+            "The SSC renderers support exactly one GPU; an explicit "
             "multi-device selection or fake-device multiplier is not "
             "supported."
         );
@@ -721,26 +723,71 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 return new restir_renderer(ctx, re_opt);
             }
         case options::SSC:
+        case options::SSC_RESTIR:
             {
+                const bool restir_v1 = *rtype == options::SSC_RESTIR;
+                const char* renderer_name = restir_v1 ?
+                    "SSC-ReSTIR" : "SSC";
                 if(opt.samples_per_pixel != 1)
                 {
                     throw std::runtime_error(
-                        "The SSC renderer requires "
+                        std::string("The ") + renderer_name +
+                        " renderer requires "
                         "--samples-per-pixel=1 because its shading budget is "
                         "defined in paths per output sample."
                     );
                 }
-                if(opt.max_ray_depth < 1)
+                if(opt.max_ray_depth < (restir_v1 ? 2 : 1))
                 {
                     throw std::runtime_error(
-                        "The SSC renderer requires --max-ray-depth>=1 so "
-                        "cached first hits can be shaded."
+                        std::string("The ") + renderer_name +
+                        " renderer requires --max-ray-depth>=" +
+                        (restir_v1 ? "2" : "1") +
+                        " so cached first hits can be shaded with the "
+                        "requested global path-depth convention."
+                    );
+                }
+                if(restir_v1 && opt.max_ray_depth > 64)
+                {
+                    throw std::runtime_error(
+                        "The SSC-ReSTIR renderer requires "
+                        "--max-ray-depth<=64 because its cached FirstHit "
+                        "consumes one segment and the hybrid reservoir codec "
+                        "stores the remaining path length in six bits."
+                    );
+                }
+                if(restir_v1 && opt.restir.max_confidence < 1.0f)
+                {
+                    throw std::runtime_error(
+                        "The SSC-ReSTIR renderer requires "
+                        "--restir.max-confidence>=1 because reservoir "
+                        "confidence is stored as an integer."
+                    );
+                }
+                if(restir_v1 &&
+                   opt.restir.shift_mapping_type !=
+                       restir_stage::HYBRID_SHIFT)
+                {
+                    throw std::runtime_error(
+                        "The SSC-ReSTIR renderer supports only "
+                        "--restir.shift-mapping-type=hybrid-shift."
                     );
                 }
 
                 const std::vector<entity> ssc_cameras =
                     get_sorted_cameras(s);
                 const size_t ssc_view_count = ctx.get_display_count();
+                if(restir_v1 &&
+                   (ssc_view_count != 1u || ssc_cameras.size() != 1u))
+                {
+                    throw std::runtime_error(
+                        "The SSC-ReSTIR renderer requires exactly one "
+                        "enabled camera and one output view; got " +
+                        std::to_string(ssc_cameras.size()) +
+                        " enabled cameras and " +
+                        std::to_string(ssc_view_count) + " views."
+                    );
+                }
                 if(
                     ssc_view_count == 0 ||
                     ssc_cameras.size() != ssc_view_count
@@ -757,6 +804,15 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 const camera::projection_type ssc_projection =
                     s.get<camera>(ssc_cameras.front())->
                         get_projection_type();
+                if(restir_v1 &&
+                   ssc_projection != camera::PERSPECTIVE)
+                {
+                    throw std::runtime_error(
+                        "The SSC-ReSTIR renderer requires a perspective "
+                        "camera. Orthographic and equirectangular "
+                        "projections are not supported in V1."
+                    );
+                }
                 for(entity camera_id: ssc_cameras)
                 {
                     if(s.get<camera>(camera_id)->
@@ -770,6 +826,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 }
 
                 ssc_renderer::options ssc_opt;
+                ssc_opt.restir_v1 = restir_v1;
                 ssc_opt.scene_options = scene_options;
                 ssc_opt.post_process.tonemap = tonemap;
                 if(opt.temporal_reprojection > 0.0f)
@@ -835,70 +892,189 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 ssc_opt.ssc_options.use_shadow_terminator_fix =
                     opt.shadow_terminator_fix &&
                     use_shadow_terminator_fix;
-                ssc_opt.ssc_options.slots = uint32_t(opt.ssc.slots);
-                ssc_opt.ssc_options.target_density = std::min(
-                    opt.ssc.target_density,
-                    float(opt.ssc.slots)
-                );
-                if(opt.ssc.target_density > float(opt.ssc.slots))
+                if(restir_v1)
                 {
-                    TR_WARN(
-                        "ssc.target-density=", opt.ssc.target_density,
-                        " exceeds ssc.slots=", opt.ssc.slots,
-                        "; clamping the effective target density to the "
-                        "slot count."
+                    const auto& v1 = opt.ssc_restir;
+                    ssc_opt.ssc_options.restir_v1 = true;
+                    // FirstHit is already the first camera-path segment. Keep
+                    // the path-length convention identical to native ReSTIR.
+                    ssc_opt.ssc_options.max_bounces = uint32_t(std::max(
+                        1, opt.max_ray_depth - 1
+                    ));
+                    ssc_opt.ssc_options.slots = uint32_t(v1.slots);
+                    ssc_opt.ssc_options.target_density = std::min(
+                        v1.target_density,
+                        float(v1.slots)
                     );
+                    if(v1.target_density > float(v1.slots))
+                    {
+                        TR_WARN(
+                            "ssc-restir.target-density=",
+                            v1.target_density,
+                            " exceeds ssc-restir.slots=", v1.slots,
+                            "; clamping the effective target density to the "
+                            "slot count."
+                        );
+                    }
+                    ssc_opt.ssc_options.density_tolerance =
+                        v1.density_tolerance;
+                    switch(v1.trace_mode)
+                    {
+                    case options::ssc_trace_mode::SINGLE:
+                        ssc_opt.ssc_options.tracing =
+                            ssc_stage::trace_mode::SINGLE;
+                        break;
+                    case options::ssc_trace_mode::MULTI:
+                        ssc_opt.ssc_options.tracing =
+                            ssc_stage::trace_mode::MULTI;
+                        break;
+                    case options::ssc_trace_mode::ADAPTIVE:
+                        ssc_opt.ssc_options.tracing =
+                            ssc_stage::trace_mode::ADAPTIVE;
+                        break;
+                    }
+                    switch(v1.reprojection_mode)
+                    {
+                    case options::ssc_reprojection_mode::SINGLE_PASS:
+                        ssc_opt.ssc_options.reprojection =
+                            ssc_stage::reprojection_mode::SINGLE_PASS;
+                        break;
+                    case options::ssc_reprojection_mode::TWO_PASS:
+                        ssc_opt.ssc_options.reprojection =
+                            ssc_stage::reprojection_mode::TWO_PASS;
+                        break;
+                    }
+                    switch(v1.worklist_mode)
+                    {
+                    case options::ssc_restir_worklist_mode::DIRECT:
+                        ssc_opt.ssc_options.worklist =
+                            ssc_stage::worklist_mode::DIRECT;
+                        break;
+                    case options::ssc_restir_worklist_mode::EXPLICIT:
+                        ssc_opt.ssc_options.worklist =
+                            ssc_stage::worklist_mode::EXPLICIT;
+                        break;
+                    }
+                    switch(v1.spatial_mode)
+                    {
+                    case options::ssc_restir_spatial_mode::RESTIR:
+                        ssc_opt.ssc_options.spatial =
+                            ssc_stage::spatial_mode::RESTIR;
+                        break;
+                    case options::ssc_restir_spatial_mode::BASELINE_LATTICE:
+                        ssc_opt.ssc_options.spatial =
+                            ssc_stage::spatial_mode::BASELINE_LATTICE;
+                        break;
+                    case options::ssc_restir_spatial_mode::BASELINE_LATTICE_ADAPTIVE:
+                        ssc_opt.ssc_options.spatial =
+                            ssc_stage::spatial_mode::BASELINE_LATTICE_ADAPTIVE;
+                        break;
+                    }
+                    ssc_opt.ssc_options.baseline_size =
+                        uint32_t(v1.baseline_size);
+                    ssc_opt.ssc_options.spatial_samples =
+                        uint32_t(v1.spatial_samples);
+                    ssc_opt.ssc_options.adaptive_spatial_samples =
+                        uint32_t(v1.adaptive_spatial_samples);
+                    ssc_opt.ssc_options.adaptive_max_probes =
+                        uint32_t(v1.adaptive_max_probes);
+                    ssc_opt.ssc_options.visibility_epsilon =
+                        v1.visibility_epsilon;
+                    ssc_opt.ssc_options.edge_epsilon = v1.edge_epsilon;
+                    ssc_opt.ssc_options.reservoir_age_telemetry =
+                        v1.reservoir_age_telemetry;
+                    ssc_opt.ssc_options.debug_stats = v1.debug_stats;
+                    ssc_opt.ssc_options.canonical_samples =
+                        uint32_t(opt.restir.canonical_samples);
+                    ssc_opt.ssc_options.max_confidence =
+                        opt.restir.max_confidence;
+                    ssc_opt.ssc_options.reconnection_scale =
+                        opt.restir.reconnection_scale;
+                    ssc_opt.ssc_options.min_spatial_search_radius =
+                        opt.restir.min_search_radius;
+                    ssc_opt.ssc_options.max_spatial_search_radius =
+                        opt.restir.max_search_radius;
+                    ssc_opt.ssc_options.spatial_sample_oriented_disk =
+                        opt.restir.sample_spatial_disk;
+                    ssc_opt.stereo = ssc_renderer::stereo_mode::OFF;
                 }
-                ssc_opt.ssc_options.density_tolerance =
-                    opt.ssc.density_tolerance;
-                switch(opt.ssc.trace_mode)
+                else
                 {
-                case options::ssc_trace_mode::SINGLE:
-                    ssc_opt.ssc_options.tracing =
-                        ssc_stage::trace_mode::SINGLE;
-                    break;
-                case options::ssc_trace_mode::MULTI:
-                    ssc_opt.ssc_options.tracing =
-                        ssc_stage::trace_mode::MULTI;
-                    break;
-                case options::ssc_trace_mode::ADAPTIVE:
-                    ssc_opt.ssc_options.tracing =
-                        ssc_stage::trace_mode::ADAPTIVE;
-                    break;
+                    ssc_opt.ssc_options.slots = uint32_t(opt.ssc.slots);
+                    ssc_opt.ssc_options.target_density = std::min(
+                        opt.ssc.target_density,
+                        float(opt.ssc.slots)
+                    );
+                    if(opt.ssc.target_density > float(opt.ssc.slots))
+                    {
+                        TR_WARN(
+                            "ssc.target-density=", opt.ssc.target_density,
+                            " exceeds ssc.slots=", opt.ssc.slots,
+                            "; clamping the effective target density to the "
+                            "slot count."
+                        );
+                    }
+                    ssc_opt.ssc_options.density_tolerance =
+                        opt.ssc.density_tolerance;
+                    switch(opt.ssc.trace_mode)
+                    {
+                    case options::ssc_trace_mode::SINGLE:
+                        ssc_opt.ssc_options.tracing =
+                            ssc_stage::trace_mode::SINGLE;
+                        break;
+                    case options::ssc_trace_mode::MULTI:
+                        ssc_opt.ssc_options.tracing =
+                            ssc_stage::trace_mode::MULTI;
+                        break;
+                    case options::ssc_trace_mode::ADAPTIVE:
+                        ssc_opt.ssc_options.tracing =
+                            ssc_stage::trace_mode::ADAPTIVE;
+                        break;
+                    }
+                    switch(opt.ssc.shade_mode)
+                    {
+                    case options::ssc_shade_mode::SINGLE:
+                        ssc_opt.ssc_options.shading =
+                            ssc_stage::shade_mode::SINGLE;
+                        break;
+                    case options::ssc_shade_mode::MULTI:
+                        ssc_opt.ssc_options.shading =
+                            ssc_stage::shade_mode::MULTI;
+                        break;
+                    case options::ssc_shade_mode::ADAPTIVE:
+                        ssc_opt.ssc_options.shading =
+                            ssc_stage::shade_mode::ADAPTIVE;
+                        break;
+                    }
+                    ssc_opt.ssc_options.shading_rate = opt.ssc.shading_rate;
+                    switch(opt.ssc.reprojection_mode)
+                    {
+                    case options::ssc_reprojection_mode::SINGLE_PASS:
+                        ssc_opt.ssc_options.reprojection =
+                            ssc_stage::reprojection_mode::SINGLE_PASS;
+                        break;
+                    case options::ssc_reprojection_mode::TWO_PASS:
+                        ssc_opt.ssc_options.reprojection =
+                            ssc_stage::reprojection_mode::TWO_PASS;
+                        break;
+                    }
+                    ssc_opt.ssc_options.max_sample_history =
+                        float(opt.ssc.max_history);
+                    ssc_opt.ssc_options.visibility_epsilon =
+                        opt.ssc.visibility_epsilon;
+                    ssc_opt.ssc_options.edge_epsilon = opt.ssc.edge_epsilon;
+                    ssc_opt.ssc_options.debug_stats = opt.ssc.debug_stats;
+                    switch(opt.ssc.stereo_mode)
+                    {
+                    case options::ssc_stereo_mode::AUTO:
+                        ssc_opt.stereo = ssc_renderer::stereo_mode::AUTO;
+                        break;
+                    case options::ssc_stereo_mode::OFF:
+                        ssc_opt.stereo = ssc_renderer::stereo_mode::OFF;
+                        break;
+                    }
+                    ssc_opt.stereo_sharpness = opt.ssc.stereo_sharpness;
                 }
-                switch(opt.ssc.shade_mode)
-                {
-                case options::ssc_shade_mode::SINGLE:
-                    ssc_opt.ssc_options.shading =
-                        ssc_stage::shade_mode::SINGLE;
-                    break;
-                case options::ssc_shade_mode::MULTI:
-                    ssc_opt.ssc_options.shading =
-                        ssc_stage::shade_mode::MULTI;
-                    break;
-                case options::ssc_shade_mode::ADAPTIVE:
-                    ssc_opt.ssc_options.shading =
-                        ssc_stage::shade_mode::ADAPTIVE;
-                    break;
-                }
-                ssc_opt.ssc_options.shading_rate = opt.ssc.shading_rate;
-                switch(opt.ssc.reprojection_mode)
-                {
-                case options::ssc_reprojection_mode::SINGLE_PASS:
-                    ssc_opt.ssc_options.reprojection =
-                        ssc_stage::reprojection_mode::SINGLE_PASS;
-                    break;
-                case options::ssc_reprojection_mode::TWO_PASS:
-                    ssc_opt.ssc_options.reprojection =
-                        ssc_stage::reprojection_mode::TWO_PASS;
-                    break;
-                }
-                ssc_opt.ssc_options.max_sample_history =
-                    float(opt.ssc.max_history);
-                ssc_opt.ssc_options.visibility_epsilon =
-                    opt.ssc.visibility_epsilon;
-                ssc_opt.ssc_options.edge_epsilon = opt.ssc.edge_epsilon;
-                ssc_opt.ssc_options.debug_stats = opt.ssc.debug_stats;
                 ssc_opt.ssc_options.rng_seed = opt.rng_seed;
                 ssc_opt.ssc_options.projection = ssc_projection;
                 ssc_opt.ssc_options.sampling_weights = sampling_weights;
@@ -906,17 +1082,6 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                     opt.multiple_importance_sampling;
                 ssc_opt.ssc_options.bounce_mode = opt.bounce_mode;
                 ssc_opt.ssc_options.tri_light_mode = opt.tri_light_mode;
-
-                switch(opt.ssc.stereo_mode)
-                {
-                case options::ssc_stereo_mode::AUTO:
-                    ssc_opt.stereo = ssc_renderer::stereo_mode::AUTO;
-                    break;
-                case options::ssc_stereo_mode::OFF:
-                    ssc_opt.stereo = ssc_renderer::stereo_mode::OFF;
-                    break;
-                }
-                ssc_opt.stereo_sharpness = opt.ssc.stereo_sharpness;
 
                 return new ssc_renderer(ctx, ssc_opt);
             }

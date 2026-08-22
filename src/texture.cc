@@ -193,12 +193,13 @@ texture::texture(
     vk::ImageTiling tiling,
     vk::ImageUsageFlags usage,
     vk::ImageLayout layout,
-    vk::SampleCountFlagBits msaa
+    vk::SampleCountFlagBits msaa,
+    bool generate_mipmaps
 ):  dim(size, 1), array_layers(array_layers),
     fmt(fmt), type(vk::ImageType::e2D), tiling(tiling), usage(usage),
     layout(layout), msaa(msaa), opaque(false), buffers(dev)
 {
-    create(data_size, data);
+    create(data_size, data, generate_mipmaps);
 }
 
 texture::texture(
@@ -526,9 +527,14 @@ void texture::load_from_file(const std::string& path)
     create(pixel_data.size(), pixel_data.data());
 }
 
-void texture::create(size_t data_size, void* data)
+void texture::create(
+    size_t data_size,
+    void* data,
+    bool generate_mipmaps
+)
 {
-    mip_levels = data ? calculate_mipmap_count(uvec2(dim.x, dim.y)) : 1;
+    mip_levels = data && generate_mipmaps ?
+        calculate_mipmap_count(uvec2(dim.x, dim.y)) : 1;
     vk::ImageCreateInfo img_info{
         {},
         type,

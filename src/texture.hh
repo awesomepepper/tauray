@@ -47,7 +47,8 @@ public:
         vk::ImageTiling tiling = vk::ImageTiling::eOptimal,
         vk::ImageUsageFlags usage = vk::ImageUsageFlagBits::eSampled,
         vk::ImageLayout layout = vk::ImageLayout::eGeneral,
-        vk::SampleCountFlagBits msaa = vk::SampleCountFlagBits::e1
+        vk::SampleCountFlagBits msaa = vk::SampleCountFlagBits::e1,
+        bool generate_mipmaps = true
     );
     texture(
         device_mask dev,
@@ -91,7 +92,11 @@ protected:
 private:
     // Also creates mip chain.
     void load_from_file(const std::string& path);
-    void create(size_t data_size, void* data);
+    void create(
+        size_t data_size,
+        void* data,
+        bool generate_mipmaps = true
+    );
     vk::ImageView get_mipmap_view(device_id id, texture_view_params params) const;
 
     uvec3 dim;
