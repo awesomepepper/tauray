@@ -2,7 +2,8 @@
 
 The benchmark consumes the four audited ``*_extended.gltf`` scenes animated by
 ``ssc_dynamic_camera.py``.  It compares the 2 x 3 SSC-ReSTIR V1 matrix against
-native ReSTIR PT with hybrid shift mapping and a one-sample path tracer.
+native ReSTIR PT with hybrid shift mapping, original SSC, and a one-sample
+path tracer.
 
 Image and timing runs are intentionally separate.  Image runs retain linear
 RGB32 EXRs and use eight independent RNG seeds so that variance is estimated at
@@ -70,7 +71,7 @@ LUMINANCE = (0.2126, 0.7152, 0.0722)
 # The clean formal image batch was produced immediately before completion
 # markers were introduced.  Adoption is opt-in and additionally requires an
 # exact command-log match plus the current renderer-input fingerprint.
-FORMAL_IMAGE_GENERATOR_SCRIPT_SHA256 = (
+HISTORICAL_EIGHT_METHOD_IMAGE_GENERATOR_SCRIPT_SHA256 = (
     "7e2ea1d82ec42317cbb40ab4860b0404b9a8c4232ef4d774582c8982f1669084"
 )
 
@@ -174,6 +175,27 @@ METHODS = (
             "--restir.assume-unchanged-acceleration-structures=off",
             "--restir.assume-unchanged-reconnection-radiance=off",
             "--restir.assume-unchanged-temporal-visibility=off",
+        ),
+    ),
+    MethodSpec(
+        "ssc",
+        "Original SSC / adaptive shading rate 0.70",
+        "Stable Sample Caching",
+        (
+            "--renderer=ssc",
+            "--ssc.slots=12",
+            "--ssc.target-density=4",
+            "--ssc.density-tolerance=1",
+            "--ssc.trace-mode=adaptive",
+            "--ssc.shade-mode=adaptive",
+            "--ssc.shading-rate=0.70",
+            "--ssc.reprojection-mode=two-pass",
+            "--ssc.max-history=0",
+            "--ssc.stereo-mode=off",
+            "--ssc.stereo-sharpness=0.0",
+            "--ssc.visibility-epsilon=0.001",
+            "--ssc.edge-epsilon=0.005",
+            "--ssc.debug-stats=off",
         ),
     ),
     MethodSpec(
@@ -484,6 +506,8 @@ def smoke(
             ]
             if method.family == "SSC-ReSTIR V1":
                 arguments.append("--ssc-restir.debug-stats=on")
+            elif method.family == "Stable Sample Caching":
+                arguments.append("--ssc.debug-stats=on")
             arguments.append(str(scene.scene_path))
             identity = artifact_identity(tauray, arguments, scene.scene_path)
             if not force and completed_sequence_matches(root, identity, 3):
@@ -645,7 +669,7 @@ def render_timings(
     command_log = output_root / "commands-timing.txt"
     for scene_index, scene in enumerate(scenes):
         for repeat in range(TIMING_REPEATS):
-            # Spread three repeats around the eight-method cycle instead of
+            # Spread three repeats around the method cycle instead of
             # placing each method in nearly the same thermal/order position.
             offset = (scene_index * 2 + repeat * 3) % len(methods)
             ordered = tuple(methods[offset:]) + tuple(methods[:offset])
@@ -1430,9 +1454,14 @@ def write_provenance(output_root: Path, tauray: Path, scenes, methods, seeds) ->
             "variance_estimator_relative_standard_error_normal_approximation": (
                 math.sqrt(2.0 / (len(seeds) - 1)) if len(seeds) > 1 else None
             ),
-            "image_method_order": "complete 8x8 cyclic rotation by scene and seed",
+            "image_method_order": (
+                "historical eight-method batch used a complete 8x8 cyclic "
+                "rotation; original SSC was appended later with the identical "
+                "scene, seed, warmup, and camera protocol"
+            ),
             "timing_method_order": (
-                "three cyclic rotations per scene; not a complete Latin square"
+                "three cyclic rotations across all nine methods per scene; "
+                "not a complete Latin square"
             ),
             "seed_pairing": (
                 "matched seed IDs across methods; RNG mappings differ, so this "
@@ -1478,7 +1507,12 @@ def write_provenance(output_root: Path, tauray: Path, scenes, methods, seeds) ->
             "camera_script_sha256": sha256(
                 REPO_ROOT / "tools" / "ssc_dynamic_camera.py"
             ),
-            "formal_image_generator_script_sha256": FORMAL_IMAGE_GENERATOR_SCRIPT_SHA256,
+            "historical_eight_method_image_generator_script_sha256": (
+                HISTORICAL_EIGHT_METHOD_IMAGE_GENERATOR_SCRIPT_SHA256
+            ),
+            "ssc_append_generator_script_sha256": sha256(
+                Path(__file__).resolve()
+            ),
             "shader_tree_sha256": tree_sha256(
                 str((REPO_ROOT / "shader").resolve())
             ),
@@ -1495,7 +1529,8 @@ def write_provenance(output_root: Path, tauray: Path, scenes, methods, seeds) ->
             "count": sum(
                 1 for _ in output_root.rglob("*.complete.json")
             ),
-            "expected": 388,
+            "expected": len(scenes)
+            * (1 + len(methods) * (1 + len(seeds) + TIMING_REPEATS)),
         },
         "camera_manifest_path": str(CAMERA_MANIFEST.resolve()),
         "camera_manifest_sha256": sha256(CAMERA_MANIFEST),
@@ -1550,7 +1585,7 @@ def main() -> int:
         or tuple(seeds) != IMAGE_SEEDS
     ):
         raise RuntimeError(
-            "Formal analyze/all requires the frozen four scenes, all eight "
+            "Formal analyze/all requires the frozen four scenes, all nine "
             "methods, and the ordered eight-seed set"
         )
     validate_inputs(args.tauray, scenes)
