@@ -1953,14 +1953,14 @@ bool replay_path_bsdf_bounce(
     bsdf_lobes lobes = bsdf_lobes(0,0,0,0);
     uint sampled_lobe = 0;
     float bsdf_pdf = 0;
-    float bsdf_mis_pdf = 0;
-    ggx_bsdf_sample_lobe(u, src.tview, src.mat, tdir, lobes, bsdf_pdf, bsdf_mis_pdf, sampled_lobe);
+    ggx_bsdf_sample_replay_lobe(
+        u, src.tview, src.mat, tdir, lobes, bsdf_pdf, sampled_lobe
+    );
 
     float tdir_length2 = dot(tdir, tdir);
     vec3 sampled_throughput = modulate_bsdf(src.mat, lobes);
     if(!(tdir_length2 > 1e-20f && tdir_length2 <= FLT_MAX) ||
        !(bsdf_pdf >= 0.0f && bsdf_pdf <= FLT_MAX) ||
-       !(bsdf_mis_pdf >= 0.0f && bsdf_mis_pdf <= FLT_MAX) ||
        !all(greaterThanEqual(sampled_throughput, vec3(0.0f))) ||
        !all(lessThanEqual(sampled_throughput, vec3(FLT_MAX))))
         return false;
@@ -2080,13 +2080,14 @@ void update_tail_radiance(domain tail_domain, float regularization, bool end_nee
         bsdf_lobes lobes = bsdf_lobes(0,0,0,0);
         uint sampled_lobe = 0;
         float bsdf_pdf = 0.0f;
-        float bsdf_mis_pdf = 0;
-        ggx_bsdf_sample_lobe(u, tail_domain.tview, tail_domain.mat, tdir, lobes, bsdf_pdf, bsdf_mis_pdf, sampled_lobe);
+        ggx_bsdf_sample_replay_lobe(
+            u, tail_domain.tview, tail_domain.mat,
+            tdir, lobes, bsdf_pdf, sampled_lobe
+        );
         float tdir_length2 = dot(tdir, tdir);
         vec3 sampled_throughput = modulate_bsdf(tail_domain.mat, lobes);
         if(!(tdir_length2 > 1e-20f && tdir_length2 <= FLT_MAX) ||
            !(bsdf_pdf >= 0.0f && bsdf_pdf <= FLT_MAX) ||
-           !(bsdf_mis_pdf >= 0.0f && bsdf_mis_pdf <= FLT_MAX) ||
            !all(greaterThanEqual(sampled_throughput, vec3(0.0f))) ||
            !all(lessThanEqual(sampled_throughput, vec3(FLT_MAX))))
             return;

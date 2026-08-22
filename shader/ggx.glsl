@@ -262,6 +262,7 @@ void ggx_bsdf_sample_core(
     out vec3 out_dir,
     inout bsdf_lobes bsdf,
     bool eval_all_lobes,
+    bool eval_mis_pdf,
     out float pdf,
     out float mis_pdf, // A different PDF is needed for the MIS computation, if eval_all_lobes = false.
     out uint selected_lobe
@@ -324,7 +325,7 @@ void ggx_bsdf_sample_core(
 
         float diffuse_pdf = (zero_roughness ? 0 : pdf_cosine_hemisphere(out_dir) * diffuse_probability);
         if(eval_all_lobes) pdf += diffuse_pdf;
-        else mis_pdf = pdf + diffuse_pdf;
+        else if(eval_mis_pdf) mis_pdf = pdf + diffuse_pdf;
 
         ggx_brdf_inner(out_dir, view_dir, h, fresnel, D, cos_d, mat, bsdf);
 
@@ -366,7 +367,7 @@ void ggx_bsdf_sample_core(
             float specular_pdf = G1 * D / (4*abs(cos_v)) * specular_probability;
 
             if(eval_all_lobes) pdf += specular_pdf;
-            else mis_pdf = pdf + specular_pdf;
+            else if(eval_mis_pdf) mis_pdf = pdf + specular_pdf;
 
             ggx_brdf_inner(out_dir, view_dir, h, fresnel, D, cos_d, mat, bsdf);
             if(!eval_all_lobes || zero_roughness)
@@ -421,7 +422,7 @@ void ggx_bsdf_sample_core(
             // transmission has no competing lobe here. Its MIS PDF is the
             // sampled transmission PDF. Preserve it before the delta case
             // below replaces `pdf` with the pre-divided sentinel zero.
-            mis_pdf = pdf;
+            if(eval_mis_pdf) mis_pdf = pdf;
 
             if(zero_roughness)
             {
@@ -442,7 +443,10 @@ void ggx_bsdf_sample(
 ){
     uint lobe_index;
     float mis_pdf;
-    ggx_bsdf_sample_core(uniform_random, view_dir, mat, out_dir, bsdf, true, pdf, mis_pdf, lobe_index);
+    ggx_bsdf_sample_core(
+        uniform_random, view_dir, mat, out_dir, bsdf,
+        true, false, pdf, mis_pdf, lobe_index
+    );
 }
 
 void ggx_bsdf_sample_lobe(
@@ -455,7 +459,29 @@ void ggx_bsdf_sample_lobe(
     out float mis_pdf,
     out uint lobe_index
 ){
-    ggx_bsdf_sample_core(uniform_random, view_dir, mat, out_dir, bsdf, false, pdf, mis_pdf, lobe_index);
+    ggx_bsdf_sample_core(
+        uniform_random, view_dir, mat, out_dir, bsdf,
+        false, true, pdf, mis_pdf, lobe_index
+    );
+}
+
+// Path replay consumes only the selected-lobe PDF. Computing the mixture PDF
+// used by canonical MIS here would duplicate a full-lobe evaluation and could
+// reject an otherwise valid replay because of an overflow in an unused value.
+void ggx_bsdf_sample_replay_lobe(
+    vec4 uniform_random,
+    vec3 view_dir,
+    sampled_material mat,
+    out vec3 out_dir,
+    inout bsdf_lobes bsdf,
+    out float pdf,
+    out uint lobe_index
+){
+    float unused_mis_pdf;
+    ggx_bsdf_sample_core(
+        uniform_random, view_dir, mat, out_dir, bsdf,
+        false, false, pdf, unused_mis_pdf, lobe_index
+    );
 }
 
 float ggx_bsdf_lobe_pdf(

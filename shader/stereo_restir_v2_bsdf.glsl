@@ -93,16 +93,21 @@ bool stereo_v2_nee_surface_supported(sampled_material mat)
 // v2 keeps the discrete lobe dimension separate from the conditional
 // direction dimensions: u.z selects a lobe in canonical sampling, while u.xy
 // samples the selected lobe. Fixed replay ignores u.z and reuses u.xy.
-void stereo_v2_bsdf_sample_lobe(
+void stereo_v2_bsdf_sample_lobe_impl(
     vec4 uniform_random,
     vec3 view_dir,
     sampled_material mat,
     out vec3 out_dir,
     inout bsdf_lobes bsdf,
+    bool eval_mis_pdf,
     out float pdf,
     out float mis_pdf,
     out uint lobe_index
 ){
+    // GLSL `out` parameters are undefined on entry. Replay deliberately skips
+    // the mixture PDF, but the common validity path still requires a defined
+    // sentinel value.
+    mis_pdf = 0.0f;
     if(!stereo_v2_force_lobe)
         stereo_v2_replay_valid = true;
 
@@ -172,10 +177,16 @@ void stereo_v2_bsdf_sample_lobe(
             stereo_v2_replay_valid = false;
             return;
         }
-        ggx_bsdf_sample_lobe(
-            uniform_random, view_dir, mat,
-            out_dir, bsdf, pdf, mis_pdf, lobe_index
-        );
+        if(eval_mis_pdf)
+            ggx_bsdf_sample_lobe(
+                uniform_random, view_dir, mat,
+                out_dir, bsdf, pdf, mis_pdf, lobe_index
+            );
+        else
+            ggx_bsdf_sample_replay_lobe(
+                uniform_random, view_dir, mat,
+                out_dir, bsdf, pdf, lobe_index
+            );
         stereo_v2_last_lobe_probability = stereo_v2_lobe_probability(
             lobe_index, view_dir, mat
         );
@@ -208,15 +219,18 @@ void stereo_v2_bsdf_sample_lobe(
     pdf = ggx_bsdf_lobe_pdf(
         selected_lobe, out_dir, view_dir, mat, bsdf
     );
-    bsdf_lobes all_lobes = bsdf_lobes(0,0,0,0);
-    mis_pdf = ggx_bsdf_lobe_pdf(
-        MATERIAL_LOBE_ALL, out_dir, view_dir, mat, all_lobes
-    );
+    if(eval_mis_pdf)
+    {
+        bsdf_lobes all_lobes = bsdf_lobes(0,0,0,0);
+        mis_pdf = ggx_bsdf_lobe_pdf(
+            MATERIAL_LOBE_ALL, out_dir, view_dir, mat, all_lobes
+        );
+    }
     lobe_index = selected_lobe;
 
     bool finite_direction = !any(isnan(out_dir)) && !any(isinf(out_dir));
     bool finite_pdfs = !isnan(pdf) && !isinf(pdf) &&
-        !isnan(mis_pdf) && !isinf(mis_pdf);
+        (!eval_mis_pdf || (!isnan(mis_pdf) && !isinf(mis_pdf)));
     if(!finite_direction || !finite_pdfs || pdf <= 0.0f || mis_pdf < 0.0f)
     {
         stereo_v2_replay_valid = false;
@@ -227,6 +241,38 @@ void stereo_v2_bsdf_sample_lobe(
             mis_pdf = 0.0f;
         }
     }
+}
+
+void stereo_v2_bsdf_sample_lobe(
+    vec4 uniform_random,
+    vec3 view_dir,
+    sampled_material mat,
+    out vec3 out_dir,
+    inout bsdf_lobes bsdf,
+    out float pdf,
+    out float mis_pdf,
+    out uint lobe_index
+){
+    stereo_v2_bsdf_sample_lobe_impl(
+        uniform_random, view_dir, mat, out_dir, bsdf,
+        true, pdf, mis_pdf, lobe_index
+    );
+}
+
+void stereo_v2_bsdf_sample_replay_lobe(
+    vec4 uniform_random,
+    vec3 view_dir,
+    sampled_material mat,
+    out vec3 out_dir,
+    inout bsdf_lobes bsdf,
+    out float pdf,
+    out uint lobe_index
+){
+    float unused_mis_pdf;
+    stereo_v2_bsdf_sample_lobe_impl(
+        uniform_random, view_dir, mat, out_dir, bsdf,
+        false, pdf, unused_mis_pdf, lobe_index
+    );
 }
 
 #endif
