@@ -117,7 +117,6 @@ private:
         vkm<vk::Buffer> tlas_buffer;
         vkm<vk::Buffer> scratch_buffer;
         vk::DeviceAddress tlas_address;
-        bool built = false;
     };
     per_device<buffer_data> buffers;
 };

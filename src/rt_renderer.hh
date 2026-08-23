@@ -20,7 +20,6 @@
 #include "renderer.hh"
 #include "device_transfer.hh"
 #include "post_processing_renderer.hh"
-#include <cstdint>
 #include <variant>
 
 namespace tr
@@ -61,7 +60,7 @@ private:
     options opt;
     std::optional<post_processing_renderer> post_processing;
     bool use_raster_gbuffer = false;
-    uint64_t accumulated_frames = 0;
+    unsigned accumulated_frames = 0;
 
     gbuffer_texture gbuffer;
 

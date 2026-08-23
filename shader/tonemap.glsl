@@ -1,17 +1,9 @@
 layout (local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
-#ifdef TONEMAP_OUTPUT_FORMAT
-layout(binding = 2, TONEMAP_OUTPUT_FORMAT) uniform writeonly image2DArray out_color;
-#else
-layout(binding = 2) uniform writeonly image2DArray out_color;
-#endif
+layout(binding = 2, rgba32f) uniform writeonly image2DArray out_color;
 
 #ifdef MSAA_SAMPLES
-#ifdef TONEMAP_INPUT_FORMAT
-layout(binding = 1, TONEMAP_INPUT_FORMAT) uniform readonly image2DMSArray in_color;
-#else
-layout(binding = 1) uniform readonly image2DMSArray in_color;
-#endif
+layout(binding = 1, rgba32f) uniform readonly image2DMSArray in_color;
 vec4 read_tonemap(ivec3 p)
 {
     vec4 sum_col = vec4(0);
@@ -31,11 +23,7 @@ vec4 read_tonemap(ivec3 p)
 #endif
 }
 #else
-#ifdef TONEMAP_INPUT_FORMAT
-layout(binding = 1, TONEMAP_INPUT_FORMAT) uniform readonly image2DArray in_color;
-#else
-layout(binding = 1) uniform readonly image2DArray in_color;
-#endif
+layout(binding = 1, rgba32f) uniform readonly image2DArray in_color;
 vec4 read_tonemap(ivec3 p) { return tonemap(imageLoad(in_color, p)); }
 #endif
 

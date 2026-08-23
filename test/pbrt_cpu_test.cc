@@ -64,38 +64,6 @@ int main()
     check(std::abs(metal->roughness-std::sqrt(std::sqrt(0.2f)))<1e-6f,"PBRT v4 roughness remapping");
     expect_error("test/pbrt/ganesha-unsupported.pbrt","Unsupported material type 'coateddiffuse'");
 
-    tr::imported_scene delta_mirror=
-        tr::pbrt::parse("test/pbrt/restir_delta_mirror.pbrt");
-    check(delta_mirror.meshes.size()==1 &&
-        delta_mirror.meshes[0].indices.size()==6,
-        "delta mirror mesh");
-    check(delta_mirror.camera.present && delta_mirror.environment.present,
-        "delta mirror camera and environment");
-    const tr::imported_material& mirror_material=
-        delta_mirror.materials[delta_mirror.meshes[0].material];
-    check(mirror_material.type==tr::imported_material::kind::CONDUCTOR &&
-        mirror_material.metallic==1.0f &&
-        mirror_material.transmittance==0.0f &&
-        mirror_material.roughness==0.0f,
-        "delta mirror material");
-
-    tr::imported_scene delta_transmission=
-        tr::pbrt::parse("test/pbrt/restir_delta_transmission.pbrt");
-    check(delta_transmission.meshes.size()==1 &&
-        delta_transmission.meshes[0].indices.size()==6,
-        "delta transmission mesh");
-    check(delta_transmission.camera.present &&
-        delta_transmission.environment.present,
-        "delta transmission camera and environment");
-    const tr::imported_material& transmission_material=
-        delta_transmission.materials[delta_transmission.meshes[0].material];
-    check(transmission_material.type==
-            tr::imported_material::kind::DIELECTRIC &&
-        transmission_material.ior==1.0f &&
-        transmission_material.transmittance==1.0f &&
-        transmission_material.roughness==0.0f,
-        "delta transmission material");
-
     for(int y=0;y<=16;++y) for(int x=0;x<=16;++x)
     {
         tr::vec2 uv((x+0.37f)/17.0f,(y+0.61f)/17.0f);

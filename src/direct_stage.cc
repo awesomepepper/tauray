@@ -3,9 +3,6 @@
 #include "misc.hh"
 #include "environment_map.hh"
 
-#include <cmath>
-#include <stdexcept>
-
 namespace
 {
 using namespace tr;
@@ -23,20 +20,6 @@ struct push_constant_buffer
 // The minimum maximum size for push constant buffers is 128 bytes in vulkan.
 static_assert(sizeof(push_constant_buffer) <= 128);
 
-unsigned get_direct_pass_count(const direct_stage::options& opt)
-{
-    if(opt.samples_per_pixel <= 0 || opt.samples_per_pass <= 0)
-        throw std::invalid_argument(
-            "Direct-light sample counts must be positive."
-        );
-    if(opt.samples_per_pixel % opt.samples_per_pass != 0)
-        throw std::invalid_argument(
-            "Direct-light samples_per_pixel must be divisible by "
-            "samples_per_pass."
-        );
-    return unsigned(opt.samples_per_pixel / opt.samples_per_pass);
-}
-
 }
 
 namespace tr
@@ -49,59 +32,15 @@ direct_stage::direct_stage(
     const options& opt
 ):  rt_camera_stage(
         dev, ss, output_target, opt, "direct light",
-        get_direct_pass_count(opt)
+        opt.samples_per_pixel / opt.samples_per_pass
     ),
     desc(dev),
     gfx(dev),
     opt(opt)
 {
-    if(this->opt.max_ray_depth < 1)
-        throw std::invalid_argument(
-            "Direct lighting requires max_ray_depth to be at least one."
-        );
-    if(!std::isfinite(this->opt.min_ray_dist) ||
-       this->opt.min_ray_dist < 0.0f ||
-       this->opt.min_ray_dist >= 1e18f)
-    {
-        throw std::invalid_argument(
-            "Direct-light min_ray_dist must be finite, non-negative and "
-            "smaller than the renderer's maximum ray distance."
-        );
-    }
-    if(!std::isfinite(this->opt.film_radius) ||
-       this->opt.film_radius < 0.0f)
-    {
-        throw std::invalid_argument(
-            "Direct-light film radius must be finite and non-negative."
-        );
-    }
-    if(this->opt.active_viewport_count == 0 ||
-       output_target.get_size() == uvec2(0) ||
-       output_target.get_layer_count() < this->opt.active_viewport_count)
-    {
-        throw std::invalid_argument(
-            "Direct lighting requires a non-empty output with enough "
-            "viewport layers."
-        );
-    }
-    const uvec2 output_size = output_target.get_size();
-    const unsigned output_layers = output_target.get_layer_count();
-    output_target.visit([&](const render_target& attachment){
-        if(attachment.size != output_size ||
-           attachment.layer_count != output_layers ||
-           attachment.msaa != vk::SampleCountFlagBits::e1)
-        {
-            throw std::invalid_argument(
-                "Direct-light output attachments must have matching "
-                "size/layers and no MSAA."
-            );
-        }
-    });
-
     shader_source pl_rint("shader/rt_common_point_light.rint");
     shader_source shadow_chit("shader/rt_common_shadow.rchit");
     std::map<std::string, std::string> defines;
-    output_target.get_storage_image_format_defines(defines);
     defines["MAX_BOUNCES"] = std::to_string(opt.max_ray_depth);
     defines["SAMPLES_PER_PASS"] = std::to_string(opt.samples_per_pass);
 
@@ -171,11 +110,10 @@ void direct_stage::record_command_buffer_pass(
         gfx.set_descriptors(cb, ss->get_descriptors(), 0, 1);
     }
 
-    push_constant_buffer control{};
+    push_constant_buffer control;
 
     control.film_radius = opt.film_radius;
     control.min_ray_dist = opt.min_ray_dist;
-    control.indirect_clamping = 0.0f;
 
     control.previous_samples = pass_index * opt.samples_per_pass;
     control.samples = opt.samples_per_pass;

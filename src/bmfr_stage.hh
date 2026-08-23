@@ -38,11 +38,7 @@ public:
 private:
     void init_resources();
     void record_command_buffers();
-    static shader_source load_shader_source(
-        const std::string& path,
-        const options& opt,
-        const gbuffer_target& features
-    );
+    static shader_source load_shader_source(const std::string& path, const options& opt);
 
     void copy_image(vk::CommandBuffer& cb, render_target& src, render_target& dst);
 
@@ -67,7 +63,6 @@ private:
     vkm<vk::Buffer> weights[MAX_FRAMES_IN_FLIGHT];
     vkm<vk::Buffer> accepts[MAX_FRAMES_IN_FLIGHT];
     gpu_buffer uniform_buffer;
-    uint32_t frame_counter = 0;
     std::unique_ptr<texture> rt_textures[10];
     options opt;
     timer stage_timer, bmfr_preprocess_timer, bmfr_fit_timer, bmfr_weighted_sum_timer, bmfr_accumulate_output_timer, image_copy_timer;

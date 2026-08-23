@@ -116,8 +116,7 @@ stereo_restir_v21_renderer::stereo_restir_v21_renderer(
         view_buffers[eye] = current;
 
         per_view[eye].envmap.emplace(
-            *render_device, *scene_update, current.color, eye,
-            this->opt.transparent_background
+            *render_device, *scene_update, current.color, eye
         );
 
         raster_stage::options raster_opt;
@@ -391,8 +390,10 @@ void stereo_restir_v21_renderer::render()
 
 void stereo_restir_v21_renderer::reset_accumulation(bool reset_sample_counter)
 {
+    if(!reset_sample_counter)
+        return;
     for(auto& eye: per_view)
-        eye.restir->reset_accumulation(reset_sample_counter);
+        eye.restir->reset_accumulation();
 }
 
 }

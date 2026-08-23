@@ -9,41 +9,33 @@
 
 layout (local_size_x = 16, local_size_y = 16) in;
 
-layout(binding = 0, set = 0, color_target_format) uniform readonly image2DArray in_color;
-layout(binding = 1, set = 0, rgba16f) uniform readonly image2DArray in_specular;
-layout(binding = 2, set = 0, normal_target_format) uniform readonly image2DArray in_normal;
-layout(binding = 3, set = 0, albedo_target_format) uniform readonly image2DArray in_albedo;
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_color;
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray in_specular;
+layout(binding = 2, set = 0, rg16_snorm) uniform readonly image2DArray in_normal;
+layout(binding = 3, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
 layout(binding = 4, set = 0) uniform sampler2DArray previous_normal;
-layout(binding = 5, set = 0, screen_motion_target_format) uniform readonly image2DArray in_screen_motion;
+layout(binding = 5, set = 0, rg32f) uniform readonly image2DArray in_screen_motion;
 layout(binding = 6, set = 0) uniform sampler2DArray previous_color;
-layout(binding = 7, set = 0, rgba16f) uniform image2DArray out_color;
+layout(binding = 7, set = 0, rgba32f) uniform image2DArray out_color;
 layout(binding = 9, set = 0) uniform sampler2DArray in_prev_depth;
 layout(binding = 10, set = 0) uniform sampler2DArray prev_history_length;
-layout(binding = 11, set = 0, rgba16f) uniform image2DArray out_history_length;
-layout(binding = 12, set = 0, diffuse_target_format) uniform readonly image2DArray in_diffuse;
+layout(binding = 11, set = 0, rgba32f) uniform image2DArray out_history_length;
+layout(binding = 12, set = 0, rgba32f) uniform readonly image2DArray in_diffuse;
 layout(binding = 13, set = 0) uniform sampler2DArray previous_specular;
-layout(binding = 14, set = 0, rgba16f) uniform image2DArray out_specular;
-layout(binding = 16, set = 0, material_target_format) uniform image2DArray in_material;
+layout(binding = 14, set = 0, rgba32f) uniform image2DArray out_specular;
+layout(binding = 16, set = 0, rgba32f) uniform image2DArray in_material;
 layout(binding = 17, set = 0) uniform sampler2DArray in_depth;
 layout(binding = 18, set = 0) uniform sampler2DArray specular_hit_distance_history;
-layout(binding = 20, set = 0, r16f) uniform image2DArray out_specular_hit_distance;
+layout(binding = 20, set = 0, rgba32f) uniform image2DArray out_specular_hit_distance;
 layout(binding = 21, set = 0) uniform sampler2DArray previous_material;
 layout(binding = 22) buffer uniforms
 {
     uint frame_index;
 } uniforms_buffer;
-#ifdef SVGF_USE_CONFIDENCE
-layout(binding = 23, set = 0, confidence_target_format) uniform image2DArray in_confidence;
-#endif
-#ifdef SVGF_USE_FLAT_NORMAL
-layout(binding = 24, set = 0, flat_normal_target_format) uniform image2DArray in_flat_normal;
-#endif
-#ifdef SVGF_USE_TEMPORAL_GRADIENT
+layout(binding = 23, set = 0, rgba32f) uniform image2DArray in_confidence;
+layout(binding = 24, set = 0, rgba32f) uniform image2DArray in_flat_normal;
 layout(binding = 25, set = 0) uniform sampler2DArray in_temporal_gradient;
-#endif
-#ifdef SVGF_USE_CURVATURE
-layout(binding = 26, set = 0, curvature_target_format) uniform readonly image2DArray in_curvature;
-#endif
+layout(binding = 26, set = 0, r32f) uniform readonly image2DArray in_curvature;
 
 
 vec3 get_x_virtual(vec3 X, vec3 V, float NoV, float roughness, float hit_dist)
@@ -107,9 +99,6 @@ vec4 get_specular_mask(vec3 uv, vec3 V, vec3 prev_V, vec3 normal, float roughnes
 
 vec2 gather_temporal_gradients_5x5(ivec3 p, vec3 world_pos, vec3 view_pos, vec3 normal, camera_data camera, float frustum_size)
 {
-#ifndef SVGF_USE_TEMPORAL_GRADIENT
-    return vec2(1.0f);
-#else
     // No gradients, so assume no changes.
     if((control.input_mask & INPUT_TEMPORAL_GRADIENTS) == 0)
         return vec2(1);
@@ -182,7 +171,6 @@ vec2 gather_temporal_gradients_5x5(ivec3 p, vec3 world_pos, vec3 view_pos, vec3 
     float w_sum = 1 + sum(masks[0]) + sum(masks[1]) + sum(masks[2]) + sum(masks[3]);
     center /= w_sum;
     return center;
-#endif
 }
 
 void main()
@@ -203,10 +191,7 @@ void main()
 
     // Fetch geometry data
     vec3 normal = unpack_gbuffer_normal(imageLoad(in_normal, p).rg);
-    vec3 flat_normal = normal;
-#ifdef SVGF_USE_FLAT_NORMAL
-    flat_normal = unpack_gbuffer_normal(imageLoad(in_flat_normal, p).rg);
-#endif
+    vec3 flat_normal = unpack_gbuffer_normal(imageLoad(in_flat_normal, p).rg);
     vec3 view_pos;
     if (get_view_pos(in_depth, p, curr_camera, view_pos)) return;
     float view_z = abs(view_pos.z);
@@ -223,14 +208,8 @@ void main()
     float diffuse_luminance = rgb_to_luminance(current_diffuse.rgb);
     float specular_luminance = rgb_to_luminance(current_specular.rgb);
 
-    float confidence = 1.0f;
-#ifdef SVGF_USE_CONFIDENCE
-    confidence = imageLoad(in_confidence, p).r;
-#endif
-    float curvature = 0.0f;
-#ifdef SVGF_USE_CURVATURE
-    curvature = abs(imageLoad(in_curvature, p).r);
-#endif
+    float confidence = (control.input_mask & INPUT_CONFIDENCE) != 0 ? imageLoad(in_confidence, p).r : 1;
+    float curvature = (control.input_mask & INPUT_CURVATURE) != 0 ? abs(imageLoad(in_curvature, p).r) : 0;
     vec2 temporal_gradient = gather_temporal_gradients_5x5(p, world_pos, view_pos, flat_normal, curr_camera, frustum_size);
     temporal_gradient = pow(temporal_gradient, vec2(8.0f, 1.0f));
 
@@ -248,18 +227,7 @@ void main()
     // Read motion vectors and remove jitter caused by TAA
     vec4 full_motion = imageLoad(in_screen_motion, p);
     vec2 unjittered_motion = full_motion.xy - (curr_camera.pan.zw - prev_camera.pan.zw)*0.5f;
-    vec2 raw_prev_uv = vec2(unjittered_motion.x, 1.0f - unjittered_motion.y);
-    bool surface_reprojection_valid =
-        !any(isnan(raw_prev_uv)) && !any(isinf(raw_prev_uv)) &&
-        !isnan(full_motion.z) && !isinf(full_motion.z) &&
-        full_motion.z > 0.0f &&
-        all(greaterThanEqual(raw_prev_uv, vec2(0.0f))) &&
-        all(lessThanEqual(raw_prev_uv, vec2(1.0f)));
-    vec2 safe_motion = surface_reprojection_valid ?
-        unjittered_motion : vec2(0.5f);
-    vec3 prev_uv = vec3(
-        surface_reprojection_valid ? raw_prev_uv : vec2(0.5f), p.z
-    );
+    vec3 prev_uv = vec3(unjittered_motion.x, 1.0 - unjittered_motion.y, p.z);
     
     // Get bilinear filter for reprojection
     Bilinear bilinear = get_bilinear_filter(prev_uv.xy, vec2(control.size));
@@ -273,13 +241,13 @@ void main()
     
     vec3 prev_normal = sample_gbuffer_normal(previous_normal, bilinear, p.z);
 
-    float prev_view_z = surface_reprojection_valid ?
-        max(1e-6f, full_motion.z) : max(1e-6f, view_z);
+    float prev_view_z = full_motion.z;
+    prev_view_z = max(1e-6, prev_view_z);
 
     const float occlusion_threshold = 0.005;
-    float threshold = surface_reprojection_valid ? occlusion_threshold : -1.0f;
+    float threshold = prev_uv == clamp(prev_uv, 0.0, 1.0) ? occlusion_threshold : -1.0;
 
-    vec3 Xv_prev = unproject_position(-prev_view_z, safe_motion, prev_camera.projection_info, prev_camera.pan.xy);
+    vec3 Xv_prev = unproject_position(-prev_view_z, unjittered_motion.xy, prev_camera.projection_info, prev_camera.pan.xy);
     vec3 X_prev = (prev_camera.view_inverse * vec4(Xv_prev, 1.0)).xyz;
     vec3 X_prev_cam_rel = (X_prev - curr_camera.origin.xyz);
 
@@ -395,44 +363,30 @@ void main()
     //surface_tracking_similarity = 1.0;
 
     // Accumulate diffuse color and variance
-    float alpha_diffuse = history_length_diffuse > 1e-6f ?
-        confidence / history_length_diffuse : 1.0f;
+    float alpha_diffuse = confidence / history_length_diffuse;
 #if TEMPORAL_ACCUMULATION_ENABLED == 0
     alpha_diffuse = 1.0;
 #endif
-    alpha_diffuse = clamp(
-        alpha_diffuse, control.temporal_alpha_color, 1.0f
-    );
+    alpha_diffuse = clamp(alpha_diffuse, 1.0 / MAX_ACCUMULATED_FRAMES, 1.0);
 
     history_length_diffuse = confidence / alpha_diffuse;
 
     float delta_luminance = prev_diffuse_luminance - diffuse_luminance;
-    float alpha_diffuse_moments = max(
-        alpha_diffuse, control.temporal_alpha_moments
-    );
-    float variance_diffuse = prev_diffuse.a +
-        alpha_diffuse_moments * delta_luminance * delta_luminance;
-    variance_diffuse *= (1.0f - alpha_diffuse_moments);
+    float variance_diffuse = prev_diffuse.a + alpha_diffuse * delta_luminance * delta_luminance;
+    variance_diffuse *= (1.0 - alpha_diffuse);
 
     vec3 out_diffuse = mix(prev_diffuse.rgb, current_diffuse.rgb, alpha_diffuse);
 
     // Acculate specular surface color and variance
-    float alpha_specular_surface = history_length_specular_surface > 1e-6f ?
-        confidence / history_length_specular_surface : 1.0f;
+    float alpha_specular_surface = confidence / history_length_specular_surface;
 #if TEMPORAL_ACCUMULATION_ENABLED == 0
     alpha_specular_surface = 1.0;
 #endif
-    alpha_specular_surface = clamp(
-        alpha_specular_surface, control.temporal_alpha_color, 1.0f
-    );
+    alpha_specular_surface = clamp(alpha_specular_surface, 1.0 / MAX_ACCUMULATED_FRAMES, 1.0);
 
     delta_luminance = prev_specular_luminance_surface - specular_luminance;
-    float alpha_specular_surface_moments = max(
-        alpha_specular_surface, control.temporal_alpha_moments
-    );
-    float variance_specular_surface = prev_specular_surface.a +
-        alpha_specular_surface_moments * delta_luminance * delta_luminance;
-    variance_specular_surface *= (1.0f - alpha_specular_surface_moments);
+    float variance_specular_surface = prev_specular_surface.a + alpha_specular_surface * delta_luminance * delta_luminance;
+    variance_specular_surface *= (1.0 - alpha_specular_surface);
 
     history_length_specular_surface = confidence / alpha_specular_surface;
     vec3 accumulated_specular_surface = mix(prev_specular_surface.rgb, current_specular.rgb, alpha_specular_surface);
@@ -448,26 +402,16 @@ void main()
     vec4 X_virt_clip_prev = prev_camera.view_proj * vec4(X_virt, 1.0);
     X_virt_clip_prev.xyz /= X_virt_clip_prev.w;
     X_virt_clip_prev.xy = X_virt_clip_prev.xy * 0.5 + 0.5;
-    vec2 raw_prev_uv_virt = vec2(
-        X_virt_clip_prev.x, 1.0f - X_virt_clip_prev.y
-    );
-    bool virtual_in_screen =
-        !any(isnan(raw_prev_uv_virt)) && !any(isinf(raw_prev_uv_virt)) &&
-        all(greaterThanEqual(raw_prev_uv_virt, vec2(0.0f))) &&
-        all(lessThanEqual(raw_prev_uv_virt, vec2(1.0f)));
-    vec3 prev_uv_virt = vec3(
-        virtual_in_screen ? raw_prev_uv_virt : vec2(0.5f), p.z
-    );
+    vec3 prev_uv_virt = vec3(X_virt_clip_prev.x, 1.0 - X_virt_clip_prev.y, p.z);
     Bilinear bilinear_virt = get_bilinear_filter(prev_uv_virt.xy, vec2(control.size));
     vec4 bilinear_weights_virt = get_bilinear_weights(bilinear_virt);
-    vec4 specular_mask = vec4(0.0f);
-    if(virtual_in_screen)
-        specular_mask = get_specular_mask(prev_uv_virt.xyz, V, normalize(prev_camera.origin.xyz - X_virt), normal, metallic_roughness.g, curr_camera, prev_camera);
+    vec4 specular_mask = get_specular_mask(prev_uv_virt.xyz, V, normalize(prev_camera.origin.xyz - X_virt), normal, metallic_roughness.g, curr_camera, prev_camera);
     
     float virtual_motion_confidence = dot(bilinear_weights_virt, specular_mask);
     bilinear_weights_virt *= specular_mask;
 
     // Reproject data
+    float virtual_in_screen = float(saturate(prev_uv_virt.xy) == prev_uv_virt.xy);
     vec4 prev_specular_virtual = sample_bilinear_with_custom_weights(previous_specular, bilinear_virt, p.z, bilinear_weights_virt);
     vec4 prev_history_virtual = sample_bilinear_with_custom_weights(prev_history_length, bilinear_virt, p.z, bilinear_weights_virt);
     float prev_hit_distance_virtual = sample_bilinear_with_custom_weights(specular_hit_distance_history, bilinear_virt, p.z, bilinear_weights_virt).r;
@@ -496,20 +440,13 @@ void main()
     history_length_specular_virtual *= temporal_gradient.g;
     history_length_specular_virtual *= virtual_motion_confidence;
     history_length_specular_virtual += confidence;
-    float alpha_specular_virtual = history_length_specular_virtual > 1e-6f ?
-        confidence / history_length_specular_virtual : 1.0f;
+    float alpha_specular_virtual = confidence / history_length_specular_virtual;
     //alpha_specular_virtual = max(alpha_specular_virtual, 1.0 - virtual_motion_confidence);
-    alpha_specular_virtual = clamp(
-        alpha_specular_virtual, control.temporal_alpha_color, 1.0f
-    );
+    alpha_specular_virtual = clamp(alpha_specular_virtual, 1.0 / MAX_ACCUMULATED_FRAMES, 1.0);
 
     delta_luminance = prev_specular_luminance_virtual - specular_luminance;
-    float alpha_specular_virtual_moments = max(
-        alpha_specular_virtual, control.temporal_alpha_moments
-    );
-    float variance_specular_virtual = prev_specular_virtual.a +
-        alpha_specular_virtual_moments * delta_luminance * delta_luminance;
-    variance_specular_virtual *= (1.0f - alpha_specular_virtual_moments);
+    float variance_specular_virtual = prev_specular_virtual.a + alpha_specular_virtual * delta_luminance * delta_luminance;
+    variance_specular_virtual *= (1.0 - alpha_specular_virtual);
 
     history_length_specular_virtual = confidence / alpha_specular_virtual;
     vec3 accumulated_specular_virtual = mix(prev_specular_virtual.rgb, current_specular.rgb, alpha_specular_virtual);
@@ -535,15 +472,15 @@ void main()
     //===========================================================
     // Write outputs
     //=========================================================== 
-    if(any(isnan(out_diffuse)) || any(isinf(out_diffuse))) out_diffuse = vec3(0);
-    if(any(isnan(out_spec)) || any(isinf(out_spec))) out_spec = vec3(0);
+    if(any(isnan(out_diffuse))) out_diffuse = vec3(0);
+    if(any(isnan(out_spec))) out_spec = vec3(0);
     if(isnan(variance_diffuse) || isinf(variance_diffuse)) variance_diffuse = 0;
     if(isnan(variance_specular) || isinf(variance_specular)) variance_specular = 0;
-    if(isnan(out_hit_dist) || isinf(out_hit_dist)) out_hit_dist = 0;
-    if(isnan(history_length_diffuse) || isinf(history_length_diffuse)) history_length_diffuse = 0;
-    if(isnan(alpha_diffuse) || isinf(alpha_diffuse)) alpha_diffuse = 1;
-    if(isnan(specular_history_length) || isinf(specular_history_length)) specular_history_length = 0;
-    if(isnan(alpha_specular) || isinf(alpha_specular)) alpha_specular = 1;
+    if(isnan(specular_hit_distance_surface)) specular_hit_distance_surface = 0;
+    if(isnan(history_length_diffuse)) history_length_diffuse = 0;
+    if(isnan(alpha_diffuse)) alpha_diffuse = 0;
+    if(isnan(specular_history_length)) specular_history_length = 0;
+    if(isnan(alpha_specular)) alpha_specular = 0;
 
     imageStore(out_color, p, vec4(out_diffuse, variance_diffuse));
     imageStore(out_specular, p, vec4(out_spec, variance_specular));

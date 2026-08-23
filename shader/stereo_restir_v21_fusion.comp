@@ -42,7 +42,7 @@ layout(binding = 24, rgba32ui) readonly uniform uimage2D source_reservoir_rng_se
 layout(binding = 25, rg32i) readonly uniform iimage2D correspondence_tex;
 layout(binding = 26, rg32i) readonly uniform iimage2D reverse_correspondence_tex;
 layout(binding = 27, r32ui) uniform uimage2D status_tex;
-layout(binding = 28, color_target_format) uniform image2D out_color;
+layout(binding = 28, rgba32f) uniform image2D out_color;
 layout(binding = 29) uniform usampler2D target_surface_key_tex;
 
 #ifdef ENABLE_STEREO_V21_STATS

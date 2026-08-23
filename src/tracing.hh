@@ -83,15 +83,9 @@ private:
 
         std::set<int> available_queries;
         std::map<int, std::string> reserved_queries;
-        // Query pools are reused independently by frames in flight. Compare
-        // with the previous values from the same pool so an unchanged result
-        // is not reported again. Availability remains the completion check;
-        // timers must belong to the frame's completed dependency chain.
-        std::vector<std::vector<uint64_t>> last_results;
-        std::vector<uint64_t> query_results;
+        std::vector<uint64_t> last_results;
 
-        uint64_t device_reference_timestamp = 0;
-        uint64_t timestamp_mask = ~uint64_t(0);
+        double device_reference_ns;
     };
     std::vector<timing_data> timing_resources;
     std::chrono::steady_clock::time_point frame_start_time;

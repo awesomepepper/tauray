@@ -14,7 +14,6 @@
 #include "timer.hh"
 
 #include <string>
-#include <cstdint>
 
 namespace tr
 {
@@ -207,7 +206,7 @@ public:
         const options& opt
     );
 
-    void reset_accumulation(bool reset_history = false);
+    void reset_accumulation();
 
     native_reservoir_view get_native_reservoir_view() const noexcept;
 
@@ -228,7 +227,6 @@ protected:
 private:
     void record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_index, int pass_index);
     void record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool final_pass, int pass_index);
-    void restore_input_layouts(vk::CommandBuffer cmd);
 
     scene_stage* scene_data;
 
@@ -261,9 +259,6 @@ private:
     // does not establish a defined imageLoad-before-imageStore order.
     std::optional<texture> cached_sample_color[2];
     int cached_sample_color_parity;
-    // Reference accumulation must not share the renderer's color target,
-    // because raster/environment stages overwrite that target every frame.
-    std::optional<texture> accumulated_color;
 
     // Even though textures are a bit clumsy, we pack our reservoir data there
     // to benefit from the locality-preserving curve that is likely used in
@@ -318,10 +313,8 @@ private:
     sampler gbuf_sampler;
 
     options opt;
-    uint32_t accumulated_samples;
+    unsigned accumulated_samples;
     uint64_t valid_history_frame;
-    uint64_t temporal_light_revision;
-    uint64_t accumulation_scene_revision;
     timer stage_timer;
     timer canonical_timer;
     timer temporal_timer;

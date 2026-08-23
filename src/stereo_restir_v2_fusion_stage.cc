@@ -4,8 +4,6 @@
 #include "rt_common.hh"
 #include "scene_stage.hh"
 
-#include <cmath>
-#include <limits>
 #include <stdexcept>
 
 #define DISPATCH_WIDTH 16
@@ -43,26 +41,13 @@ restir_config make_config(
     scene_stage& scene_data
 ){
     uvec2 size = output.get_size();
-    if(size.x == 0 || size.y == 0)
-        throw std::invalid_argument(
-            "Stereo ReSTIR v2 fusion requires a non-empty G-buffer."
-        );
-    double normalized_reconnection_scale =
-        double(opt.reconnection_scale) *
-        double(opt.max_spatial_search_radius) / double(size.x);
-    if(!std::isfinite(normalized_reconnection_scale) ||
-       normalized_reconnection_scale > std::numeric_limits<float>::max())
-    {
-        throw std::invalid_argument(
-            "Normalized Stereo ReSTIR v2 fusion reconnection scale exceeds the float range."
-        );
-    }
     restir_config config;
     config.sm_params = create_shadow_mapping_parameters(opt.sm_filter, scene_data);
     config.display_size = size;
     config.max_ray_dist = opt.max_ray_dist;
     config.min_ray_dist = opt.min_ray_dist;
-    config.reconnection_scale = float(normalized_reconnection_scale);
+    config.reconnection_scale =
+        opt.reconnection_scale * opt.max_spatial_search_radius / size.x;
     config.max_confidence = opt.max_confidence;
     config.min_spatial_radius = opt.min_spatial_search_radius / size.x;
     config.max_spatial_radius = opt.max_spatial_search_radius / size.x;
@@ -138,23 +123,9 @@ stereo_restir_v2_fusion_stage::stereo_restir_v2_fusion_stage(
     };
     if(!require_gbuffer(left_gbuffer) || !require_gbuffer(right_gbuffer))
         throw std::runtime_error("Stereo ReSTIR v2 fusion is missing a required G-buffer input.");
-    if(left_gbuffer.get_size().x == 0 || left_gbuffer.get_size().y == 0 ||
-       left_gbuffer.get_size() != right_gbuffer.get_size())
-    {
-        throw std::runtime_error(
-            "Stereo ReSTIR v2 fusion requires equal, non-empty eye resolutions."
-        );
-    }
-    if(left_gbuffer.color.format != right_gbuffer.color.format)
-    {
-        throw std::runtime_error(
-            "Stereo ReSTIR v2 fusion requires matching eye color formats."
-        );
-    }
 
     std::map<std::string, std::string> defines;
     scene_data.get_defines(defines);
-    left_gbuffer.get_storage_image_format_defines(defines);
     uint32_t visibility_ray_mask = 0xFF ^ 0x02;
     uint32_t ray_mask = 0xFF;
     if(native_opt.shade_all_explicit_lights)
@@ -275,9 +246,7 @@ void stereo_restir_v2_fusion_stage::update(uint32_t frame_index)
     const auto& native_opt = left_native->get_options();
     fusion_push_constant_buffer pc;
     pc.config = make_config(native_opt, left_gbuffer, *scene_data);
-    pc.sample_index =
-        uint32_t(dev->ctx->get_frame_counter() * uint64_t(native_opt.passes)) +
-        native_opt.rng_seed;
+    pc.sample_index = uint32_t(dev->ctx->get_frame_counter() * native_opt.passes);
     pc.camera_index = uint32_t(native_opt.camera_index);
     pc.left_camera_index = uint32_t(native_opt.camera_index);
     pc.right_camera_index = uint32_t(right_native->get_options().camera_index);

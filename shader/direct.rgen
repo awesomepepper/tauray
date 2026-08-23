@@ -36,14 +36,6 @@
 #define INSTANCE_ID_TARGET_BINDING 10
 #endif
 
-#ifdef USE_REFLECTION_TARGET
-#define REFLECTION_TARGET_BINDING 11
-#endif
-
-#ifdef USE_LINEAR_DEPTH_TARGET
-#define LINEAR_DEPTH_TARGET_BINDING 12
-#endif
-
 layout(push_constant, scalar) uniform push_constant_buffer
 {
     uint samples;
@@ -99,9 +91,7 @@ void evaluate_direct_ray(
         );
         color += radiance * modulate_bsdf(first_hit_material, lobes);
         add_demodulated_color(lobes, radiance, diffuse.rgb, reflection.rgb);
-        float segment_length = length(first_hit_vertex.pos - pos);
-        diffuse.a = reflection.a = segment_length > 1e-20f ?
-            1.0f / segment_length : 0.0f;
+        diffuse.a = reflection.a = 1.0f / length(first_hit_vertex.pos - pos);
     }
 }
 
@@ -129,11 +119,7 @@ void main()
     );
 
     color /= SAMPLES_PER_PASS;
-    // The RGB values are sums over NEE samples, while alpha stores the single
-    // primary-hit reciprocal distance and must not be divided by the sample
-    // count.
-    diffuse.rgb /= SAMPLES_PER_PASS;
-    reflection.rgb /= SAMPLES_PER_PASS;
+    diffuse /= SAMPLES_PER_PASS;
 
     write_all_outputs(
         color,
@@ -141,11 +127,6 @@ void main()
         reflection,
         vec4(0.0f),
         vec4(0.0f),
-#ifdef USE_TRANSPARENT_BACKGROUND
-        first_hit_material.albedo.a,
-#else
-        1.0f,
-#endif
         first_hit_vertex,
         first_hit_material
     );

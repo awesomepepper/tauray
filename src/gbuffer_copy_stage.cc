@@ -22,7 +22,7 @@ gbuffer_copy_stage::gbuffer_copy_stage(
                 cb, target.image, target.format, target.layout, vk::ImageLayout::eTransferSrcOptimal, 0, 1,
                 force_input_layer >= 0 ? force_input_layer : target.base_layer,
                 force_input_layer >= 0 ? 1 : target.layer_count,
-                true, false
+                true, true
             );
         });
         out.visit([&](render_target& target){
@@ -30,7 +30,7 @@ gbuffer_copy_stage::gbuffer_copy_stage(
                 cb, target.image, target.format, vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal, 0, 1,
                 force_output_layer >= 0 ? force_output_layer : target.base_layer,
                 force_output_layer >= 0 ? 1 : target.layer_count,
-                true, false
+                true, true
             );
         });
 
@@ -64,7 +64,7 @@ gbuffer_copy_stage::gbuffer_copy_stage(
                 cb, target.image, target.format, vk::ImageLayout::eTransferSrcOptimal, vk::ImageLayout::eGeneral, 0, 1,
                 force_input_layer >= 0 ? force_input_layer : target.base_layer,
                 force_input_layer >= 0 ? 1 : target.layer_count,
-                false, false
+                true, true
             );
         });
         out.visit([&](render_target& target){
@@ -72,7 +72,7 @@ gbuffer_copy_stage::gbuffer_copy_stage(
                 cb, target.image, target.format, vk::ImageLayout::eTransferDstOptimal, vk::ImageLayout::eGeneral, 0, 1,
                 force_output_layer >= 0 ? force_output_layer : target.base_layer,
                 force_output_layer >= 0 ? 1 : target.layer_count,
-                false, false
+                true, true
             );
         });
 

@@ -2,7 +2,6 @@
 #include "scene_stage.hh"
 #include "sh_grid.hh"
 #include "environment_map.hh"
-#include "misc.hh"
 
 namespace
 {
@@ -142,9 +141,6 @@ void sh_path_tracer_stage::record_command_buffer(
     bool /*first_in_command_buffer*/
 ){
     grid_data.upload(dev->id, frame_index, cb);
-    bulk_upload_barrier(
-        cb, vk::PipelineStageFlagBits::eRayTracingShaderKHR
-    );
 
     sh_grid* grid = ss->get_scene()->get<sh_grid>(opt.sh_grid_id);
     uvec3 dim = grid->get_resolution();

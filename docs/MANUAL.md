@@ -543,10 +543,6 @@ all three big variants can be achieved with simple configuration variables. See
 further details of what these parameters do.
 
 The implementation acts as ReSTIR DI if `--max-ray-depth=2`, otherwise it's PT.
-ReSTIR and legacy Stereo ReSTIR require a depth from 2 through 64; Stereo
-ReSTIR v2/v2.1 support 2 through 17. A one-edge path has no surface-to-light
-segment to reservoir-sample, while each reservoir format imposes its upper
-bounce limit.
 The special `restir-hybrid` renderer is similar to ReSTIR GI. It only does one
 bounce, after which lighting is gathered from DDISH-GI probes and punctual
 lights. Direct explicit lighting uses shadow maps also, as this helps with
@@ -882,9 +878,7 @@ This sets the parameters for the SVGF denoiser. Note that the defaults are quite
 general, and it's unlikely that you'll gain much by changing these parameters.
 `atrous-diffuse-iter` sets number of iterations of the A-Trous filter for the
 diffuse contribution, while `atrous-spec-iter` sets them for the specular
-contribution. `atrous-kernel-radius` sets the A-Trous filter radius; it defaults
-to 2 and can be configured from 1 through 16. ReSTIR renderers continue to use
-their explicitly selected radius of 1.
+contribution. `atrous-kernel-radius` sets the A-Trous filter size.
 `sigma-l` controls the luminance weight, `sigma-z` controls the depth weight, and
 `sigma-n` controls the normal weight. `min-alpha-color` controls the temporal
 accumulation speed for color data, and `min-alpha-moments` controls the
@@ -1346,10 +1340,7 @@ number of bounces is one less. Higher numbers are generally slower, but are more
 realistic and brighter. While the default is 8, you should usually be fine with
 just 3-4.  Especially in bright outdoor areas, you can get away with a low number
 of bounces. 2 is direct light only (camera-\>surface-\>light). 1 shows only
-emissive objects (camera-\>light).
-ReSTIR and legacy Stereo ReSTIR accept depths from 2 through 64; Stereo ReSTIR
-v2/v2.1 accept 2 through 17. Other path tracers may use larger values when the
-additional shader cost is acceptable.
+emissive objects (camera-\>light)
 
 | ![dark cornell box](images/cornell3.png){width=50%} | ![bright cornell box](images/cornell8.png){width=50%} |
 |:---------------------------------------------------:|:-----------------------------------------------------:|
@@ -1705,11 +1696,11 @@ where 0 is no re-use and 0.5 is 50/50 new and old frame.
 
 `--accumulation=<on|off>`
 
-Enables accumulation in the interactive path tracer or ReSTIR renderer,
-meaning that new frames are blended with previous frames until you move. This
-lets you quickly and interactively preview scenes with high SPP counts, as you
-can fly around normally, then stop to accumulate a high-SPP image. Do not use
-accumulation in headless mode, where output frames are independent.
+Enables accumulation in the interactive path tracer, meaning that new frames
+are blended with previous frames until you move. This lets you quickly and
+interactively preview scenes with high SPP counts, as you can fly around
+normally, then stop to accumulate a high-SPP image. Do not use accumulation in
+headless mode.
 
 ## Transparent background
 

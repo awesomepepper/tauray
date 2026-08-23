@@ -24,7 +24,7 @@ void dependencies::concat(dependencies deps)
 void dependencies::concat(dependencies deps, device_id only_id)
 {
     size_t begin, end;
-    deps.get_range(only_id, begin, end);
+    get_range(only_id, begin, end);
     for(size_t i = begin; i < end; ++i)
         add(dependency{deps.ids[i], deps.semaphores[i], deps.values[i], deps.wait_stages[i]});
 }

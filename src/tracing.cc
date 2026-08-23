@@ -44,51 +44,7 @@ void tracing_record::init(unsigned max_timestamps)
 
             for(unsigned j = 0; j < max_timestamps; ++j)
                 t.available_queries.insert(j);
-            t.last_results.resize(MAX_FRAMES_IN_FLIGHT);
-            for(std::vector<uint64_t>& frame_results: t.last_results)
-                frame_results.resize(max_timestamps*2, 0);
-            // Each e64 query result is followed by one uint64 availability
-            // value. Keep this per-device scratch allocation out of the
-            // per-frame timing path.
-            t.query_results.resize(max_timestamps*4, 0);
-
-            // A timestamp query only guarantees the low timestampValidBits
-            // bits. Timers can be recorded on the graphics, compute, or
-            // transfer queues created by this device, so use the common
-            // subset of those queue families. Unused families (for example,
-            // video queues) must not reduce the mask: their counters are
-            // unrelated to any command buffer timed here.
-            const std::vector<vk::QueueFamilyProperties> queue_families =
-                devices[i].physical.getQueueFamilyProperties();
-            const uint32_t used_queue_families[] = {
-                devices[i].graphics_family_index,
-                devices[i].compute_family_index,
-                devices[i].transfer_family_index
-            };
-            uint32_t valid_bits = 64;
-            for(uint32_t family_index: used_queue_families)
-            {
-                valid_bits = std::min(
-                    valid_bits,
-                    queue_families[family_index].timestampValidBits
-                );
-            }
-            // Absolute trace ordering and trace-event output need a counter
-            // that cannot wrap during the process lifetime. A modular
-            // subtraction is sufficient for an individual duration, but not
-            // for sorting events or placing them on a cross-frame timeline.
-            // Disable GPU traces on narrower counters instead of emitting
-            // plausible-looking but incorrect frame spans.
-            if(valid_bits < 64)
-            {
-                t.timestamp_mask = 0;
-                TR_WARN(
-                    "GPU tracing disabled for device ",
-                    devices[i].props.deviceName,
-                    ": selected queues expose only ", valid_bits,
-                    " timestamp bits (64 required)."
-                );
-            }
+            t.last_results.resize(max_timestamps*2, 0);
         }
 
         host_reference_ns = std::chrono::duration_cast<std::chrono::duration<double>>(std::chrono::steady_clock::now().time_since_epoch()).count() * 1e9;
@@ -96,9 +52,7 @@ void tracing_record::init(unsigned max_timestamps)
         {
            vk::CalibratedTimestampInfoEXT info;
            info.timeDomain = vk::TimeDomainEXT::eDevice;
-           timing_resources[i].device_reference_timestamp =
-               devices[i].logical.getCalibratedTimestampEXT(info).first &
-               timing_resources[i].timestamp_mask;
+           timing_resources[i].device_reference_ns = double(devices[i].logical.getCalibratedTimestampEXT(info).first)*double(devices[i].props.limits.timestampPeriod);
         }
     }
 }
@@ -150,62 +104,31 @@ void tracing_record::device_finish_frame()
     for(size_t i = 0; i < res->device_traces.size(); ++i)
     {
         timing_data& t = timing_resources[i];
-        std::vector<uint64_t>& last_results = t.last_results[findex];
-        const uint32_t query_count = max_timestamps * 2u;
-        // eWithAvailability appends one uint64 availability value to each e64
-        // query result. This prevents a completed begin paired with an
-        // incomplete end from being interpreted as a wrapped duration.
-        std::fill(t.query_results.begin(), t.query_results.end(), uint64_t(0));
-        std::vector<uint64_t>& results = t.query_results;
+        std::vector<uint64_t> results(max_timestamps*2u);
         (void)devices[i].logical.getQueryPoolResults(
             t.timestamp_pools[findex],
             0,
-            query_count,
+            max_timestamps*2u,
             results.size()*sizeof(uint64_t),
             results.data(),
-            2u*sizeof(uint64_t),
-            vk::QueryResultFlagBits::e64 |
-                vk::QueryResultFlagBits::eWithAvailability
+            sizeof(uint64_t),
+            vk::QueryResultFlagBits::e64
         );
         for(const auto& pair: t.reserved_queries)
         {
-            const size_t begin_query = pair.first * 2u;
-            const size_t end_query = begin_query + 1u;
-            const size_t begin_result = begin_query * 2u;
-            const size_t end_result = end_query * 2u;
-
-            // Without this gate, a completed begin paired with an unavailable
-            // (zero-filled) end underflows uint64_t and produces durations on
-            // the order of 2^64 timestamp ticks.
-            if(results[begin_result + 1u] == 0 ||
-               results[end_result + 1u] == 0 ||
-               t.timestamp_mask == 0)
-            {
-                continue;
-            }
-
-            uint64_t begin = results[begin_result] & t.timestamp_mask;
-            uint64_t end = results[end_result] & t.timestamp_mask;
-
             // If the timing didn't change, the timer isn't being actively
             // updated and therefore its section is not running. So, we skip it
             // in order to avoid getting weird results.
             if(
-                begin != last_results[begin_query] ||
-                end != last_results[end_query]
+                results[pair.first*2] != t.last_results[pair.first*2] ||
+                results[pair.first*2+1] != t.last_results[pair.first*2+1]
             ){
                 res->device_traces[i].push_back(trace_event{
-                    double((begin - t.device_reference_timestamp) &
-                           t.timestamp_mask)*
-                        double(devices[i].props.limits.timestampPeriod),
-                    double((end - begin) & t.timestamp_mask) *
-                        double(devices[i].props.limits.timestampPeriod),
+                    double(results[pair.first*2])*double(devices[i].props.limits.timestampPeriod) - t.device_reference_ns,
+                    double(results[pair.first*2+1]-results[pair.first*2])*double(devices[i].props.limits.timestampPeriod),
                     pair.second
                 });
             }
-
-            last_results[begin_query] = begin;
-            last_results[end_query] = end;
         }
         std::sort(
             res->device_traces[i].begin(),
@@ -214,6 +137,7 @@ void tracing_record::device_finish_frame()
                 return a.start_ns < b.start_ns;
             }
         );
+        t.last_results = std::move(results);
     }
 
     device_finished_frame_counter++;
@@ -237,7 +161,6 @@ int tracing_record::register_timer(size_t device_index, const std::string& name)
 {
     if(max_timestamps == 0) return -1;
     timing_data& t = timing_resources[device_index];
-    if(t.timestamp_mask == 0) return -1;
     if(t.available_queries.size() == 0)
         throw std::runtime_error(
             "Not enough timer queries in pool! Increase max_timestamps!"
@@ -251,7 +174,7 @@ int tracing_record::register_timer(size_t device_index, const std::string& name)
 
 void tracing_record::unregister_timer(size_t device_index, int timer_id)
 {
-    if(max_timestamps == 0 || timer_id < 0) return;
+    if(max_timestamps == 0) return;
     timing_data& t = timing_resources[device_index];
     t.reserved_queries.erase(timer_id);
     t.available_queries.insert(timer_id);

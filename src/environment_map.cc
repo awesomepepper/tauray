@@ -145,14 +145,7 @@ void environment_map::generate_alias_table()
     auto encode_probability = [](float probability)
     {
         double p = std::clamp<double>(probability, 0.0, 1.0);
-        // The shader uses an exclusive integer threshold (`random < value`).
-        // Scale by the full 2^32 outcome count, not UINT_MAX, otherwise every
-        // non-zero primary bucket loses one representable RNG outcome.
-        constexpr double outcome_count = 4294967296.0;
-        return uint32_t(std::min(
-            p * outcome_count,
-            double(std::numeric_limits<uint32_t>::max())
-        ));
+        return uint32_t(p * std::numeric_limits<uint32_t>::max());
     };
 
     for(unsigned i = 0; i < pixel_count; ++i)
@@ -193,29 +186,17 @@ void environment_map::generate_alias_table()
         unsigned j = alias_table[i].alias_id;
         if(proj == EQUAL_AREA)
         {
-            alias_table[i].pdf = normalized_importance[i] / (4.0f * float(M_PI));
-            alias_table[i].alias_pdf = normalized_importance[j] / (4.0f * float(M_PI));
+            alias_table[i].pdf = normalized_importance[i] / (4.0f * M_PI);
+            alias_table[i].alias_pdf = normalized_importance[j] / (4.0f * M_PI);
         }
         else
         {
-            auto texel_solid_angle = [&](unsigned id)
-            {
-                double y0 = double(id / size.x) / double(size.y);
-                double y1 = double(id / size.x + 1) / double(size.y);
-                return 2.0 * M_PI *
-                    (std::cos(M_PI * y0) - std::cos(M_PI * y1)) /
-                    double(size.x);
-            };
-            double solid_angle_i = texel_solid_angle(i);
-            double solid_angle_j = texel_solid_angle(j);
-            alias_table[i].pdf = float(
-                double(normalized_importance[i]) /
-                (double(pixel_count) * solid_angle_i)
-            );
-            alias_table[i].alias_pdf = float(
-                double(normalized_importance[j]) /
-                (double(pixel_count) * solid_angle_j)
-            );
+            float sin_theta_i = sin((i/size.x+0.5f) / float(size.y) * M_PI);
+            float sin_theta_j = sin((j/size.x+0.5f) / float(size.y) * M_PI);
+            alias_table[i].pdf = normalized_importance[i] /
+                (2.0f * M_PI * M_PI * sin_theta_i);
+            alias_table[i].alias_pdf = normalized_importance[j] /
+                (2.0f * M_PI * M_PI * sin_theta_j);
         }
     }
 

@@ -40,7 +40,6 @@ void post_processing_renderer::set_gbuffer_spec(gbuffer_spec& spec) const
     if(opt.svgf_denoiser.has_value())
     {
         spec.normal_present = true;
-        spec.flat_normal_present = true;
         spec.screen_motion_present = true;
         spec.pos_present = true;
         spec.albedo_present = true;
@@ -99,7 +98,9 @@ dependencies post_processing_renderer::render(dependencies deps)
 {
     uint32_t swapchain_index, frame_index;
     dev->ctx->get_indices(swapchain_index, frame_index);
-    if(temporal_reprojection && temporal_history_initialized)
+    bool first_frame = dev->ctx->get_frame_counter() <= 1;
+
+    if(temporal_reprojection && !first_frame)
         deps = temporal_reprojection->run(deps);
 
     if(spatial_reprojection)
@@ -120,10 +121,7 @@ dependencies post_processing_renderer::render(dependencies deps)
         out_deps = taa->run(out_deps);
 
     if(delay)
-    {
         delay_deps[frame_index] = delay->run(deps);
-        temporal_history_initialized = true;
-    }
 
     return out_deps;
 }
@@ -273,7 +271,6 @@ void post_processing_renderer::init_pipelines()
 
 void post_processing_renderer::deinit_pipelines()
 {
-    temporal_history_initialized = false;
     temporal_reprojection.reset();
     spatial_reprojection.reset();
     svgf.reset();

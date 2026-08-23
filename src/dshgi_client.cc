@@ -80,9 +80,6 @@ protected:
                 vk::CommandBuffer cb = begin_compute();
                 stage_timer.begin(cb, dev->id, i);
                 blend_infos.upload(dev->id, i, cb);
-                bulk_upload_barrier(
-                    cb, vk::PipelineStageFlagBits::eComputeShader
-                );
 
                 size_t j = 0;
                 cur_scene->foreach([&](sh_grid& grid){

@@ -59,10 +59,6 @@
 
 namespace tr
 {
-    // GLSL storage-image qualifier for a Vulkan format, or nullptr when the
-    // format cannot be represented by the shaders used here.
-    const char* get_storage_image_format_qualifier(vk::Format format);
-
     // This specification can be used to create a gbuffer_texture in one call.
     // It's useful when multiple parties need to take part into defining which
     // gbuffer entries are wanted.

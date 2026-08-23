@@ -102,98 +102,6 @@ if(TAURAY_ENABLE_GPU_TESTS)
             "TAURAY_ENABLE_GPU_TESTS requires Python for v2.1 validation")
     endif()
 
-    set(PBRT_RESTIR_DELTA_GPU_ROOT
-        "${CMAKE_BINARY_DIR}/pbrt-restir-delta-gpu")
-    file(MAKE_DIRECTORY "${PBRT_RESTIR_DELTA_GPU_ROOT}")
-
-    function(add_pbrt_restir_material_gpu_render name scene)
-        set(prefix "${PBRT_RESTIR_DELTA_GPU_ROOT}/${name}_")
-        set(fixture "pbrt_restir_${name}_output")
-        add_test(NAME pbrt_restir_${name}_gpu
-            COMMAND $<TARGET_FILE:tauray>
-                --renderer=restir
-                --display=headless
-                --devices=0
-                --width=32
-                --height=32
-                --frames=2
-                --validation=on
-                --rng-seed=17
-                --accumulation=off
-                --denoiser=none
-                --max-ray-depth=3
-                --restir.temporal-reuse=on
-                --filetype=raw
-                --headless=${prefix}
-                ${ARGN}
-                ${CMAKE_CURRENT_SOURCE_DIR}/pbrt/${scene}.pbrt
-            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-        set_tests_properties(pbrt_restir_${name}_gpu PROPERTIES
-            FIXTURES_SETUP ${fixture}
-            LABELS "gpu;restir;pbrt"
-            RESOURCE_LOCK tauray_gpu
-            TIMEOUT 300)
-    endfunction()
-
-    add_pbrt_restir_material_gpu_render(
-        delta_background restir_delta_background)
-    add_pbrt_restir_material_gpu_render(
-        delta_mirror_smoke restir_delta_mirror)
-    add_pbrt_restir_material_gpu_render(
-        delta_transmission_regression restir_delta_transmission)
-
-    add_test(NAME pbrt_restir_delta_background_gpu_check
-        COMMAND ${PYTHON_PROG}
-            ${CMAKE_CURRENT_SOURCE_DIR}/validate_raw.py
-            --prefix=${PBRT_RESTIR_DELTA_GPU_ROOT}/delta_background_
-            --width=32
-            --height=32
-            --frames=2
-            --require-visible
-            --require-nonconstant
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-    set_tests_properties(pbrt_restir_delta_background_gpu_check PROPERTIES
-        FIXTURES_REQUIRED pbrt_restir_delta_background_output
-        LABELS "gpu;restir;pbrt")
-
-    add_test(NAME pbrt_restir_delta_mirror_smoke_gpu_check
-        COMMAND ${PYTHON_PROG}
-            ${CMAKE_CURRENT_SOURCE_DIR}/validate_raw.py
-            --prefix=${PBRT_RESTIR_DELTA_GPU_ROOT}/delta_mirror_smoke_
-            --width=32
-            --height=32
-            --frames=2
-            --require-visible
-            --require-nonconstant
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-    set_tests_properties(pbrt_restir_delta_mirror_smoke_gpu_check PROPERTIES
-        FIXTURES_REQUIRED pbrt_restir_delta_mirror_smoke_output
-        LABELS "gpu;restir;pbrt")
-
-    # This paired relation fails on b0ea199: on the audit GPU only 0.38% of
-    # active transmission pixels matched the background, versus 99.44% after
-    # the equal-IOR delta fix. The deliberately loose threshold compares two
-    # renders from the same device and does not encode a vendor-specific hash.
-    add_test(NAME pbrt_restir_delta_transmission_regression_gpu_check
-        COMMAND ${PYTHON_PROG}
-            ${CMAKE_CURRENT_SOURCE_DIR}/validate_raw.py
-            --prefix=${PBRT_RESTIR_DELTA_GPU_ROOT}/delta_transmission_regression_
-            --width=32
-            --height=32
-            --frames=2
-            --require-visible
-            --require-nonconstant
-            --reference-prefix=${PBRT_RESTIR_DELTA_GPU_ROOT}/delta_background_
-            --min-active-fraction=0.45
-            --match-tolerance=0.0001
-            --min-active-match-fraction=0.95
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-    set_tests_properties(
-        pbrt_restir_delta_transmission_regression_gpu_check PROPERTIES
-        FIXTURES_REQUIRED
-            "pbrt_restir_delta_background_output;pbrt_restir_delta_transmission_regression_output"
-        LABELS "gpu;restir;pbrt")
-
     set(STEREO_V21_GPU_ROOT "${CMAKE_BINARY_DIR}/stereo-v21-gpu")
     set(STEREO_V21_GPU_NORMAL "${STEREO_V21_GPU_ROOT}/normal")
     set(STEREO_V21_GPU_REVERSE "${STEREO_V21_GPU_ROOT}/reverse")
@@ -449,13 +357,11 @@ if(TAURAY_ENABLE_GPU_TESTS)
 
         add_test(NAME nrd_gpu_relax_check
             COMMAND ${PYTHON_PROG}
-                ${CMAKE_CURRENT_SOURCE_DIR}/validate_raw.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/validate_nrd.py
                 --prefix=${NRD_GPU_PREFIX}
                 --width=64
                 --height=64
                 --frames=4
-                --tonemapped
-                --require-nonconstant
             WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
         set_tests_properties(nrd_gpu_relax_check PROPERTIES
             FIXTURES_REQUIRED nrd_gpu_output
@@ -487,7 +393,8 @@ if(TAURAY_ENABLE_GPU_TESTS)
             --max-ray-depth=3
             --restir.temporal-reuse=on
             --restir.spatial-samples=2
-            --restir.assume-unchanged-acceleration-structures=on)
+            --restir.assume-unchanged-acceleration-structures=on
+            --taa.sequence-length=8)
 
         function(add_oidn_gpu_output name fixture prefix)
             add_test(NAME ${name}

@@ -15,6 +15,8 @@ layout(push_constant) uniform push_constant_buffer
     uint sample_index;
     uint camera_index;
     uint accumulated_samples;
+    uint initialize_output;
+    uint accumulate_color;
     uint update_sample_color;
 } pc;
 
@@ -23,12 +25,8 @@ layout(binding = 14) uniform sampler2D emission_tex;
 // These buffers are SUPER overloaded.
 // These names are for demodulated output, but they also contain demodulated
 // input or non-demodulated input/output.
-#ifdef DEMODULATE_OUTPUT
-layout(binding = 16, diffuse_target_format) uniform image2D out_diffuse;
-layout(binding = 17, reflection_target_format) uniform image2D out_reflection;
-#else
-layout(binding = 17, color_target_format) uniform image2D out_reflection;
-#endif
+layout(binding = 16, rgba32f) uniform image2D out_diffuse;
+layout(binding = 17, rgba32f) uniform image2D out_reflection;
 
 // These names are for accumulation-enabled non-demodulated output.
 #define out_color out_reflection
@@ -37,14 +35,8 @@ layout(binding = 18, rg32ui) readonly uniform uimage2D spatial_selection;
 layout(binding = 19, rgba32f) readonly uniform image2DArray mis_data;
 layout(binding = 20, rgba32f) readonly uniform image2DArray spatial_candidates;
 layout(binding = 21, rgba32f) readonly uniform image2D in_color;
-#ifdef OUTPUT_CONFIDENCE
-layout(binding = 22, confidence_target_format) uniform image2D out_confidence;
-#endif
+layout(binding = 22, r32f) uniform image2D out_confidence;
 layout(binding = 23, r32f) readonly uniform image2DArray spatial_path_probability;
-layout(binding = 24, rgba32f) writeonly uniform image2D out_sample_color;
-#ifdef ACCUMULATE_OUTPUT
-layout(binding = 25, rgba32f) uniform image2D accumulation_color;
-#endif
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
@@ -53,8 +45,9 @@ layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 void finish_output_color(ivec2 p, reservoir r, vec4 out_value, sum_contribution sc)
 {
     write_reservoir(r, p, pc.display_size);
-    imageStore(out_sample_color, p, out_value);
-    if(pc.update_sample_color == 0)
+    if(pc.update_sample_color != 0)
+        imageStore(out_diffuse, p, out_value);
+    else
     {
 #ifdef DEMODULATE_OUTPUT
         vec2 ray_lengths = imageLoad(out_reflection, p).rg;
@@ -64,22 +57,7 @@ void finish_output_color(ivec2 p, reservoir r, vec4 out_value, sum_contribution 
         vec4 value = imageLoad(out_reflection, p);
         imageStore(out_reflection, p, vec4(value.rgb + sc.diffuse, 1.0f));
 #else
-#ifdef ACCUMULATE_OUTPUT
-        vec4 accumulated = vec4(sc.diffuse, 1.0f);
-        if(pc.accumulated_samples != 0)
-        {
-            vec4 previous = imageLoad(accumulation_color, p);
-            float previous_count = float(pc.accumulated_samples);
-            accumulated = mix(
-                accumulated, previous,
-                previous_count / (previous_count + 1.0f)
-            );
-        }
-        imageStore(accumulation_color, p, accumulated);
-        imageStore(out_reflection, p, accumulated);
-#else
         imageStore(out_reflection, p, vec4(sc.diffuse, 1.0f));
-#endif
 #endif
     }
 #ifdef OUTPUT_CONFIDENCE
@@ -106,59 +84,37 @@ void main()
     domain canonical_domain;
     bool miss = read_domain(cam, p, canonical_domain);
 
-#ifdef DEMODULATE_OUTPUT
-    vec3 canonical_emission = vec3(0);
-#else
+    uvec2 selection = imageLoad(spatial_selection, p).rg;
+    const uint candidate_key = selection.r;
+
+    float canonical_resampling_mis_weight = uintBitsToFloat(selection).g;
+
     vec3 canonical_emission = sample_gbuffer_emission(emission_tex, p);
-#endif
     sum_contribution sc = init_sum_contribution(canonical_emission);
     vec4 canonical_value = imageLoad(in_color, p);
     vec4 out_value = canonical_value;
+
+    const float max_plane_dist = get_frustum_size(cam, canonical_domain.pos);
 
     if(miss)
     {
         // Missed scene, so mark invalid so that temporal reprojection skips
         // this pixel.
         write_reservoir(r, p, pc.display_size);
-        imageStore(out_sample_color, p, vec4(0));
 #ifdef DEMODULATE_OUTPUT
         imageStore(out_diffuse, p, vec4(canonical_domain.mat.emission, 0.0f));
         imageStore(out_reflection, p, vec4(0));
-#elif defined(ACCUMULATE_OUTPUT)
-        if(pc.update_sample_color == 0)
-        {
-            // The environment/raster stage has populated the current color
-            // target before ReSTIR. Accumulate that current background rather
-            // than the surface material's (zero) emission.
-            // The environment stage owns miss alpha.  In transparent-output
-            // mode it is zero and must be accumulated together with RGB.
-            vec4 accumulated = imageLoad(out_reflection, p);
-            if(pc.accumulated_samples != 0)
-            {
-                vec4 previous = imageLoad(accumulation_color, p);
-                float previous_count = float(pc.accumulated_samples);
-                accumulated = mix(
-                    accumulated, previous,
-                    previous_count / (previous_count + 1.0f)
-                );
-            }
-            imageStore(accumulation_color, p, accumulated);
-            imageStore(out_reflection, p, accumulated);
-        }
 #endif
         return;
     }
 
-#if MAX_SPATIAL_SAMPLES == 0
+    if(MAX_SPATIAL_SAMPLES == 0)
+    {
         reservoir canonical_pixel = read_reservoir(p, pc.display_size);
         add_contribution(sc, canonical_value, max(canonical_pixel.ucw, 0.0f));
         finish_output_color(p, canonical_pixel, out_value, sc);
         return;
-#else
-    uvec2 selection = imageLoad(spatial_selection, p).rg;
-    const uint candidate_key = selection.r;
-    float canonical_resampling_mis_weight = uintBitsToFloat(selection).g;
-    const float max_plane_dist = get_frustum_size(cam, canonical_domain.pos);
+    }
 
     int chosen_i = 0;
     float chosen_jacobian_part = 0;
@@ -172,16 +128,9 @@ void main()
         float confidence = mis.r;
         float target_function_value = mis.a;
         float resampling_mis_weight = mis.g;
-        // The paired spatial trace producer validates these scalar fields.
-        // Retain the only new failure mode here: overflow of their product.
-        float resampling_weight = sanitize_reservoir_weight(
-            resampling_mis_weight * target_function_value
-        );
+        float resampling_weight = resampling_mis_weight * target_function_value;
         add_contribution(sc, value, resampling_mis_weight);
-        if(update_reservoir_trusted(
-            generate_single_uniform_random(seed.x), r,
-            target_function_value, resampling_weight, confidence
-        ))
+        if(update_reservoir(generate_single_uniform_random(seed.x), r, target_function_value, resampling_weight, confidence))
         {
             chosen_i = i;
             chosen_jacobian_part = mis.b;
@@ -236,5 +185,4 @@ void main()
         r.ucw = r.sum_weight/r.target_function_value;
 
     finish_output_color(p, r, out_value, sc);
-#endif
 }

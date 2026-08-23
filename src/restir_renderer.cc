@@ -50,28 +50,6 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
 #endif
     if(denoiser_count > 1)
         throw std::runtime_error("ReSTIR accepts only one denoiser at a time.");
-    if(this->opt.demodulated_output && denoiser_count == 0)
-    {
-        throw std::runtime_error(
-            "ReSTIR demodulated output requires SVGF, WSKP or NRD to "
-            "reconstruct the final color."
-        );
-    }
-    if(this->opt.wskp_options &&
-       this->opt.wskp_options->strict_irradiance_input)
-    {
-        throw std::runtime_error(
-            "ReSTIR does not produce the strict irradiance and diffuse-only "
-            "AOVs required by WSKP strict-irradiance input."
-        );
-    }
-    if(this->opt.demodulated_output && !this->opt.capture_directory.empty())
-    {
-        throw std::runtime_error(
-            "ReSTIR capture currently supports full-radiance output only; "
-            "demodulated capture would omit the reflection input."
-        );
-    }
     if(this->opt.mrwskp_options && this->opt.demodulated_output)
     {
         throw std::runtime_error(
@@ -160,10 +138,7 @@ restir_renderer::restir_renderer(context& ctx, const options& opt)
         gbuffer_target prev = data.prev_gbuffer.get_layer_target(devices[device_index].id, layer_index);
 
         per_view_stages& pv = per_view[i];
-        pv.envmap.emplace(
-            devices[device_index], *scene_update, cur.color, i,
-            this->opt.transparent_background
-        );
+        pv.envmap.emplace(devices[device_index], *scene_update, cur.color, i);
         if(has_taa)
         {
             pv.taa_input_target.emplace(
@@ -543,13 +518,15 @@ void restir_renderer::render()
 
 void restir_renderer::reset_accumulation(bool reset_sample_counter)
 {
-    for(auto& pv: per_view)
+    if(reset_sample_counter)
     {
-        pv.restir->reset_accumulation(reset_sample_counter);
+        for(auto& pv: per_view)
+        {
+            pv.restir->reset_accumulation();
 #ifdef TAURAY_ENABLE_NRD
-        if(reset_sample_counter && pv.nrd)
-            pv.nrd->reset_accumulation();
+            if(pv.nrd) pv.nrd->reset_accumulation();
 #endif
+        }
     }
 }
 

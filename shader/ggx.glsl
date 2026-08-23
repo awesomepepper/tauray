@@ -26,15 +26,6 @@
 // Optimization tip: precalculate ETA, refactor transmission equations to use
 // ETA alone instead of both ior_in and ior_out.
 
-bool ggx_matching_ior(sampled_material mat)
-{
-    // Limit the matching-medium shortcut to a one-ULP-scale numerical
-    // equivalence interval instead of the much wider arbitrary 1e-6 dead zone.
-    const float FLOAT_EPSILON = 1.1920928955078125e-7f;
-    float scale = max(max(abs(mat.ior_in), abs(mat.ior_out)), 1.0f);
-    return abs(mat.ior_in - mat.ior_out) <= FLOAT_EPSILON * scale;
-}
-
 // Also known as F
 float ggx_fresnel_schlick(float cos_d, float f0)
 {
@@ -44,8 +35,6 @@ float ggx_fresnel_schlick(float cos_d, float f0)
 // Same as above, but works deals with refractions and metals properly.
 float ggx_fresnel(float cos_d, sampled_material mat)
 {
-    if(ggx_matching_ior(mat))
-        return 0.0f;
     if(mat.ior_in > mat.ior_out)
     {
         float inv_eta = mat.ior_in / mat.ior_out;
@@ -54,6 +43,8 @@ float ggx_fresnel(float cos_d, sampled_material mat)
             return 1.0f;
         cos_d = sqrt(1.0f - sin_theta2);
     }
+    else if(mat.ior_in == mat.ior_out)
+        return 0.0f;
     return ggx_fresnel_schlick(cos_d, mat.f0);
 }
 
@@ -62,8 +53,6 @@ float ggx_fresnel(float cos_d, sampled_material mat)
 // (not microfacet normal).
 float fresnel_importance(float cos_d, sampled_material mat)
 {
-    if(ggx_matching_ior(mat))
-        return 0.0f;
     if(mat.ior_in > mat.ior_out)
     {
         float inv_eta = mat.ior_in / mat.ior_out;
@@ -72,6 +61,8 @@ float fresnel_importance(float cos_d, sampled_material mat)
             return 1.0f;
         cos_d = sqrt(1.0f - sin_theta2);
     }
+    else if(mat.ior_in == mat.ior_out)
+        return 0.0f;
     return mat.f0 + (max(1.0f - mat.roughness, mat.f0) - mat.f0) * pow(1.0f - cos_d, 5.0f);
 }
 
@@ -92,9 +83,7 @@ float ggx_masking(float v_dot_n, float v_dot_h, float a)
 {
     float a2 = a*a;
     return step(0.0f, v_dot_n * v_dot_h) * 2.0f /
-        (1.0f + sqrt(
-            1.0f + a2 / max(v_dot_n * v_dot_n, 1e-18f) - a2
-        ));
+        (1.0f + sqrt(1.0f + a2 / (v_dot_n * v_dot_n) - a2));
 }
 
 // Also known as G
@@ -116,7 +105,7 @@ float ggx_masking_shadowing_predivided(
     float denom1 = abs(l_dot_n) * sqrt(a2 + (1.0f - a2) * v_dot_n * v_dot_n);
     float denom2 = abs(v_dot_n) * sqrt(a2 + (1.0f - a2) * l_dot_n * l_dot_n);
     return step(0.0f, v_dot_n * v_dot_h) * step(0.0f, l_dot_n * l_dot_h) * 0.5f /
-        max(denom1 + denom2, 1e-18f);
+        (denom1 + denom2);
 }
 
 // Also known as D. Looking for the source of fireflies with point lights? It's
@@ -168,8 +157,7 @@ void ggx_brdf(
     float cos_d = dot(view_dir, h);
 
     float fresnel = ggx_fresnel_refl(cos_d, mat);
-    float distribution = mat.roughness < 0.001f ?
-        0.0f : ggx_distribution(cos_h, mat.roughness);
+    float distribution = ggx_distribution(cos_h, mat.roughness);
 
     ggx_brdf_inner(out_dir, view_dir, h, fresnel, distribution, cos_d, mat, bsdf);
 }
@@ -182,12 +170,6 @@ void ggx_bsdf(
 ){
     float cos_l = out_dir.z; // dot(normal, out_dir)
     float cos_v = view_dir.z; // dot(normal, view_dir)
-
-    // With matching media there is no refractive interface. Transmission is
-    // a straight-through delta handled by the sampler below, not a finite
-    // microfacet BTDF (whose half-vector and denominator both collapse to 0).
-    if(cos_l <= 0.0f && ggx_matching_ior(mat))
-        return;
 
     vec3 h;
     if(cos_l > 0)
@@ -270,9 +252,6 @@ void ggx_bsdf_sample_core(
     // caller's variable does not carry through. Every exit path must therefore
     // define the MIS PDF explicitly.
     mis_pdf = 0.0f;
-    pdf = 0.0f;
-    out_dir = vec3(0.0f);
-    selected_lobe = MATERIAL_LOBE_ALL;
 
     const bool zero_roughness = mat.roughness < 0.001f;
     vec3 h = zero_roughness ? vec3(0,0,1) : ggx_vndf_sample(view_dir, mat.roughness, uniform_random.x, uniform_random.y);
@@ -305,21 +284,16 @@ void ggx_bsdf_sample_core(
     float transmissive_probability =
         (1.0f - specular_cutoff) * (1.0f - diffuse_cutoff);
 
-    // Integer RNG conversion can produce exactly 1.0. With a lobe
-    // probability of one, the strict comparison below would otherwise enter
-    // the zero-probability remainder and divide by (1 - probability).
-    float u = clamp(uniform_random.z, 0.0f, 0.99999994f);
+    float u = uniform_random.z;
 
-    if(u < specular_cutoff)
+    if(u <= specular_cutoff)
     { // Reflective
         selected_lobe = MATERIAL_LOBE_REFLECTION;
         out_dir = reflect(-view_dir, h);
         float cos_l = out_dir.z;
         float cos_h = h.z; // dot(normal, h)
         float G1 = ggx_masking(cos_v, cos_d, mat.roughness);
-        float D = zero_roughness ?
-            4.0f * abs(cos_l * cos_v) :
-            ggx_distribution(cos_h, mat.roughness);
+        float D = zero_roughness ? 4 * cos_l * cos_v : ggx_distribution(cos_h, mat.roughness);
         pdf = G1 * D / (4*abs(cos_v)) * specular_probability;
 
         float diffuse_pdf = (zero_roughness ? 0 : pdf_cosine_hemisphere(out_dir) * diffuse_probability);
@@ -347,7 +321,7 @@ void ggx_bsdf_sample_core(
     {
         // Renormalize u for reuse
         u = clamp((u - specular_cutoff)/(1 - specular_cutoff), 0.0f, 0.99999f);
-        if(u < diffuse_cutoff)
+        if(u <= diffuse_cutoff)
         { // Diffuse
             selected_lobe = MATERIAL_LOBE_DIFFUSE;
             u = clamp(u/diffuse_cutoff, 0.0f, 0.99999f);
@@ -378,41 +352,19 @@ void ggx_bsdf_sample_core(
         else
         { // Transmissive
             selected_lobe = MATERIAL_LOBE_TRANSMISSION;
-            if(ggx_matching_ior(mat))
-            {
-                // The delta convention in this renderer stores the BSDF
-                // throughput pre-divided by its discrete lobe probability and
-                // reports continuous pdf == 0.
-                if(transmissive_probability > 0.0f)
-                {
-                    out_dir = -view_dir;
-                    bsdf.transmission += mat.transmittance *
-                        (1.0f - mat.metallic) / transmissive_probability;
-                }
-                pdf = 0.0f;
-                mis_pdf = 0.0f;
-                return;
-            }
-            vec3 refracted = refract(-view_dir, h, mat.ior_in/mat.ior_out);
-            float refracted_length2 = dot(refracted, refracted);
-            if(!(refracted_length2 > 1e-20f && refracted_length2 <= FLT_MAX))
+            out_dir = normalize(refract(-view_dir, h, mat.ior_in/mat.ior_out));
+            if(any(isnan(out_dir)))
             {
                 out_dir = vec3(0);
                 pdf = 0;
                 return;
             }
-            out_dir = refracted * inversesqrt(refracted_length2);
             float cos_l = out_dir.z;
             float cos_h = h.z;
             float cos_o = dot(out_dir, h);
             float G2 = ggx_masking_shadowing(cos_v, cos_d, cos_l, cos_o, mat.roughness);
             float G1 = ggx_masking(cos_v, cos_d, mat.roughness);
-            // The microfacet distribution is non-negative.  cos_l and cos_v
-            // have opposite signs for transmission, so the old product made
-            // every smooth transmission sample carry a negative PDF/weight.
-            float D = zero_roughness ?
-                4.0f * abs(cos_l * cos_v) :
-                ggx_distribution(cos_h, mat.roughness);
+            float D = zero_roughness ? 4 * cos_l * cos_v : ggx_distribution(cos_h, mat.roughness);
             float denom = mat.ior_in/mat.ior_out * cos_d + cos_o;
 
             bsdf.transmission += abs(cos_d * cos_o) * mat.transmittance * (1.0f - mat.metallic) * (1.0f - fresnel) * G2 * D / (denom * denom * abs(cos_v));
@@ -468,9 +420,6 @@ float ggx_bsdf_lobe_pdf(
     float cos_l = out_dir.z; // dot(normal, out_dir)
     float cos_v = view_dir.z; // dot(normal, view_dir)
 
-    if(cos_l <= 0.0f && ggx_matching_ior(mat))
-        return 0.0f;
-
     vec3 h;
     if(cos_l > 0)
         h = normalize(view_dir + out_dir);
@@ -512,7 +461,7 @@ float ggx_bsdf_lobe_pdf(
         if(lobe == MATERIAL_LOBE_ALL || lobe == MATERIAL_LOBE_DIFFUSE)
         {
             float diffuse_pdf = pdf_cosine_hemisphere(out_dir) * diffuse_probability;
-            if(diffuse_pdf > 0.0f && diffuse_pdf <= FLT_MAX)
+            if(!isnan(diffuse_pdf) && !isinf(diffuse_pdf) && diffuse_pdf > 0.0f)
             {
                 bsdf.diffuse += kd * cos_l / M_PI;
                 pdf += diffuse_pdf;
@@ -521,7 +470,7 @@ float ggx_bsdf_lobe_pdf(
         if(lobe == MATERIAL_LOBE_ALL || lobe == MATERIAL_LOBE_REFLECTION)
         {
             float specular_pdf = G1 * distribution / (4*abs(cos_v)) * specular_probability;
-            if(specular_pdf > 0.0f && specular_pdf <= FLT_MAX)
+            if(!isnan(specular_pdf) && !isinf(specular_pdf) && specular_pdf > 0.0f)
             {
                 bsdf.dielectric_reflection += fresnel * geometry * distribution * cos_l * (1.0f - mat.metallic);
                 bsdf.metallic_reflection += geometry * distribution * cos_l * mat.metallic;
@@ -537,9 +486,9 @@ float ggx_bsdf_lobe_pdf(
 
         if(lobe == MATERIAL_LOBE_ALL || lobe == MATERIAL_LOBE_TRANSMISSION)
         {
-            float transmit_pdf = (abs(cos_d * cos_o) * G1 * distribution) / (abs(cos_v) * denom * denom) * transmissive_probability;
+            float transmit_pdf = (abs(cos_d * cos_o) * G1 * distribution) / (abs(cos_v) * denom * denom * M_PI) * transmissive_probability;
 
-            if(transmit_pdf > 0.0f && transmit_pdf <= FLT_MAX)
+            if(!isnan(transmit_pdf) && !isinf(transmit_pdf) && transmit_pdf > 0.0f)
             {
                 // This should be the reciprocal form, which is necessary when the light
                 // source is inside the volume...

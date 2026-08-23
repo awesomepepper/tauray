@@ -5,10 +5,6 @@
 #include "misc.hh"
 #include "rt_common.hh"
 
-#include <cmath>
-#include <limits>
-#include <stdexcept>
-
 #define DISPATCH_WIDTH 16
 #define DISPATCH_HEIGHT 16
 #define DISPATCH_SIZE uvec2(DISPATCH_WIDTH, DISPATCH_HEIGHT)
@@ -16,14 +12,6 @@
 namespace
 {
 using namespace tr;
-
-uint32_t native_sample_index(
-    const stereo_restir_stage::options& opt,
-    uint64_t frame,
-    uint32_t pass
-){
-    return uint32_t(frame * uint64_t(opt.passes) + pass) + opt.rng_seed;
-}
 
 struct restir_config
 {
@@ -94,6 +82,19 @@ struct spatial_gather_push_constant_buffer
     uint32_t sample_index;
     uint32_t camera_index;
     uint32_t accumulated_samples;
+    uint32_t initialize_output;
+    uint32_t accumulate_color;
+    uint32_t update_sample_color;
+};
+
+struct spatial_single_push_constant_buffer
+{
+    restir_config config;
+    uint32_t sample_index;
+    uint32_t camera_index;
+    uint32_t accumulated_samples;
+    uint32_t initialize_output;
+    uint32_t accumulate_color;
     uint32_t update_sample_color;
 };
 
@@ -116,22 +117,12 @@ struct spatial_canonical_mis_data
 restir_config get_restir_config(stereo_restir_stage::options& opt, gbuffer_target& output, scene_stage& ss)
 {
     uvec2 size = output.albedo.size;
-    double normalized_reconnection_scale =
-        double(opt.reconnection_scale) *
-        double(opt.max_spatial_search_radius) / double(size.x);
-    if(!std::isfinite(normalized_reconnection_scale) ||
-       normalized_reconnection_scale > std::numeric_limits<float>::max())
-    {
-        throw std::invalid_argument(
-            "Normalized Stereo ReSTIR reconnection scale exceeds the float range."
-        );
-    }
     restir_config config;
     config.sm_params = create_shadow_mapping_parameters(opt.sm_filter, ss);
     config.display_size = output.get_size();
     config.max_ray_dist = opt.max_ray_dist;
     config.min_ray_dist = opt.min_ray_dist;
-    config.reconnection_scale = float(normalized_reconnection_scale);
+    config.reconnection_scale = opt.reconnection_scale * opt.max_spatial_search_radius / size.x;
     config.max_confidence = opt.max_confidence;
     config.min_spatial_radius = opt.min_spatial_search_radius / size.x;
     config.max_spatial_radius = opt.max_spatial_search_radius / size.x;
@@ -186,116 +177,21 @@ stereo_restir_stage::stereo_restir_stage(
     trace_timer(dev, "stereo restir trace"),
     gather_timer(dev, "stereo restir gather")
 {
-    if(this->opt.passes == 0)
-        throw std::invalid_argument("Stereo ReSTIR requires at least one pass.");
-    if(this->opt.canonical_samples == 0)
-        throw std::invalid_argument(
-            "Stereo ReSTIR requires at least one canonical sample."
-        );
-    if(this->opt.spatial_samples > 16)
-        throw std::invalid_argument(
-            "Stereo ReSTIR supports at most 16 spatial samples."
-        );
-    if(this->opt.max_bounces == 0 || this->opt.max_bounces > 63)
-        throw std::invalid_argument(
-            "Stereo ReSTIR bounce count must be in [1, 63]."
-        );
-    if(!(this->opt.max_confidence >= 1.0f &&
-         this->opt.max_confidence <= 32767.0f) ||
-       std::floor(this->opt.max_confidence) != this->opt.max_confidence)
-    {
-        throw std::invalid_argument(
-            "Stereo ReSTIR max confidence must be an integer in [1, 32767]."
-        );
-    }
-    if(!std::isfinite(this->opt.min_ray_dist) ||
-       !std::isfinite(this->opt.max_ray_dist) ||
-       this->opt.min_ray_dist < 0.0f ||
-       this->opt.max_ray_dist <= this->opt.min_ray_dist)
-    {
-        throw std::invalid_argument(
-            "Stereo ReSTIR requires finite ray distances with 0 <= min < max."
-        );
-    }
-    if(!std::isfinite(this->opt.min_spatial_search_radius) ||
-       !std::isfinite(this->opt.max_spatial_search_radius) ||
-       this->opt.min_spatial_search_radius < 0.0f ||
-       this->opt.max_spatial_search_radius <
-           this->opt.min_spatial_search_radius)
-    {
-        throw std::invalid_argument(
-            "Stereo ReSTIR requires finite spatial radii with 0 <= min <= max."
-        );
-    }
-    if(!std::isfinite(this->opt.temporal_search_base_radius) ||
-       !std::isfinite(this->opt.temporal_search_widening) ||
-       this->opt.temporal_search_base_radius < 0.0f ||
-       this->opt.temporal_search_widening < 0.0f)
-    {
-        throw std::invalid_argument(
-            "Stereo ReSTIR temporal search parameters must be finite and non-negative."
-        );
-    }
-    if(!std::isfinite(this->opt.reconnection_scale) ||
-       this->opt.reconnection_scale < 0.0f ||
-       !std::isfinite(this->opt.regularization_gamma) ||
-       this->opt.regularization_gamma < 0.0f)
-    {
-        throw std::invalid_argument(
-            "Stereo ReSTIR reconnection scale and regularization must be finite and non-negative."
-        );
-    }
-    if(this->opt.camera_index < 0 ||
-       this->opt.temporal_source_camera_index < 0)
-        throw std::invalid_argument("Stereo ReSTIR camera indices cannot be negative.");
-    switch(this->opt.shift_map)
-    {
-    case RECONNECTION_SHIFT:
-    case RANDOM_REPLAY_SHIFT:
-    case HYBRID_SHIFT:
-        break;
-    default:
-        throw std::invalid_argument("Invalid Stereo ReSTIR shift mapping type.");
-    }
-    if(this->opt.accumulate && this->opt.demodulated_output)
-        throw std::invalid_argument(
-            "Stereo ReSTIR accumulation requires non-demodulated output."
-        );
-    if(this->opt.accumulate && this->opt.shade_all_explicit_lights)
-        throw std::invalid_argument(
-            "Stereo ReSTIR accumulation is incompatible with hybrid explicit-light shading."
-        );
-
-    reservoir_data_parity = 0;
-    cached_sample_color_parity = 0;
+    reservoir_data_parity = 0,
     accumulated_samples = 0;
     valid_history_frame = UINT64_MAX;
-    temporal_light_revision = scene_data->get_temporal_light_revision();
-    accumulation_scene_revision =
-        scene_data->get_accumulation_revision();
 
     gbuffer_target& c = current_buffers;
     gbuffer_target& p = previous_buffers;
-    if(!((c.depth && p.depth) || (c.pos && p.pos)) ||
-       !c.normal || !p.normal || !c.albedo || !c.material ||
-       !c.screen_motion || !c.curvature || !p.curvature)
-    {
-        throw std::invalid_argument(
-            "Stereo ReSTIR is missing required current/previous G-buffer inputs."
-        );
-    }
-    uvec2 size = current_buffers.get_size();
-    if(size.x == 0 || size.y == 0 || previous_buffers.get_size() != size)
-        throw std::invalid_argument(
-            "Stereo ReSTIR requires matching, non-empty current and previous G-buffers."
-        );
-    if(current_buffers.get_layer_count() != 1 ||
-       previous_buffers.get_layer_count() != 1)
-    {
-        throw std::invalid_argument(
-            "Stereo ReSTIR stages require single-layer G-buffer views."
-        );
-    }
+    // There's an internal bitmask that won't deal with more than 16 spatial
+    // samples, sorry.
+    assert(opt.spatial_samples <= 16);
+    assert((c.depth && p.depth) || (c.pos && p.pos));
+    assert(c.normal && p.normal);
+    assert(c.albedo);
+    assert(c.material);
+    assert(c.screen_motion);
+    assert(c.curvature && p.curvature);
 
     if((c.albedo && !p.albedo) || (c.material && !p.material))
     {
@@ -322,39 +218,20 @@ stereo_restir_stage::stereo_restir_stage(
         );
         this->opt.assume_unchanged_acceleration_structures = true;
     }
-    if(!this->opt.demodulated_output && (!c.emission || !p.emission))
-        throw std::invalid_argument(
-            "Stereo ReSTIR full-radiance output requires current and previous emission buffers."
-        );
+    assert(this->opt.demodulated_output || (c.emission && p.emission));
 
-    for(std::optional<texture>& sample_color: cached_sample_color)
-    {
-        sample_color.emplace(
-            dev,
-            size,
-            1,
-            vk::Format::eR32G32B32A32Sfloat,
-            0, nullptr,
-            vk::ImageTiling::eOptimal,
-            vk::ImageUsageFlagBits::eStorage,
-            vk::ImageLayout::eGeneral,
-            vk::SampleCountFlagBits::e1
-        );
-    }
-    if(this->opt.accumulate)
-    {
-        accumulated_color.emplace(
-            dev,
-            size,
-            1,
-            vk::Format::eR32G32B32A32Sfloat,
-            0, nullptr,
-            vk::ImageTiling::eOptimal,
-            vk::ImageUsageFlagBits::eStorage,
-            vk::ImageLayout::eGeneral,
-            vk::SampleCountFlagBits::e1
-        );
-    }
+    uvec2 size = current_buffers.color.size;
+    cached_sample_color.emplace(
+        dev,
+        size,
+        1,
+        vk::Format::eR32G32B32A32Sfloat,
+        0, nullptr,
+        vk::ImageTiling::eOptimal,
+        vk::ImageUsageFlagBits::eStorage,
+        vk::ImageLayout::eGeneral,
+        vk::SampleCountFlagBits::e1
+    );
 
     for(int i = 0; i < 2; ++i)
     {
@@ -411,7 +288,6 @@ stereo_restir_stage::stereo_restir_stage(
 
     std::map<std::string, std::string> defines;
     ss.get_defines(defines);
-    current_buffers.get_storage_image_format_defines(defines);
 
     uint32_t visibility_ray_mask = 0xFF ^ 0x02;
     uint32_t ray_mask = 0xFF;
@@ -427,24 +303,11 @@ stereo_restir_stage::stereo_restir_stage(
     defines["MAX_SPATIAL_SAMPLES"] = std::to_string(opt.spatial_samples);
     if(opt.spatial_samples > 0)
     {
-        // This kernel does expensive per-candidate tracing and keeps one
-        // shared-memory slot per invocation. Larger groups reduce occupancy
-        // on current desktop GPUs; keep the measured 128-lane ceiling while
-        // still honoring a lower device limit.
-        const uint32_t max_invocations = std::min(
-            128u, dev.props.limits.maxComputeWorkGroupInvocations
-        );
-        selection_tile_size = 8;
-        while(selection_tile_size > 1 &&
-              uint32_t(selection_tile_size * selection_tile_size) >
-                  max_invocations / opt.spatial_samples)
-        {
-            selection_tile_size /= 2;
-        }
+        selection_tile_size = max(next_power_of_two(sqrt(128/opt.spatial_samples)), 1u);
         defines["SELECTION_TILE_SIZE"] = std::to_string(selection_tile_size);
     }
     if(c.pos) defines["USE_POSITION"];
-    if(c.flat_normal && p.flat_normal) defines["USE_FLAT_NORMAL"];
+    if(c.flat_normal) defines["USE_FLAT_NORMAL"];
     if(!opt.opaque_only) defines["STOCHASTIC_ALPHA_BLENDING"];
 
     if(this->opt.assume_unchanged_material)
@@ -465,8 +328,6 @@ stereo_restir_stage::stereo_restir_stage(
         defines["SHADE_FAKE_INDIRECT"];
     if(this->opt.demodulated_output)
         defines["DEMODULATE_OUTPUT"];
-    if(this->opt.accumulate)
-        defines["ACCUMULATE_OUTPUT"];
     if(this->opt.regularization_gamma > 0)
         defines["PATH_SPACE_REGULARIZATION"] = std::to_string(this->opt.regularization_gamma);
     if(this->opt.expect_taa_jitter)
@@ -518,9 +379,7 @@ stereo_restir_stage::stereo_restir_stage(
     set.set_binding_params("out_confidence", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
     set.set_binding_params("spatial_selection", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
     set.set_binding_params("spatial_candidates", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
-    set.set_binding_params("mis_data", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
-    set.set_binding_params("out_sample_color", 1, vk::DescriptorBindingFlagBits::ePartiallyBound); \
-    set.set_binding_params("accumulation_color", 1, vk::DescriptorBindingFlagBits::ePartiallyBound);
+    set.set_binding_params("mis_data", 1, vk::DescriptorBindingFlagBits::ePartiallyBound);
 
     { // CANONICAL
         shader_source shader = {"shader/restir_canonical.comp", defines};
@@ -637,11 +496,10 @@ stereo_restir_stage::stereo_restir_stage(
     c.screen_motion.layout = vk::ImageLayout::eGeneral;
 }
 
-void stereo_restir_stage::reset_accumulation(bool reset_history)
+void stereo_restir_stage::reset_accumulation()
 {
     accumulated_samples = 0;
-    if(reset_history)
-        valid_history_frame = UINT64_MAX;
+    valid_history_frame = UINT64_MAX;
 }
 
 void stereo_restir_stage::set_stereo_temporal_source(
@@ -652,31 +510,6 @@ void stereo_restir_stage::set_stereo_temporal_source(
 
 void stereo_restir_stage::update(uint32_t frame_index)
 {
-    const size_t camera_count = scene_data->get_camera_count();
-    if(static_cast<size_t>(opt.camera_index) >= camera_count ||
-       (opt.use_stereo_temporal_source &&
-        static_cast<size_t>(opt.temporal_source_camera_index) >= camera_count))
-    {
-        throw std::runtime_error("Stereo ReSTIR camera index is out of range.");
-    }
-
-    uint64_t current_scene_revision =
-        scene_data->get_accumulation_revision();
-    if(current_scene_revision != accumulation_scene_revision)
-    {
-        accumulated_samples = 0;
-        accumulation_scene_revision = current_scene_revision;
-    }
-
-    uint64_t current_light_revision =
-        scene_data->get_temporal_light_revision();
-    if(current_light_revision != temporal_light_revision)
-    {
-        valid_history_frame = UINT64_MAX;
-        accumulated_samples = 0;
-        temporal_light_revision = current_light_revision;
-    }
-
     clear_commands();
 
     vk::CommandBuffer cmd = begin_graphics(true);
@@ -730,9 +563,9 @@ void stereo_restir_stage::update(uint32_t frame_index)
 
 #define sample_color_barrier(happens_before, happens_after) \
     { \
-        vk::ImageMemoryBarrier barriers[5]; \
+        vk::ImageMemoryBarrier barriers[3]; \
         uint32_t barrier_count = 0; \
-        for(const std::optional<texture>& sample_color: cached_sample_color) \
+        if(!opt.demodulated_output) \
         { \
             barriers[barrier_count++] = vk::ImageMemoryBarrier{ \
                 happens_before, \
@@ -741,7 +574,7 @@ void stereo_restir_stage::update(uint32_t frame_index)
                 vk::ImageLayout::eGeneral, \
                 VK_QUEUE_FAMILY_IGNORED, \
                 VK_QUEUE_FAMILY_IGNORED, \
-                sample_color->get_image(dev->id), \
+                cached_sample_color->get_image(dev->id), \
                 { \
                     vk::ImageAspectFlagBits::eColor, \
                     0, VK_REMAINING_MIP_LEVELS, \
@@ -749,24 +582,7 @@ void stereo_restir_stage::update(uint32_t frame_index)
                 } \
             }; \
         } \
-        if(accumulated_color) \
-        { \
-            barriers[barrier_count++] = vk::ImageMemoryBarrier{ \
-                happens_before, \
-                happens_after, \
-                vk::ImageLayout::eGeneral, \
-                vk::ImageLayout::eGeneral, \
-                VK_QUEUE_FAMILY_IGNORED, \
-                VK_QUEUE_FAMILY_IGNORED, \
-                accumulated_color->get_image(dev->id), \
-                { \
-                    vk::ImageAspectFlagBits::eColor, \
-                    0, VK_REMAINING_MIP_LEVELS, \
-                    0, VK_REMAINING_ARRAY_LAYERS \
-                } \
-            }; \
-        } \
-        if(opt.demodulated_output) \
+        else \
         { \
             barriers[barrier_count++] = vk::ImageMemoryBarrier{ \
                 happens_before, \
@@ -798,8 +614,8 @@ void stereo_restir_stage::update(uint32_t frame_index)
             }; \
         } \
         cmd.pipelineBarrier( \
-            vk::PipelineStageFlagBits::eComputeShader, \
-            vk::PipelineStageFlagBits::eComputeShader, \
+            vk::PipelineStageFlagBits::eAllCommands, \
+            vk::PipelineStageFlagBits::eAllCommands, \
             {}, {}, {}, \
             {barrier_count, barriers} \
         ); \
@@ -878,8 +694,8 @@ void stereo_restir_stage::update(uint32_t frame_index)
             }; \
         } \
         cmd.pipelineBarrier( \
-            vk::PipelineStageFlagBits::eComputeShader, \
-            vk::PipelineStageFlagBits::eComputeShader, \
+            vk::PipelineStageFlagBits::eAllCommands, \
+            vk::PipelineStageFlagBits::eAllCommands, \
             {}, {}, {}, \
             {barrier_count, barriers} \
         ); \
@@ -902,46 +718,13 @@ void stereo_restir_stage::update(uint32_t frame_index)
             } \
         }; \
         cmd.pipelineBarrier( \
-            vk::PipelineStageFlagBits::eComputeShader, \
-            vk::PipelineStageFlagBits::eComputeShader, \
+            vk::PipelineStageFlagBits::eAllCommands, \
+            vk::PipelineStageFlagBits::eAllCommands, \
             {}, {}, {}, \
             barrier \
         ); \
     }
 
-
-    // These resources are shared by all frames-in-flight.  Establish an
-    // explicit dependency before the next frame reads or overwrites them.
-    for(reservoir_textures& data: reservoir_data)
-    {
-        reservoir_barrier(
-            data,
-            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
-            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite
-        );
-    }
-    sample_color_barrier(
-        vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
-        vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite
-    );
-    if(opt.spatial_samples > 0)
-    {
-        image_barrier(
-            cmd, spatial_mis_data,
-            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
-            vk::AccessFlagBits::eShaderWrite
-        );
-        image_barrier(
-            cmd, spatial_candidate_color,
-            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
-            vk::AccessFlagBits::eShaderWrite
-        );
-        image_barrier(
-            cmd, selection_data,
-            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
-            vk::AccessFlagBits::eShaderWrite
-        );
-    }
 
     for(uint32_t i = 0; i < opt.passes; ++i)
     {
@@ -951,28 +734,6 @@ void stereo_restir_stage::update(uint32_t frame_index)
             reservoir_textures& out_reservoir_data = reservoir_data[1-reservoir_data_parity];
             reservoir_barrier(in_reservoir_data, vk::AccessFlagBits::eShaderWrite, vk::AccessFlagBits::eShaderRead);
             reservoir_barrier(out_reservoir_data, vk::AccessFlagBits::eShaderRead, vk::AccessFlagBits::eShaderWrite);
-            sample_color_barrier(
-                vk::AccessFlagBits::eShaderWrite,
-                vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite
-            );
-            if(opt.spatial_samples > 0)
-            {
-                image_barrier(
-                    cmd, spatial_mis_data,
-                    vk::AccessFlagBits::eShaderRead,
-                    vk::AccessFlagBits::eShaderWrite
-                );
-                image_barrier(
-                    cmd, spatial_candidate_color,
-                    vk::AccessFlagBits::eShaderRead,
-                    vk::AccessFlagBits::eShaderWrite
-                );
-                image_barrier(
-                    cmd, selection_data,
-                    vk::AccessFlagBits::eShaderRead,
-                    vk::AccessFlagBits::eShaderWrite
-                );
-            }
         }
 
         if(i == 0 || opt.do_canonical_samples_for_passes)
@@ -983,23 +744,10 @@ void stereo_restir_stage::update(uint32_t frame_index)
         record_spatial_pass(cmd, frame_index, i == opt.passes-1, i);
     }
 
-    restore_input_layouts(cmd);
-
-    reservoir_barrier(
-        reservoir_data[reservoir_data_parity],
-        vk::AccessFlagBits::eShaderWrite,
-        vk::AccessFlagBits::eShaderRead
-    );
-    sample_color_barrier(
-        vk::AccessFlagBits::eShaderWrite,
-        vk::AccessFlagBits::eShaderRead
-    );
-
     stage_timer.end(cmd, dev->id, frame_index);
     end_graphics(cmd, frame_index);
 
-    if(opt.accumulate &&
-       accumulated_samples != std::numeric_limits<uint32_t>::max())
+    if(opt.accumulate)
         accumulated_samples++;
     valid_history_frame = dev->ctx->get_frame_counter();
 }
@@ -1035,9 +783,7 @@ void stereo_restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t 
 
     canonical_timer.begin(cmd, dev->id, frame_index);
     { // CANONICAL
-        canonical_set.set_image(
-            "out_color", *cached_sample_color[cached_sample_color_parity]
-        );
+        canonical_set.set_image("out_color", *cached_sample_color);
         if(opt.demodulated_output)
             canonical_set.set_image(dev->id, "out_length", {{{}, current_buffers.reflection.view, vk::ImageLayout::eGeneral}});
         auto& set = canonical_set;
@@ -1052,9 +798,7 @@ void stereo_restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t 
         canonical_push_constant_buffer pc;
         pc.config = config;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = native_sample_index(
-            opt, dev->ctx->get_frame_counter(), uint32_t(pass_index)
-        );
+        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes + pass_index;
         pc.first_pass = pass_index == 0;
 
         canonical.push_constants(cmd, pc);
@@ -1084,9 +828,7 @@ void stereo_restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t 
     )
     { // TEMPORAL
         temporal_set.set_image(dev->id, "motion_tex", {{gbuf_sampler.get_sampler(dev->id), current_buffers.screen_motion.view, vk::ImageLayout::eShaderReadOnlyOptimal}});
-        temporal_set.set_image(
-            "out_color", *cached_sample_color[cached_sample_color_parity]
-        );
+        temporal_set.set_image("out_color", *cached_sample_color);
         if(current_buffers.temporal_gradient)
             temporal_set.set_image(dev->id, "out_temporal_gradients", {{{}, current_buffers.temporal_gradient.view, vk::ImageLayout::eGeneral}});
 
@@ -1136,14 +878,11 @@ void stereo_restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t 
 
         scene* cur_scene = scene_data->get_scene();
         std::vector<entity> camera_entities = get_sorted_cameras(*cur_scene);
-        camera* cam = nullptr;
-        if(static_cast<size_t>(opt.camera_index) < camera_entities.size())
-            cam = cur_scene->get<camera>(camera_entities[opt.camera_index]);
-        uint32_t sample_index = native_sample_index(
-            opt, frame_counter, uint32_t(pass_index)
-        );
+        camera* cam = cur_scene->get<camera>(camera_entities[0]);
         pvec2 jitter = clamp(
-            r2_noise(vec2(sample_index)), vec2(0.05f), vec2(0.95f)
+            r2_noise(vec2(frame_counter * opt.passes + pass_index)),
+            vec2(0.05f),
+            vec2(0.95f)
         )-0.5f;
         if(cam && cam->jitter_sequence_length() > 1)
             jitter = clamp(cam->get_jitter() * vec2(config.display_size) * 0.5f, vec2(-0.49f), vec2(0.49f));
@@ -1155,7 +894,7 @@ void stereo_restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t 
             pc.search_base_radius = opt.temporal_search_base_radius;
             pc.search_widening = opt.temporal_search_widening;
             pc.camera_index = opt.camera_index;
-            pc.sample_index = sample_index;
+            pc.sample_index = frame_counter * opt.passes + pass_index;
             pc.jitter = jitter;
             pc.permutation = opt.temporal_permutation;
             pc.source_camera_index = opt.temporal_source_camera_index;
@@ -1168,7 +907,7 @@ void stereo_restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t 
             pc.search_base_radius = opt.temporal_search_base_radius;
             pc.search_widening = opt.temporal_search_widening;
             pc.camera_index = opt.camera_index;
-            pc.sample_index = sample_index;
+            pc.sample_index = frame_counter * opt.passes + pass_index;
             pc.jitter = jitter;
             pc.permutation = opt.temporal_permutation;
             temporal.push_constants(cmd, pc);
@@ -1219,9 +958,7 @@ void stereo_restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t fr
         spatial_trace_push_constant_buffer pc;
         pc.config = config;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = native_sample_index(
-            opt, dev->ctx->get_frame_counter(), uint32_t(pass_index)
-        );
+        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes + pass_index;
 
         spatial_trace.push_constants(cmd, pc);
         uvec3 wg = uvec3((ivec2(size) + selection_tile_size-1) / selection_tile_size, 1);
@@ -1248,14 +985,6 @@ void stereo_restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t fr
     }
     trace_timer.end(cmd, dev->id, frame_index);
 
-    // Canonical/temporal may have read the reservoir set that gather is about
-    // to overwrite, including the no-spatial-sampling variant.
-    reservoir_barrier(
-        out_reservoir_data,
-        vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite,
-        vk::AccessFlagBits::eShaderWrite
-    );
-
     gather_timer.begin(cmd, dev->id, frame_index);
     {
         if(opt.spatial_samples > 0)
@@ -1265,13 +994,7 @@ void stereo_restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t fr
             spatial_gather_set.set_image_array("mis_data", *spatial_mis_data);
         }
 
-        spatial_gather_set.set_image(
-            "in_color", *cached_sample_color[cached_sample_color_parity]
-        );
-        spatial_gather_set.set_image(
-            "out_sample_color",
-            *cached_sample_color[1-cached_sample_color_parity]
-        );
+        spatial_gather_set.set_image("in_color", *cached_sample_color);
 
         if(opt.demodulated_output)
         {
@@ -1282,8 +1005,6 @@ void stereo_restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t fr
         {
             spatial_gather_set.set_image(dev->id, "out_reflection", {{{}, current_buffers.color.view, vk::ImageLayout::eGeneral}});
         }
-        if(accumulated_color)
-            spatial_gather_set.set_image("accumulation_color", *accumulated_color);
         if(current_buffers.confidence)
             spatial_gather_set.set_image(dev->id, "out_confidence", {{{}, current_buffers.confidence.view, vk::ImageLayout::eGeneral}});
 
@@ -1300,10 +1021,10 @@ void stereo_restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t fr
         pc.config = config;
         pc.display_size = size;
         pc.camera_index = opt.camera_index;
-        pc.sample_index = native_sample_index(
-            opt, dev->ctx->get_frame_counter(), uint32_t(pass_index)
-        );
+        pc.sample_index = dev->ctx->get_frame_counter() * opt.passes + pass_index;
         pc.accumulated_samples = accumulated_samples;
+        pc.initialize_output = (opt.accumulate && pass_index == 0) || !opt.accumulate ? 1 : 0;
+        pc.accumulate_color = opt.accumulate || pass_index == int(opt.passes)-1 ? 1 : 0;
         pc.update_sample_color = pass_index != int(opt.passes)-1 ? 1 : 0;
 
         spatial_gather.push_constants(cmd, pc);
@@ -1312,14 +1033,10 @@ void stereo_restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t fr
     }
     gather_timer.end(cmd, dev->id, frame_index);
 
-    cached_sample_color_parity = 1-cached_sample_color_parity;
     reservoir_data_parity = 1-reservoir_data_parity;
 
 #undef X
-}
 
-void stereo_restir_stage::restore_input_layouts(vk::CommandBuffer cmd)
-{
 #define X(name) \
     if(current_buffers.name) \
         current_buffers.name.transition_layout(cmd, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral); \
@@ -1328,11 +1045,7 @@ void stereo_restir_stage::restore_input_layouts(vk::CommandBuffer cmd)
 
     USED_BUFFERS
 #undef X
-    current_buffers.screen_motion.transition_layout(
-        cmd,
-        vk::ImageLayout::eShaderReadOnlyOptimal,
-        vk::ImageLayout::eGeneral
-    );
+    current_buffers.screen_motion.transition_layout(cmd, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral);
 }
 
 }

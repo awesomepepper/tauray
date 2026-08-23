@@ -36,39 +36,23 @@ bmfr_stage::bmfr_stage(
     bmfr_accumulate_output_timer(dev, "accumulated output(" + std::to_string(current_features.get_layer_count()) + " viewports)"),
     image_copy_timer(dev, "image copy(" + std::to_string(current_features.get_layer_count()) + " viewports)")
 {
-    if(current_features.color.format != prev_features.color.format ||
-       current_features.normal.format != prev_features.normal.format ||
-       current_features.pos.format != prev_features.pos.format)
     {
-        throw std::invalid_argument(
-            "BMFR requires matching current/previous G-buffer formats."
-        );
-    }
-    {
-        shader_source src = load_shader_source(
-            "shader/bmfr_preprocess.comp", opt, current_features
-        );
+        shader_source src = load_shader_source("shader/bmfr_preprocess.comp", opt);
         bmfr_preprocess_desc.add(src);
         bmfr_preprocess_comp.init(src, {&bmfr_preprocess_desc});
     }
     {
-        shader_source src = load_shader_source(
-            "shader/bmfr_fit.comp", opt, current_features
-        );
+        shader_source src = load_shader_source("shader/bmfr_fit.comp", opt);
         bmfr_fit_desc.add(src);
         bmfr_fit_comp.init(src, {&bmfr_fit_desc});
     }
     {
-        shader_source src = load_shader_source(
-            "shader/bmfr_weighted_sum.comp", opt, current_features
-        );
+        shader_source src = load_shader_source("shader/bmfr_weighted_sum.comp", opt);
         bmfr_weighted_sum_desc.add(src);
         bmfr_weighted_sum_comp.init(src, {&bmfr_weighted_sum_desc});
     }
     {
-        shader_source src = load_shader_source(
-            "shader/bmfr_accumulate_output.comp", opt, current_features
-        );
+        shader_source src = load_shader_source("shader/bmfr_accumulate_output.comp", opt);
         bmfr_accumulate_output_desc.add(src);
         bmfr_accumulate_output_comp.init(src, {&bmfr_accumulate_output_desc});
     }
@@ -76,14 +60,9 @@ bmfr_stage::bmfr_stage(
     record_command_buffers();
 }
 
-shader_source bmfr_stage::load_shader_source(
-    const std::string& path,
-    const options& opt,
-    const gbuffer_target& features
-)
+shader_source bmfr_stage::load_shader_source(const std::string& path, const options& opt)
 {
     std::map<std::string, std::string> defines = {};
-    features.get_storage_image_format_defines(defines);
     if (opt.settings == bmfr_settings::DIFFUSE_ONLY)
     {
         defines.insert({ "BUFFER_COUNT", "13" });
@@ -269,7 +248,6 @@ void bmfr_stage::record_command_buffers()
         stage_timer.begin(cb, dev->id, i);
 
         uniform_buffer.upload(dev->id, i, cb);
-        bulk_upload_barrier(cb, vk::PipelineStageFlagBits::eComputeShader);
         uvec2 workset_size = ((current_features.get_size()+(31u))/32u) + 1u; // One workset = one 32*32 block
         uvec2 wg = (current_features.get_size()+15u)/16u;
         push_constant_buffer control;
@@ -351,8 +329,8 @@ void bmfr_stage::record_command_buffers()
 
 void bmfr_stage::update(uint32_t frame_index)
 {
+    uint32_t frame_counter = dev->ctx->get_frame_counter();
     uniform_buffer.update(frame_index, &frame_counter, 0, sizeof(uint32_t));
-    ++frame_counter;
 }
 
 void bmfr_stage::copy_image(vk::CommandBuffer& cb, render_target& src, render_target& dst)
@@ -361,7 +339,7 @@ void bmfr_stage::copy_image(vk::CommandBuffer& cb, render_target& src, render_ta
 
     src.transition_layout_temporary(cb, vk::ImageLayout::eTransferSrcOptimal);
     dst.transition_layout_temporary(
-        cb, vk::ImageLayout::eTransferDstOptimal
+        cb, vk::ImageLayout::eTransferDstOptimal, true, true
     );
 
     cb.copyImage(
@@ -386,7 +364,7 @@ void bmfr_stage::copy_image(vk::CommandBuffer& cb, render_target& src, render_ta
     old_layout = dst.layout;
     dst.layout = vk::ImageLayout::eTransferDstOptimal;
     dst.transition_layout_temporary(
-        cb, vk::ImageLayout::eGeneral
+        cb, vk::ImageLayout::eGeneral, true, true
     );
     dst.layout = old_layout;
 }

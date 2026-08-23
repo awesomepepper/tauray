@@ -114,10 +114,7 @@ stereo_restir_v2_renderer::stereo_restir_v2_renderer(context& ctx, const options
         gbuffer_target prev = data.prev_gbuffer.get_layer_target(devices[device_index].id, layer_index);
 
         per_view_stages& pv = per_view[i];
-        pv.envmap.emplace(
-            devices[device_index], *scene_update, cur.color, i,
-            this->opt.transparent_background
-        );
+        pv.envmap.emplace(devices[device_index], *scene_update, cur.color, i);
         if(has_taa)
         {
             pv.taa_input_target.emplace(
@@ -421,8 +418,11 @@ void stereo_restir_v2_renderer::render()
 
 void stereo_restir_v2_renderer::reset_accumulation(bool reset_sample_counter)
 {
-    for(auto& pv: per_view)
-        pv.restir->reset_accumulation(reset_sample_counter);
+    if(reset_sample_counter)
+    {
+        for(auto& pv: per_view)
+            pv.restir->reset_accumulation();
+    }
 }
 
 }

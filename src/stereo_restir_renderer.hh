@@ -29,7 +29,6 @@ public:
         // If shade_fake_indirect is set and scene contains SH grids, hybrid
         // DDISH-GI rendering is used.
         stereo_restir_stage::options restir_options;
-        bool transparent_background = false;
         std::optional<svgf_stage::options> svgf_options;
         std::optional<taa_stage::options> taa_options;
         tonemap_stage::options tonemap_options;

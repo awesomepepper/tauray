@@ -13,8 +13,6 @@
 #include "rt_common.hh"
 #include "timer.hh"
 
-#include <cstdint>
-
 namespace tr
 {
 
@@ -182,9 +180,6 @@ public:
         light_sampling_weights sampling_weights;
         int camera_index = 0;
 
-        // Stable per-run offset for all native ReSTIR random streams.
-        uint32_t rng_seed = 0;
-
         bool expect_taa_jitter = false;
     };
 
@@ -197,7 +192,7 @@ public:
         const options& opt
     );
 
-    void reset_accumulation(bool reset_history = false);
+    void reset_accumulation();
     native_reservoir_view get_native_reservoir_view() const;
     const gbuffer_target& get_current_gbuffer() const { return current_buffers; }
     const options& get_options() const { return opt; }
@@ -208,7 +203,6 @@ protected:
 private:
     void record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_index, int pass_index);
     void record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool final_pass, int pass_index);
-    void restore_input_layouts(vk::CommandBuffer cmd);
 
     scene_stage* scene_data;
 
@@ -237,14 +231,10 @@ private:
     std::optional<texture> spatial_candidate_color;
     std::optional<texture> spatial_candidate_path_probability;
 
-    // Sample colors must be ping-ponged across spatial gather. Reading and
-    // writing a single storage image through separate descriptors would not
-    // establish a defined per-pixel imageLoad-before-imageStore ordering.
-    std::optional<texture> cached_sample_color[2];
-    int cached_sample_color_parity;
-    // Reference accumulation must not share the renderer color target because
-    // raster/environment stages overwrite that target every frame.
-    std::optional<texture> accumulated_color;
+    // Present if accumulation is used. Otherwise, this data is placed
+    // temporarily in the gbuffer instead. Not supported with demodulation,
+    // which disables accumulation anyway.
+    std::optional<texture> cached_sample_color;
 
     // Even though textures are a bit clumsy, we pack our reservoir data there
     // to benefit from the locality-preserving curve that is likely used in
@@ -306,10 +296,8 @@ private:
     sampler gbuf_sampler;
 
     options opt;
-    uint32_t accumulated_samples;
+    unsigned accumulated_samples;
     uint64_t valid_history_frame;
-    uint64_t temporal_light_revision;
-    uint64_t accumulation_scene_revision;
     timer stage_timer;
     timer canonical_timer;
     timer temporal_timer;

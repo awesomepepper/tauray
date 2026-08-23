@@ -75,7 +75,6 @@ private:
     sampler my_sampler;
     scene_stage* ss;
     uint32_t scene_state_counter;
-    uint32_t frame_counter = 1;
 
     gpu_buffer uniforms;
 };

@@ -9,10 +9,8 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <filesystem>
 #include <iomanip>
-#include <limits>
 #include <sstream>
 
 namespace
@@ -63,32 +61,19 @@ restir_config make_restir_config(
     const gbuffer_target& output,
     scene_stage& scene_data
 ){
-    uvec2 size = output.get_size();
-    if(size.x == 0 || size.y == 0)
-        throw std::invalid_argument(
-            "Stereo ReSTIR PT v2.1 requires a non-empty G-buffer."
-        );
-    double normalized_reconnection_scale =
-        double(opt.reconnection_scale) *
-        double(opt.max_spatial_search_radius) / double(size.x);
-    if(!std::isfinite(normalized_reconnection_scale) ||
-       normalized_reconnection_scale > std::numeric_limits<float>::max())
-    {
-        throw std::invalid_argument(
-            "Normalized Stereo ReSTIR PT v2.1 reconnection scale exceeds the float range."
-        );
-    }
     restir_config config{};
     config.sm_params = create_shadow_mapping_parameters(opt.sm_filter, scene_data);
-    config.display_size = size;
+    config.display_size = output.get_size();
     config.min_ray_dist = opt.min_ray_dist;
     config.max_ray_dist = opt.max_ray_dist;
-    config.reconnection_scale = float(normalized_reconnection_scale);
+    config.reconnection_scale =
+        opt.reconnection_scale * opt.max_spatial_search_radius /
+        float(output.get_size().x);
     config.max_confidence = opt.max_confidence;
     config.min_spatial_radius =
-        opt.min_spatial_search_radius / float(size.x);
+        opt.min_spatial_search_radius / float(output.get_size().x);
     config.max_spatial_radius =
-        opt.max_spatial_search_radius / float(size.x);
+        opt.max_spatial_search_radius / float(output.get_size().x);
     return config;
 }
 
@@ -263,19 +248,8 @@ stereo_restir_v21_stage::stereo_restir_v21_stage(
             throw std::runtime_error("Incomplete Stereo ReSTIR PT v2.1 G-buffer");
         }
     }
-    if(views[0].get_size().x == 0 || views[0].get_size().y == 0 ||
-       views[0].get_size() != views[1].get_size())
-    {
-        throw std::runtime_error(
-            "Stereo ReSTIR PT v2.1 requires equal, non-empty eye resolutions"
-        );
-    }
-    if(views[0].color.format != views[1].color.format)
-    {
-        throw std::runtime_error(
-            "Stereo ReSTIR PT v2.1 requires matching eye color formats"
-        );
-    }
+    if(views[0].get_size() != views[1].get_size())
+        throw std::runtime_error("Stereo ReSTIR PT v2.1 requires equal eye resolutions");
 
     uvec2 size = views[0].get_size();
     statistics_pixel_count = size_t(size.x) * size_t(size.y);
@@ -400,7 +374,6 @@ stereo_restir_v21_stage::stereo_restir_v21_stage(
 
     std::map<std::string, std::string> fusion_defines;
     scene_data.get_defines(fusion_defines);
-    views[0].get_storage_image_format_defines(fusion_defines);
     if(statistics_output.is_open())
         fusion_defines["ENABLE_STEREO_V21_STATS"];
     fusion_defines["MAX_BOUNCES"] = std::to_string(opt.native.max_bounces);

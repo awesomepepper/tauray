@@ -27,13 +27,11 @@ namespace tr
 envmap_stage::envmap_stage(
     device& dev,
     scene_stage& ss,
-    const std::vector<render_target>& color_arrays,
-    bool transparent_background
+    const std::vector<render_target>& color_arrays
 ):  single_device_stage(dev),
     envmap_timer(dev, "envmap ("+ std::to_string(count_array_layers(color_arrays)) +" viewports)"),
     scene_state_counter(0),
     base_camera_index(0),
-    transparent_background(transparent_background),
     ss(&ss)
 {
     for(const render_target& target: color_arrays)
@@ -70,13 +68,11 @@ envmap_stage::envmap_stage(
     device& dev,
     scene_stage& ss,
     render_target& color_target,
-    unsigned base_camera_index,
-    bool transparent_background
+    unsigned base_camera_index
 ):  single_device_stage(dev),
     envmap_timer(dev, "envmap"),
     scene_state_counter(0),
     base_camera_index(base_camera_index),
-    transparent_background(transparent_background),
     ss(&ss)
 {
     array_pipelines.emplace_back(new raster_pipeline(dev));
@@ -118,16 +114,12 @@ void envmap_stage::update(uint32_t)
     push_constant_buffer control;
     if(envmap)
     {
-        control.environment_factor = vec4(
-            envmap->get_factor(), transparent_background ? 0.0f : 1.0f
-        );
+        control.environment_factor = vec4(envmap->get_factor(), 1);
         control.environment_proj = (int)envmap->get_projection();
     }
     else
     {
-        control.environment_factor = vec4(
-            0, 0, 0, transparent_background ? 0.0f : 1.0f
-        );
+        control.environment_factor = vec4(0,0,0,1);
         control.environment_proj = -1;
     }
 

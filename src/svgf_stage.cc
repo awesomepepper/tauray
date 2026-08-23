@@ -32,17 +32,6 @@ uint get_input_mask(gbuffer_target& input_features)
     return mask;
 }
 
-void add_optional_input_defines(
-    std::map<std::string, std::string>& defines,
-    const gbuffer_target& input_features
-){
-    if(input_features.flat_normal) defines["SVGF_USE_FLAT_NORMAL"] = "";
-    if(input_features.temporal_gradient)
-        defines["SVGF_USE_TEMPORAL_GRADIENT"] = "";
-    if(input_features.confidence) defines["SVGF_USE_CONFIDENCE"] = "";
-    if(input_features.curvature) defines["SVGF_USE_CURVATURE"] = "";
-}
-
 static_assert(sizeof(push_constants) <= 128);
 }
 
@@ -89,26 +78,13 @@ svgf_stage::svgf_stage(
 {
     {
         std::map<std::string, std::string> defines;
-        input_features.get_storage_image_format_defines(defines);
-        add_optional_input_defines(defines, input_features);
-        defines["SVGF_ATROUS_RADIUS"] =
-            std::to_string(opt.atrous_kernel_radius);
-        // Normalized integer image conversion cannot produce NaN or infinity,
-        // so this format can use the trusted unpack path in the hot loop.
-        if(input_features.normal.format == vk::Format::eR16G16Snorm)
-            defines["SVGF_NORMAL_IS_RG16_SNORM"] = "";
-        if(opt.atrous_diffuse_iters == opt.atrous_spec_iters)
-            defines["SVGF_FILTER_CHANNELS_TOGETHER"] = "";
         if (opt.color_buffer_contains_direct_light) defines["COLOR_IS_ADDITIVE"] = "";
         shader_source src("shader/svgf_atrous.comp", defines);
         atrous_desc.add(src);
         atrous_comp.init(src, { &atrous_desc,  &ss.get_descriptors() });
     }
     {
-        std::map<std::string, std::string> defines;
-        input_features.get_storage_image_format_defines(defines);
-        add_optional_input_defines(defines, input_features);
-        shader_source src("shader/svgf_temporal.comp", defines);
+        shader_source src("shader/svgf_temporal.comp");
         temporal_desc.add(src);
         temporal_comp.init(src, {&temporal_desc, &ss.get_descriptors()});
     }
@@ -118,16 +94,12 @@ svgf_stage::svgf_stage(
         firefly_suppression_comp.init(src, {&firefly_suppression_desc});
     }
     {
-        std::map<std::string, std::string> defines;
-        input_features.get_storage_image_format_defines(defines);
-        shader_source src("shader/svgf_disocclusion_fix.comp", defines);
+        shader_source src("shader/svgf_disocclusion_fix.comp");
         disocclusion_fix_desc.add(src);
         disocclusion_fix_comp.init(src, { &disocclusion_fix_desc, &ss.get_descriptors() });
     }
     {
-        std::map<std::string, std::string> defines;
-        input_features.get_storage_image_format_defines(defines);
-        shader_source src("shader/svgf_hit_dist_reconstruction.comp", defines);
+        shader_source src("shader/svgf_hit_dist_reconstruction.comp");
         hit_dist_reconstruction_desc.add(src);
         hit_dist_reconstruction_comp.init(src, { &hit_dist_reconstruction_desc, &ss.get_descriptors() });
     }
@@ -140,9 +112,8 @@ void svgf_stage::update(uint32_t frame_index)
     if(ss->check_update(scene_stage::ENVMAP, scene_state_counter))
         record_command_buffers();
 
+    uint32_t frame_counter = dev->ctx->get_frame_counter();
     uniforms.update(frame_index, &frame_counter, 0, sizeof(uint32_t));
-    if(frame_counter != UINT32_MAX)
-        ++frame_counter;
 }
 
 void svgf_stage::init_resources()
@@ -199,7 +170,6 @@ void svgf_stage::record_command_buffers()
         svgf_timer.begin(cb, dev->id, i);
 
         uniforms.upload(dev->id, i, cb);
-        bulk_upload_barrier(cb, vk::PipelineStageFlagBits::eComputeShader);
 
         scene* cur_scene = ss->get_scene();
         std::vector<entity> cameras = get_sorted_cameras(*cur_scene);
@@ -264,14 +234,10 @@ void svgf_stage::record_command_buffers()
         temporal_desc.set_image(dev->id, "out_specular_hit_distance", { {{}, specular_hit_distance[1 - i].view, vk::ImageLayout::eGeneral}});
         temporal_desc.set_image(dev->id, "previous_material", { {my_sampler.get_sampler(dev->id), prev_features.material.view, vk::ImageLayout::eGeneral} });
         temporal_desc.set_buffer("uniforms_buffer", uniforms);
-        if(input_features.confidence)
-            temporal_desc.set_image(dev->id, "in_confidence", { {{}, input_features.confidence.view, vk::ImageLayout::eGeneral} });
-        if(input_features.flat_normal)
-            temporal_desc.set_image(dev->id, "in_flat_normal", { {{}, input_features.flat_normal.view, vk::ImageLayout::eGeneral} });
-        if(input_features.temporal_gradient)
-            temporal_desc.set_image(dev->id, "in_temporal_gradient", { {my_sampler.get_sampler(dev->id), input_features.temporal_gradient.view, vk::ImageLayout::eGeneral} });
-        if(input_features.curvature)
-            temporal_desc.set_image(dev->id, "in_curvature", {{{}, input_features.curvature.view, vk::ImageLayout::eGeneral}});
+        temporal_desc.set_image(dev->id, "in_confidence", { {{}, input_features.confidence.view, vk::ImageLayout::eGeneral} });
+        temporal_desc.set_image(dev->id, "in_flat_normal", { {{}, input_features.flat_normal.view, vk::ImageLayout::eGeneral} });
+        temporal_desc.set_image(dev->id, "in_temporal_gradient", { {my_sampler.get_sampler(dev->id), input_features.temporal_gradient.view, vk::ImageLayout::eGeneral} });
+        temporal_desc.set_image(dev->id, "in_curvature", {{{}, input_features.curvature.view, vk::ImageLayout::eGeneral}});
         temporal_comp.push_descriptors(cb, temporal_desc, 0);
         temporal_comp.set_descriptors(cb, ss->get_descriptors(), 0, 1);
         temporal_comp.push_constants(cb, control);
@@ -332,9 +298,7 @@ void svgf_stage::record_command_buffers()
         atrous_timer.begin(cb, dev->id, i);
         atrous_comp.bind(cb);
 
-        const int iteration_count = std::max(
-            opt.atrous_diffuse_iters, opt.atrous_spec_iters
-        );
+        const int iteration_count = opt.atrous_diffuse_iters;
         for (int j = 0; j < iteration_count; ++j)
         {
             if (j != 0)
@@ -363,8 +327,7 @@ void svgf_stage::record_command_buffers()
             atrous_desc.set_buffer("uniforms_buffer", uniforms);
             atrous_desc.set_image(dev->id, "specular_hit_dist", { {{}, specular_hit_distance[1 - i].view, vk::ImageLayout::eGeneral}});
             atrous_desc.set_image(dev->id, "history_length", { {{}, history_length[1 - i].view, vk::ImageLayout::eGeneral} });
-            if(input_features.temporal_gradient)
-                atrous_desc.set_image(dev->id, "temporal_gradient", { {{}, input_features.temporal_gradient.view, vk::ImageLayout::eGeneral}});
+            atrous_desc.set_image(dev->id, "temporal_gradient", { {{}, input_features.temporal_gradient.view, vk::ImageLayout::eGeneral}});
 
             atrous_comp.push_descriptors(cb, atrous_desc, 0);
             atrous_comp.set_descriptors(cb, ss->get_descriptors(), 0, 1);

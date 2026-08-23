@@ -188,15 +188,6 @@ void bottom_level_acceleration_structure::rebuild_from(
     {
         initial_cb = begin_command_buffer(dev);
         transform_buffer.upload(id, frame_index, initial_cb);
-        vk::MemoryBarrier transform_barrier(
-            vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eAccelerationStructureReadKHR
-        );
-        initial_cb.pipelineBarrier(
-            vk::PipelineStageFlagBits::eTransfer,
-            vk::PipelineStageFlagBits::eAccelerationStructureBuildKHR,
-            {}, transform_barrier, {}, {}
-        );
         query_pool = vkm(dev, dev.logical.createQueryPool({
             {},
             vk::QueryType::eAccelerationStructureCompactedSizeKHR,
@@ -272,15 +263,6 @@ void bottom_level_acceleration_structure::rebuild_from(
     else
     {
         transform_buffer.upload(id, frame_index, cb);
-        vk::MemoryBarrier transform_barrier(
-            vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eAccelerationStructureReadKHR
-        );
-        cb.pipelineBarrier(
-            vk::PipelineStageFlagBits::eTransfer,
-            vk::PipelineStageFlagBits::eAccelerationStructureBuildKHR,
-            {}, transform_barrier, {}, {}
-        );
         cb.buildAccelerationStructuresKHR({blas_info}, range_ptr);
     }
     bd.blas_address = dev.logical.getAccelerationStructureAddressKHR({bd.blas});
@@ -398,16 +380,10 @@ void top_level_acceleration_structure::rebuild(
     bool update
 ){
     buffer_data& bd = buffers[id];
-    // UPDATE is only valid after this particular device's destination AS has
-    // been built at least once.  The old global bookkeeping never recorded
-    // that first build, which also made the first previous-TLAS clone read an
-    // uninitialized acceleration structure.
-    const bool do_update = update && bd.built;
 
     // Barrier to make sure all BLAS's have updated already.
     vk::MemoryBarrier blas_barrier(
         vk::AccessFlagBits::eAccelerationStructureWriteKHR,
-        vk::AccessFlagBits::eAccelerationStructureReadKHR |
         vk::AccessFlagBits::eAccelerationStructureWriteKHR
     );
 
@@ -429,8 +405,8 @@ void top_level_acceleration_structure::rebuild(
         vk::AccelerationStructureTypeKHR::eTopLevel,
         vk::BuildAccelerationStructureFlagBitsKHR::ePreferFastTrace|
         vk::BuildAccelerationStructureFlagBitsKHR::eAllowUpdate,
-        do_update ? vk::BuildAccelerationStructureModeKHR::eUpdate : vk::BuildAccelerationStructureModeKHR::eBuild,
-        do_update ? bd.tlas : vk::AccelerationStructureKHR{},
+        update ? vk::BuildAccelerationStructureModeKHR::eUpdate : vk::BuildAccelerationStructureModeKHR::eBuild,
+        update ? bd.tlas : vk::AccelerationStructureKHR{},
         bd.tlas,
         1,
         &tlas_geometry,
@@ -443,9 +419,6 @@ void top_level_acceleration_structure::rebuild(
     );
 
     cb.buildAccelerationStructuresKHR({tlas_info}, {&build_offset_info});
-    bd.built = true;
-    this->instance_count = instance_count;
-    require_rebuild = false;
 }
 
 size_t top_level_acceleration_structure::get_updates_since_rebuild() const
@@ -460,11 +433,6 @@ void top_level_acceleration_structure::copy(
 ){
     if(other.instance_capacity != instance_capacity)
         throw std::runtime_error("Attempting to copy between top level acceleration structures of different capacities!");
-    // A VkAccelerationStructureKHR handle merely owns storage; it cannot be
-    // cloned until a build has populated it.  The first scene frame has no
-    // meaningful history, so leaving the destination unbuilt is correct.
-    if(!other.buffers[id].built)
-        return;
     instance_count = other.instance_count;
 
     vk::CopyAccelerationStructureInfoKHR copy_info = {
@@ -473,7 +441,6 @@ void top_level_acceleration_structure::copy(
         vk::CopyAccelerationStructureModeKHR::eClone
     };
     cmd.copyAccelerationStructureKHR(copy_info);
-    buffers[id].built = true;
 }
 
 const vk::AccelerationStructureKHR* top_level_acceleration_structure::get_tlas_handle(device_id id) const

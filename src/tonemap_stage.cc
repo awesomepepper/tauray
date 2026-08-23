@@ -1,5 +1,4 @@
 #include "tonemap_stage.hh"
-#include "gbuffer.hh"
 #include "misc.hh"
 #include "log.hh"
 #include <numeric>
@@ -17,19 +16,9 @@ struct tonemap_info_buffer
     float gamma;
 };
 
-shader_source load_shader_source(
-    const tonemap_stage::options& opt,
-    vk::Format input_format,
-    vk::Format output_format
-)
+shader_source load_shader_source(const tonemap_stage::options& opt)
 {
     std::map<std::string, std::string> defines;
-    if(const char* qualifier =
-        get_storage_image_format_qualifier(input_format))
-        defines["TONEMAP_INPUT_FORMAT"] = qualifier;
-    if(const char* qualifier =
-        get_storage_image_format_qualifier(output_format))
-        defines["TONEMAP_OUTPUT_FORMAT"] = qualifier;
     if(opt.input_msaa > 1)
         defines["MSAA_SAMPLES"] = std::to_string(opt.input_msaa);
     if(opt.post_resolve) defines["POST_RESOLVE"];
@@ -93,36 +82,7 @@ tonemap_stage::tonemap_stage(
 
 void tonemap_stage::init(std::vector<render_target>& output_frames)
 {
-    if(output_frames.empty())
-        throw std::invalid_argument("Tonemapping requires an output target.");
-    for(const render_target& output: output_frames)
-    {
-        if(output.format != output_frames.front().format)
-        {
-            throw std::invalid_argument(
-                "All tonemap output images must use the same format."
-            );
-        }
-    }
-    if(!get_storage_image_format_qualifier(input_target.format) &&
-       !dev->feats.shaderStorageImageReadWithoutFormat)
-    {
-        throw std::runtime_error(
-            "Tonemap input format requires storage-image reads without a "
-            "format, which this device does not support."
-        );
-    }
-    if(!get_storage_image_format_qualifier(output_frames.front().format) &&
-       !dev->feats.shaderStorageImageWriteWithoutFormat)
-    {
-        throw std::runtime_error(
-            "Tonemap output format requires storage-image writes without a "
-            "format, which this device does not support."
-        );
-    }
-    shader_source src = load_shader_source(
-        opt, input_target.format, output_frames.front().format
-    );
+    shader_source src = load_shader_source(opt);
     desc.add(src);
     desc.reset(dev->id, MAX_FRAMES_IN_FLIGHT * (uint32_t)output_frames.size());
     comp.init(src, {&desc});

@@ -18,24 +18,29 @@ layout(binding = 14, set = 0) readonly buffer camera_data_buffer
 
 layout(local_size_x = 16, local_size_y = 16) in;
 
-layout(binding = 0, set = 0, wskp_signal_format) uniform readonly image2DArray in_irradiance;
-layout(binding = 1, set = 0, albedo_target_format) uniform readonly image2DArray in_albedo;
+#ifdef WSKP_RT_FEATURE_GUIDES
+layout(binding = 0, set = 0, rgba32f) uniform readonly image2DArray in_irradiance;
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray in_albedo;
+#else
+layout(binding = 0, set = 0, rgba16f) uniform readonly image2DArray in_irradiance;
+layout(binding = 1, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
+#endif
 #ifndef WSKP_RT_FEATURE_GUIDES
-layout(binding = 2, set = 0, normal_target_format) uniform readonly image2DArray in_normal;
+layout(binding = 2, set = 0, rg16_snorm) uniform readonly image2DArray in_normal;
 #endif
 #ifdef WSKP_SCREEN_SPACE_GEOMETRY
 layout(binding = 3, set = 0) uniform sampler2DArray in_pos;
 #else
-layout(binding = 3, set = 0, pos_target_format) uniform readonly image2DArray in_pos;
+layout(binding = 3, set = 0, rgba32f) uniform readonly image2DArray in_pos;
 #endif
-layout(binding = 4, set = 0, screen_motion_target_format) uniform readonly image2DArray in_screen_motion;
+layout(binding = 4, set = 0, rgba32f) uniform readonly image2DArray in_screen_motion;
 #ifndef WSKP_RT_FEATURE_GUIDES
-layout(binding = 5, set = 0, normal_target_format) uniform readonly image2DArray previous_normal;
+layout(binding = 5, set = 0, rg16_snorm) uniform readonly image2DArray previous_normal;
 #endif
 #ifdef WSKP_SCREEN_SPACE_GEOMETRY
 layout(binding = 6, set = 0) uniform sampler2DArray previous_pos;
 #else
-layout(binding = 6, set = 0, pos_target_format) uniform readonly image2DArray previous_pos;
+layout(binding = 6, set = 0, rgba32f) uniform readonly image2DArray previous_pos;
 #endif
 layout(binding = 7, set = 0, rgba32f) uniform readonly image2DArray previous_history;
 layout(binding = 8, set = 0, rgba32f) uniform writeonly image2DArray current_history;
@@ -43,7 +48,7 @@ layout(binding = 9, set = 0, rgba32f) uniform writeonly image2DArray network_inp
 #ifdef WSKP_SCREEN_SPACE_DEPTH
 layout(binding = 10, set = 0) uniform sampler2DArray in_depth;
 #else
-layout(binding = 10, set = 0, linear_depth_target_format) uniform readonly image2DArray in_depth;
+layout(binding = 10, set = 0, rgba32f) uniform readonly image2DArray in_depth;
 #endif
 layout(binding = 11, set = 0) readonly buffer depth_range_buffer_t
 {
@@ -58,7 +63,7 @@ layout(binding = 12, set = 0) readonly buffer control_buffer_t
     float albedo_epsilon;
 } runtime;
 #ifdef WSKP_RT_FEATURE_GUIDES
-layout(binding = 13, set = 0, linear_depth_target_format) uniform readonly image2DArray previous_depth;
+layout(binding = 13, set = 0, rgba32f) uniform readonly image2DArray previous_depth;
 #endif
 
 layout(push_constant) uniform push_constant_buffer_t

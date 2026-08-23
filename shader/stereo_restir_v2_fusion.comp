@@ -42,8 +42,8 @@ layout(binding = 42, rgba32f) readonly uniform image2D right_reservoir_reconnect
 layout(binding = 43, rgba32ui) readonly uniform uimage2D right_reservoir_rng_seeds_tex;
 layout(binding = 44, rgba32ui) readonly uniform uimage2D right_reservoir_path_record_tex;
 
-layout(binding = 45, color_target_format) uniform image2D left_output_color;
-layout(binding = 46, color_target_format) uniform image2D right_output_color;
+layout(binding = 45, rgba16f) uniform image2D left_output_color;
+layout(binding = 46, rgba16f) uniform image2D right_output_color;
 layout(binding = 47, r32ui) uniform uimage2D pair_lineage;
 layout(binding = 48) uniform sampler2D left_emission_tex;
 layout(binding = 49) uniform sampler2D right_emission_tex;

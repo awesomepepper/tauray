@@ -21,9 +21,7 @@ layout(push_constant) uniform push_constant_buffer
 layout(local_size_x = DISPATCH_WIDTH, local_size_y = DISPATCH_HEIGHT) in;
 
 layout(binding = 16, rgba32f) writeonly uniform image2D out_color;
-#ifdef DEMODULATE_OUTPUT
-layout(binding = 17, reflection_target_format) writeonly uniform image2D out_length;
-#endif
+layout(binding = 17, rg32f) writeonly uniform image2D out_length;
 
 #include "restir_core.glsl"
 
@@ -131,11 +129,8 @@ void sample_path_nee_leaf(
     if(isnan(resampling_weight) || isinf(resampling_weight) ||
        resampling_weight < 0.0f)
         resampling_weight = 0.0f;
-    if(isnan(target_function_value) || isinf(target_function_value) ||
-       target_function_value < 0.0f)
-        target_function_value = 0.0f;
 
-    if(update_reservoir_trusted(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
+    if(update_reservoir(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
     {
         r.output_sample = candidate;
         out_value = output_color_function(primary_bsdf, value);
@@ -166,18 +161,6 @@ bool sample_path_bsdf_bounce(
     float bsdf_pdf = 0;
     float bsdf_mis_pdf = 0;
     ggx_bsdf_sample_lobe(u, src.tview, src.mat, tdir, lobes, bsdf_pdf, bsdf_mis_pdf, sampled_lobe);
-    float tdir_length2 = dot(tdir, tdir);
-    vec4 lobe_values = vec4(
-        lobes.transmission, lobes.diffuse,
-        lobes.dielectric_reflection, lobes.metallic_reflection
-    );
-    if(!restir_finite_vec3(tdir) ||
-       !restir_finite_float(tdir_length2) || tdir_length2 <= 1e-20f ||
-       !restir_finite_float(bsdf_pdf) || bsdf_pdf < 0.0f ||
-       !restir_finite_float(bsdf_mis_pdf) || bsdf_mis_pdf < 0.0f ||
-       any(isnan(lobe_values)) || any(isinf(lobe_values)) ||
-       any(lessThan(lobe_values, vec4(0.0f))))
-        return false;
     vec3 dir = src.tbn * tdir;
 
     if(candidate.head_length + candidate.tail_length == 0)
@@ -205,10 +188,8 @@ bool sample_path_bsdf_bounce(
         // dst is only part of the generate_bsdf_vertex contract when the ray
         // reaches a surface from which the path can continue. Terminal point
         // lights and misses intentionally leave it undefined.
-        float segment_length = bounces ? distance(src.pos, dst.pos) : 0.0f;
-        float inv_len = bounces && self_intersect != 0 &&
-            segment_length > 1e-20f ?
-            float(self_intersect) / segment_length : 0.0f;
+        float inv_len = bounces ?
+            1.0f / distance(src.pos, dst.pos) * self_intersect : 0.0f;
         vec2 lengths = sampled_lobe == MATERIAL_LOBE_DIFFUSE ? vec2(inv_len, 0) : vec2(0, inv_len);
         imageStore(out_length, ivec2(gl_GlobalInvocationID.xy), vec4(lengths, 0, 0));
     }
@@ -221,11 +202,6 @@ bool sample_path_bsdf_bounce(
     {
         nee_pdf = 0;
         bsdf_pdf = 1;
-        // Delta events use a discrete probability whose factor has already
-        // been applied to the lobe value.  Give MIS the same unit sentinel;
-        // leaving bsdf_mis_pdf at zero made the only valid technique evaluate
-        // 0/(0+0), so mirror/straight-through paths were never selected.
-        bsdf_mis_pdf = 1;
     }
 
     path_pdf *= bsdf_pdf;
@@ -290,24 +266,16 @@ bool sample_path_bsdf_bounce(
     vec3 value = total_throughput * vertex.radiance_estimate;
     float target_function_value = target_function(primary_bsdf, value); // p^(X_i)
 
-    float mis_denominator = CANONICAL_SAMPLES *
-        (bsdf_mis_pdf + nee_pdf);
-    float resampling_mis_weight = mis_denominator > 0.0f ?
-        bsdf_mis_pdf / mis_denominator : 0.0f; // m_i(X_i)
+    float resampling_mis_weight = bsdf_mis_pdf / (CANONICAL_SAMPLES * bsdf_mis_pdf + CANONICAL_SAMPLES * nee_pdf); // m_i(X_i)
 #ifdef USE_PRIMARY_SAMPLE_SPACE
     float ucw = 1.0f;
 #else
     float ucw = 1.0f / path_pdf;
 #endif
     float resampling_weight = resampling_mis_weight * target_function_value * ucw; // w_i
-    if(isnan(resampling_weight) || isinf(resampling_weight) ||
-       resampling_weight < 0.0f)
-        resampling_weight = 0.0f;
-    if(isnan(target_function_value) || isinf(target_function_value) ||
-       target_function_value < 0.0f)
-        target_function_value = 0.0f;
+    if(isnan(resampling_weight)) resampling_weight = 0;
 
-    if(update_reservoir_trusted(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
+    if(update_reservoir(generate_single_uniform_random(ris_seed), r, target_function_value, resampling_weight, 1.0f))
     {
         r.output_sample = candidate;
         out_value = output_color_function(primary_bsdf, value);

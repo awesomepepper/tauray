@@ -3,15 +3,10 @@
 
 #ifndef MAX_SOBOL_BOUNCES
 #ifdef MAX_BOUNCES
-// Path tracing consumes two uvec4 dimension groups per surface: one for NEE
-// and one for the BSDF continuation. The lookup table contains eight groups
-// (32 scalar dimensions), so count sampling events rather than path vertices.
-// The previous definition switched to the PCG fallback after only half of the
-// dimensions that were actually available.
-#if MAX_BOUNCES > 4
+#if MAX_BOUNCES > 8
 #define MAX_SOBOL_BOUNCES 8
 #else
-#define MAX_SOBOL_BOUNCES (MAX_BOUNCES * 2)
+#define MAX_SOBOL_BOUNCES MAX_BOUNCES
 #endif
 #else
 #define MAX_SOBOL_BOUNCES 1

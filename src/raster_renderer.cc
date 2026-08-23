@@ -101,9 +101,7 @@ void raster_renderer::init_common_resources()
         depth_block_targets.push_back(mv_target.depth);
         gbuffer_block_targets.push_back(mv_target);
     }
-    envmap.emplace(
-        d, *scene_update, color_block_targets, opt.transparent_background
-    );
+    envmap.emplace(d, *scene_update, color_block_targets);
     if(opt.z_pre_pass)
     {
         z_pass.emplace(d, *scene_update, depth_block_targets);

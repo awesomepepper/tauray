@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string_view>
 
-namespace tr
+namespace
 {
 
 const char* get_storage_image_format_qualifier(vk::Format format)
@@ -30,6 +30,11 @@ const char* get_storage_image_format_qualifier(vk::Format format)
     default: return nullptr;
     }
 }
+
+}
+
+namespace tr
+{
 
 size_t gbuffer_target::entry_count() const
 {

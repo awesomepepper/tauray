@@ -8,14 +8,14 @@
 
 layout (local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
-layout(binding = 0, color_target_format) uniform image2DArray current_color;
-layout(binding = 1, normal_target_format) uniform readonly image2DArray current_normal;
-layout(binding = 2, pos_target_format) uniform readonly image2DArray current_pos;
-layout(binding = 3, screen_motion_target_format) uniform readonly image2DArray current_screen_motion;
+layout(binding = 0, rgba16f) uniform image2DArray current_color;
+layout(binding = 1, rg16_snorm) uniform readonly image2DArray current_normal;
+layout(binding = 2, rgba32f) uniform readonly image2DArray current_pos;
+layout(binding = 3, rg32f) uniform readonly image2DArray current_screen_motion;
 
-layout(binding = 4, color_target_format) uniform readonly image2DArray previous_color;
-layout(binding = 5, normal_target_format) uniform readonly image2DArray previous_normal;
-layout(binding = 6, pos_target_format) uniform readonly image2DArray previous_pos;
+layout(binding = 4, rgba16f) uniform readonly image2DArray previous_color;
+layout(binding = 5, rg16_snorm) uniform readonly image2DArray previous_normal;
+layout(binding = 6, rgba32f) uniform readonly image2DArray previous_pos;
 
 layout(push_constant) uniform push_constant_buffer
 {
@@ -23,41 +23,13 @@ layout(push_constant) uniform push_constant_buffer
     float temporal_ratio;
 } control;
 
-bool load_history_sample(
-    ivec3 q,
-    vec3 current_position,
-    vec3 current_normal_value,
-    out vec4 color
-){
-    color = vec4(0.0f);
-    if(any(lessThan(q.xy, ivec2(0))) ||
-       any(greaterThanEqual(q.xy, control.size)))
-        return false;
-
-    vec3 old_position = imageLoad(previous_pos, q).xyz;
-    vec3 old_normal = unpack_gbuffer_normal(
-        imageLoad(previous_normal, q).xy
-    );
-    vec3 delta = current_position - old_position;
-    if(any(isnan(old_position)) || any(isinf(old_position)) ||
-       any(isnan(old_normal)) || any(isinf(old_normal)) ||
-       dot(old_normal, current_normal_value) <= COS_LIMIT ||
-       dot(delta, delta) >= SQRD_DIST_LIMIT)
-        return false;
-
-    color = imageLoad(previous_color, q);
-    return true;
-}
-
 void main()
 {
     ivec3 p = ivec3(gl_GlobalInvocationID.xyz);
 
     if(all(lessThan(p.xy, control.size)))
     {
-        vec2 motion = imageLoad(current_screen_motion, p).xy;
-        if(any(isnan(motion)) || any(isinf(motion)))
-            return;
+        vec2 motion = vec2(imageLoad(current_screen_motion,p));
         motion.y = 1.f - motion.y;
         motion = motion * vec2(control.size) - vec2(0.5);
 
@@ -71,19 +43,39 @@ void main()
         vec3 curr_normal = unpack_gbuffer_normal(imageLoad(current_normal, p).xy);
         vec3 curr_pos = imageLoad(current_pos, p).xyz;
 
-        vec4 tl, tr, bl, br;
-        bool keep_tl = load_history_sample(
-            tl_sample, curr_pos, curr_normal, tl
-        );
-        bool keep_tr = load_history_sample(
-            tr_sample, curr_pos, curr_normal, tr
-        );
-        bool keep_bl = load_history_sample(
-            bl_sample, curr_pos, curr_normal, bl
-        );
-        bool keep_br = load_history_sample(
-            br_sample, curr_pos, curr_normal, br
-        );
+        //Discard samples
+        vec3 prev_curr = curr_pos - imageLoad(previous_pos, tl_sample).xyz;
+        bool keep_tl =
+            all(lessThan(tl_sample.xy, control.size))
+            && all(greaterThanEqual(tl_sample.xy, ivec2(0)))
+            && dot(unpack_gbuffer_normal(imageLoad(previous_normal, tl_sample).xy), curr_normal) > COS_LIMIT
+            && dot(prev_curr, prev_curr) < SQRD_DIST_LIMIT;
+
+        prev_curr = curr_pos - imageLoad(previous_pos, tr_sample).xyz;
+        bool keep_tr =
+            all(lessThan(tr_sample.xy, control.size))
+            && all(greaterThanEqual(tr_sample.xy, ivec2(0)))
+            && dot(unpack_gbuffer_normal(imageLoad(previous_normal, tr_sample).xy), curr_normal) > COS_LIMIT
+            && dot(prev_curr, prev_curr) < SQRD_DIST_LIMIT;
+
+        prev_curr = curr_pos - imageLoad(previous_pos, bl_sample).xyz;
+        bool keep_bl =
+            all(lessThan(bl_sample.xy, control.size))
+            && all(greaterThanEqual(bl_sample.xy, ivec2(0)))
+            && dot(unpack_gbuffer_normal(imageLoad(previous_normal, bl_sample).xy), curr_normal) > COS_LIMIT
+            && dot(prev_curr, prev_curr) < SQRD_DIST_LIMIT;
+
+        prev_curr = curr_pos - imageLoad(previous_pos, br_sample).xyz;
+        bool keep_br =
+            all(lessThan(br_sample.xy, control.size))
+            && all(greaterThanEqual(br_sample.xy, ivec2(0)))
+            && dot(unpack_gbuffer_normal(imageLoad(previous_normal, br_sample).xy), curr_normal) > COS_LIMIT
+            && dot(prev_curr, prev_curr) < SQRD_DIST_LIMIT;
+
+        vec4 tl = keep_tl ? imageLoad(previous_color, tl_sample) : vec4(0);
+        vec4 tr = keep_tr ? imageLoad(previous_color, tr_sample) : vec4(0);
+        vec4 bl = keep_bl ? imageLoad(previous_color, bl_sample) : vec4(0);
+        vec4 br = keep_br ? imageLoad(previous_color, br_sample) : vec4(0);
 
         vec2 q = motion - vec2(tl_sample);
 

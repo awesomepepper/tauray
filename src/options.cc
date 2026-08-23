@@ -2,7 +2,6 @@
 #include "misc.hh"
 #include <cstring>
 #include <cstdlib>
-#include <cerrno>
 #include <iostream>
 #include <algorithm>
 
@@ -95,34 +94,29 @@ void parse_param(const std::string& name, const char*& arg, std::string& param)
 
 int parse_int(const std::string& name, const char*& arg, int min, int max, char end = '\0')
 {
-    errno = 0;
     char* endptr = nullptr;
-    long long parsed = strtoll(arg, &endptr, 10);
-    if(endptr == arg || (*endptr != end && *endptr != '\0'))
+    int result = strtol(arg, &endptr, 10);
+    if(*endptr != end && *endptr != '\0')
         throw option_parse_error(name + " expects integer, got: " + std::string(arg));
-    if(errno == ERANGE || parsed < min || parsed > max)
+    if(result < min || result > max)
         throw option_parse_error(
             name + " expects integer in range [" + std::to_string(min) + ", " +
-            std::to_string(max) + "], got: " +
-            std::string(arg, static_cast<size_t>(endptr - arg))
+            std::to_string(max) + "], got: " + std::to_string(result)
         );
     arg = endptr;
-    return static_cast<int>(parsed);
+    return result;
 }
 
 double parse_float(const std::string& name, const char*& arg, float min, float max, char end = '\0')
 {
-    errno = 0;
     char* endptr = nullptr;
     double result = strtod(arg, &endptr);
-    if(endptr == arg || (*endptr != end && *endptr != '\0'))
+    if(*endptr != end && *endptr != '\0')
         throw option_parse_error(name + " expects number, got: " + std::string(arg));
-    if(!isnan(min) &&
-       (errno == ERANGE || !std::isfinite(result) || result < min || result > max))
+    if((result < min || result > max) && !isnan(min))
         throw option_parse_error(
             name + " expects number in range [" + std::to_string(min) + ", " +
-            std::to_string(max) + "], got: " +
-            std::string(arg, static_cast<size_t>(endptr - arg))
+            std::to_string(max) + "], got: " + std::to_string(result)
         );
     arg = endptr;
     return result;
@@ -130,15 +124,11 @@ double parse_float(const std::string& name, const char*& arg, float min, float m
 
 bool parse_toggle(const std::string& name, const char*& arg, char end = '\0')
 {
-     bool res;
+     bool res = false;
      if(prefix(arg, "on") || prefix(arg, "true") || prefix(arg, "1"))
          res = true;
      else if(prefix(arg, "off") || prefix(arg, "false") || prefix(arg, "0"))
          res = false;
-     else
-         throw option_parse_error(
-             name + " expects on or off, got: " + std::string(arg)
-         );
 
      if(*arg != end && *arg != '\0')
          throw option_parse_error(name + " expects on or off, got: " + std::string(arg));
@@ -150,16 +140,13 @@ void enum_str(
     const std::string& name,
     T& to,
     const char*& arg,
-    const std::vector<std::pair<std::string, T>>& allowed,
-    char end = '\0'
+    const std::vector<std::pair<std::string, T>>& allowed
 ){
     for(const auto& pair: allowed)
     {
-        const size_t length = pair.first.size();
-        if(strncmp(arg, pair.first.c_str(), length) == 0 &&
-           (arg[length] == end || arg[length] == '\0'))
+        if(arg == pair.first)
         {
-            arg += length;
+            arg += pair.first.size();
             to = pair.second;
             return;
         }
@@ -382,7 +369,7 @@ void parse_command_line_options(char** argv, options& opt)
         }
 #define TR_STRUCT_OPT_ENUM(member, type, default, ...) \
         if(check_name ? (prefix(arg, DASHIFY(member)+"=")) : (*arg != '\0')) { \
-            enum_str(DASHIFY(member), s.member, arg, { __VA_ARGS__ }, ','); \
+            enum_str(DASHIFY(member), s.member, arg, { __VA_ARGS__ }); \
             if(*arg == ',') arg++; \
         }
 #define TR_STRUCT_OPT(name, description, ...)\
@@ -469,11 +456,6 @@ void parse_command_line_options(char** argv, options& opt)
 
     if(opt.scene_paths.size() == 0)
         throw option_parse_error("No scene specified!");
-
-    if(opt.russian_roulette != 0.0f && opt.russian_roulette <= 1.0f)
-        throw option_parse_error(
-            "russian-roulette must be zero (disabled) or greater than one"
-        );
 
     // Sanitize options
     // Headless implies replay, since there can be no interactivity
@@ -714,7 +696,7 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
         }
 #define TR_STRUCT_OPT_ENUM(member, type, default, ...) \
         if(check_name ? (id == DASHIFY(member)) : (*arg != '\0')) { \
-            enum_str(DASHIFY(member), s.member, arg, { __VA_ARGS__ }, ','); \
+            enum_str(DASHIFY(member), s.member, arg, { __VA_ARGS__ }); \
             if(*arg == ',') arg++; \
         }
 #define TR_STRUCT_OPT(name, description, ...)\
@@ -1089,7 +1071,7 @@ void print_options(options& opt, bool full)
     { \
         std::cout << DASHIFY(name) << " "; \
         bool first = true; \
-        for(double n: opt.name) \
+        for(int n: opt.name) \
         { \
             if(!first) std::cout << ","; \
             std::cout << n; \

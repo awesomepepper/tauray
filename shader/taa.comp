@@ -6,12 +6,8 @@ layout(local_size_x = 16, local_size_y = 16) in;
 
 layout(binding = 0) uniform sampler2DArray src_tex;
 layout(binding = 1) uniform sampler2DArray history_tex;
-#ifdef TAA_OUTPUT_FORMAT
-layout(binding = 2, TAA_OUTPUT_FORMAT) writeonly uniform image2DArray dst_img;
-#else
-layout(binding = 2) writeonly uniform image2DArray dst_img;
-#endif
-layout(binding = 3, rgba16f) writeonly uniform image2DArray history_out_img;
+layout(binding = 2, rgba32f) writeonly uniform image2DArray dst_img;
+layout(binding = 3, rgba32f) writeonly uniform image2DArray history_out_img;
 layout(binding = 4) uniform sampler2DArray motion_tex;
 #ifdef EDGE_DILATION
 layout(binding = 5) uniform sampler2DArray depth_tex;
@@ -158,16 +154,6 @@ void main()
     // Read current color
     vec4 col = texelFetch(src_tex, p, 0);
     vec4 mapped_col = map_color(col.rgb);
-
-    // alpha == 1 is also the first-frame path.  Return before touching the
-    // newly allocated, undefined history image; multiplying an undefined NaN
-    // by zero in mix() is not guaranteed to recover the current color.
-    if(pc.alpha >= 1.0f)
-    {
-        imageStore(dst_img, ivec3(p.xy, p.z + pc.output_layer), col);
-        imageStore(history_out_img, p, col);
-        return;
-    }
 
     // Read 3x3 neighbor window and look for color ranges
     vec2 axis_ranges[axis_count];

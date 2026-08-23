@@ -95,7 +95,6 @@ void main()
     vec4 sum_reflection = vec4(0,0,0,0);
     vec4 sum_irradiance = vec4(0,0,0,0);
     vec4 sum_diffuse_only = vec4(0,0,0,0);
-    float sum_alpha = 0.0f;
 #if SAMPLES_PER_PASS != 1
     for(int i = 0; i < SAMPLES_PER_PASS; ++i)
 #else
@@ -187,12 +186,6 @@ void main()
         first_hit_material = irradiance_first_material;
 #endif
 #endif
-#ifdef USE_TRANSPARENT_BACKGROUND
-        // Alpha is a stochastic coverage sample just like RGB. Keeping only
-        // the last sample and weighting it as a whole SAMPLES_PER_PASS batch
-        // biases antialiased object silhouettes.
-        sum_alpha += first_hit_material.albedo.a;
-#endif
     }
 
 #ifdef STRICT_IRRADIANCE_ONLY
@@ -204,11 +197,6 @@ void main()
         sum_reflection.rgba / SAMPLES_PER_PASS,
         sum_irradiance.rgba / SAMPLES_PER_PASS,
         sum_diffuse_only.rgba / SAMPLES_PER_PASS,
-#ifdef USE_TRANSPARENT_BACKGROUND
-        sum_alpha / SAMPLES_PER_PASS,
-#else
-        1.0f,
-#endif
         first_hit_vertex,
         first_hit_material
     );

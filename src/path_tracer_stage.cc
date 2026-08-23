@@ -3,9 +3,6 @@
 #include "misc.hh"
 #include "environment_map.hh"
 
-#include <cmath>
-#include <stdexcept>
-
 namespace
 {
 using namespace tr;
@@ -25,19 +22,6 @@ struct push_constant_buffer
 // The minimum maximum size for push constant buffers is 128 bytes in vulkan.
 static_assert(sizeof(push_constant_buffer) <= 128);
 
-unsigned get_path_tracer_pass_count(const path_tracer_stage::options& opt)
-{
-    if(opt.samples_per_pixel <= 0 || opt.samples_per_pass <= 0)
-        throw std::invalid_argument(
-            "Path tracing sample counts must be positive."
-        );
-    if(opt.samples_per_pixel % opt.samples_per_pass != 0)
-        throw std::invalid_argument(
-            "Path tracing samples_per_pixel must be divisible by samples_per_pass."
-        );
-    return unsigned(opt.samples_per_pixel / opt.samples_per_pass);
-}
-
 }
 
 namespace tr
@@ -48,70 +32,17 @@ path_tracer_stage::path_tracer_stage(
     scene_stage& ss,
     const gbuffer_target& output_target,
     const options& opt
-    ):  rt_camera_stage(
+):  rt_camera_stage(
         dev, ss, output_target, opt, "path tracing",
-        get_path_tracer_pass_count(opt)
+        opt.samples_per_pixel / opt.samples_per_pass
     ),
     desc(dev),
     gfx(dev),
-    opt(opt),
-    use_temporal_tables(bool(output_target.screen_motion))
+    opt(opt)
 {
-    if(this->opt.max_ray_depth < 1)
-        throw std::invalid_argument(
-            "Path tracing requires max_ray_depth to be at least one."
-        );
-    if(!std::isfinite(this->opt.min_ray_dist) ||
-       this->opt.min_ray_dist < 0.0f ||
-       this->opt.min_ray_dist >= 1e18f)
-        throw std::invalid_argument(
-            "Path tracing min_ray_dist must be finite, non-negative and "
-            "smaller than the renderer's maximum ray distance."
-        );
-    if(!std::isfinite(this->opt.film_radius) ||
-       this->opt.film_radius < 0.0f ||
-       !std::isfinite(this->opt.indirect_clamping) ||
-       this->opt.indirect_clamping < 0.0f ||
-       !std::isfinite(this->opt.regularization_gamma) ||
-       this->opt.regularization_gamma < 0.0f)
-    {
-        throw std::invalid_argument(
-            "Path tracing filter, clamping and regularization values must be finite and non-negative."
-        );
-    }
-    if(!std::isfinite(this->opt.russian_roulette_delta) ||
-       (this->opt.russian_roulette_delta != 0.0f &&
-        this->opt.russian_roulette_delta <= 1.0f))
-    {
-        throw std::invalid_argument(
-            "Path tracing Russian roulette delta must be zero or finite and greater than one."
-        );
-    }
-    if(this->opt.active_viewport_count == 0 ||
-       output_target.get_size() == uvec2(0) ||
-       output_target.get_layer_count() < this->opt.active_viewport_count)
-    {
-        throw std::invalid_argument(
-            "Path tracing requires a non-empty output with enough viewport layers."
-        );
-    }
-    const uvec2 output_size = output_target.get_size();
-    const unsigned output_layers = output_target.get_layer_count();
-    output_target.visit([&](const render_target& attachment){
-        if(attachment.size != output_size ||
-           attachment.layer_count != output_layers ||
-           attachment.msaa != vk::SampleCountFlagBits::e1)
-        {
-            throw std::invalid_argument(
-                "Path tracing output attachments must have matching size/layers and no MSAA."
-            );
-        }
-    });
-
     shader_source pl_rint("shader/rt_common_point_light.rint");
     shader_source shadow_chit("shader/rt_common_shadow.rchit");
     std::map<std::string, std::string> defines;
-    output_target.get_storage_image_format_defines(defines);
     defines["MAX_BOUNCES"] = std::to_string(opt.max_ray_depth);
     defines["SAMPLES_PER_PASS"] = std::to_string(opt.samples_per_pass);
 
@@ -152,12 +83,8 @@ path_tracer_stage::path_tracer_stage(
 
     get_common_defines(defines);
 
-    std::map<std::string, std::string> rgen_defines = defines;
-    if(use_temporal_tables)
-        rgen_defines["TEMPORAL_TABLE_SET"] = "2";
-
     rt_shader_sources src = {
-        {"shader/path_tracer.rgen", rgen_defines},
+        {"shader/path_tracer.rgen", defines},
         {
             {
                 vk::RayTracingShaderGroupTypeKHR::eTrianglesHitGroup,
@@ -188,12 +115,7 @@ path_tracer_stage::path_tracer_stage(
         }
     };
     desc.add(src);
-    std::vector<descriptor_set_layout*> layouts = {
-        &desc, &ss.get_descriptors()
-    };
-    if(use_temporal_tables)
-        layouts.push_back(&ss.get_temporal_tables());
-    gfx.init(src, layouts);
+    gfx.init(src, {&desc, &ss.get_descriptors()});
 }
 
 void path_tracer_stage::record_command_buffer_pass(
@@ -209,11 +131,9 @@ void path_tracer_stage::record_command_buffer_pass(
         get_descriptors(desc);
         gfx.push_descriptors(cb, desc, 0);
         gfx.set_descriptors(cb, ss->get_descriptors(), 0, 1);
-        if(use_temporal_tables)
-            gfx.set_descriptors(cb, ss->get_temporal_tables(), 0, 2);
     }
 
-    push_constant_buffer control{};
+    push_constant_buffer control;
 
     control.film_radius = opt.film_radius;
     control.russian_roulette_delta = opt.russian_roulette_delta;

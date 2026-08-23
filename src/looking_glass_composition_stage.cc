@@ -43,9 +43,7 @@ looking_glass_composition_stage::looking_glass_composition_stage(
         // Record command buffer
         vk::CommandBuffer cb = begin_graphics();
 
-        input.transition_layout_temporary(
-            cb, vk::ImageLayout::eShaderReadOnlyOptimal
-        );
+        input.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal, true, true);
         output_frames[i].transition_layout_temporary(cb, vk::ImageLayout::eGeneral, true);
         output_frames[i].layout = vk::ImageLayout::eGeneral;
 

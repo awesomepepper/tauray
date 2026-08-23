@@ -41,12 +41,10 @@ layout(binding = 3, set = 0) uniform uniform_buffer_t
     uint frame_counter;
 } uniform_buffer;
 
-layout(binding = 4, set = 0, color_target_format) uniform image2DArray in_color;
+layout(binding = 4, set = 0, rgba16f) uniform image2DArray in_color;
 
-// There can be at most one subgroup per local invocation.  Do not assume a
-// particular subgroup width: implementations with subgroups smaller than 32
-// otherwise index past a fixed eight-element array.
-shared float sum_vec[LOCAL_SIZE * LOCAL_SIZE];
+shared float sum_vec[8];    // Assuming subgroup size of 32, if it's actually larger it's fine. 
+                            // If it's smaller this is a problem.
 #ifdef DIFFUSE_ONLY
 shared vec3 divider;
 #endif
@@ -344,9 +342,8 @@ void main()
     }
 
     // Back substitution
+    if (id >= BUFFER_COUNT - 2) return;
 #ifdef DIFFUSE_ONLY
-    // Every invocation in the workgroup must reach the barriers below. Threads
-    // outside the small R matrix simply participate in synchronization.
 
     const uint r_edge = BUFFER_COUNT - 2;
     for (int i = int(r_edge - 2); i >= 0; --i) // - 
@@ -381,7 +378,6 @@ void main()
         barrier();
     }
 #else
-    if (id >= BUFFER_COUNT - 2) return;
     vec3 x_s[10];
     vec3 x_s2[10];
     const int r_size = 12;

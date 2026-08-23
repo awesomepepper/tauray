@@ -46,7 +46,6 @@ private:
 
     std::vector<gbuffer_target> images;
     std::vector<distribution_params> params;
-    std::vector<bool> blendable_entries;
     timer stitch_timer;
 };
 
