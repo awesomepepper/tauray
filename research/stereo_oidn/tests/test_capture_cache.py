@@ -70,6 +70,38 @@ def test_prepared_cache_binds_command_inputs_and_output_hashes(tmp_path: Path) -
     )
 
 
+def test_center_aov_single_camera_prefix_matches_manifest_output(tmp_path: Path) -> None:
+    experiment = runner.Experiment.__new__(runner.Experiment)
+    experiment.root = tmp_path / "experiment"
+    experiment.width = 2
+    experiment.height = 2
+    experiment.exe = tmp_path / "tauray.exe"
+    experiment.dry_run = False
+    center = experiment.root / "prepared" / "scene" / "center-job"
+    experiment.center_job_dir = lambda scene: center
+    experiment.common_args = lambda scene, frames, camera_count=2: []
+    experiment.prepared_input_fingerprint = lambda scene: "center-inputs"
+    commands: list[list[str]] = []
+
+    def simulate_single_camera_headless(command: list[str], log: Path) -> None:
+        commands.append(command)
+        prefix = Path(next(value.split("=", 1)[1] for value in command if value.startswith("--headless=")))
+        # Tauray appends only the frame number when camera_count=1.
+        Path(f"{prefix}0.raw").write_bytes(
+            b"\0" * (experiment.width * experiment.height * 16)
+        )
+
+    experiment.execute = simulate_single_camera_headless
+    experiment.prepare_center_aov({"name": "scene"}, "albedo")
+
+    directory = center / "aov" / "albedo"
+    expected = directory / "eye_0_0.raw"
+    assert f"--headless={directory / 'eye_0_'}" in commands[0]
+    assert expected.is_file()
+    marker = runner.load_json(directory / "complete.json")
+    assert [record["path"] for record in marker["outputs"]] == ["eye_0_0.raw"]
+
+
 def _experiment_args(
     profile: Path, executable: Path, metrics: Path, output_root: Path
 ) -> argparse.Namespace:

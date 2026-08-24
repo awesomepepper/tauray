@@ -783,7 +783,10 @@ class Experiment:
             str(self.exe),
             f"--renderer={renderer}",
             "--default-value=nan",
-            f"--headless={directory / 'eye_'}",
+            # A single-camera headless render appends only the frame index.
+            # Keep the center manifest's eye_0_0.raw contract by including the
+            # sole camera index in the prefix explicitly.
+            f"--headless={directory / 'eye_0_'}",
         ]
         if renderer == "world-pos":
             command.append(f"--camera-log={directory / 'camera'}")

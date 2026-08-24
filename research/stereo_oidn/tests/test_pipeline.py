@@ -385,12 +385,17 @@ def test_formal_renderer_profile_has_three_held_out_scene_units() -> None:
         )
     )
     scenes = [str(item["name"]) for item in profile["scenes"]]
-    assignment = split_scenes(scenes)
+    assignment = split_scenes(scenes, seed=int(profile["split_seed"]))
     assert len(scenes) == 18
     assert len(profile["seeds"]) == 8
     assert [*assignment.values()].count("train") == 12
     assert [*assignment.values()].count("validation") == 3
     assert [*assignment.values()].count("test") == 3
+    assert sorted(scene for scene, split in assignment.items() if split == "test") == [
+        "bathroom",
+        "cornell-caustic",
+        "kitchen",
+    ]
 
 
 def test_safe_checkpoint_rejects_pickle_extension(tmp_path: Path) -> None:

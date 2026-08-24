@@ -142,7 +142,9 @@ their old behavior.  New profiles are `data/experiments/stereo_oidn_smoke.json`
 The formal profile uses 18 static scenes and eight noisy seeds; the deterministic
 70/15/15 scene split produces 12 train, three validation, and three held-out
 test scenes while keeping the render count close to the original five-scene
-profile.
+profile. Its recorded split seed is `20260858`; pass
+`--split-seed 20260858` to formal preprocessing so the held-out scenes remain
+`bathroom`, `cornell-caustic`, and `kitchen`.
 
 The dataset split unit is the scene, never a frame or seed.  Training supports
 cross-eye dropout and hard-mask erosion, and logs those values in every

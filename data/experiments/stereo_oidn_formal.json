@@ -1,6 +1,6 @@
 {
   "name": "stereo_oidn_formal",
-  "scene_root": "C:/code/scene",
+  "scene_root": "C:/code/scene/gltf-research-scenes",
   "executable": "C:/code/build-tauray-stereo-oidn-three-paths/Release/tauray.exe",
   "metrics_executable": "C:/code/build-tauray-stereo-oidn-three-paths/Release/stereo-v21-metrics.exe",
   "width": 640,
@@ -10,6 +10,7 @@
   "measurement_frames": 32,
   "seeds": [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008],
   "master_seed": 20260824,
+  "split_seed": 20260858,
   "reference_spp": 16384,
   "reference_seeds": [900001, 900002],
   "capture_algorithms": ["B", "C"],
@@ -74,66 +75,64 @@
       "arguments": []
     },
     {
-      "name": "veach-bidir",
-      "path": "{scene_root}/veach-bidir-tauray/scene-v4.pbrt",
-      "zero_disparity_distance": 1,
-      "arguments": []
-    },
-    {
-      "name": "veach-ajar",
-      "path": "{scene_root}/VeachAjar_Tauray_GLTF2_GLTF/VeachAjar_Static.gltf",
-      "zero_disparity_distance": 1,
-      "arguments": []
-    },
-    {
-      "name": "living-room",
-      "path": "{scene_root}/living-room-tauray/scene-v4.pbrt",
-      "zero_disparity_distance": 1,
-      "arguments": []
-    },
-    {
       "name": "bathroom",
-      "path": "{scene_root}/bathroom-tauray/scene-v4-tauray.pbrt",
-      "zero_disparity_distance": 1,
+      "path": "{scene_root}/scenes/bathroom/gltf/bathroom_extended.gltf",
+      "zero_disparity_distance": 2.5,
       "arguments": []
     },
     {
-      "name": "dining-room",
-      "path": "{scene_root}/dining-room-tauray/scene-v4.pbrt",
-      "zero_disparity_distance": 1,
+      "name": "bathroom2",
+      "path": "{scene_root}/scenes/bathroom2/gltf/bathroom2_extended.gltf",
+      "zero_disparity_distance": 48.5,
+      "arguments": []
+    },
+    {
+      "name": "coffee-maker",
+      "path": "{scene_root}/scenes/coffee-maker/gltf/coffee_maker_extended.gltf",
+      "zero_disparity_distance": 1.1,
+      "arguments": []
+    },
+    {
+      "name": "cornell-caustic",
+      "path": "{scene_root}/scenes/cornell-caustic/gltf/cornell_caustic_extended.gltf",
+      "zero_disparity_distance": 5.9,
+      "arguments": []
+    },
+    {
+      "name": "glass-of-water",
+      "path": "{scene_root}/scenes/glass-of-water/gltf/glass_of_water_extended.gltf",
+      "zero_disparity_distance": 43.3,
       "arguments": []
     },
     {
       "name": "kitchen",
-      "path": "{scene_root}/kitchen-tauray/scene-v4.pbrt",
-      "zero_disparity_distance": 1,
+      "path": "{scene_root}/scenes/kitchen/gltf/kitchen_extended.gltf",
+      "zero_disparity_distance": 5.8,
+      "arguments": []
+    },
+    {
+      "name": "living-room-2",
+      "path": "{scene_root}/scenes/living-room-2/gltf/living_room_2_extended.gltf",
+      "zero_disparity_distance": 4.8,
+      "arguments": []
+    },
+    {
+      "name": "modern-hall",
+      "path": "{scene_root}/scenes/modern-hall/gltf/modern_hall_extended.gltf",
+      "zero_disparity_distance": 5.8,
       "arguments": []
     },
     {
       "name": "staircase",
-      "path": "{scene_root}/staircase-tauray/scene-v4.pbrt",
-      "zero_disparity_distance": 1,
+      "path": "{scene_root}/scenes/staircase/gltf/staircase_extended.gltf",
+      "zero_disparity_distance": 4.5,
       "arguments": []
     },
     {
-      "name": "water-caustic",
-      "path": "{scene_root}/water-caustic-tauray/scene-v4.pbrt",
-      "zero_disparity_distance": 1,
+      "name": "veach-ajar",
+      "path": "{scene_root}/scenes/veach-ajar/gltf/veach_ajar_extended.gltf",
+      "zero_disparity_distance": 7.1,
       "arguments": []
-    },
-    {
-      "name": "volumetric-caustic",
-      "path": "{scene_root}/volumetric-caustic-tauray/scene-v4.pbrt",
-      "zero_disparity_distance": 1,
-      "arguments": []
-    },
-    {
-      "name": "main-sponza",
-      "path": "{scene_root}/main_sponza/main_sponza/NewSponza_Main_glTF_003.gltf",
-      "zero_disparity_distance": 1,
-      "arguments": [
-        "--envmap={scene_root}/main_sponza/main_sponza/textures/kloppenheim_05_4k.hdr"
-      ]
     }
   ]
 }
