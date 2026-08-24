@@ -10,8 +10,9 @@
   "measurement_frames": 32,
   "seeds": [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008],
   "master_seed": 20260824,
-  "split_seed": 20260858,
+  "split_seed": 20260027,
   "reference_spp": 16384,
+  "reference_chunk_spp": 256,
   "reference_seeds": [900001, 900002],
   "capture_algorithms": ["B", "C"],
   "request_exact_center": true,
@@ -39,9 +40,9 @@
       "arguments": []
     },
     {
-      "name": "pbrt-features",
-      "path": "{repo}/test/pbrt/features.pbrt",
-      "zero_disparity_distance": 4,
+      "name": "cornell-box",
+      "path": "{scene_root}/scenes/cornell-box/gltf/cornell_box_extended.gltf",
+      "zero_disparity_distance": 6.9,
       "arguments": []
     },
     {

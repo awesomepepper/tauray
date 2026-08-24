@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import array
 import csv
 import hashlib
 import json
@@ -107,6 +108,25 @@ def safe_remove_tree(path: Path, experiment_root: Path) -> None:
 
 def expected_raw(path: Path, width: int, height: int) -> bool:
     return path.is_file() and path.stat().st_size == width * height * 16
+
+
+def finite_raw(path: Path, width: int, height: int) -> bool:
+    """Validate every FP32 component of a Tauray RGBA RAW image."""
+
+    if not expected_raw(path, width, height):
+        return False
+    try:
+        with path.open("rb") as source:
+            while block := source.read(1024 * 1024):
+                values = array.array("f")
+                values.frombytes(block)
+                if sys.byteorder != "little":
+                    values.byteswap()
+                if any(not math.isfinite(value) for value in values):
+                    return False
+    except (OSError, ValueError):
+        return False
+    return True
 
 
 def expected_status(path: Path, width: int, height: int) -> bool:
@@ -256,6 +276,19 @@ class Experiment:
             raise ExperimentError("width and height must be at least two")
         if self.warmup < 0 or self.measurement < 1:
             raise ExperimentError("invalid warmup/measurement frame count")
+        reference_spp = int(self.config["reference_spp"])
+        reference_chunk_spp = int(
+            self.config.get("reference_chunk_spp", reference_spp)
+        )
+        if (
+            reference_spp < 1
+            or reference_chunk_spp < 1
+            or reference_chunk_spp > reference_spp
+            or reference_spp % reference_chunk_spp != 0
+        ):
+            raise ExperimentError(
+                "reference_chunk_spp must be a positive divisor of reference_spp"
+            )
         if not self.exe.is_file():
             raise ExperimentError(f"Tauray executable not found: {self.exe}")
         if not self.metrics_exe.is_file():
@@ -617,14 +650,25 @@ class Experiment:
         complete = directory / "complete.json"
         prefix = directory / "eye_"
         seeds = self.config.get("reference_seeds", [900001, 900002])
+        reference_spp = int(self.config["reference_spp"])
+        chunk_spp = int(self.config.get("reference_chunk_spp", reference_spp))
+        chunk_count = reference_spp // chunk_spp
         command = [
             str(self.exe),
             "--preset=reference",
-            f"--samples-per-pixel={int(self.config['reference_spp'])}",
+            f"--samples-per-pixel={chunk_spp}",
             "--film=point",
             f"--rng-seed={int(seeds[split])}",
             f"--headless={prefix}",
         ] + self.common_args(scene, 1)
+        if chunk_count > 1:
+            # Accumulate all but the final chunk without presenting or saving
+            # them. Tauray's static headless path preserves this explicitly
+            # requested warmup accumulation and emits only the final total.
+            command[-1:-1] = [
+                f"--warmup-frames={chunk_count - 1}",
+                "--accumulation=on",
+            ]
         input_fingerprint = self.prepared_input_fingerprint(scene)
         if prepared_cache_valid(
             complete,
@@ -632,7 +676,7 @@ class Experiment:
             command=command,
             input_fingerprint=input_fingerprint,
             outputs=outputs,
-        ):
+        ) and all(finite_raw(path, self.width, self.height) for path in outputs):
             return
         safe_remove_tree(directory, self.root)
         directory.mkdir(parents=True)
@@ -641,6 +685,10 @@ class Experiment:
             return
         if not all(expected_raw(path, self.width, self.height) for path in outputs):
             raise ExperimentError(f"reference output is incomplete: {directory}")
+        if not all(finite_raw(path, self.width, self.height) for path in outputs):
+            raise ExperimentError(
+                f"reference output contains non-finite values: {directory}"
+            )
         write_prepared_complete(
             complete,
             kind=f"reference-{split}",

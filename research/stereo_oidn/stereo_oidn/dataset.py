@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import random
-from collections import Counter
+from collections import Counter, OrderedDict
+from numbers import Integral
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -15,6 +17,7 @@ from .io import DATASET_SCHEMA, PipelineError, read_manifest, verify_file_record
 
 SPLIT_NAMES = ("train", "validation", "test")
 REUSE_MODES = ("off", "on")
+DEFAULT_GEOMETRY_CACHE_SIZE = 1
 
 
 def _seed_from_text(seed: int, text: str) -> int:
@@ -166,7 +169,14 @@ def verify_dataset_archives(
 
 
 class StereoDataset:
-    """Lazy NumPy dataset backed by per-sample and per-scene NPZ archives."""
+    """Lazy NumPy dataset backed by per-sample and per-scene NPZ archives.
+
+    Geometry archives are large and usually shared only by the reuse-off/on
+    pair for one scene/seed/frame. Keep a small per-process LRU rather than one
+    entry for every sample ever visited. A capacity of one retains immediate
+    pair/repeated-sample reuse while bounding geometry memory per DataLoader
+    worker. Set ``geometry_cache_size=0`` to disable geometry caching.
+    """
 
     def __init__(
         self,
@@ -175,11 +185,18 @@ class StereoDataset:
         split: str,
         reuse: str | None = None,
         verify_hashes: bool = False,
+        geometry_cache_size: int = DEFAULT_GEOMETRY_CACHE_SIZE,
     ) -> None:
         if split not in SPLIT_NAMES:
             raise PipelineError(f"unknown split {split!r}")
         if reuse is not None and reuse not in REUSE_MODES:
             raise PipelineError(f"unknown reuse mode {reuse!r}")
+        if isinstance(geometry_cache_size, bool) or not isinstance(
+            geometry_cache_size, Integral
+        ):
+            raise PipelineError("geometry_cache_size must be a non-negative integer")
+        if geometry_cache_size < 0:
+            raise PipelineError("geometry_cache_size must be a non-negative integer")
         self.manifest_path = Path(manifest_path).resolve()
         self.manifest = read_manifest(self.manifest_path, DATASET_SCHEMA)
         all_samples = self.manifest.get("samples")
@@ -192,9 +209,32 @@ class StereoDataset:
             if sample["split"] == split and (reuse is None or sample["reuse"] == reuse)
         ]
         self.verify_hashes = verify_hashes
+        self.geometry_cache_size = int(geometry_cache_size)
         self._verified: set[Path] = set()
         self._static_cache: dict[Path, dict[str, np.ndarray]] = {}
-        self._geometry_cache: dict[Path, dict[str, np.ndarray]] = {}
+        self._geometry_cache: OrderedDict[Path, dict[str, np.ndarray]] = OrderedDict()
+        self._cache_owner_pid = os.getpid()
+
+    def __getstate__(self) -> dict[str, Any]:
+        """Start spawned DataLoader workers with independent empty caches."""
+
+        state = dict(self.__dict__)
+        state["_verified"] = set()
+        state["_static_cache"] = {}
+        state["_geometry_cache"] = OrderedDict()
+        state["_cache_owner_pid"] = -1
+        return state
+
+    def _ensure_process_local_caches(self) -> None:
+        """Discard inherited cache state after a fork or process spawn."""
+
+        process_id = os.getpid()
+        if process_id == self._cache_owner_pid:
+            return
+        self._verified = set()
+        self._static_cache = {}
+        self._geometry_cache = OrderedDict()
+        self._cache_owner_pid = process_id
 
     def __len__(self) -> int:
         return len(self.samples)
@@ -219,7 +259,22 @@ class StereoDataset:
         except (OSError, ValueError) as error:
             raise PipelineError(f"cannot load NPZ archive {path}: {error}") from error
 
+    def _load_geometry_archive(self, path: Path) -> dict[str, np.ndarray]:
+        cached = self._geometry_cache.get(path)
+        if cached is not None:
+            self._geometry_cache.move_to_end(path)
+            return cached
+
+        arrays = self._load_archive(path)
+        if self.geometry_cache_size > 0:
+            self._geometry_cache[path] = arrays
+            self._geometry_cache.move_to_end(path)
+            while len(self._geometry_cache) > self.geometry_cache_size:
+                self._geometry_cache.popitem(last=False)
+        return arrays
+
     def __getitem__(self, index: int) -> dict[str, Any]:
+        self._ensure_process_local_caches()
         record = self.samples[index]
         static_path = self._archive_path(record["static_archive"])
         if static_path not in self._static_cache:
@@ -228,9 +283,7 @@ class StereoDataset:
         arrays = dict(self._static_cache[static_path])
         if "geometry_archive" in record:
             geometry_path = self._archive_path(record["geometry_archive"])
-            if geometry_path not in self._geometry_cache:
-                self._geometry_cache[geometry_path] = self._load_archive(geometry_path)
-            arrays.update(self._geometry_cache[geometry_path])
+            arrays.update(self._load_geometry_archive(geometry_path))
         arrays.update(self._load_archive(sample_path))
         arrays.update(
             {
@@ -263,6 +316,7 @@ def stereo_collate(samples: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 
 
 __all__ = [
+    "DEFAULT_GEOMETRY_CACHE_SIZE",
     "REUSE_MODES",
     "SPLIT_NAMES",
     "StereoDataset",

@@ -1820,7 +1820,12 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
         {
             if(!opt.skip_render && (int)i >= opt.skip_frames)
             {
-                rr->reset_accumulation();
+                // Static headless renders may use warmup frames to split a
+                // large reference sample count into watchdog-safe dispatches.
+                // Preserve that explicitly requested accumulation, while
+                // keeping animation and camera-replay frames independent.
+                if(!opt.accumulation || is_animated || camera_replay)
+                    rr->reset_accumulation();
                 rr->render();
                 if(opt.timing) ctx.get_timing().print_last_trace(opt.trace);
             }

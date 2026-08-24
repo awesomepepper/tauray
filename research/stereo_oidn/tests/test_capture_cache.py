@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import struct
 import subprocess
 from pathlib import Path
 
@@ -68,6 +69,62 @@ def test_prepared_cache_binds_command_inputs_and_output_hashes(tmp_path: Path) -
         input_fingerprint="inputs-b",
         outputs=[left, right],
     )
+
+
+def test_reference_chunking_accumulates_and_rejects_nonfinite_cache(
+    tmp_path: Path,
+) -> None:
+    experiment = runner.Experiment.__new__(runner.Experiment)
+    experiment.root = tmp_path / "experiment"
+    experiment.width = 2
+    experiment.height = 2
+    experiment.exe = tmp_path / "tauray.exe"
+    experiment.dry_run = False
+    experiment.config = {
+        "reference_spp": 8,
+        "reference_chunk_spp": 2,
+        "reference_seeds": [11, 13],
+    }
+    experiment.common_args = lambda scene, frames: [
+        "--accumulation=off",
+        "scene.gltf",
+    ]
+    experiment.prepared_input_fingerprint = lambda scene: "reference-inputs"
+    commands: list[list[str]] = []
+
+    def simulate_reference(command: list[str], log: Path) -> None:
+        commands.append(command)
+        pixels = struct.pack("<16f", *([1.0] * 16))
+        for output in experiment.reference_pair({"name": "scene"}, 0):
+            output.write_bytes(pixels)
+
+    experiment.execute = simulate_reference
+    scene = {"name": "scene"}
+    experiment.prepare_reference(scene, 0)
+
+    command = commands[0]
+    assert "--samples-per-pixel=2" in command
+    assert "--warmup-frames=3" in command
+    assert command.index("--accumulation=on") > command.index(
+        "--accumulation=off"
+    )
+    outputs = experiment.reference_pair(scene, 0)
+    assert all(runner.finite_raw(path, 2, 2) for path in outputs)
+
+    # A hash-consistent cache marker must not bless NaN reference targets.
+    outputs[0].write_bytes(struct.pack("<16f", float("nan"), *([1.0] * 15)))
+    directory = experiment.prepared_dir(scene) / "reference-0"
+    runner.write_prepared_complete(
+        directory / "complete.json",
+        kind="reference-0",
+        directory=directory,
+        command=command,
+        input_fingerprint="reference-inputs",
+        outputs=outputs,
+    )
+    experiment.prepare_reference(scene, 0)
+    assert len(commands) == 2
+    assert all(runner.finite_raw(path, 2, 2) for path in outputs)
 
 
 def test_center_aov_single_camera_prefix_matches_manifest_output(tmp_path: Path) -> None:
