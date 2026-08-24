@@ -105,6 +105,10 @@ private:
         unsigned target_eye,
         bool hash_only = false
     );
+    void dispatch_confidence_commit(
+        vk::CommandBuffer cmd,
+        unsigned target_eye
+    );
     void dispatch_fallback_verification(
         vk::CommandBuffer cmd,
         uint32_t frame_index,
@@ -125,6 +129,8 @@ private:
     push_descriptor_set correspondence_set;
     compute_pipeline fusion_pipeline;
     push_descriptor_set fusion_set;
+    compute_pipeline confidence_commit_pipeline;
+    push_descriptor_set confidence_commit_set;
     compute_pipeline fallback_verification_pipeline;
     push_descriptor_set fallback_verification_set;
     sampler nearest_sampler;

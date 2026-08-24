@@ -39,6 +39,7 @@
 #include <thread>
 #include <numeric>
 #include <filesystem>
+#include <limits>
 #include <sstream>
 
 namespace fs = std::filesystem;
@@ -146,6 +147,45 @@ void validate_camera_projection(const camera& cam, const mat4& expected)
 }
 
 } // namespace
+
+std::set<uint32_t> parse_capture_frames(
+    const std::string& specification,
+    const char* option_name
+){
+    std::set<uint32_t> result;
+    if(specification.empty()) return result;
+
+    auto reject = [&](const std::string& token) -> void {
+        throw std::runtime_error(
+            std::string("Invalid ") + option_name + " value: " +
+            (token.empty() ? "<empty>" : token)
+        );
+    };
+    if(specification.back() == ',') reject("");
+
+    std::stringstream frames(specification);
+    std::string token;
+    while(std::getline(frames, token, ','))
+    {
+        if(token.empty() || token.front() == '-') reject(token);
+
+        size_t consumed = 0;
+        uint64_t value = 0;
+        try
+        {
+            value = std::stoull(token, &consumed);
+        }
+        catch(const std::exception&)
+        {
+            reject(token);
+        }
+        if(consumed != token.size() ||
+           value > std::numeric_limits<uint32_t>::max())
+            reject(token);
+        result.insert(uint32_t(value));
+    }
+    return result;
+}
 
 struct throttler
 {
@@ -491,6 +531,21 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
     // this validation here in addition to the pre-context check in main().
     validate_oidn_options(opt);
     validate_mrwskp_options(opt);
+    const bool stereo_oidn_capture_requested =
+        !opt.stereo_oidn.capture_directory.empty() ||
+        !opt.stereo_oidn.capture_frames.empty() ||
+        opt.stereo_oidn.capture_center;
+    const auto* requested_renderer =
+        std::get_if<options::basic_pipeline_type>(&opt.renderer);
+    if(stereo_oidn_capture_requested &&
+       (!requested_renderer ||
+        *requested_renderer != options::STEREO_RESTIR_V21))
+    {
+        throw std::runtime_error(
+            "--stereo-oidn capture options require "
+            "--renderer=stereo-restir-v2.1"
+        );
+    }
 
     tonemap_stage::options tonemap;
     tonemap.tonemap_operator = opt.tonemap;
@@ -616,21 +671,9 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
         result.albedo_epsilon = opt.wskp.albedo_epsilon;
         result.temporal = opt.wskp_temporal;
         result.capture_directory = opt.wskp.capture_directory;
-        if(!opt.wskp.capture_frames.empty())
-        {
-            std::stringstream frames(opt.wskp.capture_frames);
-            std::string token;
-            while(std::getline(frames, token, ','))
-            {
-                size_t consumed = 0;
-                unsigned long value = std::stoul(token, &consumed);
-                if(consumed != token.size())
-                    throw std::runtime_error(
-                        "Invalid --wskp-capture-frames value: " + token
-                    );
-                result.capture_frames.insert(uint32_t(value));
-            }
-        }
+        result.capture_frames = parse_capture_frames(
+            opt.wskp.capture_frames, "--wskp-capture-frames"
+        );
         result.radiance_albedo_input =
             opt.wskp_input == options::wskp_input_mode::RADIANCE_ALBEDO;
         result.bmfr_albedo_removed_input =
@@ -913,21 +956,9 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.restir_options.shade_fake_indirect = *rtype == options::RESTIR_HYBRID && has_sh_grids;
                 re_opt.capture_directory = opt.restir.capture_directory;
                 re_opt.capture_albedo_epsilon = opt.wskp.albedo_epsilon;
-                if(!opt.restir.capture_frames.empty())
-                {
-                    std::stringstream frames(opt.restir.capture_frames);
-                    std::string token;
-                    while(std::getline(frames, token, ','))
-                    {
-                        size_t consumed = 0;
-                        unsigned long value = std::stoul(token, &consumed);
-                        if(consumed != token.size())
-                            throw std::runtime_error(
-                                "Invalid --restir.capture-frames value: " + token
-                            );
-                        re_opt.capture_frames.insert(uint32_t(value));
-                    }
-                }
+                re_opt.capture_frames = parse_capture_frames(
+                    opt.restir.capture_frames, "--restir.capture-frames"
+                );
 
                 if(opt.taa.sequence_length > 1)
                     re_opt.taa_options = taa;
@@ -1142,6 +1173,48 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.status_output = opt.stereo_restir_v21.status_output;
                 re_opt.global_seed = uint32_t(opt.rng_seed);
                 re_opt.recentering_distance = opt.camera_recentering_distance;
+
+                if(opt.stereo_oidn.capture_directory.empty() &&
+                   (!opt.stereo_oidn.capture_frames.empty() ||
+                    opt.stereo_oidn.capture_center))
+                {
+                    throw std::runtime_error(
+                        "--stereo-oidn.capture-directory is required when "
+                        "--stereo-oidn.capture-frames or "
+                        "--stereo-oidn.capture-center is set"
+                    );
+                }
+                if(!opt.stereo_oidn.capture_directory.empty())
+                {
+                    stereo_oidn_capture_stage::options capture_opt;
+                    capture_opt.output_directory =
+                        opt.stereo_oidn.capture_directory;
+                    capture_opt.selected_frames = parse_capture_frames(
+                        opt.stereo_oidn.capture_frames,
+                        "--stereo-oidn.capture-frames"
+                    );
+                    capture_opt.capture_center =
+                        opt.stereo_oidn.capture_center;
+                    capture_opt.stereo_reuse = re_opt.stereo_reuse;
+                    capture_opt.temporal_reuse =
+                        re_opt.restir_options.temporal_reuse;
+                    capture_opt.wskp_enabled =
+                        opt.denoiser == options::denoiser_type::WSKP;
+                    capture_opt.taa_enabled = opt.taa.sequence_length > 1;
+                    capture_opt.global_seed = re_opt.global_seed;
+                    capture_opt.max_bounces =
+                        re_opt.restir_options.max_bounces;
+                    capture_opt.canonical_samples =
+                        re_opt.restir_options.canonical_samples;
+                    capture_opt.spatial_samples =
+                        re_opt.restir_options.spatial_samples;
+                    capture_opt.native_passes =
+                        re_opt.restir_options.passes;
+                    capture_opt.recentering_distance =
+                        re_opt.recentering_distance;
+                    capture_opt.shift_mapping = "hybrid-shift";
+                    re_opt.capture_options = capture_opt;
+                }
 
                 if(opt.denoiser == options::denoiser_type::WSKP)
                     re_opt.wskp_options = get_wskp_options();

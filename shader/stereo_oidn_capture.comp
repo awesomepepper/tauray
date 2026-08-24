@@ -1,0 +1,87 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+#include "gbuffer.glsl"
+
+layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+
+layout(binding = 0, set = 0, rgba16f) uniform readonly image2DArray in_beauty;
+layout(binding = 1, set = 0, rgba16f) uniform readonly image2DArray in_albedo;
+layout(binding = 2, set = 0, rg16_snorm) uniform readonly image2DArray in_normal;
+layout(binding = 3, set = 0, rg16_snorm) uniform readonly image2DArray in_flat_normal;
+layout(binding = 4, set = 0) uniform sampler2DArray in_depth;
+layout(binding = 5, set = 0, rgba8) uniform readonly image2DArray in_material;
+layout(binding = 6, set = 0, rg32ui) uniform readonly uimage2DArray in_surface_key;
+layout(binding = 7, set = 0, r16f) uniform readonly image2DArray in_confidence;
+layout(binding = 8, set = 0, std430) writeonly buffer capture_buffer_t
+{
+    uint values[];
+} capture;
+
+layout(push_constant) uniform push_constant_buffer_t
+{
+    ivec2 size;
+} control;
+
+const uint WORDS_PER_PIXEL = 20u;
+
+uint plane_offset(uint eye, uint word_offset, uint channels, uint pixel)
+{
+    const uint pixels = uint(control.size.x * control.size.y);
+    return eye * WORDS_PER_PIXEL * pixels +
+        word_offset * pixels + pixel * channels;
+}
+
+void store_float(uint offset, float value)
+{
+    capture.values[offset] = floatBitsToUint(value);
+}
+
+void store_vec3(uint offset, vec3 value)
+{
+    store_float(offset + 0u, value.x);
+    store_float(offset + 1u, value.y);
+    store_float(offset + 2u, value.z);
+}
+
+void main()
+{
+    const ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    const uint eye = gl_GlobalInvocationID.z;
+    if(any(greaterThanEqual(p, control.size)) || eye >= 2u) return;
+
+    const ivec3 q = ivec3(p, int(eye));
+    const uint pixel = uint(p.y * control.size.x + p.x);
+    const float depth = texelFetch(in_depth, q, 0).r;
+    const bool valid_surface = !isnan(depth) && depth < 1.0f;
+    const vec3 normal = valid_surface ?
+        unpack_gbuffer_normal(imageLoad(in_normal, q).xy) : vec3(0.0f);
+    const vec3 flat_normal = valid_surface ?
+        unpack_gbuffer_normal(imageLoad(in_flat_normal, q).xy) : vec3(0.0f);
+
+    store_vec3(
+        plane_offset(eye, 0u, 3u, pixel), imageLoad(in_beauty, q).rgb
+    );
+    store_vec3(
+        plane_offset(eye, 3u, 3u, pixel), imageLoad(in_albedo, q).rgb
+    );
+    store_vec3(plane_offset(eye, 6u, 3u, pixel), normal);
+    store_vec3(plane_offset(eye, 9u, 3u, pixel), flat_normal);
+    store_float(plane_offset(eye, 12u, 1u, pixel), depth);
+
+    const vec4 material = imageLoad(in_material, q);
+    const uint material_offset = plane_offset(eye, 13u, 4u, pixel);
+    store_float(material_offset + 0u, material.x);
+    store_float(material_offset + 1u, material.y);
+    store_float(material_offset + 2u, material.z);
+    store_float(material_offset + 3u, material.w);
+
+    const uvec2 surface_key = imageLoad(in_surface_key, q).xy;
+    const uint key_offset = plane_offset(eye, 17u, 2u, pixel);
+    capture.values[key_offset + 0u] = surface_key.x;
+    capture.values[key_offset + 1u] = surface_key.y;
+    store_float(
+        plane_offset(eye, 19u, 1u, pixel),
+        imageLoad(in_confidence, q).r
+    );
+}

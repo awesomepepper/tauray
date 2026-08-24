@@ -42,7 +42,7 @@ layout(binding = 24, rgba32ui) readonly uniform uimage2D source_reservoir_rng_se
 layout(binding = 25, rg32i) readonly uniform iimage2D correspondence_tex;
 layout(binding = 26, rg32i) readonly uniform iimage2D reverse_correspondence_tex;
 layout(binding = 27, r32ui) uniform uimage2D status_tex;
-layout(binding = 28, rgba32f) uniform image2D out_color;
+layout(binding = 28, rgba16f) uniform image2D out_color;
 layout(binding = 29) uniform usampler2D target_surface_key_tex;
 
 #ifdef ENABLE_STEREO_V21_STATS
@@ -462,7 +462,11 @@ void main()
         floatBitsToUint(fused_reconnection_radiance), fused_rng_seeds
     );
 #endif
-    imageStore(out_color, p, vec4(sc.diffuse, 1.0f));
+    // Carry fused confidence through the otherwise-unused beauty alpha channel.
+    // A small follow-up pass commits it to the R16F confidence target and
+    // restores alpha to one. Keeping that write in a separate descriptor set
+    // avoids exceeding the widely-supported 32 push-descriptor limit here.
+    imageStore(out_color, p, vec4(sc.diffuse, total_confidence));
     flags |= STATUS_FUSION_VALID;
     count_stat(STAT_FUSION_VALID);
     if(source_selected)

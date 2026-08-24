@@ -185,6 +185,15 @@ stereo_restir_v21_renderer::stereo_restir_v21_renderer(
     std::vector<render_target> display = ctx.get_array_render_target();
     gbuffer_target current_array =
         current_gbuffer.get_array_target(render_device->id);
+    // Capture is deliberately independent of stereo_reuse. With reuse off,
+    // this records the two immutable native-eye results at the same pipeline
+    // boundary used by stereo experiments.
+    if(this->opt.capture_options)
+    {
+        capture.emplace(
+            *render_device, current_array, *this->opt.capture_options
+        );
+    }
     if(this->opt.wskp_options)
     {
         gbuffer_target previous_array =
@@ -359,6 +368,8 @@ void stereo_restir_v21_renderer::set_scene(scene* s)
         throw std::runtime_error("Stereo ReSTIR PT v2.1 received a null scene");
     validate_stereo_scene(*s);
     scene_update->set_scene(s);
+    if(capture)
+        capture->set_scene(s);
 }
 
 void stereo_restir_v21_renderer::render()
@@ -377,6 +388,8 @@ void stereo_restir_v21_renderer::render()
     if(stereo)
         deps = stereo->run(deps);
 
+    if(capture)
+        deps = capture->run(deps);
     if(wskp)
         deps = wskp->run(deps);
     deps = tonemap->run(deps);

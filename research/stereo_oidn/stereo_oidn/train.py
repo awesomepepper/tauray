@@ -1,0 +1,1043 @@
+"""Deterministic training entry point for the five experiment model IDs."""
+
+from __future__ import annotations
+
+import json
+import random
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any, Mapping
+
+import numpy as np
+
+from . import MODEL_IDS
+from .dataset import StereoDataset, stereo_collate, verify_dataset_archives
+from .io import (
+    DATASET_SCHEMA,
+    TRAIN_SCHEMA,
+    PipelineError,
+    file_record,
+    load_checkpoint,
+    load_training_state,
+    provenance,
+    read_json,
+    read_manifest,
+    save_checkpoint,
+    save_training_state,
+    sha256_json,
+    verify_file_record,
+    write_manifest,
+)
+
+
+BUNDLE_GEOMETRY_FIELDS = (
+    "target_to_source_grid",
+    "target_to_source_mask",
+    "eye_to_center_grid",
+    "eye_to_center_mask",
+    "center_to_eye_grid",
+    "center_to_eye_mask",
+    "eye_to_center_splat",
+    "eye_to_center_splat_mask",
+    "depth",
+    "gate_features",
+)
+AUX_GEOMETRY_FIELDS = (
+    "stereo_safe_mask",
+    "risk_mask",
+    "target_to_source_tap_weights",
+    "target_to_source_tap_validity",
+    "target_to_source_coverage",
+    "target_to_source_confidence",
+)
+GEOMETRY_FIELDS = BUNDLE_GEOMETRY_FIELDS + AUX_GEOMETRY_FIELDS
+DEFAULT_INPUT_CONTRACT = {
+    "public_io": "linear_hdr",
+    "color_transfer": "oidn-pu2-v2.5.1",
+    "peak_luminance": 100.0,
+    "exposure_convention": "unity_linear_exposure_no_autoexposure",
+    "peak_luminance_role": "compatibility_scale_100_means_multiplier_1",
+    "albedo": "finite_clamp_0_1",
+    "normal": "finite_unit_or_zero_clip_minus1_1_then_remap_0_1",
+    "target": "linear_hdr_encoded_to_normalized_oidn_pu2_clamp_max_1_for_loss",
+    "network_output": "normalized_oidn_pu2_clamp_min_0_then_decode_to_linear_hdr",
+    "loss_domain": "normalized_OIDN_PU2_target_clamp_max1_0.16_L1_plus_0.84_MS_SSIM",
+}
+OIDN_UPSTREAM = {
+    "version": "2.5.1",
+    "commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+    "color_transfer": "oidn-pu2-v2.5.1",
+}
+EXACT_REQUIRED_MAPS = (
+    "eye_to_center_grid",
+    "eye_to_center_mask",
+    "center_to_eye_grid",
+    "center_to_eye_mask",
+)
+SPLAT_REQUIRED_MAPS = (
+    "eye_to_center_splat",
+    "eye_to_center_splat_mask",
+    "center_to_eye_grid",
+    "center_to_eye_mask",
+    "depth",
+)
+
+
+def resolve_model_output_root(value: str | Path, model_id: str) -> Path:
+    """Resolve the sole supported run-directory placeholder without ``format``.
+
+    Model IDs come from the fixed registry, and literal replacement avoids
+    allowing arbitrary format fields or attribute/index traversal in a config.
+    """
+
+    if model_id not in MODEL_IDS:
+        raise PipelineError(f"unknown model id in output path: {model_id!r}")
+    rendered = str(value).replace("{model_id}", model_id)
+    if "{" in rendered or "}" in rendered:
+        raise PipelineError(
+            "training output_root supports only the {model_id} placeholder"
+        )
+    return Path(rendered).resolve()
+
+
+def resolve_checkpoint_model_id(
+    requested: str | None,
+    metadata: Mapping[str, Any],
+    *,
+    operation: str,
+) -> str:
+    """Require an unambiguous, exact model/checkpoint identity match."""
+
+    recorded = metadata.get("model_id")
+    if not isinstance(recorded, str) or recorded not in MODEL_IDS:
+        raise PipelineError(f"{operation} checkpoint has no valid model_id metadata")
+    if requested is not None and str(requested) != recorded:
+        raise PipelineError(
+            f"{operation} model_id mismatch: requested {requested!r}, "
+            f"checkpoint records {recorded!r}"
+        )
+    return recorded
+
+
+def validate_dataset_for_model(
+    dataset_path: str | Path,
+    model_id: str,
+    *,
+    splits: tuple[str, ...] | None = None,
+) -> dict[str, Any]:
+    """Fail early when a centered route is unavailable or incomplete."""
+
+    manifest_path = Path(dataset_path).resolve()
+    manifest = read_manifest(manifest_path, DATASET_SCHEMA)
+    if model_id not in {
+        "centered-h8-h16-exact",
+        "centered-h8-h16-splat",
+    }:
+        return manifest
+    samples = [
+        sample for sample in manifest.get("samples", [])
+        if splits is None or str(sample.get("split")) in splits
+    ]
+    if model_id == "centered-h8-h16-exact":
+        scenes = sorted({str(sample.get("scene")) for sample in samples})
+        capability = manifest.get("geometry_contract", {}).get(
+            "exact_center_available", {}
+        )
+        if isinstance(capability, Mapping):
+            per_scene = {
+                str(name): bool(value)
+                for name, value in dict(capability.get("per_scene", {})).items()
+            }
+            all_available = bool(capability.get("all", False))
+        else:
+            # A legacy scalar cannot prove per-scene completeness.
+            per_scene = {}
+            all_available = False
+        unavailable = [scene for scene in scenes if not per_scene.get(scene, False)]
+        if unavailable or (splits is None and not all_available):
+            detail = ", ".join(unavailable) if unavailable else "dataset-wide contract"
+            raise PipelineError(
+                "centered-h8-h16-exact requires offline midpoint maps for every "
+                f"selected scene; unavailable: {detail}"
+            )
+        required_maps = EXACT_REQUIRED_MAPS
+        route_label = "exact"
+    else:
+        required_maps = SPLAT_REQUIRED_MAPS
+        route_label = "splat"
+    checked: set[Path] = set()
+    for sample in samples:
+        record = sample.get("geometry_archive")
+        if not isinstance(record, Mapping):
+            raise PipelineError(
+                f"{model_id} requires a per-sample geometry_archive; legacy or "
+                "incomplete centered data is unsupported for sample "
+                f"{sample.get('id')!r}"
+            )
+        archive = verify_file_record(record, manifest_path.parent)
+        if archive in checked:
+            continue
+        checked.add(archive)
+        try:
+            with np.load(archive, allow_pickle=False) as values:
+                missing = [name for name in required_maps if name not in values]
+        except (OSError, ValueError) as error:
+            raise PipelineError(
+                f"cannot inspect {route_label} geometry archive {archive}: {error}"
+            ) from error
+        if missing:
+            raise PipelineError(
+                f"{route_label} geometry archive {archive} is missing maps: {missing}"
+            )
+    return manifest
+
+
+def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
+    """Build against either a future core factory or the current class API."""
+
+    if model_id not in MODEL_IDS:
+        raise PipelineError(f"unknown model id {model_id!r}; expected one of {MODEL_IDS}")
+    from . import models
+
+    factory = getattr(models, "build_model", None)
+    if callable(factory):
+        try:
+            value = factory(model_id)
+        except TypeError:
+            value = factory(model_id=model_id, config={})
+        if isinstance(value, tuple):
+            return value[0], dict(value[1])
+        return value, {"model_id": model_id}
+    if model_id == "mono":
+        model = models.OIDNBalancedUNet()
+    elif model_id == "decision":
+        model = models.DecisionRoutingStereoOIDN()
+    elif model_id == "adapter-h4":
+        model = models.StereoAdapterOIDN()
+    else:
+        model = models.CenteredFeatureStereoOIDN()
+    return model, {
+        "model_id": model_id,
+        "route_mode": (
+            "splat" if model_id == "centered-h8-h16-splat" else
+            "exact" if model_id == "centered-h8-h16-exact" else None
+        ),
+    }
+
+
+def normalize_model_features(
+    color: Any, albedo: Any, normal: Any, contract: Mapping[str, Any]
+) -> Any:
+    import torch
+    from .losses import pu_encode
+
+    color = torch.nan_to_num(color)
+    if contract.get("color_transfer") != "oidn-pu2-v2.5.1":
+        raise PipelineError(
+            f"unsupported color transfer: {contract.get('color_transfer')}"
+        )
+    color = pu_encode(
+        color.clamp_min(0.0),
+        peak_luminance=float(contract.get("peak_luminance", 100.0)),
+    ).clamp_max(1.0)
+    albedo = torch.nan_to_num(albedo).clamp(0.0, 1.0)
+    normal = torch.nan_to_num(normal)
+    length = torch.linalg.vector_norm(normal, dim=2, keepdim=True)
+    unit = torch.where(
+        length > 1.0e-8,
+        normal / length.clamp_min(1.0e-8),
+        torch.zeros_like(normal),
+    )
+    normal = unit.clamp(-1.0, 1.0) * 0.5 + 0.5
+    return torch.cat((color, albedo, normal), dim=2)
+
+
+def batch_to_torch(
+    batch: Mapping[str, Any],
+    device: Any,
+    input_contract: Mapping[str, Any] | None = None,
+) -> tuple[Any, Any, Any]:
+    import torch
+    from .geometry import GeometryBundle
+
+    def tensor(name: str) -> Any:
+        return torch.from_numpy(np.asarray(batch[name])).to(
+            device=device, dtype=torch.float32, non_blocking=True
+        )
+
+    contract = dict(DEFAULT_INPUT_CONTRACT)
+    contract.update(dict(input_contract or {}))
+    value = normalize_model_features(
+        tensor("color"), tensor("albedo"), tensor("normal"), contract
+    )
+    target = tensor("target")
+    fields = {
+        name: tensor(name)
+        for name in BUNDLE_GEOMETRY_FIELDS
+        if name in batch
+    }
+    geometry = GeometryBundle(**fields)
+    for name in AUX_GEOMETRY_FIELDS:
+        if name in batch:
+            setattr(geometry, name, tensor(name))
+    return value, target, geometry
+
+
+def _forward_network(
+    model: Any,
+    model_id: str,
+    value: Any,
+    geometry: Any,
+    *,
+    return_debug: bool = False,
+) -> Any:
+    """Run the core in its native normalized-PU domain."""
+
+    if model_id == "mono":
+        batch = value.shape[0]
+        result = model(
+            value.reshape(batch * 2, *value.shape[2:]),
+            return_debug=return_debug,
+        )
+        if return_debug:
+            output, debug = result
+            return output.reshape(batch, 2, *output.shape[1:]), debug
+        return result.reshape(batch, 2, *result.shape[1:])
+    kwargs: dict[str, Any] = {"return_debug": return_debug}
+    if model_id == "centered-h8-h16-splat":
+        kwargs["route_mode"] = "splat"
+    elif model_id == "centered-h8-h16-exact":
+        kwargs["route_mode"] = "exact"
+    result = model(value, geometry, **kwargs)
+    return result
+
+
+def _forward_network_aligned(
+    model: Any,
+    model_id: str,
+    value: Any,
+    geometry: Any,
+    *,
+    return_debug: bool = False,
+) -> Any:
+    """Pad the public tensor/geometry contract, run the core, then crop it."""
+
+    from .geometry import (
+        crop_stereo_tensor,
+        crop_top_level_debug,
+        materialize_geometry_pyramid,
+        pad_stereo_to_alignment,
+    )
+
+    padded_value, padded_geometry, pad = pad_stereo_to_alignment(value, geometry)
+    if padded_geometry is not None:
+        padded_geometry = materialize_geometry_pyramid(padded_geometry)
+    result = _forward_network(
+        model,
+        model_id,
+        padded_value,
+        padded_geometry,
+        return_debug=return_debug,
+    )
+    if return_debug:
+        output, debug = result
+        return (
+            crop_stereo_tensor(output, pad),
+            crop_top_level_debug(debug, pad)
+            if isinstance(debug, Mapping) else debug,
+        )
+    return crop_stereo_tensor(result, pad)
+
+
+def decode_model_output(
+    value: Any,
+    input_contract: Mapping[str, Any] | None = None,
+) -> Any:
+    """OIDN inference decode: clamp negative PU only; preserve HDR above PU=1."""
+
+    from .losses import pu_decode
+
+    contract = dict(DEFAULT_INPUT_CONTRACT)
+    contract.update(dict(input_contract or {}))
+    return pu_decode(
+        value.clamp_min(0.0),
+        peak_luminance=float(contract.get("peak_luminance", 100.0)),
+        clamp=False,
+    )
+
+
+def forward_model(
+    model: Any,
+    model_id: str,
+    value: Any,
+    geometry: Any,
+    *,
+    return_debug: bool = False,
+    input_contract: Mapping[str, Any] | None = None,
+) -> Any:
+    """Public linear-HDR forward; the core itself remains normalized PU2."""
+
+    contract = dict(DEFAULT_INPUT_CONTRACT)
+    contract.update(dict(input_contract or {}))
+    result = _forward_network_aligned(
+        model, model_id, value, geometry, return_debug=return_debug
+    )
+    if return_debug:
+        output, debug = result
+        output = decode_model_output(output, contract)
+        if isinstance(debug, dict) and debug.get("mono") is not None:
+            debug = dict(debug)
+            debug["mono"] = decode_model_output(debug["mono"], contract)
+        return output, debug
+    return decode_model_output(result, contract)
+
+
+def _objective(config: Mapping[str, Any]) -> Any:
+    from .losses import StereoLossWeights, StereoObjective
+
+    weights = StereoLossWeights(**dict(config.get("loss_weights", {})))
+    return StereoObjective(weights)
+
+
+def _set_seed(seed: int, torch: Any) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+
+def _json_safe(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, Mapping):
+        return {str(name): _json_safe(item) for name, item in value.items()}
+    raise PipelineError(f"optimizer state contains unsupported scalar {type(value)!r}")
+
+
+def _nested_tuple(value: Any) -> Any:
+    return tuple(_nested_tuple(item) for item in value) if isinstance(value, list) else value
+
+
+def _pack_training_state(
+    optimizer: Any,
+    generator: Any,
+    torch: Any,
+    *,
+    epoch: int,
+    history: list[dict[str, Any]],
+    best: float,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Flatten AdamW and process RNG state into safetensors + JSON metadata."""
+
+    tensors: dict[str, Any] = {
+        "rng.torch_cpu": torch.get_rng_state(),
+        "rng.loader": generator.get_state(),
+    }
+    if torch.cuda.is_available():
+        for index, state in enumerate(torch.cuda.get_rng_state_all()):
+            tensors[f"rng.torch_cuda.{index}"] = state
+    optimizer_state = optimizer.state_dict()
+    serialized_state: dict[str, Any] = {}
+    for parameter_id, values in optimizer_state["state"].items():
+        serialized_values: dict[str, Any] = {}
+        for name, value in values.items():
+            if hasattr(value, "detach"):
+                tensor_name = f"optimizer.{parameter_id}.{name}"
+                tensors[tensor_name] = value
+                serialized_values[str(name)] = {"tensor": tensor_name}
+            else:
+                serialized_values[str(name)] = {"value": _json_safe(value)}
+        serialized_state[str(parameter_id)] = serialized_values
+    numpy_state = np.random.get_state()
+    tensors["rng.numpy_keys"] = torch.from_numpy(
+        np.asarray(numpy_state[1], dtype=np.int64).copy()
+    )
+    metadata = {
+        "schema": "tauray.stereo-oidn.training-state.v1",
+        "epoch": int(epoch),
+        "history": list(history),
+        "best_validation_total": float(best),
+        "optimizer": {
+            "type": type(optimizer).__name__,
+            "state": serialized_state,
+            "param_groups": _json_safe(optimizer_state["param_groups"]),
+        },
+        "rng": {
+            "python": _json_safe(random.getstate()),
+            "numpy": {
+                "algorithm": str(numpy_state[0]),
+                "position": int(numpy_state[2]),
+                "has_gauss": int(numpy_state[3]),
+                "cached_gaussian": float(numpy_state[4]),
+            },
+            "cuda_states": len(torch.cuda.get_rng_state_all()) if torch.cuda.is_available() else 0,
+        },
+    }
+    return tensors, metadata
+
+
+def _restore_training_state(
+    optimizer: Any,
+    generator: Any,
+    torch: Any,
+    tensors: Mapping[str, Any],
+    metadata: Mapping[str, Any],
+) -> None:
+    if metadata.get("schema") != "tauray.stereo-oidn.training-state.v1":
+        raise PipelineError("resume training-state schema is missing or unsupported")
+    optimizer_metadata = metadata.get("optimizer")
+    if not isinstance(optimizer_metadata, Mapping):
+        raise PipelineError("resume checkpoint has no optimizer state")
+    if optimizer_metadata.get("type") != type(optimizer).__name__:
+        raise PipelineError(
+            "resume optimizer type does not match: "
+            f"{optimizer_metadata.get('type')!r} vs {type(optimizer).__name__!r}"
+        )
+    restored_state: dict[int, dict[str, Any]] = {}
+    for parameter_id, values in dict(optimizer_metadata.get("state", {})).items():
+        restored_values: dict[str, Any] = {}
+        for name, specification in dict(values).items():
+            if "tensor" in specification:
+                tensor_name = str(specification["tensor"])
+                if tensor_name not in tensors:
+                    raise PipelineError(
+                        f"resume training state is missing tensor {tensor_name!r}"
+                    )
+                restored_values[str(name)] = tensors[tensor_name]
+            else:
+                restored_values[str(name)] = specification.get("value")
+        restored_state[int(parameter_id)] = restored_values
+    optimizer.load_state_dict(
+        {
+            "state": restored_state,
+            "param_groups": list(optimizer_metadata.get("param_groups", [])),
+        }
+    )
+    for required in ("rng.torch_cpu", "rng.loader", "rng.numpy_keys"):
+        if required not in tensors:
+            raise PipelineError(f"resume training state is missing {required}")
+    torch.set_rng_state(tensors["rng.torch_cpu"].to(dtype=torch.uint8))
+    generator.set_state(tensors["rng.loader"].to(dtype=torch.uint8))
+    rng_metadata = metadata.get("rng", {})
+    cuda_count = int(rng_metadata.get("cuda_states", 0))
+    if cuda_count:
+        if not torch.cuda.is_available():
+            raise PipelineError("resume checkpoint contains CUDA RNG state but CUDA is unavailable")
+        cuda_states = []
+        for index in range(cuda_count):
+            name = f"rng.torch_cuda.{index}"
+            if name not in tensors:
+                raise PipelineError(f"resume training state is missing {name}")
+            cuda_states.append(tensors[name].to(dtype=torch.uint8))
+        torch.cuda.set_rng_state_all(cuda_states)
+    numpy_metadata = rng_metadata.get("numpy", {})
+    np.random.set_state(
+        (
+            str(numpy_metadata["algorithm"]),
+            tensors["rng.numpy_keys"].cpu().numpy().astype(np.uint32, copy=False),
+            int(numpy_metadata["position"]),
+            int(numpy_metadata["has_gauss"]),
+            float(numpy_metadata["cached_gaussian"]),
+        )
+    )
+    random.setstate(_nested_tuple(rng_metadata["python"]))
+
+
+def _fusion_contract(model_id: str, model_config: Mapping[str, Any]) -> dict[str, Any]:
+    scales = (
+        [4] if model_id == "adapter-h4" else
+        [8, 16] if model_id.startswith("centered-h8-h16-") else
+        []
+    )
+    return {
+        "scales": scales,
+        "feature_normalization": "normalized_pu2_color_albedo_0_1_normal_0_1",
+        "configuration": dict(model_config),
+        "configuration_sha256": sha256_json(dict(model_config)),
+    }
+
+
+def _erode_eye_mask(mask: Any, radius: int) -> Any:
+    if radius <= 0:
+        return mask
+    import torch.nn.functional as F
+
+    batch, eyes, channels, height, width = mask.shape
+    flat = mask.reshape(batch * eyes, channels, height, width)
+    invalid = 1.0 - flat.clamp(0.0, 1.0)
+    dilated_invalid = F.max_pool2d(
+        invalid, kernel_size=2 * radius + 1, stride=1, padding=radius
+    )
+    return (1.0 - dilated_invalid).clamp(0.0, 1.0).reshape_as(mask)
+
+
+def regularize_geometry(
+    geometry: Any,
+    *,
+    dropout_probability: float,
+    erosion_radius: int,
+    torch: Any,
+) -> Any:
+    if not 0.0 <= dropout_probability <= 1.0:
+        raise PipelineError("cross_eye_dropout_probability must be in [0,1]")
+    mask_names = (
+        "target_to_source_mask",
+        "eye_to_center_mask",
+        "center_to_eye_mask",
+        "eye_to_center_splat_mask",
+        "stereo_safe_mask",
+    )
+    reference = next(
+        (getattr(geometry, name, None) for name in mask_names if getattr(geometry, name, None) is not None),
+        None,
+    )
+    keep = None
+    if reference is not None and dropout_probability > 0:
+        keep = (
+            torch.rand(reference.shape[0], 2, 1, 1, 1, device=reference.device)
+            >= dropout_probability
+        ).to(reference.dtype)
+    for name in mask_names:
+        value = getattr(geometry, name, None)
+        if value is None:
+            continue
+        value = _erode_eye_mask(value, erosion_radius)
+        if keep is not None:
+            value = value * keep
+        setattr(geometry, name, value)
+    return geometry
+
+
+def _loss_components(
+    objective: Any,
+    model: Any,
+    model_id: str,
+    value: Any,
+    target: Any,
+    geometry: Any,
+    *,
+    swap_training: bool,
+    input_contract: Mapping[str, Any],
+) -> tuple[Any, Mapping[str, Any]]:
+    import torch.nn.functional as F
+    from .losses import (
+        conservative_gate_loss,
+        fallback_loss,
+        ms_ssim,
+        pu_encode,
+        residual_binocular_consistency_loss,
+        swap_equivariance_loss,
+    )
+
+    peak_luminance = float(input_contract.get("peak_luminance", 100.0))
+    prediction_pu, debug = _forward_network_aligned(
+        model,
+        model_id,
+        value,
+        geometry,
+        return_debug=True,
+    )
+    prediction = decode_model_output(prediction_pu, input_contract)
+    swapped = None
+    if swap_training and model_id != "mono":
+        swapped_pu = _forward_network_aligned(
+            model,
+            model_id,
+            value.flip(1),
+            geometry.swapped(),
+            return_debug=False,
+        )
+        swapped = decode_model_output(swapped_pu, input_contract)
+    mono_output_pu = debug.get("mono") if isinstance(debug, Mapping) else None
+    mono_output = (
+        decode_model_output(mono_output_pu, input_contract)
+        if mono_output_pu is not None else None
+    )
+    gate = debug.get("gate") if isinstance(debug, Mapping) else None
+    if gate is None and isinstance(debug, Mapping):
+        gate = debug.get("gate_learned")
+    if gate is None and isinstance(debug, Mapping):
+        nested = [
+            debug[level].get("gate")
+            for level in ("h8", "h16")
+            if isinstance(debug.get(level), Mapping)
+            and debug[level].get("gate") is not None
+        ]
+        if nested:
+            gate = nested[0]
+            for value_at_level in nested[1:]:
+                if value_at_level.shape[-2:] != gate.shape[-2:]:
+                    import torch.nn.functional as F
+
+                    batch, eyes = value_at_level.shape[:2]
+                    value_at_level = F.interpolate(
+                        value_at_level.reshape(batch * eyes, 1, *value_at_level.shape[-2:]),
+                        size=gate.shape[-2:],
+                        mode="nearest",
+                    ).reshape(batch, eyes, 1, *gate.shape[-2:])
+                gate = gate.maximum(value_at_level)
+    valid = debug.get("valid_mask") if isinstance(debug, Mapping) else None
+    safe_mask = getattr(geometry, "stereo_safe_mask", None)
+    risk = getattr(geometry, "risk_mask", None)
+    if gate is not None and gate.shape[-2:] != prediction.shape[-2:]:
+        import torch.nn.functional as F
+
+        batch, eyes = gate.shape[:2]
+        gate = F.interpolate(
+            gate.reshape(batch * eyes, 1, *gate.shape[-2:]),
+            size=prediction.shape[-2:],
+            mode="nearest",
+        ).reshape(batch, eyes, 1, *prediction.shape[-2:])
+    target_pu = pu_encode(target, peak_luminance=peak_luminance).clamp_max(1.0)
+    prediction_flat = prediction_pu.flatten(0, 1)
+    target_flat = target_pu.flatten(0, 1)
+    reconstruction = (
+        0.16 * F.l1_loss(prediction_flat, target_flat)
+        + 0.84 * (1.0 - ms_ssim(prediction_flat, target_flat))
+    )
+    residual = residual_binocular_consistency_loss(
+        prediction, target, geometry, safe_mask
+    )
+    swap = (
+        prediction.new_zeros(()) if swapped is None
+        else swap_equivariance_loss(prediction, swapped)
+    )
+    fallback = (
+        prediction.new_zeros(()) if mono_output is None
+        else fallback_loss(prediction, mono_output, valid, gate)
+    )
+    gate_term = (
+        prediction.new_zeros(()) if gate is None
+        else conservative_gate_loss(gate, risk, valid)
+    )
+    weights = objective.weights
+    total = (
+        reconstruction
+        + weights.residual_consistency * residual
+        + weights.swap * swap
+        + weights.fallback * fallback
+        + weights.gate * gate_term
+    )
+    components = {
+        "total": total,
+        "reconstruction": reconstruction,
+        "residual_consistency": residual,
+        "swap": swap,
+        "fallback": fallback,
+        "gate": gate_term,
+    }
+    return prediction, components
+
+
+def _mean_logs(logs: list[Mapping[str, float]]) -> dict[str, float]:
+    if not logs:
+        return {}
+    return {
+        key: float(np.mean([entry[key] for entry in logs]))
+        for key in logs[0]
+    }
+
+
+def train_model(
+    config_path: str | Path,
+    *,
+    dataset_manifest: str | Path | None = None,
+    output_root: str | Path | None = None,
+    model_id: str | None = None,
+    device: str | None = None,
+    resume: str | Path | None = None,
+    repo: str | Path | None = None,
+) -> Path:
+    config_source = Path(config_path).resolve()
+    config = read_json(config_source)
+    training = dict(config.get("training", config))
+    selected_model = str(model_id or training.get("model_id", "mono"))
+    dataset_path = Path(
+        dataset_manifest or training.get("dataset_manifest", "")
+    ).resolve()
+    if not dataset_path.is_file():
+        raise PipelineError(f"dataset manifest is missing: {dataset_path}")
+    verify_hashes = training.get("verify_hashes", True)
+    if verify_hashes is not True:
+        raise PipelineError(
+            "training requires verify_hashes=true so every selected dataset "
+            "archive is authenticated before optimization"
+        )
+    input_contract = dict(DEFAULT_INPUT_CONTRACT)
+    input_contract.update(dict(training.get("input_contract", {})))
+    dataset_record = file_record(dataset_path)
+    config_record = file_record(config_source)
+    validate_dataset_for_model(
+        dataset_path,
+        selected_model,
+        splits=("train", "validation"),
+    )
+    dataset_verification = verify_dataset_archives(
+        dataset_path,
+        splits=("train", "validation"),
+    )
+    configured_model = str(training.get("model_id", "mono"))
+    configured_output = training.get("output_root", "runs/{model_id}")
+    output_value = output_root if output_root is not None else configured_output
+    if (
+        output_root is None
+        and selected_model != configured_model
+        and "{model_id}" not in str(output_value)
+    ):
+        raise PipelineError(
+            "overriding training model_id requires output_root to contain "
+            "{model_id}, or an explicit --output-root, to prevent checkpoint "
+            "overwrite"
+        )
+    destination = resolve_model_output_root(output_value, selected_model)
+
+    try:
+        import torch
+        from torch.utils.data import DataLoader
+    except ImportError as error:
+        raise PipelineError(
+            "PyTorch is required for training. Install with: "
+            "pip install -e '.[train]'"
+        ) from error
+    seed = int(training.get("seed", 20260824))
+    _set_seed(seed, torch)
+    selected_device = torch.device(
+        device or training.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
+    )
+    model, model_config = build_model(selected_model)
+    model.to(selected_device)
+    epochs = int(training.get("epochs", 1))
+    start_epoch = 0
+    history: list[dict[str, Any]] = []
+    best = float("inf")
+    resume_metadata: dict[str, Any] | None = None
+    resume_path: Path | None = None
+    if resume is not None:
+        resume_path = Path(resume).resolve()
+        state, metadata = load_checkpoint(resume_path)
+        resolve_checkpoint_model_id(selected_model, metadata, operation="resume")
+        if metadata.get("dataset_manifest_sha256") != dataset_record["sha256"]:
+            raise PipelineError("resume checkpoint dataset manifest hash does not match")
+        if dict(metadata.get("input_contract", {})) != input_contract:
+            raise PipelineError("resume checkpoint input contract does not match")
+        model.load_state_dict(state, strict=True)
+        start_epoch = int(metadata.get("epoch", -1)) + 1
+        history = list(metadata.get("history", []))
+        best = float(metadata.get("best_validation_total", float("inf")))
+        resume_metadata = dict(metadata)
+    if start_epoch >= epochs:
+        raise PipelineError(
+            f"resume start_epoch {start_epoch} is not below configured epochs {epochs}"
+        )
+
+    if bool(training.get("freeze_mono", False)) and hasattr(model, "mono"):
+        for parameter in model.mono.parameters():
+            parameter.requires_grad_(False)
+    parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
+    if not parameters:
+        raise PipelineError("training configuration froze every model parameter")
+    optimizer = torch.optim.AdamW(
+        parameters,
+        lr=float(training.get("learning_rate", 1.0e-4)),
+        weight_decay=float(training.get("weight_decay", 1.0e-4)),
+    )
+    objective = _objective(training).to(selected_device)
+    # Hashes were verified once above in the parent process. Rehashing from
+    # every DataLoader worker and once per epoch would be redundant and costly.
+    train_dataset = StereoDataset(dataset_path, split="train", verify_hashes=False)
+    validation_dataset = StereoDataset(
+        dataset_path, split="validation", verify_hashes=False
+    )
+    batch_size = int(training.get("batch_size", 1))
+    loader_options = {
+        "batch_size": batch_size,
+        "num_workers": int(training.get("workers", 0)),
+        "collate_fn": stereo_collate,
+    }
+    generator = torch.Generator().manual_seed(seed)
+    train_loader = DataLoader(
+        train_dataset, shuffle=True, generator=generator, **loader_options
+    )
+    validation_loader = DataLoader(
+        validation_dataset, shuffle=False, **loader_options
+    )
+    if len(train_dataset) == 0:
+        raise PipelineError("the scene split produced no training samples")
+    if resume_metadata is not None:
+        state_record = resume_metadata.get("training_state")
+        if not isinstance(state_record, Mapping) or resume_path is None:
+            raise PipelineError(
+                "resume checkpoint has no safe optimizer/RNG training-state companion"
+            )
+        state_path = verify_file_record(state_record, resume_path.parent)
+        training_tensors, training_metadata = load_training_state(state_path)
+        if int(training_metadata.get("epoch", -1)) != start_epoch - 1:
+            raise PipelineError("resume training-state epoch does not match checkpoint")
+        if training_metadata.get("model_id") != selected_model:
+            raise PipelineError("resume training-state model_id does not match")
+        if training_metadata.get("dataset_manifest_sha256") != dataset_record["sha256"]:
+            raise PipelineError("resume training-state dataset hash does not match")
+        if training_metadata.get("input_contract_sha256") != sha256_json(input_contract):
+            raise PipelineError("resume training-state input contract does not match")
+        try:
+            _restore_training_state(
+                optimizer, generator, torch, training_tensors, training_metadata
+            )
+        except (KeyError, RuntimeError, TypeError, ValueError) as error:
+            raise PipelineError(f"cannot restore optimizer/RNG training state: {error}") from error
+        companion_history = list(training_metadata.get("history", []))
+        companion_best = float(
+            training_metadata.get("best_validation_total", float("inf"))
+        )
+        if companion_history != history or companion_best != best:
+            raise PipelineError("resume checkpoint and training-state history/best disagree")
+    max_steps = int(training.get("max_steps", 0))
+    swap_training = bool(training.get("swap_training", True))
+    dropout_probability = float(training.get("cross_eye_dropout_probability", 0.20))
+    erosion_radius = int(training.get("mask_erosion_radius", 1))
+    destination.mkdir(parents=True, exist_ok=True)
+    run_provenance = provenance(repo)
+    fusion = _fusion_contract(selected_model, model_config)
+
+    def save_epoch_checkpoint(label: str, epoch: int) -> None:
+        training_tensors, training_metadata = _pack_training_state(
+            optimizer,
+            generator,
+            torch,
+            epoch=epoch,
+            history=history,
+            best=best,
+        )
+        training_metadata.update(
+            {
+                "model_id": selected_model,
+                "dataset_manifest_sha256": dataset_record["sha256"],
+                "input_contract_sha256": sha256_json(input_contract),
+                "dataset_verification": dataset_verification,
+            }
+        )
+        state_path = destination / f"{label}.training.safetensors"
+        save_training_state(state_path, training_tensors, training_metadata)
+        metadata = {
+            "schema": "tauray.stereo-oidn.checkpoint.v1",
+            "model_id": selected_model,
+            "model_config": model_config,
+            "model_config_sha256": sha256_json(model_config),
+            "epoch": epoch,
+            "history": history,
+            "best_validation_total": best,
+            "dataset_manifest_sha256": dataset_record["sha256"],
+            "dataset_verification": dataset_verification,
+            "training_config_sha256": config_record["sha256"],
+            "weights_only": True,
+            "input_contract": input_contract,
+            "input_contract_sha256": sha256_json(input_contract),
+            "geometry_regularization": {
+                "cross_eye_dropout_probability": dropout_probability,
+                "mask_erosion_radius": erosion_radius,
+            },
+            "fusion": fusion,
+            "oidn_upstream": OIDN_UPSTREAM,
+            "tauray_provenance": run_provenance,
+            "training_state": file_record(state_path, relative_to=destination),
+        }
+        save_checkpoint(destination / f"{label}.safetensors", model.state_dict(), metadata)
+
+    def run_epoch(loader: Any, optimize: bool) -> dict[str, float]:
+        model.train(optimize)
+        logs: list[dict[str, float]] = []
+        context = torch.enable_grad() if optimize else torch.no_grad()
+        with context:
+            for step, batch in enumerate(loader):
+                value, target, geometry = batch_to_torch(
+                    batch, selected_device, input_contract
+                )
+                if optimize:
+                    geometry = regularize_geometry(
+                        geometry,
+                        dropout_probability=dropout_probability,
+                        erosion_radius=erosion_radius,
+                        torch=torch,
+                    )
+                if optimize:
+                    optimizer.zero_grad(set_to_none=True)
+                _, components = _loss_components(
+                    objective,
+                    model,
+                    selected_model,
+                    value,
+                    target,
+                    geometry,
+                    swap_training=swap_training and optimize,
+                    input_contract=input_contract,
+                )
+                if optimize:
+                    components["total"].backward()
+                    torch.nn.utils.clip_grad_norm_(
+                        parameters, float(training.get("gradient_clip", 1.0))
+                    )
+                    optimizer.step()
+                logs.append(
+                    {name: float(component.detach().cpu()) for name, component in components.items()}
+                )
+                if max_steps > 0 and step + 1 >= max_steps:
+                    break
+        return _mean_logs(logs)
+
+    for epoch in range(start_epoch, epochs):
+        train_log = run_epoch(train_loader, True)
+        validation_log = (
+            run_epoch(validation_loader, False) if len(validation_dataset) else {}
+        )
+        score = validation_log.get("total", train_log["total"])
+        entry = {"epoch": epoch, "train": train_log, "validation": validation_log}
+        history.append(entry)
+        improved = score < best
+        if improved:
+            best = score
+        save_epoch_checkpoint("last", epoch)
+        if improved:
+            save_epoch_checkpoint("best", epoch)
+        write_manifest(
+            destination / "train_manifest.json",
+            {
+                "schema": TRAIN_SCHEMA,
+                "model_id": selected_model,
+                "model_config": model_config,
+                "input_contract": input_contract,
+                "output_contract": {
+                    "domain": "linear_hdr",
+                    "training_loss": input_contract["loss_domain"],
+                },
+                "config": file_record(config_source),
+                "dataset": dataset_record,
+                "dataset_verification": dataset_verification,
+                "history": history,
+                "best_validation_total": best,
+                "fusion": fusion,
+                "oidn_upstream": OIDN_UPSTREAM,
+                "provenance": run_provenance,
+            },
+        )
+    return destination / "best.safetensors"
+
+
+__all__ = [
+    "DEFAULT_INPUT_CONTRACT",
+    "EXACT_REQUIRED_MAPS",
+    "GEOMETRY_FIELDS",
+    "OIDN_UPSTREAM",
+    "SPLAT_REQUIRED_MAPS",
+    "batch_to_torch",
+    "build_model",
+    "decode_model_output",
+    "forward_model",
+    "normalize_model_features",
+    "resolve_checkpoint_model_id",
+    "resolve_model_output_root",
+    "train_model",
+    "validate_dataset_for_model",
+]

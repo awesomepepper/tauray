@@ -1,0 +1,139 @@
+{
+  "name": "stereo_oidn_formal",
+  "scene_root": "C:/code/scene",
+  "executable": "C:/code/build-tauray-stereo-oidn-three-paths/Release/tauray.exe",
+  "metrics_executable": "C:/code/build-tauray-stereo-oidn-three-paths/Release/stereo-v21-metrics.exe",
+  "width": 640,
+  "height": 360,
+  "ipd": 0.064,
+  "warmup_frames": 16,
+  "measurement_frames": 32,
+  "seeds": [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008],
+  "master_seed": 20260824,
+  "reference_spp": 16384,
+  "reference_seeds": [900001, 900002],
+  "capture_algorithms": ["B", "C"],
+  "request_exact_center": true,
+  "bootstrap_replicates": 20000,
+  "permutation_trials": 100000,
+  "formal_gates": true,
+  "common_args": [
+    "--max-ray-depth=8",
+    "--restir.temporal-reuse=on",
+    "--restir.canonical-samples=1",
+    "--restir.spatial-samples=2",
+    "--restir.shift-mapping-type=hybrid-shift"
+  ],
+  "scenes": [
+    {
+      "name": "stereo_v21_depth_layers",
+      "path": "{repo}/test/pbrt/stereo_v21_depth_layers.pbrt",
+      "zero_disparity_distance": 3,
+      "arguments": []
+    },
+    {
+      "name": "pbrt-basic",
+      "path": "{repo}/test/pbrt/basic.pbrt",
+      "zero_disparity_distance": 3,
+      "arguments": []
+    },
+    {
+      "name": "pbrt-features",
+      "path": "{repo}/test/pbrt/features.pbrt",
+      "zero_disparity_distance": 4,
+      "arguments": []
+    },
+    {
+      "name": "strict-irradiance-area",
+      "path": "{repo}/test/pbrt/strict_irradiance_area.pbrt",
+      "zero_disparity_distance": 3,
+      "arguments": []
+    },
+    {
+      "name": "strict-irradiance-diffuse",
+      "path": "{repo}/test/pbrt/strict_irradiance_diffuse.pbrt",
+      "zero_disparity_distance": 3,
+      "arguments": []
+    },
+    {
+      "name": "strict-irradiance-emissive",
+      "path": "{repo}/test/pbrt/strict_irradiance_emissive.pbrt",
+      "zero_disparity_distance": 3,
+      "arguments": []
+    },
+    {
+      "name": "strict-irradiance-glass",
+      "path": "{repo}/test/pbrt/strict_irradiance_glass.pbrt",
+      "zero_disparity_distance": 3,
+      "arguments": []
+    },
+    {
+      "name": "strict-irradiance-metal",
+      "path": "{repo}/test/pbrt/strict_irradiance_metal.pbrt",
+      "zero_disparity_distance": 3,
+      "arguments": []
+    },
+    {
+      "name": "veach-bidir",
+      "path": "{scene_root}/veach-bidir-tauray/scene-v4.pbrt",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    },
+    {
+      "name": "veach-ajar",
+      "path": "{scene_root}/VeachAjar_Tauray_GLTF2_GLTF/VeachAjar_Static.gltf",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    },
+    {
+      "name": "living-room",
+      "path": "{scene_root}/living-room-tauray/scene-v4.pbrt",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    },
+    {
+      "name": "bathroom",
+      "path": "{scene_root}/bathroom-tauray/scene-v4-tauray.pbrt",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    },
+    {
+      "name": "dining-room",
+      "path": "{scene_root}/dining-room-tauray/scene-v4.pbrt",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    },
+    {
+      "name": "kitchen",
+      "path": "{scene_root}/kitchen-tauray/scene-v4.pbrt",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    },
+    {
+      "name": "staircase",
+      "path": "{scene_root}/staircase-tauray/scene-v4.pbrt",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    },
+    {
+      "name": "water-caustic",
+      "path": "{scene_root}/water-caustic-tauray/scene-v4.pbrt",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    },
+    {
+      "name": "volumetric-caustic",
+      "path": "{scene_root}/volumetric-caustic-tauray/scene-v4.pbrt",
+      "zero_disparity_distance": 1,
+      "arguments": []
+    },
+    {
+      "name": "main-sponza",
+      "path": "{scene_root}/main_sponza/main_sponza/NewSponza_Main_glTF_003.gltf",
+      "zero_disparity_distance": 1,
+      "arguments": [
+        "--envmap={scene_root}/main_sponza/main_sponza/textures/kloppenheim_05_4k.hdr"
+      ]
+    }
+  ]
+}

@@ -111,6 +111,32 @@ find_package(assimp REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(pugixml CONFIG REQUIRED)
 
+find_package(Git QUIET)
+set(TAURAY_CAPTURE_GIT_COMMIT "unknown")
+set(TAURAY_CAPTURE_GIT_DIRTY 1)
+if(Git_FOUND)
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_CURRENT_SOURCE_DIR}" rev-parse HEAD
+    RESULT_VARIABLE TAURAY_CAPTURE_GIT_RESULT
+    OUTPUT_VARIABLE TAURAY_CAPTURE_GIT_OUTPUT
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET)
+  if(TAURAY_CAPTURE_GIT_RESULT EQUAL 0)
+    set(TAURAY_CAPTURE_GIT_COMMIT "${TAURAY_CAPTURE_GIT_OUTPUT}")
+  endif()
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_CURRENT_SOURCE_DIR}"
+      status --porcelain --untracked-files=normal
+    RESULT_VARIABLE TAURAY_CAPTURE_GIT_STATUS_RESULT
+    OUTPUT_VARIABLE TAURAY_CAPTURE_GIT_STATUS_OUTPUT
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET)
+  if(TAURAY_CAPTURE_GIT_STATUS_RESULT EQUAL 0 AND
+     TAURAY_CAPTURE_GIT_STATUS_OUTPUT STREQUAL "")
+    set(TAURAY_CAPTURE_GIT_DIRTY 0)
+  endif()
+endif()
+
 if(TAURAY_ENABLE_OIDN)
   find_package(OpenImageDenoise 2.5 CONFIG REQUIRED)
   if(WIN32)
@@ -193,6 +219,7 @@ add_library(tauray-core STATIC
   src/restir_stage.cc
   src/restir_renderer.cc
   src/restir_capture_stage.cc
+  src/stereo_oidn_capture_stage.cc
   src/stereo_restir_v21_stage.cc
   src/stereo_restir_v21_renderer.cc
   src/rt_camera_stage.cc
@@ -262,6 +289,9 @@ target_include_directories(tauray-core PUBLIC SYSTEM
     "external/SPIRV-Headers/include"
     "external/Vulkan-Headers/include"
 )
+target_compile_definitions(tauray-core PRIVATE
+  "TAURAY_CAPTURE_GIT_COMMIT=\"${TAURAY_CAPTURE_GIT_COMMIT}\""
+  "TAURAY_CAPTURE_GIT_DIRTY=${TAURAY_CAPTURE_GIT_DIRTY}")
 target_link_libraries(tauray-core PUBLIC SDL2::SDL2 glm::glm glslang SPIRV openxr_loader Vulkan::Vulkan vk-radix-sort assimp::assimp ZLIB::ZLIB pugixml::pugixml)
 if(TAURAY_ENABLE_NRD)
   target_sources(tauray-core PRIVATE src/nrd_stage.cc)

@@ -268,6 +268,16 @@ void parse_command_line_options(char** argv, options& opt)
                         {"balanced", options::oidn_quality::BALANCED},
                         {"high", options::oidn_quality::HIGH}
                     });
+                ELSEIF(prefix(arg, "stereo-oidn.capture-directory="))
+                    opt.stereo_oidn.capture_directory = arg;
+                ELSEIF(prefix(arg, "stereo-oidn.capture-frames="))
+                    opt.stereo_oidn.capture_frames = arg;
+                ELSEIF(cmp(arg, "stereo-oidn.capture-center"))
+                    opt.stereo_oidn.capture_center = true;
+                ELSEIF(prefix(arg, "stereo-oidn.capture-center="))
+                    opt.stereo_oidn.capture_center = parse_toggle(
+                        "stereo-oidn.capture-center", arg
+                    );
                 ELSEIF(prefix(arg, "mrwskp-model="))
                     opt.mrwskp_model = arg;
                 ELSEIF(cmp(arg, "mrwskp-temporal"))
@@ -549,6 +559,26 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
             got_any = true;
             continue;
         }
+        if(identifier == "stereo-oidn.capture-directory")
+        {
+            opt.stereo_oidn.capture_directory = arg;
+            got_any = true;
+            continue;
+        }
+        if(identifier == "stereo-oidn.capture-frames")
+        {
+            opt.stereo_oidn.capture_frames = arg;
+            got_any = true;
+            continue;
+        }
+        if(identifier == "stereo-oidn.capture-center")
+        {
+            opt.stereo_oidn.capture_center = parse_toggle(
+                "stereo-oidn.capture-center", arg
+            );
+            got_any = true;
+            continue;
+        }
         if(identifier == "mrwskp-model")
         {
             opt.mrwskp_model = arg;
@@ -760,6 +790,33 @@ bool parse_command(const char* config_str, options& opt)
 
 void print_command_help(const std::string& command)
 {
+    if(command == "stereo-oidn.capture-directory")
+    {
+        std::cout << build_option_string(
+            "stereo-oidn.capture-directory", "string", '\0',
+            "Write synchronous two-eye pre-denoiser training captures to "
+            "this directory.", "", false
+        );
+        return;
+    }
+    if(command == "stereo-oidn.capture-frames")
+    {
+        std::cout << build_option_string(
+            "stereo-oidn.capture-frames", "uint,uint,...", '\0',
+            "Capture only these displayed frame indices. Empty captures all "
+            "displayed frames.", "", false
+        );
+        return;
+    }
+    if(command == "stereo-oidn.capture-center")
+    {
+        std::cout << build_option_string(
+            "stereo-oidn.capture-center", "on|off", '\0',
+            "Reserve and record centered-camera capture-job semantics without "
+            "creating a third runtime camera.", "off", false
+        );
+        return;
+    }
     if(command == "mrwskp-model")
     {
         std::cout << build_option_string(
@@ -971,6 +1028,21 @@ Options:
         "Select the OIDN RT filter quality mode.", "balanced"
     );
     lopt(
+        "stereo-oidn.capture-directory", "string", '\0',
+        "Write synchronous two-eye pre-denoiser training captures to this "
+        "directory.", ""
+    );
+    lopt(
+        "stereo-oidn.capture-frames", "uint,uint,...", '\0',
+        "Capture only these displayed frame indices. Empty captures all "
+        "displayed frames.", ""
+    );
+    lopt(
+        "stereo-oidn.capture-center", "on|off", '\0',
+        "Reserve and record centered-camera capture-job semantics without "
+        "creating a third runtime camera.", "off"
+    );
+    lopt(
         "mrwskp-model", "string", '\0',
         "Path to a 64-spp Tungsten .mrwskp model exported with "
         "tools/export_mrwskp.py.",
@@ -1126,6 +1198,27 @@ void print_options(options& opt, bool full)
             "fast" : opt.oidn.quality == options::oidn_quality::HIGH ?
             "high" : "balanced";
         dump("oidn.quality", value);
+    }
+    if(full || !opt.stereo_oidn.capture_directory.empty())
+    {
+        dump(
+            "stereo-oidn.capture-directory",
+            "\"" + opt.stereo_oidn.capture_directory + "\""
+        );
+    }
+    if(full || !opt.stereo_oidn.capture_frames.empty())
+    {
+        dump(
+            "stereo-oidn.capture-frames",
+            "\"" + opt.stereo_oidn.capture_frames + "\""
+        );
+    }
+    if(full || opt.stereo_oidn.capture_center)
+    {
+        dump(
+            "stereo-oidn.capture-center",
+            opt.stereo_oidn.capture_center ? "on" : "off"
+        );
     }
     if(full || opt.mrwskp_model !=
        "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp")

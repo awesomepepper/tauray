@@ -1,0 +1,174 @@
+# Tauray Stereo OIDN research pipeline
+
+This directory is the reproducible Python side of the three-path Stereo OIDN
+study.  It keeps renderer sample reuse and denoiser coupling as two independent
+factors, so every report contains the four cells `reuse off/on × mono/stereo`.
+
+The registered model IDs are:
+
+- `mono`
+- `decision`
+- `adapter-h4`
+- `centered-h8-h16-splat`
+- `centered-h8-h16-exact`
+
+## Environment
+
+The project is locked to Python 3.12.  Create a project-local environment from
+this directory and install the exact dependency set:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.lock
+python -m pip install -e . --no-deps
+```
+
+`requirements.lock`, `pyproject.toml`, `.python-version`, and every run manifest
+record the intended interpreter/dependency contract.  Do not load `.pt` or
+`.pth` files: checkpoints are weights-only `.safetensors` with a hashed JSON
+sidecar.
+
+## Data contract
+
+The primary capture path is Tauray's synchronous Stereo OIDN stage.  Each
+selected displayed frame writes left/right `beauty`, `albedo`,
+`shading_normal`, `flat_normal`, `depth`, `material`, exact `surface_key.u32`,
+and sampling `confidence`, plus the actual camera matrices.  These values are
+captured after stereo reuse and before WSKP/tonemapping.  The old static
+`prepared/aov` layout remains readable only for historical experiments and is
+marked `legacy_prepared_aov` in the dataset manifest.
+
+The preprocessing geometry is computed once for each scene/seed/frame and
+shared by the reuse-off and reuse-on sample.  Preprocessing verifies that
+depth, normals, material, surface keys, and cameras are identical across that
+pair.  Its correspondence archive contains:
+
+- continuous source UV;
+- four bilinear weights and four independently validated taps;
+- weights renormalized over accepted taps;
+- a conservative hard mask requiring all four taps;
+- coverage, geometric confidence, `stereo_safe_mask`, and `risk_mask`;
+- half-disparity forward splats; and
+- exact eye↔center maps when an offline center job exists.
+
+Tap validation uses actual depth/camera reconstruction, exact surface keys,
+flat-normal agreement, roughness agreement, and a world-space pixel-footprint
+test. Synchronous eye material comes from the G-buffer as `[metallic, roughness,
+ior_ratio*0.25, transmittance]`; transmission is a hard veto while a nonzero IOR
+alone is not. The offline center uses the dedicated `gbuffer-material` producer
+and records the same logical `material` channel layout. `stereo_safe_mask`
+is a binary hard allow, while `risk_mask` carries the
+single continuous `(1-confidence)` attenuation used by the model. `surface_key.u32`
+is parsed as a 96-byte little-endian header followed by
+two uint32 channels; it is never converted through floating point.
+
+Exact centering never adds a third runtime eye.  The runner launches a separate
+one-eye Tauray feature job at the true midpoint camera and seals its world
+position, world-space flat normal, material, surface key, and camera manifest. Smoke and formal
+profiles both request this job.  A capture without it may train/evaluate the
+splat path but the exact model must not be claimed as available.
+
+Public model I/O is linear HDR with unity exposure and no autoexposure.
+Immediately before the network, color uses the normalized OIDN v2.5.1 PU2
+transfer. `peak_luminance=100` is retained only as the compatibility setting
+that gives the PU helper a multiplier of one; it is not a scene luminance
+claim. Albedo is finite/clamped to `[0,1]`. Normals are finite, unitized (or
+zero), clipped to `[-1,1]`, then uniformly mapped to `[0,1]`, so a zero/invalid
+normal becomes `0.5`. Transformed color and training targets clamp at PU=1, as
+in OIDN preprocessing. The core predicts normalized PU2; inference clamps only
+negative predictions before inverse PU, preserving legitimate HDR values above
+PU=1 instead of saturating them at 65,504. The public path therefore returns
+non-negative linear HDR. This contract is embedded in
+checkpoints and ONNX export manifests.
+
+The public forward path pads the image and every geometry field together to a
+multiple of 16, builds conservative H/4, H/8, and H/16 geometry maps, then
+crops the output back to the requested size. Odd dimensions and the formal
+360×640 resolution therefore use the same geometry convention as aligned crops.
+
+## Commands
+
+After activating the environment, run pipeline commands from the Tauray
+repository root; the bundled profile paths are repository-relative. All
+operations use one fixed CLI:
+
+```powershell
+stereo-oidn capture --config smoke --repo C:\code\tauray-stereo-oidn-three-paths
+stereo-oidn preprocess --capture-manifest <capture.json> --output-root <dataset>
+stereo-oidn train --config smoke --dataset-manifest <dataset.json> --model-id mono
+stereo-oidn evaluate --config smoke --dataset-manifest <dataset.json> --checkpoint <weights.safetensors> --model-id mono
+stereo-oidn export --config smoke --checkpoint <weights.safetensors> --model-id mono --output <model.onnx>
+```
+
+Training output roots contain the safe `{model_id}` placeholder, so changing
+`--model-id` cannot overwrite another registered model. A complete formal
+comparison can train all five IDs and evaluate them in one invocation using the
+checkpoint list already present in `configs/formal.json`:
+
+```powershell
+$models = @(
+  "mono",
+  "decision",
+  "adapter-h4",
+  "centered-h8-h16-splat",
+  "centered-h8-h16-exact"
+)
+foreach ($model in $models) {
+  stereo-oidn train --config formal --dataset-manifest <dataset.json> --model-id $model
+}
+stereo-oidn evaluate --config formal --dataset-manifest <dataset.json>
+```
+
+For checkpoints outside the configured locations, repeat `--checkpoint` with
+an explicit tag, for example `--checkpoint mono=<mono.safetensors>` plus
+`--checkpoint adapter-h4=<adapter.safetensors>`. Multiple untagged paths are
+rejected so checkpoint ordering cannot silently change model identity.
+
+Training authenticates the dataset manifest and every unique train/validation
+NPZ before optimization. Formal evaluation likewise requires
+`verify_hashes=true` and authenticates its split before inference. The formal
+bootstrap requires at least three paired scene units for every stereo
+model × reuse cell; an undersized comparison fails instead of producing a
+degenerate promotion decision. Centered exact/splat runs also preflight both
+forward and return maps, so legacy archives missing `center_to_eye_*` cannot be
+reported as a centered model through a silent mono fallback.
+
+`capture` delegates to `tools/run_stereo_v21_experiment.py capture`.  Existing
+`prepare/run/analyze/report/all` actions and `stereo_v21_*.json` profiles retain
+their old behavior.  New profiles are `data/experiments/stereo_oidn_smoke.json`
+(512 spp references) and `stereo_oidn_formal.json` (16,384 spp references).
+The formal profile uses 18 static scenes and eight noisy seeds; the deterministic
+70/15/15 scene split produces 12 train, three validation, and three held-out
+test scenes while keeping the render count close to the original five-scene
+profile.
+
+The dataset split unit is the scene, never a frame or seed.  Training supports
+cross-eye dropout and hard-mask erosion, and logs those values in every
+checkpoint. Every epoch also writes a pickle-free safetensors/JSON companion
+containing AdamW, loader/global RNG, history, and best-score state; resume
+rejects a changed model ID, dataset hash, or input contract. Evaluation writes
+`metrics.csv`, `summary.json`, and `report.md`;
+paired bootstrap first aggregates paired deltas by scene.  ONNX exports expose
+geometry maps as named graph inputs, run mandatory ONNX Runtime parity by
+default, and record median/p95 latency.  `--skip-parity` exists only for an
+explicit diagnostic export and is recorded as skipped.
+
+Decision evaluation also reports a reference-only best-hard-route diagnostic
+over its four target-eye candidates. It is not a bound on the learned soft
+mixture and is deliberately excluded from bootstrap and promotion decisions.
+
+## Acceptance gates
+
+Before treating a formal run as usable, verify:
+
+1. every manifest hash and source-file hash passes;
+2. no scene appears in more than one split;
+3. every sample has a reuse-off/on mate;
+4. reuse-independent geometry validation passes;
+5. all four grid cells contain measurements;
+6. paired bootstrap reports scene-unit confidence intervals;
+7. the exported graph retains every required geometry input;
+8. ONNX Runtime parity passes; and
+9. p95 deployment latency meets the configured device gate, when one is set.

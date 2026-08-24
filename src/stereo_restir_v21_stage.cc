@@ -206,6 +206,8 @@ stereo_restir_v21_stage::stereo_restir_v21_stage(
     correspondence_set(dev),
     fusion_pipeline(dev),
     fusion_set(dev),
+    confidence_commit_pipeline(dev),
+    confidence_commit_set(dev),
     fallback_verification_pipeline(dev),
     fallback_verification_set(dev),
     nearest_sampler(
@@ -402,6 +404,15 @@ stereo_restir_v21_stage::stereo_restir_v21_stage(
             &scene_data.get_descriptors(),
             &scene_data.get_raster_descriptors()
         }
+    );
+
+    shader_source confidence_commit_shader = {
+        "shader/stereo_restir_v21_confidence.comp"
+    };
+    confidence_commit_set.add(confidence_commit_shader);
+    confidence_commit_pipeline.init(
+        confidence_commit_shader,
+        {&confidence_commit_set}
     );
 
     if(statistics_output.is_open() && opt.stereo_reuse)
@@ -621,6 +632,29 @@ void stereo_restir_v21_stage::dispatch_fusion(
         DISPATCH_SIZE;
     cmd.dispatch(groups.x, groups.y, 1);
     fusion_timer[target_eye].end(cmd, dev->id, frame_index);
+}
+
+void stereo_restir_v21_stage::dispatch_confidence_commit(
+    vk::CommandBuffer cmd,
+    unsigned target_eye
+){
+    confidence_commit_set.set_image(
+        dev->id, "color_tex",
+        {{{}, views[target_eye].color.view, vk::ImageLayout::eGeneral}}
+    );
+    confidence_commit_set.set_image("status_tex", *status[target_eye]);
+    confidence_commit_set.set_image(
+        dev->id, "confidence_tex",
+        {{{}, views[target_eye].confidence.view, vk::ImageLayout::eGeneral}}
+    );
+
+    confidence_commit_pipeline.bind(cmd);
+    confidence_commit_pipeline.push_descriptors(
+        cmd, confidence_commit_set, 0
+    );
+    uvec2 groups = (views[target_eye].get_size() + DISPATCH_SIZE - 1u) /
+        DISPATCH_SIZE;
+    cmd.dispatch(groups.x, groups.y, 1);
 }
 
 void stereo_restir_v21_stage::dispatch_fallback_verification(
@@ -1219,6 +1253,27 @@ void stereo_restir_v21_stage::update(uint32_t frame_index)
             );
             image_barrier(
                 cmd, views[eye].color,
+                vk::AccessFlagBits::eShaderWrite,
+                vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eShaderWrite,
+                vk::PipelineStageFlagBits::eComputeShader,
+                vk::PipelineStageFlagBits::eComputeShader
+            );
+        }
+
+        dispatch_confidence_commit(cmd, 0);
+        dispatch_confidence_commit(cmd, 1);
+
+        for(unsigned eye = 0; eye < 2; ++eye)
+        {
+            image_barrier(
+                cmd, views[eye].color,
+                vk::AccessFlagBits::eShaderWrite,
+                vk::AccessFlagBits::eShaderRead,
+                vk::PipelineStageFlagBits::eComputeShader,
+                vk::PipelineStageFlagBits::eComputeShader
+            );
+            image_barrier(
+                cmd, views[eye].confidence,
                 vk::AccessFlagBits::eShaderWrite,
                 vk::AccessFlagBits::eShaderRead,
                 vk::PipelineStageFlagBits::eComputeShader,

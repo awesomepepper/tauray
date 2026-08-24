@@ -65,6 +65,21 @@ bool parse_cli(std::initializer_list<const char*> args, tr::options& opt)
     }
 }
 
+bool capture_frames_rejected(const std::string& specification)
+{
+    try
+    {
+        tr::parse_capture_frames(
+            specification, "--stereo-oidn.capture-frames"
+        );
+    }
+    catch(const std::runtime_error&)
+    {
+        return true;
+    }
+    return false;
+}
+
 }
 
 int main()
@@ -149,6 +164,68 @@ int main()
         command_line_options.stereo_restir_v21.status_output ==
             "results/command-status",
         "command-line status output has incorrect value"
+    )) return 1;
+
+    tr::options stereo_oidn_options;
+    if(!require(
+        parse_cli({
+            "--renderer=stereo-restir-v2.1",
+            "--stereo-oidn.capture-directory=results/stereo-oidn",
+            "--stereo-oidn.capture-frames=0,4,9",
+            "--stereo-oidn.capture-center=on",
+            "scene.gltf"
+        }, stereo_oidn_options),
+        "failed to parse Stereo OIDN capture options"
+    )) return 1;
+    if(!require(
+        stereo_oidn_options.stereo_oidn.capture_directory ==
+            "results/stereo-oidn" &&
+        stereo_oidn_options.stereo_oidn.capture_frames == "0,4,9" &&
+        stereo_oidn_options.stereo_oidn.capture_center &&
+        stereo_oidn_options.denoiser == tr::options::denoiser_type::NONE,
+        "Stereo OIDN capture options changed value or denoiser semantics"
+    )) return 1;
+    const std::set<uint32_t> capture_frames = tr::parse_capture_frames(
+        "0,4,4294967295", "--stereo-oidn.capture-frames"
+    );
+    if(!require(
+        capture_frames == std::set<uint32_t>{0, 4, UINT32_MAX},
+        "capture frame list lost a valid uint32 boundary value"
+    )) return 1;
+    if(!require(
+        capture_frames_rejected("1,,2") &&
+        capture_frames_rejected("1,") &&
+        capture_frames_rejected("4294967296"),
+        "capture frame list accepted an empty token or uint32 overflow"
+    )) return 1;
+
+    tr::options flat_normal_options;
+    if(!require(
+        parse_cli({"--renderer=world-flat-normal", "scene.gltf"},
+                  flat_normal_options),
+        "failed to parse the exact-center flat-normal renderer"
+    )) return 1;
+    const auto* flat_normal = std::get_if<tr::feature_stage::feature>(
+        &flat_normal_options.renderer
+    );
+    if(!require(
+        flat_normal && *flat_normal == tr::feature_stage::WORLD_FLAT_NORMAL,
+        "world-flat-normal did not select the geometric-normal feature"
+    )) return 1;
+
+    tr::options gbuffer_material_options;
+    if(!require(
+        parse_cli({"--renderer=gbuffer-material", "scene.gltf"},
+                  gbuffer_material_options),
+        "failed to parse the exact-center G-buffer material renderer"
+    )) return 1;
+    const auto* gbuffer_material = std::get_if<tr::feature_stage::feature>(
+        &gbuffer_material_options.renderer
+    );
+    if(!require(
+        gbuffer_material &&
+        *gbuffer_material == tr::feature_stage::GBUFFER_MATERIAL,
+        "gbuffer-material did not select the packed material feature"
     )) return 1;
 
     tr::options nrd_options;

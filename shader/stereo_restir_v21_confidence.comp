@@ -1,0 +1,24 @@
+#version 450
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+layout(binding = 0, rgba16f) uniform image2D color_tex;
+layout(binding = 1, r32ui) readonly uniform uimage2D status_tex;
+layout(binding = 2, r16f) writeonly uniform image2D confidence_tex;
+
+const uint STATUS_FUSION_VALID = 1u << 4;
+
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(p, imageSize(color_tex))))
+        return;
+
+    if((imageLoad(status_tex, p).r & STATUS_FUSION_VALID) == 0u)
+        return;
+
+    vec4 color = imageLoad(color_tex, p);
+    imageStore(confidence_tex, p, vec4(color.a));
+    color.a = 1.0f;
+    imageStore(color_tex, p, color);
+}

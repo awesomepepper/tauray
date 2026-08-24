@@ -1,0 +1,207 @@
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from stereo_oidn import capture
+from stereo_oidn.io import CAPTURE_SCHEMA, read_manifest, write_manifest
+
+
+REPO = Path(__file__).resolve().parents[3]
+RUNNER_PATH = REPO / "tools" / "run_stereo_v21_experiment.py"
+SPEC = importlib.util.spec_from_file_location("stereo_v21_experiment_runner", RUNNER_PATH)
+assert SPEC is not None and SPEC.loader is not None
+runner = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(runner)
+
+
+def test_prepared_cache_binds_command_inputs_and_output_hashes(tmp_path: Path) -> None:
+    directory = tmp_path / "prepared"
+    directory.mkdir()
+    left = directory / "eye_0_0.raw"
+    right = directory / "eye_1_0.raw"
+    left.write_bytes(b"left")
+    right.write_bytes(b"rght")
+    complete = directory / "complete.json"
+    command = ["tauray", "--preset=reference"]
+    runner.write_prepared_complete(
+        complete,
+        kind="reference-0",
+        directory=directory,
+        command=command,
+        input_fingerprint="inputs-a",
+        outputs=[left, right],
+    )
+
+    assert runner.prepared_cache_valid(
+        complete,
+        directory=directory,
+        command=command,
+        input_fingerprint="inputs-a",
+        outputs=[left, right],
+    )
+    left.write_bytes(b"LEFT")  # same byte count, different content
+    assert not runner.prepared_cache_valid(
+        complete,
+        directory=directory,
+        command=command,
+        input_fingerprint="inputs-a",
+        outputs=[left, right],
+    )
+    left.write_bytes(b"left")
+    assert not runner.prepared_cache_valid(
+        complete,
+        directory=directory,
+        command=[*command, "--changed"],
+        input_fingerprint="inputs-a",
+        outputs=[left, right],
+    )
+    assert not runner.prepared_cache_valid(
+        complete,
+        directory=directory,
+        command=command,
+        input_fingerprint="inputs-b",
+        outputs=[left, right],
+    )
+
+
+def _experiment_args(
+    profile: Path, executable: Path, metrics: Path, output_root: Path
+) -> argparse.Namespace:
+    return argparse.Namespace(
+        profile=str(profile),
+        scene_root=None,
+        exe=str(executable),
+        metrics_exe=str(metrics),
+        output_root=str(output_root),
+        keep_raw="all",
+        dry_run=False,
+    )
+
+
+def test_root_fingerprint_tracks_gltf_tree_and_explicit_resources(
+    tmp_path: Path,
+) -> None:
+    assets = tmp_path / "scene"
+    assets.mkdir()
+    buffer = assets / "mesh.bin"
+    texture = assets / "base.png"
+    environment = assets / "light.hdr"
+    buffer.write_bytes(b"mesh-a")
+    texture.write_bytes(b"image-a")
+    environment.write_bytes(b"light-a")
+    scene = assets / "scene.gltf"
+    scene.write_text(
+        json.dumps(
+            {
+                "asset": {"version": "2.0"},
+                "buffers": [{"uri": "mesh.bin", "byteLength": 6}],
+                "images": [{"uri": "base.png"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    executable = tmp_path / "tauray.exe"
+    metrics = tmp_path / "metrics.exe"
+    executable.write_bytes(b"tauray")
+    metrics.write_bytes(b"metrics")
+    profile = tmp_path / "profile.json"
+    profile.write_text(
+        json.dumps(
+            {
+                "name": "cache-test",
+                "width": 2,
+                "height": 2,
+                "warmup_frames": 0,
+                "measurement_frames": 1,
+                "seeds": [1],
+                "reference_spp": 1,
+                "reference_seeds": [2, 3],
+                "scenes": [
+                    {
+                        "name": "gltf",
+                        "path": str(scene),
+                        "zero_disparity_distance": 1,
+                        "arguments": [f"--envmap={environment}"],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    output_root = tmp_path / "output"
+    args = _experiment_args(profile, executable, metrics, output_root)
+    first = runner.Experiment(args)
+    first.initialize_manifest()
+    fingerprint = runner.load_json(first.manifest_path())["fingerprint"]
+    tree_paths = {
+        record["path"]
+        for record in fingerprint["scene_inputs"][0]["dependency_tree"]
+    }
+    explicit_paths = {
+        record["path"]
+        for record in fingerprint["scene_inputs"][0]["explicit_resources"]
+    }
+    assert str(buffer.resolve()) in tree_paths
+    assert str(texture.resolve()) in tree_paths
+    assert str(environment.resolve()) in explicit_paths
+
+    buffer.write_bytes(b"mesh-b")  # same size must still invalidate the run root
+    second = runner.Experiment(args)
+    with pytest.raises(runner.ExperimentError, match="different renderer or configuration"):
+        second.initialize_manifest()
+
+
+def test_capture_rebuilds_stale_planned_outer_manifest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "repo"
+    (repo / "tools").mkdir(parents=True)
+    (repo / "tools" / "run_stereo_v21_experiment.py").write_text(
+        "# runner placeholder\n", encoding="utf-8"
+    )
+    renderer_profile = tmp_path / "renderer.json"
+    renderer_profile.write_text(json.dumps({"name": "capture-test"}), encoding="utf-8")
+    pipeline_config = tmp_path / "pipeline.json"
+    pipeline_config.write_text(
+        json.dumps({"renderer_profile": str(renderer_profile)}), encoding="utf-8"
+    )
+    experiment_root = tmp_path / "outputs" / "capture-test"
+    experiment_root.mkdir(parents=True)
+    outer = experiment_root / "stereo_oidn_capture_manifest.json"
+    write_manifest(
+        outer,
+        {"schema": CAPTURE_SCHEMA, "planned": True, "generation": 0},
+    )
+    monkeypatch.setattr(
+        capture.subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(args[0], 0),
+    )
+    calls: list[bool] = []
+
+    def rediscover(*args: object, planned: bool = False, **kwargs: object) -> dict:
+        calls.append(planned)
+        return {
+            "schema": CAPTURE_SCHEMA,
+            "planned": planned,
+            "generation": len(calls),
+        }
+
+    monkeypatch.setattr(capture, "discover_capture", rediscover)
+    result = capture.run_capture(
+        pipeline_config,
+        repo=repo,
+        output_root=tmp_path / "outputs",
+        dry_run=False,
+    )
+    assert result == outer
+    rebuilt = read_manifest(result, CAPTURE_SCHEMA)
+    assert rebuilt["planned"] is False
+    assert rebuilt["generation"] == 1
+    assert calls == [False]

@@ -1,0 +1,79 @@
+{
+  "schema": "tauray.stereo-oidn.pipeline-profile.v1",
+  "name": "formal",
+  "renderer_profile": "../../../data/experiments/stereo_oidn_formal.json",
+  "training": {
+    "model_id": "mono",
+    "dataset_manifest": "result/stereo-oidn/datasets/formal/dataset_manifest.json",
+    "output_root": "result/stereo-oidn/training/formal/{model_id}",
+    "seed": 20260824,
+    "epochs": 40,
+    "batch_size": 2,
+    "workers": 4,
+    "verify_hashes": true,
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "swap_training": true,
+    "cross_eye_dropout_probability": 0.2,
+    "mask_erosion_radius": 1,
+    "input_contract": {
+      "color_transfer": "oidn-pu2-v2.5.1",
+      "peak_luminance": 100.0,
+      "exposure_convention": "unity_linear_exposure_no_autoexposure"
+    },
+    "loss_weights": {
+      "residual_consistency": 0.05,
+      "swap": 0.01,
+      "fallback": 0.1,
+      "gate": 0.001
+    }
+  },
+  "evaluation": {
+    "dataset_manifest": "result/stereo-oidn/datasets/formal/dataset_manifest.json",
+    "output_root": "result/stereo-oidn/evaluation/formal",
+    "split": "test",
+    "batch_size": 1,
+    "workers": 2,
+    "verify_hashes": true,
+    "bootstrap_replicates": 20000,
+    "bootstrap_seed": 20260824,
+    "require_four_grid": true,
+    "min_paired_scenes": 3,
+    "include_no_denoise": true,
+    "checkpoints": [
+      {
+        "model_id": "mono",
+        "path": "result/stereo-oidn/training/formal/mono/best.safetensors"
+      },
+      {
+        "model_id": "decision",
+        "path": "result/stereo-oidn/training/formal/decision/best.safetensors"
+      },
+      {
+        "model_id": "adapter-h4",
+        "path": "result/stereo-oidn/training/formal/adapter-h4/best.safetensors"
+      },
+      {
+        "model_id": "centered-h8-h16-splat",
+        "path": "result/stereo-oidn/training/formal/centered-h8-h16-splat/best.safetensors"
+      },
+      {
+        "model_id": "centered-h8-h16-exact",
+        "path": "result/stereo-oidn/training/formal/centered-h8-h16-exact/best.safetensors"
+      }
+    ]
+  },
+  "export": {
+    "model_id": "mono",
+    "checkpoint": "result/stereo-oidn/training/formal/mono/best.safetensors",
+    "output": "result/stereo-oidn/export/formal/mono.onnx",
+    "height": 360,
+    "width": 640,
+    "opset": 18,
+    "parity_atol": 0.0001,
+    "parity_rtol": 0.001,
+    "warmup_iterations": 3,
+    "performance_iterations": 20
+  }
+}

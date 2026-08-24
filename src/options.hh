@@ -187,6 +187,7 @@
         {"stereo-restir-v2.1", options::STEREO_RESTIR_V21}, \
         {"albedo", feature_stage::ALBEDO}, \
         {"world-normal", feature_stage::WORLD_NORMAL}, \
+        {"world-flat-normal", feature_stage::WORLD_FLAT_NORMAL}, \
         {"view-normal", feature_stage::VIEW_NORMAL}, \
         {"world-pos", feature_stage::WORLD_POS}, \
         {"view-pos", feature_stage::VIEW_POS}, \
@@ -196,6 +197,7 @@
         {"screen-motion", feature_stage::SCREEN_MOTION}, \
         {"instance-id", feature_stage::INSTANCE_ID}, \
         {"material", feature_stage::MATERIAL}, \
+        {"gbuffer-material", feature_stage::GBUFFER_MATERIAL}, \
         {"surface-key", feature_stage::SURFACE_KEY} \
     )\
     TR_FLOAT_OPT(min_ray_dist, \
@@ -694,6 +696,8 @@
 #include <climits>
 #include <cfloat>
 #include <filesystem>
+#include <cstdint>
+#include <set>
 
 namespace fs = std::filesystem;
 
@@ -770,6 +774,13 @@ struct options
         oidn_device_type device = oidn_device_type::AUTO;
         oidn_quality quality = oidn_quality::BALANCED;
     } oidn;
+
+    struct
+    {
+        std::string capture_directory;
+        std::string capture_frames;
+        bool capture_center = false;
+    } stereo_oidn;
 
     std::string mrwskp_model =
         "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp";
@@ -877,6 +888,10 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
 bool parse_command(const char* config_str, options& opt);
 void validate_oidn_options(const options& opt);
 void validate_mrwskp_options(const options& opt);
+std::set<uint32_t> parse_capture_frames(
+    const std::string& specification,
+    const char* option_name
+);
 void print_command_help(const std::string& command);
 void print_help(const char* program_name);
 void print_options(options& opt, bool full);

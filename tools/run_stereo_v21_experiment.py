@@ -10,6 +10,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import statistics
 import subprocess
@@ -17,9 +18,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
+from urllib.parse import unquote, urlparse
 
 
 SCHEMA = "tauray.stereo-v21-experiment.manifest.v1"
+PREPARED_CACHE_SCHEMA = "tauray.stereo-v21.prepared-cache.v1"
 ALGORITHMS = {
     "A": "independent-restir",
     "B": "stereo-restir-v2.1-reuse-off",
@@ -110,6 +113,98 @@ def expected_status(path: Path, width: int, height: int) -> bool:
     return path.is_file() and path.stat().st_size == width * height * 4
 
 
+def output_file_records(paths: Sequence[Path], directory: Path) -> list[dict[str, Any]]:
+    """Return deterministic, relocation-safe records for prepared outputs."""
+
+    root = directory.resolve()
+    records: list[dict[str, Any]] = []
+    for path in paths:
+        resolved = path.resolve()
+        try:
+            relative = resolved.relative_to(root).as_posix()
+        except ValueError as error:
+            raise ExperimentError(
+                f"prepared output escapes its cache directory: {resolved}"
+            ) from error
+        records.append(
+            {
+                "path": relative,
+                "size": resolved.stat().st_size,
+                "sha256": sha256_file(resolved),
+            }
+        )
+    return sorted(records, key=lambda item: str(item["path"]))
+
+
+def prepared_cache_valid(
+    complete: Path,
+    *,
+    directory: Path,
+    command: Sequence[str],
+    input_fingerprint: str,
+    outputs: Sequence[Path],
+) -> bool:
+    """Validate a prepared cache without trusting its completion marker."""
+
+    if not complete.is_file():
+        return False
+    try:
+        marker = load_json(complete)
+        if (
+            marker.get("schema") != PREPARED_CACHE_SCHEMA
+            or marker.get("command_sha256") != sha256_json(list(command))
+            or marker.get("input_fingerprint") != input_fingerprint
+        ):
+            return False
+        expected = {
+            path.resolve().relative_to(directory.resolve()).as_posix(): path.resolve()
+            for path in outputs
+        }
+        records = marker.get("outputs")
+        if not isinstance(records, list) or len(records) != len(expected):
+            return False
+        indexed = {
+            str(record.get("path")): record
+            for record in records
+            if isinstance(record, Mapping)
+        }
+        if set(indexed) != set(expected):
+            return False
+        for relative, path in expected.items():
+            record = indexed[relative]
+            if (
+                not path.is_file()
+                or path.stat().st_size != int(record["size"])
+                or sha256_file(path) != str(record["sha256"])
+            ):
+                return False
+        return True
+    except (ExperimentError, KeyError, OSError, TypeError, ValueError):
+        return False
+
+
+def write_prepared_complete(
+    complete: Path,
+    *,
+    kind: str,
+    directory: Path,
+    command: Sequence[str],
+    input_fingerprint: str,
+    outputs: Sequence[Path],
+) -> None:
+    write_json(
+        complete,
+        {
+            "schema": PREPARED_CACHE_SCHEMA,
+            "kind": kind,
+            "completed_utc": utc_now(),
+            "command_sha256": sha256_json(list(command)),
+            "input_fingerprint": input_fingerprint,
+            "outputs": output_file_records(outputs, directory),
+        },
+    )
+
+
 def sequence_files(
     directory: Path, prefix: str, frames: Iterable[int]
 ) -> list[Path]:
@@ -125,12 +220,12 @@ class Experiment:
         self.repo = Path(__file__).resolve().parents[1]
         profile_path = Path(args.profile)
         if not profile_path.is_file():
-            profile_path = (
-                self.repo
-                / "data"
-                / "experiments"
+            direct = self.repo / "data" / "experiments" / f"{args.profile}.json"
+            legacy = (
+                self.repo / "data" / "experiments"
                 / f"stereo_v21_{args.profile}.json"
             )
+            profile_path = direct if direct.is_file() else legacy
         self.profile_path = profile_path.resolve()
         self.config: dict[str, Any] = load_json(self.profile_path)
         self.name = str(self.config["name"])
@@ -153,6 +248,7 @@ class Experiment:
         self.measurement = int(self.config["measurement_frames"])
         self.total_frames = self.warmup + self.measurement
         self.master_seed = int(self.config.get("master_seed", 20260724))
+        self._scene_input_cache: dict[str, dict[str, Any]] = {}
         self._validate_config()
 
     def _validate_config(self) -> None:
@@ -167,6 +263,22 @@ class Experiment:
                 f"metrics executable not found: {self.metrics_exe}"
             )
         names: set[str] = set()
+        reserved_options = {
+            "--renderer", "--preset", "--rng-seed", "--samples-per-pixel",
+            "--headless", "--display", "--width", "--height", "--frames",
+            "--camera-grid", "--camera-grid-roll",
+            "--camera-recentering-distance", "--accumulation", "--denoiser",
+            "--animation", "--replay",
+            "--taa.sequence-length", "--tonemap", "--exposure", "--filetype",
+            "--timing", "--timing-output",
+            "--stereo-restir-v21.stereo-reuse",
+            "--stereo-restir-v21.stats-output",
+            "--stereo-restir-v21.status-output",
+            "--stereo-oidn.capture-directory",
+            "--stereo-oidn.capture-frames",
+            "--stereo-oidn.capture-center",
+        }
+        common_values = list(self.config.get("common_args", []))
         for scene in self.config["scenes"]:
             name = str(scene["name"])
             if name in names:
@@ -175,6 +287,13 @@ class Experiment:
             path = self.scene_path(scene)
             if not path.is_file():
                 raise ExperimentError(f"scene not found: {path}")
+            for value in (*common_values, *scene.get("arguments", [])):
+                option = str(value).split("=", 1)[0].strip().lower()
+                if option in reserved_options:
+                    raise ExperimentError(
+                        f"{option} is controlled by the experiment runner and "
+                        "cannot appear in common_args/scene arguments"
+                    )
 
     def scene_path(self, scene: Mapping[str, Any]) -> Path:
         return Path(
@@ -187,7 +306,164 @@ class Experiment:
             for value in scene.get("arguments", [])
         ]
 
-    def common_args(self, scene: Mapping[str, Any], frames: int) -> list[str]:
+    @staticmethod
+    def _json_uris(value: object) -> Iterable[str]:
+        if isinstance(value, Mapping):
+            for key, item in value.items():
+                if key == "uri" and isinstance(item, str):
+                    yield item
+                yield from Experiment._json_uris(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from Experiment._json_uris(item)
+
+    def _resolve_resource(
+        self, value: str, *, bases: Sequence[Path]
+    ) -> Path | None:
+        candidate_text = unquote(value.strip().strip('"').strip("'"))
+        if not candidate_text:
+            return None
+        direct = Path(candidate_text)
+        parsed = urlparse(candidate_text)
+        if direct.drive:
+            candidate = direct
+        elif parsed.scheme in ("", "file"):
+            candidate = Path(parsed.path if parsed.scheme == "file" else candidate_text)
+        else:
+            return None
+        candidates = [candidate] if candidate.is_absolute() else [
+            base / candidate for base in bases
+        ]
+        for path in candidates:
+            try:
+                resolved = path.resolve()
+            except OSError:
+                continue
+            if resolved.is_file():
+                return resolved
+        return None
+
+    def _scene_dependencies(self, entry: Path) -> list[Path]:
+        """Discover the local resource tree used by common Tauray scene formats.
+
+        This follows glTF URIs and file-like references in text scene assets
+        instead of hashing an entire, potentially multi-gigabyte scene root.
+        The traversal is deterministic and includes nested PBRT/OBJ/MTL/XML
+        references while avoiding remote/data URIs.
+        """
+
+        text_suffixes = {".pbrt", ".obj", ".mtl", ".xml"}
+        pending = [entry.resolve()]
+        discovered: set[Path] = set()
+        while pending:
+            current = pending.pop()
+            if current in discovered:
+                continue
+            discovered.add(current)
+            suffix = current.suffix.lower()
+            references: list[str] = []
+            if suffix == ".gltf":
+                try:
+                    references.extend(self._json_uris(load_json(current)))
+                except ExperimentError:
+                    raise
+            elif suffix in text_suffixes:
+                try:
+                    text = current.read_text(encoding="utf-8", errors="replace")
+                except OSError as error:
+                    raise ExperimentError(
+                        f"cannot inspect scene dependency file {current}: {error}"
+                    ) from error
+                references.extend(re.findall(r'"([^"\r\n]+)"', text))
+                # OBJ/MTL resource references are commonly unquoted.
+                references.extend(
+                    re.findall(
+                        r"(?<!\S)([^\s\"']+\.(?:pbrt|gltf|glb|bin|png|jpg|jpeg|"
+                        r"exr|hdr|ktx2?|dds|bmp|tga|tiff?|webp|ply|obj|mtl|xml|"
+                        r"dae|fbx|abc|vdb|vol|ies))(?!\S)",
+                        text,
+                        flags=re.IGNORECASE,
+                    )
+                )
+            for reference in references:
+                dependency = self._resolve_resource(
+                    reference, bases=(current.parent, self.repo, self.scene_root)
+                )
+                if dependency is not None and dependency not in discovered:
+                    pending.append(dependency)
+        return sorted(discovered, key=lambda path: path.as_posix().lower())
+
+    def _explicit_resource_paths(
+        self, scene: Mapping[str, Any], entry: Path
+    ) -> list[Path]:
+        values = [
+            replace_tokens(str(value), self.repo, self.scene_root)
+            for value in (
+                *self.config.get("common_args", []),
+                *scene.get("arguments", []),
+            )
+        ]
+        resources: set[Path] = set()
+        for argument in values:
+            if "=" not in argument:
+                continue
+            _, value = argument.split("=", 1)
+            resource = self._resolve_resource(
+                value, bases=(self.repo, entry.parent, self.scene_root)
+            )
+            if resource is not None:
+                resources.add(resource)
+        return sorted(resources, key=lambda path: path.as_posix().lower())
+
+    @staticmethod
+    def _input_file_record(path: Path) -> dict[str, Any]:
+        resolved = path.resolve()
+        return {
+            "path": str(resolved),
+            "size": resolved.stat().st_size,
+            "sha256": sha256_file(resolved),
+        }
+
+    def scene_input_record(self, scene: Mapping[str, Any]) -> dict[str, Any]:
+        name = str(scene["name"])
+        cached = self._scene_input_cache.get(name)
+        if cached is not None:
+            return cached
+        entry = self.scene_path(scene)
+        dependency_tree = self._scene_dependencies(entry)
+        explicit_resources = self._explicit_resource_paths(scene, entry)
+        record = {
+            "name": name,
+            "entry": self._input_file_record(entry),
+            "dependency_tree": [
+                self._input_file_record(path)
+                for path in dependency_tree
+                if path != entry
+            ],
+            "explicit_resources": [
+                self._input_file_record(path)
+                for path in explicit_resources
+                if path not in dependency_tree
+            ],
+        }
+        self._scene_input_cache[name] = record
+        return record
+
+    def prepared_input_fingerprint(self, scene: Mapping[str, Any]) -> str:
+        return sha256_json(
+            {
+                "profile_sha256": sha256_file(self.profile_path),
+                "tauray_sha256": sha256_file(self.exe),
+                "scene_input": self.scene_input_record(scene),
+            }
+        )
+
+    def common_args(
+        self,
+        scene: Mapping[str, Any],
+        frames: int,
+        camera_count: int = 2,
+    ) -> list[str]:
         ipd = float(self.config.get("ipd", 0.064))
         distance = float(scene["zero_disparity_distance"])
         result = [
@@ -196,7 +472,7 @@ class Experiment:
             f"--width={self.width}",
             f"--height={self.height}",
             f"--frames={frames}",
-            f"--camera-grid=2,1,{ipd},0",
+            f"--camera-grid={camera_count},1,{ipd if camera_count == 2 else 0},0",
             "--camera-grid-roll=0",
             f"--camera-recentering-distance={distance}",
             "--force-double-sided=on",
@@ -226,6 +502,9 @@ class Experiment:
             "tauray_sha256": sha256_file(self.exe),
             "metrics": str(self.metrics_exe),
             "metrics_sha256": sha256_file(self.metrics_exe),
+            "scene_inputs": [
+                self.scene_input_record(scene) for scene in self.config["scenes"]
+            ],
         }
         if current and current.get("fingerprint") != fingerprint:
             previous = current.get("fingerprint", {})
@@ -235,6 +514,7 @@ class Experiment:
                 "profile_sha256",
                 "tauray",
                 "tauray_sha256",
+                "scene_inputs",
             )
             if any(previous.get(key) != fingerprint[key] for key in render_keys):
                 raise ExperimentError(
@@ -270,7 +550,9 @@ class Experiment:
                 "profile": self.config,
                 "commands": [],
             }
-        current["last_opened_utc"] = utc_now()
+        # A cache-only invocation must not perturb the renderer manifest hash;
+        # commands and configuration changes already carry their own times.
+        current.setdefault("last_opened_utc", utc_now())
         write_json(self.manifest_path(), current)
 
     def record_command(
@@ -333,12 +615,6 @@ class Experiment:
         directory = self.prepared_dir(scene) / f"reference-{split}"
         outputs = self.reference_pair(scene, split)
         complete = directory / "complete.json"
-        if complete.is_file() and all(
-            expected_raw(path, self.width, self.height) for path in outputs
-        ):
-            return
-        safe_remove_tree(directory, self.root)
-        directory.mkdir(parents=True)
         prefix = directory / "eye_"
         seeds = self.config.get("reference_seeds", [900001, 900002])
         command = [
@@ -349,18 +625,29 @@ class Experiment:
             f"--rng-seed={int(seeds[split])}",
             f"--headless={prefix}",
         ] + self.common_args(scene, 1)
+        input_fingerprint = self.prepared_input_fingerprint(scene)
+        if prepared_cache_valid(
+            complete,
+            directory=directory,
+            command=command,
+            input_fingerprint=input_fingerprint,
+            outputs=outputs,
+        ):
+            return
+        safe_remove_tree(directory, self.root)
+        directory.mkdir(parents=True)
         self.execute(command, directory / "render.log")
         if self.dry_run:
             return
         if not all(expected_raw(path, self.width, self.height) for path in outputs):
             raise ExperimentError(f"reference output is incomplete: {directory}")
-        write_json(
+        write_prepared_complete(
             complete,
-            {
-                "completed_utc": utc_now(),
-                "outputs": [str(path) for path in outputs],
-                "command_sha256": sha256_json(command),
-            },
+            kind=f"reference-{split}",
+            directory=directory,
+            command=command,
+            input_fingerprint=input_fingerprint,
+            outputs=outputs,
         )
 
     def aov_pair(self, scene: Mapping[str, Any], name: str) -> list[Path]:
@@ -375,20 +662,6 @@ class Experiment:
             directory / "camera0.json",
             directory / "camera1.json",
         ]
-        if (
-            complete.is_file()
-            and all(
-                expected_raw(path, self.width, self.height)
-                for path in outputs
-            )
-            and (
-                renderer != "world-pos"
-                or all(path.is_file() for path in camera_outputs)
-            )
-        ):
-            return
-        safe_remove_tree(directory, self.root)
-        directory.mkdir(parents=True)
         command = [
             str(self.exe),
             f"--renderer={renderer}",
@@ -398,6 +671,18 @@ class Experiment:
         if renderer == "world-pos":
             command.append(f"--camera-log={directory / 'camera'}")
         command += self.common_args(scene, 1)
+        expected = outputs + (camera_outputs if renderer == "world-pos" else [])
+        input_fingerprint = self.prepared_input_fingerprint(scene)
+        if prepared_cache_valid(
+            complete,
+            directory=directory,
+            command=command,
+            input_fingerprint=input_fingerprint,
+            outputs=expected,
+        ):
+            return
+        safe_remove_tree(directory, self.root)
+        directory.mkdir(parents=True)
         self.execute(command, directory / "render.log")
         if self.dry_run:
             return
@@ -408,14 +693,13 @@ class Experiment:
             and not all(path.is_file() for path in camera_outputs)
         ):
             raise ExperimentError(f"AOV output is incomplete: {directory}")
-        expected = outputs + (camera_outputs if renderer == "world-pos" else [])
-        write_json(
+        write_prepared_complete(
             complete,
-            {
-                "completed_utc": utc_now(),
-                "outputs": [str(path) for path in expected],
-                "command_sha256": sha256_json(command),
-            },
+            kind=f"aov-{renderer}",
+            directory=directory,
+            command=command,
+            input_fingerprint=input_fingerprint,
+            outputs=expected,
         )
 
     def prepare_geometry(self, scene: Mapping[str, Any]) -> None:
@@ -477,6 +761,127 @@ class Experiment:
                 self.prepare_aov(scene, renderer)
             self.prepare_geometry(scene)
 
+    def prepare_references(self) -> None:
+        """Prepare only high-SPP targets needed by synchronous OIDN capture."""
+        self.initialize_manifest()
+        for scene in self.config["scenes"]:
+            print(f"Preparing references for {scene['name']} ...", flush=True)
+            for split in range(2):
+                self.prepare_reference(scene, split)
+
+    def center_job_dir(self, scene: Mapping[str, Any]) -> Path:
+        return self.prepared_dir(scene) / "center-job"
+
+    def prepare_center_aov(
+        self, scene: Mapping[str, Any], renderer: str
+    ) -> None:
+        directory = self.center_job_dir(scene) / "aov" / renderer
+        output = directory / "eye_0_0.raw"
+        complete = directory / "complete.json"
+        camera = directory / "camera.json"
+        command = [
+            str(self.exe),
+            f"--renderer={renderer}",
+            "--default-value=nan",
+            f"--headless={directory / 'eye_'}",
+        ]
+        if renderer == "world-pos":
+            command.append(f"--camera-log={directory / 'camera'}")
+        command += self.common_args(scene, 1, camera_count=1)
+        expected = [output] + ([camera] if renderer == "world-pos" else [])
+        input_fingerprint = self.prepared_input_fingerprint(scene)
+        if prepared_cache_valid(
+            complete,
+            directory=directory,
+            command=command,
+            input_fingerprint=input_fingerprint,
+            outputs=expected,
+        ):
+            return
+        safe_remove_tree(directory, self.root)
+        directory.mkdir(parents=True)
+        self.execute(command, directory / "render.log")
+        if self.dry_run:
+            return
+        if not expected_raw(output, self.width, self.height) or (
+            renderer == "world-pos" and not camera.is_file()
+        ):
+            raise ExperimentError(
+                f"offline midpoint AOV is incomplete: {directory}"
+            )
+        write_prepared_complete(
+            complete,
+            kind=f"center-aov-{renderer}",
+            directory=directory,
+            command=command,
+            input_fingerprint=input_fingerprint,
+            outputs=expected,
+        )
+
+    def prepare_center_job(self, scene: Mapping[str, Any]) -> None:
+        aov_renderers = {
+            "world-pos": "world-pos",
+            "world-flat-normal": "world-flat-normal",
+            "material": "gbuffer-material",
+            "surface-key": "surface-key",
+            "albedo": "albedo",
+            "distance": "distance",
+        }
+        for renderer in aov_renderers.values():
+            self.prepare_center_aov(scene, renderer)
+        if self.dry_run:
+            return
+        directory = self.center_job_dir(scene)
+        scene_path = self.scene_path(scene)
+        semantic_manifest = {
+            "schema": "tauray.stereo-oidn.center-capture.v1",
+            "coordinate_system": "offline_true_midpoint_camera",
+            "static_scene_assumed": True,
+            "scene": {
+                "name": str(scene["name"]),
+                "path": str(scene_path),
+                "sha256": sha256_file(scene_path),
+            },
+            "profile": {
+                "path": str(self.profile_path),
+                "sha256": sha256_file(self.profile_path),
+            },
+            "tauray": {
+                "path": str(self.exe),
+                "sha256": sha256_file(self.exe),
+            },
+            "runtime_eye_count": 1,
+            "source_stereo_eye_count": 2,
+            "width": self.width,
+            "height": self.height,
+            "camera": "aov/world-pos/camera.json",
+            "aovs": {
+                name: f"aov/{renderer}/eye_0_0.raw"
+                for name, renderer in aov_renderers.items()
+            },
+            "producer_renderers": aov_renderers,
+        }
+        manifest_path = directory / "manifest.json"
+        if manifest_path.is_file():
+            try:
+                previous = load_json(manifest_path)
+                recorded = previous.get("manifest_sha256")
+                unhashed = dict(previous)
+                unhashed.pop("manifest_sha256", None)
+                previous_semantic = dict(unhashed)
+                previous_semantic.pop("created_utc", None)
+                if (
+                    previous.get("schema") == semantic_manifest["schema"]
+                    and recorded == sha256_json(unhashed)
+                    and previous_semantic == semantic_manifest
+                ):
+                    return
+            except (ExperimentError, OSError, TypeError, ValueError):
+                pass
+        manifest = {**semantic_manifest, "created_utc": utc_now()}
+        manifest["manifest_sha256"] = sha256_json(manifest)
+        write_json(manifest_path, manifest)
+
     def run_dir(
         self, scene: Mapping[str, Any], seed: int, algorithm: str
     ) -> Path:
@@ -506,9 +911,17 @@ class Experiment:
         return True
 
     def run_one(
-        self, scene: Mapping[str, Any], seed: int, algorithm: str
+        self,
+        scene: Mapping[str, Any],
+        seed: int,
+        algorithm: str,
+        *,
+        synchronous_capture: bool = False,
     ) -> None:
-        if self.run_complete(scene, seed, algorithm):
+        if self.run_complete(scene, seed, algorithm) and (
+            not synchronous_capture
+            or self.synchronous_capture_complete(scene, seed, algorithm)
+        ):
             return
         directory = self.run_dir(scene, seed, algorithm)
         safe_remove_tree(directory, self.root)
@@ -529,6 +942,22 @@ class Experiment:
             status = directory / "status"
             status.mkdir(parents=True)
             command.append(f"--stereo-restir-v21.status-output={status}")
+        if synchronous_capture:
+            capture_directory = directory / "oidn-capture"
+            selected_frames = ",".join(
+                str(frame) for frame in range(self.warmup, self.total_frames)
+            )
+            command.extend(
+                (
+                    f"--stereo-oidn.capture-directory={capture_directory}",
+                    f"--stereo-oidn.capture-frames={selected_frames}",
+                )
+            )
+            if bool(self.config.get("request_exact_center", False)):
+                # The runtime stage records the request/provenance only.  The
+                # actual third view is rendered by the separate one-camera
+                # offline center job above, never in the stereo runtime pass.
+                command.append("--stereo-oidn.capture-center=on")
         command += self.common_args(scene, self.total_frames)
         self.execute(command, directory / "render.log")
         if self.dry_run:
@@ -538,6 +967,16 @@ class Experiment:
             for path in sequence_files(directory, "eye_", range(self.total_frames))
         ):
             raise ExperimentError(f"RAW sequence is incomplete: {directory}")
+        if synchronous_capture and not self.synchronous_capture_complete(
+            scene, seed, algorithm
+        ):
+            raise ExperimentError(
+                f"synchronous Stereo OIDN capture is incomplete: {directory}"
+            )
+        capture_records = (
+            self.synchronous_capture_file_records(scene, seed, algorithm)
+            if synchronous_capture else None
+        )
         write_json(
             directory / "complete.json",
             {
@@ -546,8 +985,107 @@ class Experiment:
                 "seed": seed,
                 "algorithm": algorithm,
                 "command_sha256": sha256_json(command),
+                "synchronous_capture_files": capture_records,
             },
         )
+
+    def synchronous_capture_complete(
+        self, scene: Mapping[str, Any], seed: int, algorithm: str
+    ) -> bool:
+        directory = self.run_dir(scene, seed, algorithm)
+        path = directory / "oidn-capture" / "manifest.json"
+        if not path.is_file():
+            return False
+        try:
+            manifest = load_json(path)
+            if manifest.get("schema") != "tauray.stereo_oidn_capture.v1":
+                return False
+            renderer = manifest["renderer"]
+            if (
+                int(renderer["width"]) != self.width
+                or int(renderer["height"]) != self.height
+                or int(renderer["global_seed"]) != seed
+                or bool(renderer["stereo_reuse"]) != (algorithm == "C")
+                or bool(manifest["center_job"]["requested"])
+                != bool(self.config.get("request_exact_center", False))
+            ):
+                return False
+            expected_aovs = {
+                "beauty", "albedo", "shading_normal", "flat_normal",
+                "depth", "material", "surface_key", "confidence",
+            }
+            declared = {
+                str(item["name"])
+                for item in manifest["capture"]["aovs"]
+            }
+            if declared != expected_aovs:
+                return False
+            entries = manifest.get("frames", [])
+            frames = {int(item["frame"]) for item in entries}
+            if frames != set(range(self.warmup, self.total_frames)):
+                return False
+            for entry in entries:
+                frame = int(entry["frame"])
+                if set(entry["cameras"]) != {"left", "right"}:
+                    return False
+                for eye in ("left", "right"):
+                    files = entry["files"][eye]
+                    if set(files) != expected_aovs:
+                        return False
+                    for name, relative in files.items():
+                        output = path.parent / relative
+                        if not output.is_file() or output.stat().st_size <= 0:
+                            return False
+                        if name == "surface_key" and output.stat().st_size != (
+                            96 + self.width * self.height * 2 * 4
+                        ):
+                            return False
+                        if frame < self.warmup or frame >= self.total_frames:
+                            return False
+            complete_path = directory / "complete.json"
+            if complete_path.is_file():
+                complete = load_json(complete_path)
+                records = complete.get("synchronous_capture_files")
+                if not isinstance(records, list) or not records:
+                    return False
+                for record in records:
+                    recorded_path = (directory / str(record["path"])).resolve()
+                    try:
+                        recorded_path.relative_to(directory.resolve())
+                    except ValueError:
+                        return False
+                    if (
+                        not recorded_path.is_file()
+                        or recorded_path.stat().st_size != int(record["size"])
+                        or sha256_file(recorded_path) != str(record["sha256"])
+                    ):
+                        return False
+            return True
+        except (ExperimentError, KeyError, OSError, TypeError, ValueError):
+            return False
+
+    def synchronous_capture_file_records(
+        self, scene: Mapping[str, Any], seed: int, algorithm: str
+    ) -> list[dict[str, Any]]:
+        directory = self.run_dir(scene, seed, algorithm)
+        manifest_path = directory / "oidn-capture" / "manifest.json"
+        manifest = load_json(manifest_path)
+        paths = {manifest_path.resolve()}
+        for entry in manifest["frames"]:
+            for eye in ("left", "right"):
+                for relative in entry["files"][eye].values():
+                    paths.add((manifest_path.parent / relative).resolve())
+        records = []
+        for path in sorted(paths, key=lambda value: value.as_posix()):
+            path.relative_to(directory.resolve())
+            records.append(
+                {
+                    "path": path.relative_to(directory).as_posix(),
+                    "size": path.stat().st_size,
+                    "sha256": sha256_file(path),
+                }
+            )
+        return records
 
     def run(self) -> None:
         self.initialize_manifest()
@@ -564,6 +1102,39 @@ class Experiment:
                 flush=True,
             )
             self.run_one(scene, seed, algorithm)
+
+    def capture(self) -> str:
+        """Capture synchronized pre-denoiser AOVs for reuse-off/on cells."""
+        self.prepare_references()
+        if bool(self.config.get("request_exact_center", False)):
+            for scene in self.config["scenes"]:
+                print(
+                    f"Preparing offline midpoint camera for {scene['name']} ...",
+                    flush=True,
+                )
+                self.prepare_center_job(scene)
+        algorithms = tuple(self.config.get("capture_algorithms", ("B", "C")))
+        if set(algorithms) != {"B", "C"}:
+            raise ExperimentError(
+                "stereo OIDN capture requires exactly B/C reuse-off/on algorithms"
+            )
+        jobs = [
+            (scene, int(seed), algorithm)
+            for scene in self.config["scenes"]
+            for seed in self.config["seeds"]
+            for algorithm in algorithms
+        ]
+        random.Random(self.master_seed).shuffle(jobs)
+        for index, (scene, seed, algorithm) in enumerate(jobs, 1):
+            print(
+                f"[{index}/{len(jobs)}] capture {scene['name']} "
+                f"seed={seed} {algorithm}",
+                flush=True,
+            )
+            self.run_one(
+                scene, seed, algorithm, synchronous_capture=True
+            )
+        return "pass"
 
     def parse_stats(self, path: Path) -> dict[int, dict[str, Any]]:
         records: dict[int, dict[str, Any]] = {}
@@ -1486,12 +2057,15 @@ def status_file(directory: Path, eye: int, frame: int) -> Path:
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("prepare", "run", "analyze", "report", "all")
+        "action", choices=("prepare", "run", "capture", "analyze", "report", "all")
     )
     parser.add_argument(
         "--profile",
         default="smoke",
-        help="smoke, formal, formal_hd, or a profile JSON path",
+        help=(
+            "smoke, formal, formal_hd, stereo_oidn_smoke, "
+            "stereo_oidn_formal, or a profile JSON path"
+        ),
     )
     parser.add_argument("--exe", help="path to tauray executable")
     parser.add_argument("--metrics-exe", help="path to stereo-v21-metrics")
@@ -1509,7 +2083,7 @@ def make_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = make_parser().parse_args()
     try:
-        if args.dry_run and args.action not in ("prepare", "run", "all"):
+        if args.dry_run and args.action not in ("prepare", "run", "capture", "all"):
             raise ExperimentError(
                 "--dry-run is supported only for prepare, run, and all"
             )

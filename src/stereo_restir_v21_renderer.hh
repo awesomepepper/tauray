@@ -9,6 +9,7 @@
 #include "renderer.hh"
 #include "restir_stage.hh"
 #include "scene_stage.hh"
+#include "stereo_oidn_capture_stage.hh"
 #include "stereo_restir_v21_stage.hh"
 #include "taa_stage.hh"
 #include "tonemap_stage.hh"
@@ -24,6 +25,7 @@ public:
     {
         scene_stage::options scene_options;
         restir_stage::options restir_options;
+        std::optional<stereo_oidn_capture_stage::options> capture_options;
         std::optional<wskp_stage::options> wskp_options;
         std::optional<taa_stage::options> taa_options;
         tonemap_stage::options tonemap_options;
@@ -67,6 +69,7 @@ private:
     per_view_stages per_view[2];
     gbuffer_target view_buffers[2];
     std::optional<stereo_restir_v21_stage> stereo;
+    std::optional<stereo_oidn_capture_stage> capture;
     std::optional<wskp_stage> wskp;
     std::optional<texture> taa_input_target;
     std::optional<tonemap_stage> tonemap;

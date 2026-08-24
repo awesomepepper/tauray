@@ -13,6 +13,7 @@ public:
     {
         ALBEDO = 0,
         WORLD_NORMAL,
+        WORLD_FLAT_NORMAL,
         VIEW_NORMAL,
         WORLD_POS,
         VIEW_POS,
@@ -22,6 +23,7 @@ public:
         SCREEN_MOTION,
         INSTANCE_ID,
         MATERIAL,
+        GBUFFER_MATERIAL,
         SURFACE_KEY
     };
 

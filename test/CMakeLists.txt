@@ -37,6 +37,18 @@ target_link_libraries(stereo_v21_cpu_test PUBLIC tauray-core)
 target_include_directories(stereo_v21_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
 add_test(NAME stereo_v21_cpu_test COMMAND stereo_v21_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+add_executable(stereo_oidn_capture_cpu_test stereo_oidn_capture_cpu_test.cc)
+target_link_libraries(stereo_oidn_capture_cpu_test PUBLIC tauray-core)
+target_include_directories(stereo_oidn_capture_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
+add_test(NAME stereo_oidn_capture_cpu_test COMMAND stereo_oidn_capture_cpu_test
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+add_test(NAME stereo_oidn_capture_structure
+    COMMAND ${CMAKE_COMMAND}
+        -DTAURAY_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/check_stereo_oidn_capture_structure.cmake
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 add_test(
     NAME stereo_v21_metrics_test
     COMMAND stereo-v21-metrics self-test

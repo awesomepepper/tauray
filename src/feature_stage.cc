@@ -39,6 +39,9 @@ feature_stage::feature_stage(
     case feature_stage::WORLD_NORMAL:
         feature = "vec4(v.mapped_normal, 1)";
         break;
+    case feature_stage::WORLD_FLAT_NORMAL:
+        feature = "vec4(v.hard_normal, 1)";
+        break;
     case feature_stage::VIEW_NORMAL:
         feature = "vec4((cam.view * vec4(v.mapped_normal, 0)).xyz, 1)";
         break;
@@ -66,6 +69,13 @@ feature_stage::feature_stage(
     case feature_stage::MATERIAL:
         feature =
             "vec4(mat.metallic, mat.roughness, mat.transmittance, mat.ior_out)";
+        break;
+    case feature_stage::GBUFFER_MATERIAL:
+        // Match pack_gbuffer_material exactly so offline midpoint geometry and
+        // synchronous eye captures share one channel contract.
+        feature =
+            "vec4(mat.metallic, mat.roughness, "
+            "0.25 * mat.ior_out / mat.ior_in, mat.transmittance)";
         break;
     case feature_stage::SURFACE_KEY:
         // The headless output path is floating point. Split both uint32 key

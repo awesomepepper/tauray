@@ -1,0 +1,11 @@
+.venv/
+runs/
+checkpoints/
+exports/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+*.onnx
+*.safetensors
+*.egg-info/
