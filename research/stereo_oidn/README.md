@@ -30,6 +30,10 @@ record the intended interpreter/dependency contract.  Do not load `.pt` or
 `.pth` files: checkpoints are weights-only `.safetensors` with a hashed JSON
 sidecar.
 
+The Windows lock selects the PyTorch 2.5.1 CUDA 12.4 wheel explicitly. Formal
+training must report `torch.cuda.is_available() == True`; the CPU wheel is
+supported for tests and export diagnostics only, not for the production run.
+
 ## Data contract
 
 The primary capture path is Tauray's synchronous Stereo OIDN stage.  Each
