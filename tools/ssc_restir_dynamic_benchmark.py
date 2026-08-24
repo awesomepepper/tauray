@@ -68,6 +68,23 @@ EXPECTED_TIMING_TRACE_FRAMES = tuple(
 )
 SELECTED_FRAMES = (0, 30, 59)
 LUMINANCE = (0.2126, 0.7152, 0.0722)
+REFERENCE_GT_KEY = "tauray-reference-preset-gt"
+REFERENCE_GT_DIRECTORY = "reference-gt"
+REFERENCE_GT_SEED = 1493374305
+REFERENCE_GT_FRAMES = SELECTED_FRAMES
+REFERENCE_PRESET_AUTHORITATIVE_OPTIONS = frozenset(
+    (
+        "filetype",
+        "film",
+        "max-ray-depth",
+        "renderer",
+        "sampler",
+        "samples-per-pixel",
+        "tonemap",
+        "tri-light-mode",
+    )
+)
+REFERENCE_PRESET_RECURSIVE_OVERRIDE_OPTIONS = frozenset(("config", "preset"))
 # The clean formal image batch was produced immediately before completion
 # markers were introduced.  Adoption is opt-in and additionally requires an
 # exact command-log match plus the current renderer-input fingerprint.
@@ -111,6 +128,322 @@ SCENES = (
     SceneSpec("kitchen", "Kitchen", 1280, 720),
     SceneSpec("bathroom2", "Bathroom 2", 1280, 720),
 )
+
+REFERENCE_GT_RUN_COUNT = len(SCENES) * len(REFERENCE_GT_FRAMES)
+
+
+def reference_gt_root(output_root: Path) -> Path:
+    return output_root / REFERENCE_GT_DIRECTORY
+
+
+def reference_gt_frame_path(
+    output_root: Path, scene: SceneSpec, frame: int
+) -> Path:
+    if frame not in REFERENCE_GT_FRAMES:
+        raise RuntimeError(f"F{frame} is not a rendered reference pose")
+    return (
+        reference_gt_root(output_root)
+        / "scenes"
+        / scene.key
+        / "frames"
+        / f"frame_{frame}.exr"
+    )
+
+
+def load_reference_gt_audit(
+    output_root: Path, *, required: bool = False
+) -> dict | None:
+    path = reference_gt_root(output_root) / "audit.json"
+    if not path.is_file():
+        if required:
+            raise RuntimeError(f"Missing Tauray reference GT audit: {path}")
+        return None
+    audit = json.loads(path.read_text(encoding="utf-8"))
+    if audit.get("status") != "passed":
+        raise RuntimeError(f"Tauray reference GT audit did not pass: {path}")
+    scene_entries = audit.get("scenes", [])
+    expected_scene_order = [scene.key for scene in SCENES]
+    if (
+        audit.get("scene_order") != expected_scene_order
+        or [entry.get("scene") for entry in scene_entries]
+        != expected_scene_order
+    ):
+        raise RuntimeError(
+            "Tauray reference GT audit scene order mismatch"
+        )
+    protocol = audit.get("protocol", {})
+    if (
+        protocol.get("selected_frames") != list(REFERENCE_GT_FRAMES)
+        or protocol.get("animation_frame_count") != FRAME_COUNT
+        or protocol.get("rendered_frame_count_per_scene")
+        != len(REFERENCE_GT_FRAMES)
+        or protocol.get("total_output_frame_count") != REFERENCE_GT_RUN_COUNT
+        or protocol.get("independent_process_count") != REFERENCE_GT_RUN_COUNT
+    ):
+        raise RuntimeError("Tauray reference GT protocol mismatch")
+    summary = audit.get("summary", {})
+    required_summary = {
+        "scene_count": len(SCENES),
+        "frame_count": REFERENCE_GT_RUN_COUNT,
+        "selected_frame_count_per_scene": len(REFERENCE_GT_FRAMES),
+        "independent_process_count": REFERENCE_GT_RUN_COUNT,
+        "all_rgb32": True,
+        "all_finite": True,
+        "all_selected_camera_poses_different": True,
+        "all_camera_target_views_match_pilot": True,
+        "all_logs_without_vuid_or_error": True,
+        "all_logs_without_danger_matches": True,
+    }
+    summary_mismatch = {
+        key: (summary.get(key), expected)
+        for key, expected in required_summary.items()
+        if summary.get(key) != expected
+    }
+    if summary_mismatch:
+        raise RuntimeError(
+            "Tauray reference GT summary mismatch: "
+            + json.dumps(summary_mismatch, sort_keys=True)
+        )
+    if summary.get("total_bytes") != sum(
+        entry.get("exr", {}).get("total_bytes", -1)
+        for entry in scene_entries
+    ):
+        raise RuntimeError("Tauray reference GT total byte count mismatch")
+    by_scene = {entry["scene"]: entry for entry in scene_entries}
+    for scene in SCENES:
+        entry = by_scene[scene.key]
+        exr = entry.get("exr", {})
+        camera = entry.get("camera", {})
+        log = entry.get("log", {})
+        expected_resolution = [scene.width, scene.height]
+        if (
+            entry.get("status") != "passed"
+            or entry.get("resolution") != expected_resolution
+            or entry.get("selected_frames") != list(REFERENCE_GT_FRAMES)
+            or entry.get("run_count") != len(REFERENCE_GT_FRAMES)
+            or exr.get("frame_count") != len(REFERENCE_GT_FRAMES)
+            or exr.get("resolution") != expected_resolution
+            or exr.get("passed") is not True
+            or exr.get("all_finite") is not True
+            or camera.get("unique_target_view_count")
+            != len(REFERENCE_GT_FRAMES)
+            or camera.get("matches_pilot_target_views_exactly") is not True
+            or camera.get("passed") is not True
+            or log.get("passed") is not True
+        ):
+            raise RuntimeError(
+                f"Tauray reference GT scene audit is incomplete: {scene.key}"
+            )
+        scene_root = (
+            reference_gt_root(output_root) / "scenes" / scene.key
+        )
+        scene_audit_path = scene_root / "audit.json"
+        if not scene_audit_path.is_file():
+            raise RuntimeError(
+                f"Missing Tauray reference GT scene audit: {scene.key}"
+            )
+        scene_audit = json.loads(
+            scene_audit_path.read_text(encoding="utf-8")
+        )
+        if scene_audit != entry:
+            raise RuntimeError(
+                f"Tauray reference GT aggregate embeds a stale scene audit: "
+                f"{scene.key}"
+            )
+        expected_frames = {
+            f"frame_{frame}.exr" for frame in REFERENCE_GT_FRAMES
+        }
+        frames_root = scene_root / "frames"
+        actual_paths = sorted(frames_root.glob("frame_*.exr"))
+        if {frame.name for frame in actual_paths} != expected_frames:
+            raise RuntimeError(
+                f"Tauray reference GT frame set mismatch: {scene.key}"
+            )
+        frame_entries = exr.get("frames", [])
+        if len(frame_entries) != len(REFERENCE_GT_FRAMES):
+            raise RuntimeError(
+                f"Tauray reference GT frame audit count mismatch: {scene.key}"
+            )
+        by_frame = {
+            frame_entry.get("frame"): frame_entry
+            for frame_entry in frame_entries
+        }
+        if set(by_frame) != set(REFERENCE_GT_FRAMES):
+            raise RuntimeError(
+                f"Tauray reference GT frame audit is incomplete: {scene.key}"
+            )
+        sequence = hashlib.sha256()
+        run_entries = entry.get("runs", [])
+        if [run.get("frame") for run in run_entries] != list(
+            REFERENCE_GT_FRAMES
+        ):
+            raise RuntimeError(
+                f"Tauray reference GT run order mismatch: {scene.key}"
+            )
+        for frame in REFERENCE_GT_FRAMES:
+            frame_path = frames_root / f"frame_{frame}.exr"
+            frame_entry = by_frame[frame]
+            run_entry = run_entries[list(REFERENCE_GT_FRAMES).index(frame)]
+            run_root = scene_root / "runs" / f"frame-{frame}"
+            run_audit_path = run_root / "audit.json"
+            marker_path = run_root / ".complete.json"
+            if not run_audit_path.is_file() or not marker_path.is_file():
+                raise RuntimeError(
+                    f"Missing Tauray reference GT run audit/marker: "
+                    f"{scene.key}/F{frame}"
+                )
+            local_run = json.loads(
+                run_audit_path.read_text(encoding="utf-8")
+            )
+            marker = json.loads(marker_path.read_text(encoding="utf-8"))
+            if local_run != run_entry:
+                raise RuntimeError(
+                    f"Tauray reference GT aggregate embeds a stale run: "
+                    f"{scene.key}/F{frame}"
+                )
+            if run_entry.get("exr") != frame_entry:
+                raise RuntimeError(
+                    f"Tauray reference GT run/frame audit mismatch: "
+                    f"{scene.key}/F{frame}"
+                )
+            renderer_inputs = marker.get("renderer_inputs", {})
+            encoded_inputs = json.dumps(
+                renderer_inputs, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")
+            if (
+                run_entry.get("status") != "passed"
+                or run_entry.get("scene") != scene.key
+                or run_entry.get("frame") != frame
+                or run_entry.get("resolution") != expected_resolution
+                or marker.get("artifact_kind")
+                != "tauray-reference-preset-selected-pose"
+                or marker.get("frame") != frame
+                or marker.get("audit_sha256") != sha256(run_audit_path)
+                or marker.get("output_sha256") != frame_entry.get("sha256")
+                or marker.get("fingerprint")
+                != hashlib.sha256(encoded_inputs).hexdigest()
+            ):
+                raise RuntimeError(
+                    f"Tauray reference GT run marker mismatch: "
+                    f"{scene.key}/F{frame}"
+                )
+            full_argv = renderer_inputs.get("argv", [])
+            argv = full_argv[1:]
+            required_arguments = {
+                "--preset=reference",
+                f"--frames={frame + 1}",
+                f"--skip-frames={frame}",
+                "--warmup-frames=0",
+                "--samples-per-pass=64",
+                f"--rng-seed={REFERENCE_GT_SEED}",
+            }
+            if not required_arguments.issubset(set(argv)):
+                raise RuntimeError(
+                    f"Tauray reference GT run argv mismatch: "
+                    f"{scene.key}/F{frame}"
+                )
+            option_names_after_preset = {
+                argument[2:].split("=", 1)[0]
+                for argument in full_argv[2:]
+                if isinstance(argument, str) and argument.startswith("--")
+            }
+            preset_identity = renderer_inputs.get("reference_preset", {})
+            expected_preset_path = (
+                REPO_ROOT / "data" / "presets" / "reference.cfg"
+            ).resolve()
+            if (
+                len(full_argv) < 3
+                or full_argv[1] != "--preset=reference"
+                or str(Path(full_argv[-1]).resolve())
+                != str(scene.scene_path.resolve())
+                or option_names_after_preset
+                & (
+                    REFERENCE_PRESET_AUTHORITATIVE_OPTIONS
+                    | REFERENCE_PRESET_RECURSIVE_OVERRIDE_OPTIONS
+                )
+                or Path(preset_identity.get("path", "")).resolve()
+                != expected_preset_path
+                or preset_identity.get("sha256")
+                != protocol.get("preset_sha256")
+                or preset_identity.get("parameters")
+                != protocol.get("preset_parameters")
+            ):
+                raise RuntimeError(
+                    f"Tauray reference GT preset merge order mismatch: "
+                    f"{scene.key}/F{frame}"
+                )
+            command_path = run_root / "command.txt"
+            if (
+                not command_path.is_file()
+                or command_path.read_text(encoding="utf-8").strip()
+                != subprocess.list2cmdline(full_argv)
+            ):
+                raise RuntimeError(
+                    f"Tauray reference GT command mismatch: "
+                    f"{scene.key}/F{frame}"
+                )
+            for audit_key, filename in (
+                ("camera", "camera.json"),
+                ("log", "render.log"),
+            ):
+                artifact = run_root / filename
+                if (
+                    not artifact.is_file()
+                    or run_entry.get(audit_key, {}).get("passed") is not True
+                    or run_entry.get(audit_key, {}).get("sha256")
+                    != sha256(artifact)
+                ):
+                    raise RuntimeError(
+                        f"Tauray reference GT {audit_key} audit mismatch: "
+                        f"{scene.key}/F{frame}"
+                    )
+            run_camera = run_entry.get("camera", {})
+            frame_index = list(REFERENCE_GT_FRAMES).index(frame)
+            aggregate_camera_runs = camera.get("runs", [])
+            aggregate_target_views = camera.get("target_views", [])
+            if (
+                len(aggregate_camera_runs) != len(REFERENCE_GT_FRAMES)
+                or len(aggregate_target_views) != len(REFERENCE_GT_FRAMES)
+                or run_camera != aggregate_camera_runs[frame_index]
+                or run_camera.get("frame_count") != frame + 1
+                or run_camera.get("target_frame") != frame
+                or run_camera.get("all_views_finite") is not True
+                or run_camera.get("matches_pilot_target_view_exactly")
+                is not True
+                or aggregate_target_views[frame_index]
+                != run_camera.get("target_view")
+            ):
+                raise RuntimeError(
+                    f"Tauray reference GT camera binding mismatch: "
+                    f"{scene.key}/F{frame}"
+                )
+            if (
+                frame_path.stat().st_size != frame_entry.get("bytes")
+                or frame_entry.get("finite") is not True
+                or frame_entry.get("passed") is not True
+                or frame_entry.get("resolution") != expected_resolution
+                or frame_entry.get("channels") != ["R", "G", "B"]
+                or frame_entry.get("channel_precision")
+                != {"R": "FLOAT", "G": "FLOAT", "B": "FLOAT"}
+            ):
+                raise RuntimeError(
+                    f"Tauray reference GT frame metadata mismatch: "
+                    f"{scene.key}/F{frame}"
+                )
+            digest = sha256(frame_path)
+            if digest != frame_entry.get("sha256"):
+                raise RuntimeError(
+                    f"Tauray reference GT frame hash mismatch: "
+                    f"{scene.key}/F{frame}"
+                )
+            sequence.update(frame_path.name.encode("utf-8"))
+            sequence.update(b"\0")
+            sequence.update(bytes.fromhex(digest))
+        if sequence.hexdigest() != exr.get("sequence_sha256"):
+            raise RuntimeError(
+                f"Tauray reference GT sequence hash mismatch: {scene.key}"
+            )
+    return audit
 
 
 def v1_method(worklist: str, spatial: str) -> MethodSpec:
@@ -824,7 +1157,15 @@ def display_map(rgb, exposure: float, np):
     return np.asarray(np.rint(value * 255.0), dtype=np.uint8)
 
 
-def scene_exposure(scene: SceneSpec, output_root: Path, methods, np, pyexr) -> float:
+def scene_exposure(
+    scene: SceneSpec,
+    output_root: Path,
+    methods,
+    np,
+    pyexr,
+    *,
+    include_reference_gt: bool = False,
+) -> float:
     luminances = []
     for method in methods:
         for frame in SELECTED_FRAMES:
@@ -842,6 +1183,17 @@ def scene_exposure(scene: SceneSpec, output_root: Path, methods, np, pyexr) -> f
             finite = y[(y > 1e-6) & np.isfinite(y)]
             if finite.size:
                 luminances.append(finite[:: max(1, finite.size // 100000)])
+    if include_reference_gt:
+        for frame in SELECTED_FRAMES:
+            rgb = read_rgb(
+                reference_gt_frame_path(output_root, scene, frame), np, pyexr
+            )
+            y = sum(rgb[..., i] * LUMINANCE[i] for i in range(3))
+            finite = y[(y > 1e-6) & np.isfinite(y)]
+            if finite.size:
+                luminances.append(finite[:: max(1, finite.size // 100000)])
+    if not luminances:
+        raise RuntimeError(f"No positive finite luminance for {scene.key}")
     pooled = np.concatenate(luminances)
     middle = float(np.median(pooled))
     return float(np.clip(0.18 / max(middle, 1e-6), 0.05, 20.0))
@@ -1129,10 +1481,88 @@ def font(ImageFont, size: int):
     return ImageFont.load_default()
 
 
-def create_comparison_sheets(output_root, scenes, methods, np, pyexr, Image, ImageDraw, ImageFont):
+def create_comparison_sheets(
+    output_root,
+    scenes,
+    methods,
+    np,
+    pyexr,
+    Image,
+    ImageDraw,
+    ImageFont,
+    *,
+    include_reference_gt: bool = False,
+):
+    reference_audit = load_reference_gt_audit(
+        output_root, required=include_reference_gt
+    )
+    columns = [(method.key, method.label) for method in methods]
+    if include_reference_gt:
+        preset_parameters = reference_audit["protocol"]["preset_parameters"]
+        reference_spp = int(preset_parameters["samples-per-pixel"])
+        columns.append(
+            (
+                REFERENCE_GT_KEY,
+                f"Tauray reference preset estimate\n{reference_spp:,} spp",
+            )
+        )
+    manifest = {
+        "generated_at": datetime.now().astimezone().isoformat(),
+        "selected_frames": list(SELECTED_FRAMES),
+        "column_order": [
+            {"index": index, "key": key, "label": label}
+            for index, (key, label) in enumerate(columns)
+        ],
+        # Keep the historical key for machine consumers; this batch is a
+        # high-sample reference estimate, not matched-integrand ground truth.
+        "reference_gt_included": include_reference_gt,
+        "reference_estimate_included": include_reference_gt,
+        "display_transform": {
+            "source": "linear RGB32 EXR",
+            "exposure_estimator": (
+                "pool positive finite Rec.709 luminance from every displayed "
+                "method and F0/F30/F59, deterministically subsample each image "
+                "to at most about 100000 values, then clamp "
+                "0.18 / pooled_median to [0.05, 20]"
+            ),
+            "curve": "ACES fitted curve followed by linear-to-sRGB transfer",
+            "shared_within_scene": True,
+            "recomputed_after_adding_reference_gt": include_reference_gt,
+        },
+        "scenes": [],
+    }
+    if include_reference_gt:
+        audit_path = reference_gt_root(output_root) / "audit.json"
+        manifest["reference_estimate"] = {
+            "classification": (
+                "high-sample visual reference estimate; not "
+                "matched-integrand ground truth"
+            ),
+            "aggregate_audit_path": str(audit_path.resolve()),
+            "aggregate_audit_sha256": sha256(audit_path),
+            "animation_frame_count": FRAME_COUNT,
+            "selected_frame_indices": list(REFERENCE_GT_FRAMES),
+            "run_count": REFERENCE_GT_RUN_COUNT,
+            "rendered_image_count": REFERENCE_GT_RUN_COUNT,
+            "one_process_per_selected_pose": True,
+        }
+        if (
+            len(columns) != len(methods) + 1
+            or columns[-1][0] != REFERENCE_GT_KEY
+        ):
+            raise RuntimeError(
+                "Reference estimate must be the final comparison column"
+            )
     paths = []
     for scene in scenes:
-        exposure = scene_exposure(scene, output_root, methods, np, pyexr)
+        exposure = scene_exposure(
+            scene,
+            output_root,
+            methods,
+            np,
+            pyexr,
+            include_reference_gt=include_reference_gt,
+        )
         target_width = 320
         target_height = round(scene.height * target_width / scene.width)
         label_height = 52
@@ -1141,7 +1571,7 @@ def create_comparison_sheets(output_root, scenes, methods, np, pyexr, Image, Ima
         canvas = Image.new(
             "RGB",
             (
-                frame_label_width + target_width * len(methods),
+                frame_label_width + target_width * len(columns),
                 title_height + (target_height + label_height) * len(SELECTED_FRAMES),
             ),
             (20, 23, 29),
@@ -1151,35 +1581,70 @@ def create_comparison_sheets(output_root, scenes, methods, np, pyexr, Image, Ima
         label_font = font(ImageFont, 15)
         draw.text(
             (14, 14),
-            f"{scene.label} · moving camera · linear RGB32 source · shared display exposure {exposure:.3g}",
+            f"{scene.label} · moving camera · linear RGB32 source · "
+            f"{len(columns)}-column shared display exposure {exposure:.6g}",
             font=title_font,
             fill=(242, 244, 248),
         )
-        for column, method in enumerate(methods):
+        for column, (_, label) in enumerate(columns):
             x = frame_label_width + column * target_width
             draw.rectangle((x, title_height, x + target_width, title_height + label_height), fill=(32, 37, 47))
-            draw.multiline_text((x + 8, title_height + 7), method.label, font=label_font, fill=(240, 242, 246), spacing=2)
+            draw.multiline_text((x + 8, title_height + 7), label, font=label_font, fill=(240, 242, 246), spacing=2)
+        source_entries = []
         for row, frame in enumerate(SELECTED_FRAMES):
             y = title_height + label_height + row * (target_height + label_height)
             draw.text((9, y + target_height // 2 - 10), f"F{frame}", font=title_font, fill=(221, 226, 235))
-            for column, method in enumerate(methods):
-                path = (
-                    output_root
-                    / "scenes"
-                    / scene.key
-                    / "images"
-                    / method.key
-                    / f"seed-{PRIMARY_SEED}"
-                    / f"frame_{frame}.exr"
-                )
+            for column, (key, _) in enumerate(columns):
+                if key == REFERENCE_GT_KEY:
+                    path = reference_gt_frame_path(output_root, scene, frame)
+                    seed = REFERENCE_GT_SEED
+                else:
+                    path = (
+                        output_root
+                        / "scenes"
+                        / scene.key
+                        / "images"
+                        / key
+                        / f"seed-{PRIMARY_SEED}"
+                        / f"frame_{frame}.exr"
+                    )
+                    seed = PRIMARY_SEED
                 rgb = read_rgb(path, np, pyexr)
                 tile = Image.fromarray(display_map(rgb, exposure, np), "RGB")
                 tile = tile.resize((target_width, target_height), Image.Resampling.LANCZOS)
                 canvas.paste(tile, (frame_label_width + column * target_width, y))
+                source_entries.append(
+                    {
+                        "column": column,
+                        "key": key,
+                        "seed": seed,
+                        "frame": frame,
+                        "path": str(path.resolve()),
+                        "sha256": sha256(path),
+                    }
+                )
+        if len(source_entries) != len(columns) * len(SELECTED_FRAMES):
+            raise RuntimeError(
+                f"Comparison source count mismatch for {scene.key}"
+            )
         path = output_root / "analysis" / f"comparison-{scene.key}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
         canvas.save(path)
         paths.append(path)
+        manifest["scenes"].append(
+            {
+                "key": scene.key,
+                "label": scene.label,
+                "resolution": [scene.width, scene.height],
+                "shared_display_exposure": exposure,
+                "output": str(path.resolve()),
+                "output_sha256": sha256(path),
+                "sources": source_entries,
+            }
+        )
+    atomic_write_json(
+        output_root / "analysis" / "comparison-manifest.json", manifest
+    )
     return paths
 
 
@@ -1288,12 +1753,30 @@ def compare_direct_explicit(output_root, scenes, seeds, np, pyexr) -> list[dict]
 def write_report(output_root, scenes, methods, timing_rows, variance_rows, direct_rows, comparison_paths, variance_paths):
     timing = {(row["scene"], row["method"]): row for row in timing_rows}
     variance = {(row["scene"], row["method"]): row for row in variance_rows}
+    comparison_manifest_path = output_root / "analysis" / "comparison-manifest.json"
+    comparison_manifest = (
+        json.loads(comparison_manifest_path.read_text(encoding="utf-8"))
+        if comparison_manifest_path.is_file()
+        else None
+    )
+    reference_in_comparison = bool(
+        (comparison_manifest or {}).get("reference_estimate_included", False)
+    )
+    reference_audit = (
+        load_reference_gt_audit(output_root, required=True)
+        if reference_in_comparison
+        else None
+    )
+    comparison_exposures = {
+        entry["key"]: entry["shared_display_exposure"]
+        for entry in (comparison_manifest or {}).get("scenes", [])
+    }
     lines = [
         "# SSC-ReSTIR V1 动态相机测试",
         "",
         f"生成时间：{datetime.now().astimezone().isoformat()}",
         "",
-        "四个输入均为 `*_extended.gltf`，每段动画 60 帧/60 Hz，正式输出前静止预热 16 帧。画质统计使用 8 个独立随机流，在相同场景时间逐像素计算无偏样本方差；相机运动本身不进入方差。各方法使用匹配的 seed ID，但不同 renderer 的 RNG 映射不同，因此这不是 common-random-number 设计。历史八方法图像批次采用完整 8×8 循环轮换，Original SSC 随后以相同场景、seed、预热和相机协议独立追加。性能数据则将全部九方法重新进行 3 次循环轮换（不是完整 Latin square），并剔除输出帧 0–4 与 58–59。",
+        "以下九种测试方法在四个 `*_extended.gltf` 输入上完整运行 60 帧/60 Hz，并在正式输出前静止预热 16 帧。画质统计使用 8 个独立随机流，在相同场景时间逐像素计算无偏样本方差；相机运动本身不进入方差。各方法使用匹配的 seed ID，但不同 renderer 的 RNG 映射不同，因此这不是 common-random-number 设计。历史八方法图像批次采用完整 8×8 循环轮换，Original SSC 随后以相同场景、seed、预热和相机协议独立追加。性能数据则将全部九方法重新进行 3 次循环轮换（不是完整 Latin square），并剔除输出帧 0–4 与 58–59。",
         "",
         "GPU 时间是 Tauray Vulkan 时间戳给出的 `DEVICE 0` 端到端帧跨度。汇总 spread 同时包含动画帧难度变化与三次运行抖动，逐次统计另见 CSV。方差为线性 Rec.709 亮度方差；它衡量随机噪声，不衡量偏差。这里的“无偏”只描述样本方差估计量，不表示 renderer 无偏。N=8 是筛选级估计，正态近似下方差估计的相对标准误约为 sqrt(2/7)=53%，因此不把细小方差差异解释为统计显著。",
         "",
@@ -1302,8 +1785,38 @@ def write_report(output_root, scenes, methods, timing_rows, variance_rows, direc
         "`baseline-lattice` 与 `baseline-lattice-adaptive`（Mode 2/3）没有 proposal-probability correction，属于 experimental 模式，不作严格无偏声明。",
         "",
     ]
+    if reference_audit is not None:
+        gt_protocol = reference_audit["protocol"]
+        preset = gt_protocol["preset_parameters"]
+        column_labels = [
+            entry["label"]
+            for entry in comparison_manifest["column_order"]
+        ]
+        lines.extend(
+            [
+                "## Tauray reference preset 高样本参考估计口径",
+                "",
+                "该 reference estimate 是在既有九方法正式 raw 批次之后独立追加的高样本批次；它不进入九方法的 GPU timing、跨-seed variance 或 direct/explicit 汇总。因为 reference preset 的最大深度、film filter 和 triangle-light mode 与九方法不同，它用于视觉参考，不是 matched-integrand 的严格 ground truth，也不用于声称 bias/PSNR。九方法仍输出完整 60 帧/60 Hz 动画；reference 只在同一 accepted `scene_extended_animated.gltf` 动画中定位 F0、F30、F59，并以 12 个独立进程渲染四个场景的 12 张关键姿态图。Cornell Box、Modern Hall 为 1024×1024，Kitchen、Bathroom 2 为 1280×720。",
+                "",
+                f"命令首先加载 Tauray 自带的 `--preset=reference`，实际 preset 文件的权威参数为：renderer=`{preset['renderer']}`、samples-per-pixel=`{preset['samples-per-pixel']}`、max-ray-depth=`{preset['max-ray-depth']}`、film=`{preset['film']}`、sampler=`{preset['sampler']}`、tri-light-mode=`{preset['tri-light-mode']}`、tonemap=`{preset['tonemap']}`、filetype=`{preset['filetype']}`。后续 shared experiment overrides 只设置动画/相机/分辨率/输出、验证层及九方法共用的材质与光采样协议，不覆盖上述权威参数。额外的 `--samples-per-pass=64` 只将每个姿态的总样本分批执行，`--progress=on` 只改变命令缓冲分块；两者都不改变 samples-per-pixel 或目标样本集合。",
+                "",
+                f"Reference estimate 固定 seed 为 `{gt_protocol['rng_seed']}`，由 `{gt_protocol['seed_derivation']['label']}` 的 SHA-256 digest 首 4 字节按 little-endian 解释后取 31-bit 正整数得到，与九方法的 8 个 seed 均不重叠。每个目标姿态 `f` 都启动新进程，并用 `--frames=f+1 --skip-frames=f` 只推进动画而不渲染前置帧；目标相机与完整 60 帧序列的 Ff 精确一致。它显式使用 `accumulation=off`、`warmup-frames=0`。令 `S={preset['samples-per-pixel']}`，每个独立进程的唯一次渲染都从 sample counter 0 开始并使用半开区间 `[0, S)`；三个姿态刻意复用相同 seed 和 sample-index pattern，但不共享 radiance、reservoir 或 renderer 运行时状态。九方法原有的 16 帧静止预热保持不变。",
+                gt_protocol["seed_derivation"]["selection_note"],
+                "",
+                "四张结果图已用全部十列的 F0/F30/F59 线性 RGB 重新估计场景内共享显示曝光。列顺序严格为：" + " → ".join(column_labels) + "。曝光值与每个源 EXR/结果 PNG 的哈希见 [comparison manifest](analysis/comparison-manifest.json)。",
+                "",
+            ]
+        )
     for scene in scenes:
-        lines.extend([f"## {scene.label} ({scene.width}×{scene.height})", "", "下表方差列采用 first-hit geometry mask；包含背景的完整口径保留在 CSV。", "", "| 方法 | GPU median (ms) | GPU mean (ms) | GPU p95 (ms) | 几何区亮度方差均值 | 几何区 RMS 噪声标准差 | 几何区相对标准差 |", "|---|---:|---:|---:|---:|---:|---:|"])
+        scene_intro = "下表只包含九种测试方法；方差列采用 first-hit geometry mask，包含背景的完整口径保留在 CSV。"
+        if reference_audit is not None:
+            scene_intro += " 高样本 reference estimate 只出现在结果图中，不进入 timing 或方差。"
+        if scene.key in comparison_exposures:
+            scene_intro += (
+                " 十列 F0/F30/F59 的共享显示曝光为 "
+                f"`{comparison_exposures[scene.key]:.9g}`。"
+            )
+        lines.extend([f"## {scene.label} ({scene.width}×{scene.height})", "", scene_intro, "", "| 方法 | GPU median (ms) | GPU mean (ms) | GPU p95 (ms) | 几何区亮度方差均值 | 几何区 RMS 噪声标准差 | 几何区相对标准差 |", "|---|---:|---:|---:|---:|---:|---:|"])
         for method in methods:
             t = timing[(scene.key, method.key)]
             v = variance[(scene.key, method.key)]
@@ -1315,21 +1828,33 @@ def write_report(output_root, scenes, methods, timing_rows, variance_rows, direc
                 "",
                 f"- [结果图]({comparison_link})",
                 f"- [方差热图]({variance_link})",
-                "",
             ]
         )
+        if reference_audit is not None:
+            lines.append(
+                f"- [Tauray reference preset estimate raw EXR](reference-gt/scenes/{scene.key}/frames/)"
+            )
+        lines.append("")
     exact = all(bool(row["exact"]) for row in direct_rows)
     lines.extend([
         "## 一致性与数据文件",
         "",
         f"同一 spatial mode 下 direct/explicit 在 8 seeds × 60 帧上逐分量精确一致：**{'是' if exact else '否'}**。两者从相同首帧出发后可因执行次序和时域反馈形成不同随机轨迹；这里报告实测差异，不预设 5e-4 等价门槛。具体数值见差异 CSV。",
         "",
-        "- `gpu-timing-summary.csv` / `gpu-timing-per-repeat.csv` / `gpu-timing-samples.csv`：汇总、逐次及全部 GPU 时间样本。",
-        "- `variance-summary.csv` / `variance-per-frame.csv`：汇总及逐帧独立种子方差，同时包含 full-frame 与 first-hit geometry-mask 两套口径。",
-        "- `direct-explicit-difference.csv`：Update List 两种执行路径的实测轨迹差异。",
-        "- `provenance.json`：可执行文件、提交、场景、相机、命令与硬件来源。",
+        "- [gpu-timing-summary.csv](gpu-timing-summary.csv) / [gpu-timing-per-repeat.csv](gpu-timing-per-repeat.csv) / [gpu-timing-samples.csv](gpu-timing-samples.csv)：汇总、逐次及全部 GPU 时间样本。",
+        "- [variance-summary.csv](variance-summary.csv) / [variance-per-frame.csv](variance-per-frame.csv)：汇总及逐帧独立种子方差，同时包含 full-frame 与 first-hit geometry-mask 两套口径。",
+        "- [direct-explicit-difference.csv](direct-explicit-difference.csv)：Update List 两种执行路径的实测轨迹差异。",
+        "- [comparison manifest](analysis/comparison-manifest.json)：列顺序、共享显示曝光、F0/F30/F59 源文件及输出图哈希。",
+        "- [root provenance](provenance.json)：九方法与独立 reference-estimate 批次的可执行文件、提交、场景、相机、命令、shader 与硬件来源。",
         "",
     ])
+    if reference_audit is not None:
+        lines[-1:-1] = [
+            "- [reference estimate audit](reference-gt/audit.json) / "
+            "[reference estimate provenance](reference-gt/provenance.json)："
+            "12 个关键姿态 EXR、相机、日志、preset 合并规则、"
+            "命令和输入/输出哈希审计。"
+        ]
     (output_root / "REPORT.zh-CN.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -1402,20 +1927,173 @@ def analyze(output_root, tauray, scenes, methods, seeds):
     write_csv(output_root / "gpu-timing-per-repeat.csv", timing_repeats)
     write_csv(output_root / "gpu-timing-summary.csv", timing_summary)
     write_csv(output_root / "direct-explicit-difference.csv", direct_rows)
-    comparison_paths = create_comparison_sheets(output_root, scenes, methods, np, pyexr, Image, ImageDraw, ImageFont)
+    comparison_paths = create_comparison_sheets(
+        output_root,
+        scenes,
+        methods,
+        np,
+        pyexr,
+        Image,
+        ImageDraw,
+        ImageFont,
+        # The generic nine-method analysis never performs GT integration.
+        # Only ssc_restir_reference_gt.py may explicitly regenerate ten-column
+        # comparisons after freezing and validating the baseline provenance.
+        include_reference_gt=False,
+    )
     variance_paths = create_variance_sheets(output_root, scenes, methods, np, pyexr, Image, ImageDraw, ImageFont)
     write_report(output_root, scenes, methods, timing_summary, variance_summary, direct_rows, comparison_paths, variance_paths)
 
 
+def read_existing_csv(path: Path) -> list[dict]:
+    if not path.is_file():
+        raise RuntimeError(f"Missing existing analysis CSV: {path}")
+    rows = []
+    with path.open("r", newline="", encoding="utf-8") as stream:
+        for source in csv.DictReader(stream):
+            row = {}
+            for key, value in source.items():
+                if value == "True":
+                    row[key] = True
+                elif value == "False":
+                    row[key] = False
+                else:
+                    try:
+                        row[key] = float(value)
+                    except (TypeError, ValueError):
+                        row[key] = value
+            rows.append(row)
+    return rows
+
+
+def integrate_reference_gt(
+    output_root: Path, scenes, methods, seeds=IMAGE_SEEDS
+) -> None:
+    """Append a reference estimate to frozen nine-method comparisons/report."""
+    if (
+        tuple(scenes) != SCENES
+        or tuple(methods) != METHODS
+        or tuple(seeds) != IMAGE_SEEDS
+    ):
+        raise RuntimeError(
+            "Reference-estimate integration requires the frozen four scenes, "
+            "all nine test methods, and the ordered default eight-seed set"
+        )
+    load_reference_gt_audit(output_root, required=True)
+    np, pyexr, Image, ImageDraw, ImageFont = load_dependencies()
+    comparison_paths = create_comparison_sheets(
+        output_root,
+        scenes,
+        methods,
+        np,
+        pyexr,
+        Image,
+        ImageDraw,
+        ImageFont,
+        include_reference_gt=True,
+    )
+    variance_paths = [
+        output_root / "analysis" / f"variance-{scene.key}.png"
+        for scene in scenes
+    ]
+    missing_variance = [path for path in variance_paths if not path.is_file()]
+    if missing_variance:
+        raise RuntimeError(
+            "Missing frozen nine-method variance sheets:\n"
+            + "\n".join(map(str, missing_variance))
+        )
+    write_report(
+        output_root,
+        scenes,
+        methods,
+        read_existing_csv(output_root / "gpu-timing-summary.csv"),
+        read_existing_csv(output_root / "variance-summary.csv"),
+        read_existing_csv(output_root / "direct-explicit-difference.csv"),
+        comparison_paths,
+        variance_paths,
+    )
+
+
 def write_provenance(output_root: Path, tauray: Path, scenes, methods, seeds) -> None:
     camera_manifest = json.loads(CAMERA_MANIFEST.read_text(encoding="utf-8"))
+    reference_gt_provenance_path = (
+        reference_gt_root(output_root) / "provenance.json"
+    )
+    pre_integration_provenance_path = (
+        reference_gt_root(output_root)
+        / "nine-method-provenance-before-reference-gt.json"
+    )
+    reference_integration_complete = (
+        reference_gt_provenance_path.is_file()
+        and pre_integration_provenance_path.is_file()
+    )
+    reference_audit = (
+        load_reference_gt_audit(output_root, required=True)
+        if reference_integration_complete
+        else None
+    )
+    formal_aggregate_audit_path = reference_gt_root(output_root) / "audit.json"
+    formal_aggregate_audit = None
+    if formal_aggregate_audit_path.is_file():
+        candidate = json.loads(
+            formal_aggregate_audit_path.read_text(encoding="utf-8")
+        )
+        if (
+            candidate.get("status") == "passed"
+            and candidate.get("scene_order")
+            == [scene.key for scene in SCENES]
+            and [
+                entry.get("scene")
+                for entry in candidate.get("scenes", [])
+            ]
+            == [scene.key for scene in SCENES]
+            and candidate.get("summary", {}).get("frame_count")
+            == REFERENCE_GT_RUN_COUNT
+            and candidate.get("summary", {}).get(
+                "independent_process_count"
+            )
+            == REFERENCE_GT_RUN_COUNT
+        ):
+            formal_aggregate_audit = candidate
+    pilot_aggregate_audit_path = (
+        reference_gt_root(output_root) / "pilot" / "audit.json"
+    )
+    pilot_aggregate_audit = None
+    if pilot_aggregate_audit_path.is_file():
+        candidate = json.loads(
+            pilot_aggregate_audit_path.read_text(encoding="utf-8")
+        )
+        if candidate.get("status") == "passed":
+            audited_scenes = [
+                entry.get("scene") for entry in candidate.get("scenes", [])
+            ]
+            expected_scenes = [scene.key for scene in SCENES]
+            if (
+                candidate.get("scene_order") != expected_scenes
+                or audited_scenes != expected_scenes
+                or candidate.get("summary", {}).get("frame_count")
+                != REFERENCE_GT_RUN_COUNT
+                or candidate.get("summary", {}).get(
+                    "independent_process_count"
+                )
+                != REFERENCE_GT_RUN_COUNT
+            ):
+                raise RuntimeError(
+                    "Passed reference pilot aggregate audit scene set mismatch: "
+                    f"expected {expected_scenes}, got {audited_scenes}"
+                )
+            pilot_aggregate_audit = candidate
     dirty_diff = run_text(["git", "diff", "--binary", "HEAD"])
     dirty_patch_path = output_root / "provenance-dirty.patch"
     if dirty_diff and not dirty_diff.startswith("unavailable:"):
         dirty_patch_path.write_text(dirty_diff + "\n", encoding="utf-8")
     else:
         dirty_patch_path.unlink(missing_ok=True)
-    command_logs = sorted(output_root.glob("commands-*.txt"))
+    command_logs = sorted(
+        path
+        for path in output_root.glob("commands-*.txt")
+        if path.name != "commands-reference-gt.txt"
+    )
     result_candidates = [
         output_root / "REPORT.zh-CN.md",
         output_root / "gpu-timing-summary.csv",
@@ -1424,13 +2102,75 @@ def write_provenance(output_root: Path, tauray: Path, scenes, methods, seeds) ->
         output_root / "variance-summary.csv",
         output_root / "variance-per-frame.csv",
         output_root / "direct-explicit-difference.csv",
+        output_root / "analysis" / "comparison-manifest.json",
         *sorted((output_root / "analysis").glob("comparison-*.png")),
         *sorted((output_root / "analysis").glob("variance-*.png")),
     ]
     result_artifacts = sorted(path for path in result_candidates if path.is_file())
+    nine_method_marker_count = sum(
+        1
+        for path in output_root.rglob("*.complete.json")
+        if REFERENCE_GT_DIRECTORY not in path.parts
+    )
+    nine_method_marker_expected = len(SCENES) * (
+        1
+        + len(METHODS)
+        * (1 + len(IMAGE_SEEDS) + TIMING_REPEATS)
+    )
+    reference_formal_marker_paths = [
+        reference_gt_root(output_root)
+        / "scenes"
+        / scene.key
+        / "runs"
+        / f"frame-{frame}"
+        / ".complete.json"
+        for scene in SCENES
+        for frame in REFERENCE_GT_FRAMES
+    ]
+    reference_pilot_marker_paths = [
+        reference_gt_root(output_root)
+        / "pilot"
+        / scene.key
+        / "runs"
+        / f"frame-{frame}"
+        / ".complete.json"
+        for scene in SCENES
+        for frame in REFERENCE_GT_FRAMES
+    ]
+    reference_formal_marker_count = sum(
+        path.is_file() for path in reference_formal_marker_paths
+    )
+    reference_pilot_marker_count = sum(
+        path.is_file() for path in reference_pilot_marker_paths
+    )
+    actual_formal_marker_paths = set(
+        (reference_gt_root(output_root) / "scenes").rglob("*.complete.json")
+    )
+    actual_pilot_marker_paths = set(
+        (reference_gt_root(output_root) / "pilot").rglob("*.complete.json")
+    )
+    if formal_aggregate_audit is not None and actual_formal_marker_paths != set(
+        reference_formal_marker_paths
+    ):
+        raise RuntimeError(
+            "Formal reference marker path set does not match the 12 selected poses"
+        )
+    if pilot_aggregate_audit is not None and actual_pilot_marker_paths != set(
+        reference_pilot_marker_paths
+    ):
+        raise RuntimeError(
+            "Pilot reference marker path set does not match the 12 selected poses"
+        )
+    reference_formal_marker_expected = (
+        REFERENCE_GT_RUN_COUNT if formal_aggregate_audit is not None else 0
+    )
+    reference_pilot_marker_expected = (
+        REFERENCE_GT_RUN_COUNT if pilot_aggregate_audit is not None else 0
+    )
     payload = {
         "generated_at": datetime.now().astimezone().isoformat(),
         "protocol": {
+            "scope": "nine-method-formal-benchmark",
             "scene_variant": "extended text glTF",
             "frames": FRAME_COUNT,
             "framerate": FRAMERATE,
@@ -1533,6 +2273,11 @@ def write_provenance(output_root: Path, tauray: Path, scenes, methods, seeds) ->
             "shader_tree_sha256": tree_sha256(
                 str((REPO_ROOT / "shader").resolve())
             ),
+            "reference_estimate_script_sha256": (
+                sha256(REPO_ROOT / "tools" / "ssc_restir_reference_gt.py")
+                if (REPO_ROOT / "tools" / "ssc_restir_reference_gt.py").is_file()
+                else None
+            ),
         },
         "command_logs": [
             {"path": str(path.resolve()), "sha256": sha256(path)}
@@ -1543,16 +2288,105 @@ def write_provenance(output_root: Path, tauray: Path, scenes, methods, seeds) ->
             for path in result_artifacts
         ],
         "completion_markers": {
-            "count": sum(
-                1 for _ in output_root.rglob("*.complete.json")
-            ),
-            "expected": len(scenes)
-            * (1 + len(methods) * (1 + len(seeds) + TIMING_REPEATS)),
+            # Legacy fields retain their original nine-method-only semantics.
+            "count": nine_method_marker_count,
+            "expected": nine_method_marker_expected,
+            "scope": "nine-method-only",
+            "nine_method": {
+                "count": nine_method_marker_count,
+                "expected": nine_method_marker_expected,
+            },
+            "pilot": {
+                "count": reference_pilot_marker_count,
+                "expected": reference_pilot_marker_expected,
+                "expected_basis": "passed pilot aggregate audit",
+                "scope": "reference-selected-pose-runs",
+            },
+            "formal": {
+                "count": reference_formal_marker_count,
+                "expected": reference_formal_marker_expected,
+                "expected_basis": "passed formal aggregate audit",
+                "scope": "reference-selected-pose-runs",
+            },
+            "total": {
+                "count": (
+                    nine_method_marker_count
+                    + reference_pilot_marker_count
+                    + reference_formal_marker_count
+                ),
+                "expected": (
+                    nine_method_marker_expected
+                    + reference_pilot_marker_expected
+                    + reference_formal_marker_expected
+                ),
+            },
         },
         "camera_manifest_path": str(CAMERA_MANIFEST.resolve()),
         "camera_manifest_sha256": sha256(CAMERA_MANIFEST),
         "camera_manifest": camera_manifest,
     }
+    if reference_audit is not None:
+        payload["reference_estimate"] = {
+            "classification": (
+                "high-sample visual reference estimate; not matched-integrand "
+                "ground truth"
+            ),
+            "batch_relationship": (
+                "independent append to the frozen nine-method image batch; "
+                "excluded from timing, cross-seed variance, direct/explicit "
+                "summaries, and quantitative bias claims"
+            ),
+            "animation_frame_count": FRAME_COUNT,
+            "selected_frame_indices": list(REFERENCE_GT_FRAMES),
+            "run_count": REFERENCE_GT_RUN_COUNT,
+            "rendered_image_count": REFERENCE_GT_RUN_COUNT,
+            "one_process_per_selected_pose": True,
+            "pose_selection": (
+                "each process advances the 60 Hz animation to its absolute "
+                "target F0/F30/F59 with --frames=f+1 --skip-frames=f; skipped "
+                "iterations are not rendered"
+            ),
+            "sample_stream": (
+                "each fresh process starts sample counter zero; all selected "
+                "poses deliberately reuse the fixed seed and [0,S) sample-"
+                "index pattern without sharing radiance or renderer state"
+            ),
+            "aggregate_audit": {
+                "path": str(
+                    (reference_gt_root(output_root) / "audit.json").resolve()
+                ),
+                "sha256": sha256(reference_gt_root(output_root) / "audit.json"),
+            },
+            "provenance": (
+                {
+                    "path": str(reference_gt_provenance_path.resolve()),
+                    "sha256": sha256(reference_gt_provenance_path),
+                    "relationship": (
+                        "separate reference-batch provenance; linked by hash "
+                        "rather than embedded"
+                    ),
+                }
+                if reference_gt_provenance_path.is_file()
+                else None
+            ),
+            "pre_integration_nine_method_provenance": (
+                {
+                    "path": str(pre_integration_provenance_path.resolve()),
+                    "sha256": sha256(pre_integration_provenance_path),
+                    "relationship": (
+                        "immutable snapshot of the nine-method root provenance "
+                        "taken before reference integration"
+                    ),
+                }
+                if pre_integration_provenance_path.is_file()
+                else None
+            ),
+            "embedding_policy": (
+                "reference audit/provenance/result artifacts are not embedded "
+                "in this root provenance and are not duplicated in its "
+                "result_artifacts"
+            ),
+        }
     output_root.mkdir(parents=True, exist_ok=True)
     atomic_write_json(output_root / "provenance.json", payload)
 
@@ -1581,7 +2415,17 @@ def write_invocation(output_root: Path, args: argparse.Namespace) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("smoke", "geometry", "images", "timing", "analyze", "all"))
+    parser.add_argument(
+        "phase",
+        choices=(
+            "smoke",
+            "geometry",
+            "images",
+            "timing",
+            "analyze",
+            "all",
+        ),
+    )
     parser.add_argument("--tauray", type=Path, default=DEFAULT_TAURAY)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_ROOT)
     parser.add_argument("--scene", action="append", dest="scenes")
@@ -1602,8 +2446,8 @@ def main() -> int:
         or tuple(seeds) != IMAGE_SEEDS
     ):
         raise RuntimeError(
-            "Formal analyze/all requires the frozen four scenes, all nine "
-            "methods, and the ordered eight-seed set"
+            "Formal analyze/all requires the frozen "
+            "four scenes, all nine methods, and the ordered eight-seed set"
         )
     validate_inputs(args.tauray, scenes)
     args.output.mkdir(parents=True, exist_ok=True)
