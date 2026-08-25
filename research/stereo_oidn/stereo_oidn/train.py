@@ -6,12 +6,17 @@ import json
 import random
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 import numpy as np
 
 from . import MODEL_IDS
-from .dataset import StereoDataset, stereo_collate, verify_dataset_archives
+from .dataset import (
+    DatasetFields,
+    StereoDataset,
+    stereo_collate_torch,
+    verify_dataset_archives,
+)
 from .io import (
     DATASET_SCHEMA,
     TRAIN_SCHEMA,
@@ -82,6 +87,163 @@ SPLAT_REQUIRED_MAPS = (
     "depth",
 )
 
+_TARGET_ROUTE_FIELDS = frozenset(
+    {"target_to_source_grid", "target_to_source_mask"}
+)
+_CENTER_EXACT_FIELDS = frozenset(
+    {"eye_to_center_grid", "eye_to_center_mask"}
+)
+_CENTER_SPLAT_FIELDS = frozenset(
+    {"eye_to_center_splat", "eye_to_center_splat_mask", "depth"}
+)
+_CENTER_RETURN_FIELDS = frozenset(
+    {"center_to_eye_grid", "center_to_eye_mask"}
+)
+_STEREO_VETO_FIELDS = frozenset({"stereo_safe_mask", "risk_mask"})
+TRAIN_GEOMETRY_FIELDS = {
+    # Mono still needs correspondence and the safe mask for the residual
+    # binocular-consistency loss used by the formal training profile.
+    "mono": _TARGET_ROUTE_FIELDS | {"stereo_safe_mask"},
+    "decision": _TARGET_ROUTE_FIELDS | _STEREO_VETO_FIELDS,
+    "adapter-h4": _TARGET_ROUTE_FIELDS | _STEREO_VETO_FIELDS,
+    "centered-h8-h16-exact": (
+        _TARGET_ROUTE_FIELDS
+        | _CENTER_EXACT_FIELDS
+        | _CENTER_RETURN_FIELDS
+        | _STEREO_VETO_FIELDS
+    ),
+    "centered-h8-h16-splat": (
+        _TARGET_ROUTE_FIELDS
+        | _CENTER_SPLAT_FIELDS
+        | _CENTER_RETURN_FIELDS
+        | _STEREO_VETO_FIELDS
+    ),
+}
+_TRAIN_SAMPLE_FIELDS = frozenset({"color", "albedo", "normal"})
+_TRAIN_STATIC_FIELDS = frozenset({"target"})
+
+
+def training_geometry_fields(model_id: str) -> frozenset[str]:
+    """Return the exact forward/loss geometry closure for a model."""
+
+    try:
+        return TRAIN_GEOMETRY_FIELDS[model_id]
+    except KeyError as error:
+        raise PipelineError(f"unknown training model id: {model_id!r}") from error
+
+
+def _archive_field_names(
+    dataset_path: Path, record: Mapping[str, Any], scope: str
+) -> frozenset[str]:
+    """Read only an NPZ directory to resolve the legacy archive layout."""
+
+    path = Path(str(record.get("path", "")))
+    if not path.is_absolute():
+        path = dataset_path.parent / path
+    path = path.resolve()
+    try:
+        with np.load(path, allow_pickle=False) as archive:
+            return frozenset(archive.files)
+    except (OSError, ValueError) as error:
+        raise PipelineError(f"cannot inspect legacy {scope} archive {path}: {error}") from error
+
+
+def training_dataset_fields(
+    dataset_path: str | Path,
+    manifest: Mapping[str, Any],
+    model_id: str,
+    *,
+    splits: Iterable[str] = ("train", "validation"),
+) -> DatasetFields:
+    """Resolve a strict archive projection for synchronous or legacy data.
+
+    Synchronous captures have a fixed three-archive contract. Legacy captures
+    put albedo, normal, and any available target-eye geometry in the static
+    archive and keep color in the sample archive. The latter is inspected once
+    so old/minimal manifests retain their previous optional-geometry behavior.
+    """
+
+    source = Path(dataset_path).resolve()
+    selected_splits = frozenset(str(split) for split in splits)
+    samples = [
+        sample
+        for sample in manifest.get("samples", [])
+        if str(sample.get("split")) in selected_splits
+    ]
+    if not samples:
+        # StereoDataset will retain the existing, more specific empty-split
+        # diagnostic. A projection still has to be well-defined here.
+        return DatasetFields(
+            static=_TRAIN_STATIC_FIELDS,
+            geometry=training_geometry_fields(model_id),
+            sample=_TRAIN_SAMPLE_FIELDS,
+        )
+
+    geometry_presence = [
+        isinstance(sample.get("geometry_archive"), Mapping) for sample in samples
+    ]
+    if any(geometry_presence) and not all(geometry_presence):
+        raise PipelineError(
+            "training split mixes synchronous and legacy archive layouts"
+        )
+    geometry_fields = training_geometry_fields(model_id)
+    if all(geometry_presence):
+        return DatasetFields(
+            static=_TRAIN_STATIC_FIELDS,
+            geometry=geometry_fields,
+            sample=_TRAIN_SAMPLE_FIELDS,
+        )
+
+    representative = samples[0]
+    static_record = representative.get("static_archive")
+    sample_record = representative.get("sample_archive")
+    if not isinstance(static_record, Mapping) or not isinstance(sample_record, Mapping):
+        raise PipelineError("legacy training sample has invalid archive records")
+    static_names = _archive_field_names(source, static_record, "static")
+    sample_names = _archive_field_names(source, sample_record, "sample")
+    desired = (
+        _TRAIN_STATIC_FIELDS | _TRAIN_SAMPLE_FIELDS | geometry_fields
+    )
+    static_fields = desired.intersection(static_names)
+    sample_fields = desired.intersection(sample_names)
+    available = static_fields | sample_fields
+    required_inputs = _TRAIN_STATIC_FIELDS | _TRAIN_SAMPLE_FIELDS
+    missing = sorted(required_inputs.difference(available))
+    if missing:
+        raise PipelineError(
+            "legacy training archives are missing model inputs: "
+            + ", ".join(missing)
+        )
+    return DatasetFields(
+        static=static_fields,
+        geometry=frozenset(),
+        sample=sample_fields,
+    )
+
+
+def _training_loader_options(
+    *, batch_size: int, workers: int, pin_memory: bool
+) -> dict[str, Any]:
+    options: dict[str, Any] = {
+        "batch_size": batch_size,
+        "num_workers": workers,
+        "collate_fn": stereo_collate_torch,
+        "pin_memory": pin_memory,
+    }
+    # PyTorch rejects persistent_workers=True with num_workers=0.
+    if workers > 0:
+        options["persistent_workers"] = True
+    return options
+
+
+def _require_resume_dataset_projection(
+    metadata: Mapping[str, Any], dataset_projection: Mapping[str, Any]
+) -> None:
+    if metadata.get("dataset_projection") != dict(dataset_projection):
+        raise PipelineError(
+            "resume checkpoint dataset projection is missing or does not match"
+        )
+
 
 def resolve_model_output_root(value: str | Path, model_id: str) -> Path:
     """Resolve the sole supported run-directory placeholder without ``format``.
@@ -124,8 +286,14 @@ def validate_dataset_for_model(
     model_id: str,
     *,
     splits: tuple[str, ...] | None = None,
+    archives_authenticated: bool = False,
 ) -> dict[str, Any]:
-    """Fail early when a centered route is unavailable or incomplete."""
+    """Fail early when a centered route is unavailable or incomplete.
+
+    ``archives_authenticated`` is only for a caller that has already run
+    :func:`verify_dataset_archives` over the same split. It skips the duplicate
+    digest but still opens every unique geometry archive and checks its members.
+    """
 
     manifest_path = Path(dataset_path).resolve()
     manifest = read_manifest(manifest_path, DATASET_SCHEMA)
@@ -174,7 +342,17 @@ def validate_dataset_for_model(
                 "incomplete centered data is unsupported for sample "
                 f"{sample.get('id')!r}"
             )
-        archive = verify_file_record(record, manifest_path.parent)
+        if archives_authenticated:
+            archive = Path(str(record.get("path", "")))
+            if not archive.is_absolute():
+                archive = manifest_path.parent / archive
+            archive = archive.resolve()
+            if not archive.is_file():
+                raise PipelineError(
+                    f"authenticated geometry archive is missing: {archive}"
+                )
+        else:
+            archive = verify_file_record(record, manifest_path.parent)
         if archive in checked:
             continue
         checked.add(archive)
@@ -256,14 +434,17 @@ def batch_to_torch(
     batch: Mapping[str, Any],
     device: Any,
     input_contract: Mapping[str, Any] | None = None,
+    *,
+    geometry_fields: Iterable[str] | None = None,
+    require_geometry_fields: bool = False,
 ) -> tuple[Any, Any, Any]:
     import torch
     from .geometry import GeometryBundle
 
     def tensor(name: str) -> Any:
-        return torch.from_numpy(np.asarray(batch[name])).to(
-            device=device, dtype=torch.float32, non_blocking=True
-        )
+        source = batch[name]
+        value = source if torch.is_tensor(source) else torch.from_numpy(np.asarray(source))
+        return value.to(device=device, dtype=torch.float32, non_blocking=True)
 
     contract = dict(DEFAULT_INPUT_CONTRACT)
     contract.update(dict(input_contract or {}))
@@ -271,14 +452,29 @@ def batch_to_torch(
         tensor("color"), tensor("albedo"), tensor("normal"), contract
     )
     target = tensor("target")
+    selected_geometry = frozenset(
+        GEOMETRY_FIELDS if geometry_fields is None else geometry_fields
+    )
+    unknown = sorted(selected_geometry.difference(GEOMETRY_FIELDS))
+    if unknown:
+        raise PipelineError(
+            "batch_to_torch received unknown geometry fields: " + ", ".join(unknown)
+        )
+    if require_geometry_fields:
+        missing = sorted(selected_geometry.difference(batch))
+        if missing:
+            raise PipelineError(
+                "training batch is missing required geometry fields: "
+                + ", ".join(missing)
+            )
     fields = {
         name: tensor(name)
         for name in BUNDLE_GEOMETRY_FIELDS
-        if name in batch
+        if name in selected_geometry and name in batch
     }
     geometry = GeometryBundle(**fields)
     for name in AUX_GEOMETRY_FIELDS:
-        if name in batch:
+        if name in selected_geometry and name in batch:
             setattr(geometry, name, tensor(name))
     return value, target, geometry
 
@@ -770,14 +966,15 @@ def train_model(
     input_contract.update(dict(training.get("input_contract", {})))
     dataset_record = file_record(dataset_path)
     config_record = file_record(config_source)
-    validate_dataset_for_model(
-        dataset_path,
-        selected_model,
-        splits=("train", "validation"),
-    )
     dataset_verification = verify_dataset_archives(
         dataset_path,
         splits=("train", "validation"),
+    )
+    validated_manifest = validate_dataset_for_model(
+        dataset_path,
+        selected_model,
+        splits=("train", "validation"),
+        archives_authenticated=True,
     )
     configured_model = str(training.get("model_id", "mono"))
     configured_output = training.get("output_root", "runs/{model_id}")
@@ -845,18 +1042,44 @@ def train_model(
         weight_decay=float(training.get("weight_decay", 1.0e-4)),
     )
     objective = _objective(training).to(selected_device)
+    dataset_fields = training_dataset_fields(
+        dataset_path,
+        validated_manifest,
+        selected_model,
+        splits=("train", "validation"),
+    )
+    geometry_fields = training_geometry_fields(selected_model)
+    active_geometry_fields = geometry_fields.intersection(
+        dataset_fields.static | dataset_fields.geometry | dataset_fields.sample
+    )
+    dataset_projection = {
+        "static": sorted(dataset_fields.static),
+        "geometry": sorted(dataset_fields.geometry),
+        "sample": sorted(dataset_fields.sample),
+        "batch_geometry": sorted(active_geometry_fields),
+    }
+    if resume_metadata is not None:
+        _require_resume_dataset_projection(resume_metadata, dataset_projection)
     # Hashes were verified once above in the parent process. Rehashing from
     # every DataLoader worker and once per epoch would be redundant and costly.
-    train_dataset = StereoDataset(dataset_path, split="train", verify_hashes=False)
+    train_dataset = StereoDataset(
+        dataset_path,
+        split="train",
+        verify_hashes=False,
+        fields=dataset_fields,
+    )
     validation_dataset = StereoDataset(
-        dataset_path, split="validation", verify_hashes=False
+        dataset_path,
+        split="validation",
+        verify_hashes=False,
+        fields=dataset_fields,
     )
     batch_size = int(training.get("batch_size", 1))
-    loader_options = {
-        "batch_size": batch_size,
-        "num_workers": int(training.get("workers", 0)),
-        "collate_fn": stereo_collate,
-    }
+    loader_options = _training_loader_options(
+        batch_size=batch_size,
+        workers=int(training.get("workers", 0)),
+        pin_memory=selected_device.type == "cuda",
+    )
     generator = torch.Generator().manual_seed(seed)
     train_loader = DataLoader(
         train_dataset, shuffle=True, generator=generator, **loader_options
@@ -882,6 +1105,8 @@ def train_model(
             raise PipelineError("resume training-state dataset hash does not match")
         if training_metadata.get("input_contract_sha256") != sha256_json(input_contract):
             raise PipelineError("resume training-state input contract does not match")
+        if training_metadata.get("dataset_projection") != dataset_projection:
+            raise PipelineError("resume training-state dataset projection does not match")
         try:
             _restore_training_state(
                 optimizer, generator, torch, training_tensors, training_metadata
@@ -917,6 +1142,7 @@ def train_model(
                 "dataset_manifest_sha256": dataset_record["sha256"],
                 "input_contract_sha256": sha256_json(input_contract),
                 "dataset_verification": dataset_verification,
+                "dataset_projection": dataset_projection,
             }
         )
         state_path = destination / f"{label}.training.safetensors"
@@ -931,6 +1157,7 @@ def train_model(
             "best_validation_total": best,
             "dataset_manifest_sha256": dataset_record["sha256"],
             "dataset_verification": dataset_verification,
+            "dataset_projection": dataset_projection,
             "training_config_sha256": config_record["sha256"],
             "weights_only": True,
             "input_contract": input_contract,
@@ -953,7 +1180,11 @@ def train_model(
         with context:
             for step, batch in enumerate(loader):
                 value, target, geometry = batch_to_torch(
-                    batch, selected_device, input_contract
+                    batch,
+                    selected_device,
+                    input_contract,
+                    geometry_fields=active_geometry_fields,
+                    require_geometry_fields=True,
                 )
                 if optimize:
                     geometry = regularize_geometry(
@@ -1015,6 +1246,7 @@ def train_model(
                 "config": file_record(config_source),
                 "dataset": dataset_record,
                 "dataset_verification": dataset_verification,
+                "dataset_projection": dataset_projection,
                 "history": history,
                 "best_validation_total": best,
                 "fusion": fusion,
@@ -1031,6 +1263,7 @@ __all__ = [
     "GEOMETRY_FIELDS",
     "OIDN_UPSTREAM",
     "SPLAT_REQUIRED_MAPS",
+    "TRAIN_GEOMETRY_FIELDS",
     "batch_to_torch",
     "build_model",
     "decode_model_output",
@@ -1038,6 +1271,8 @@ __all__ = [
     "normalize_model_features",
     "resolve_checkpoint_model_id",
     "resolve_model_output_root",
+    "training_dataset_fields",
+    "training_geometry_fields",
     "train_model",
     "validate_dataset_for_model",
 ]

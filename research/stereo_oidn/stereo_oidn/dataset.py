@@ -6,6 +6,7 @@ import hashlib
 import os
 import random
 from collections import Counter, OrderedDict
+from dataclasses import dataclass
 from numbers import Integral
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -18,6 +19,45 @@ from .io import DATASET_SCHEMA, PipelineError, read_manifest, verify_file_record
 SPLIT_NAMES = ("train", "validation", "test")
 REUSE_MODES = ("off", "on")
 DEFAULT_GEOMETRY_CACHE_SIZE = 1
+
+
+@dataclass(frozen=True)
+class DatasetFields:
+    """Immutable, archive-scoped array projection for :class:`StereoDataset`.
+
+    Field names may overlap between archive scopes. Item assembly deliberately
+    retains the legacy ``static -> geometry -> sample`` overwrite order.
+    """
+
+    static: frozenset[str] = frozenset()
+    geometry: frozenset[str] = frozenset()
+    sample: frozenset[str] = frozenset()
+
+    def __post_init__(self) -> None:
+        for scope in ("static", "geometry", "sample"):
+            raw = getattr(self, scope)
+            if isinstance(raw, (str, bytes)):
+                raise PipelineError(
+                    f"DatasetFields.{scope} must be an iterable of field names, "
+                    "not a string"
+                )
+            try:
+                normalized = frozenset(raw)
+            except TypeError as error:
+                raise PipelineError(
+                    f"DatasetFields.{scope} must be an iterable of field names"
+                ) from error
+            invalid = sorted(
+                repr(name)
+                for name in normalized
+                if not isinstance(name, str) or not name
+            )
+            if invalid:
+                raise PipelineError(
+                    f"DatasetFields.{scope} contains invalid field names: "
+                    f"{', '.join(invalid)}"
+                )
+            object.__setattr__(self, scope, normalized)
 
 
 def _seed_from_text(seed: int, text: str) -> int:
@@ -186,6 +226,7 @@ class StereoDataset:
         reuse: str | None = None,
         verify_hashes: bool = False,
         geometry_cache_size: int = DEFAULT_GEOMETRY_CACHE_SIZE,
+        fields: DatasetFields | None = None,
     ) -> None:
         if split not in SPLIT_NAMES:
             raise PipelineError(f"unknown split {split!r}")
@@ -197,6 +238,8 @@ class StereoDataset:
             raise PipelineError("geometry_cache_size must be a non-negative integer")
         if geometry_cache_size < 0:
             raise PipelineError("geometry_cache_size must be a non-negative integer")
+        if fields is not None and not isinstance(fields, DatasetFields):
+            raise PipelineError("fields must be DatasetFields or None")
         self.manifest_path = Path(manifest_path).resolve()
         self.manifest = read_manifest(self.manifest_path, DATASET_SCHEMA)
         all_samples = self.manifest.get("samples")
@@ -210,6 +253,7 @@ class StereoDataset:
         ]
         self.verify_hashes = verify_hashes
         self.geometry_cache_size = int(geometry_cache_size)
+        self.fields = fields
         self._verified: set[Path] = set()
         self._static_cache: dict[Path, dict[str, np.ndarray]] = {}
         self._geometry_cache: OrderedDict[Path, dict[str, np.ndarray]] = OrderedDict()
@@ -252,20 +296,47 @@ class StereoDataset:
         return path
 
     @staticmethod
-    def _load_archive(path: Path) -> dict[str, np.ndarray]:
+    def _load_archive(
+        path: Path,
+        required_fields: frozenset[str] | None = None,
+        *,
+        scope: str = "dataset",
+    ) -> dict[str, np.ndarray]:
+        if required_fields is not None and not required_fields:
+            return {}
         try:
             with np.load(path, allow_pickle=False) as archive:
-                return {name: archive[name] for name in archive.files}
+                names = list(archive.files)
+                if required_fields is not None:
+                    missing = sorted(required_fields.difference(names))
+                    if missing:
+                        raise PipelineError(
+                            f"{scope} archive {path} is missing required fields: "
+                            f"{', '.join(missing)}"
+                        )
+                    names = [name for name in names if name in required_fields]
+                return {name: archive[name] for name in names}
+        except PipelineError:
+            raise
         except (OSError, ValueError) as error:
             raise PipelineError(f"cannot load NPZ archive {path}: {error}") from error
 
-    def _load_geometry_archive(self, path: Path) -> dict[str, np.ndarray]:
+    def _load_geometry_archive(
+        self,
+        path: Path,
+        required_fields: frozenset[str] | None = None,
+    ) -> dict[str, np.ndarray]:
         cached = self._geometry_cache.get(path)
         if cached is not None:
             self._geometry_cache.move_to_end(path)
             return cached
 
-        arrays = self._load_archive(path)
+        if required_fields is None:
+            arrays = self._load_archive(path)
+        else:
+            arrays = self._load_archive(
+                path, required_fields, scope="geometry"
+            )
         if self.geometry_cache_size > 0:
             self._geometry_cache[path] = arrays
             self._geometry_cache.move_to_end(path)
@@ -276,6 +347,9 @@ class StereoDataset:
     def __getitem__(self, index: int) -> dict[str, Any]:
         self._ensure_process_local_caches()
         record = self.samples[index]
+        if self.fields is not None:
+            return self._projected_item(record)
+
         static_path = self._archive_path(record["static_archive"])
         if static_path not in self._static_cache:
             self._static_cache[static_path] = self._load_archive(static_path)
@@ -296,6 +370,65 @@ class StereoDataset:
         )
         return arrays
 
+    def _projected_item(self, record: Mapping[str, Any]) -> dict[str, Any]:
+        """Load only the fields requested from each archive scope."""
+
+        if self.fields is None:
+            raise AssertionError("projected item requested without a field projection")
+
+        arrays: dict[str, Any] = {}
+        if self.fields.static:
+            static_record = self._archive_record(record, "static_archive", "static")
+            static_path = self._archive_path(static_record)
+            if static_path not in self._static_cache:
+                self._static_cache[static_path] = self._load_archive(
+                    static_path, self.fields.static, scope="static"
+                )
+            arrays.update(self._static_cache[static_path])
+
+        # An empty geometry projection is intentionally stronger than an absent
+        # geometry archive: never resolve, verify, open, or cache that record.
+        if self.fields.geometry:
+            geometry_record = self._archive_record(
+                record, "geometry_archive", "geometry"
+            )
+            geometry_path = self._archive_path(geometry_record)
+            arrays.update(
+                self._load_geometry_archive(geometry_path, self.fields.geometry)
+            )
+
+        if self.fields.sample:
+            sample_record = self._archive_record(record, "sample_archive", "sample")
+            sample_path = self._archive_path(sample_record)
+            arrays.update(
+                self._load_archive(
+                    sample_path, self.fields.sample, scope="sample"
+                )
+            )
+
+        arrays.update(
+            {
+                "sample_id": str(record["id"]),
+                "scene": str(record["scene"]),
+                "seed": int(record["seed"]),
+                "frame": int(record["frame"]),
+                "reuse": str(record["reuse"]),
+            }
+        )
+        return arrays
+
+    @staticmethod
+    def _archive_record(
+        sample: Mapping[str, Any], key: str, scope: str
+    ) -> Mapping[str, Any]:
+        record = sample.get(key)
+        if not isinstance(record, Mapping):
+            raise PipelineError(
+                f"dataset sample {sample.get('id')!r} has no valid {scope} "
+                f"archive for required fields"
+            )
+        return record
+
     def reuse_counts(self) -> dict[str, int]:
         return dict(Counter(str(sample["reuse"]) for sample in self.samples))
 
@@ -315,13 +448,41 @@ def stereo_collate(samples: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def stereo_collate_torch(samples: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Collate arrays into tensors while retaining metadata as lists.
+
+    Constructing tensors inside a DataLoader worker lets PyTorch transfer their
+    storage through its multiprocessing shared-memory path on platforms where
+    returning NumPy batches would otherwise require pickling their full bytes.
+    Array dtype and values are preserved; no model normalization happens here.
+    """
+
+    if not samples:
+        raise PipelineError("cannot collate an empty batch")
+    try:
+        import torch
+    except ImportError as error:
+        raise PipelineError("stereo_collate_torch requires PyTorch") from error
+
+    result: dict[str, Any] = {}
+    for key in samples[0]:
+        values = [sample[key] for sample in samples]
+        if isinstance(values[0], np.ndarray):
+            result[key] = torch.stack([torch.from_numpy(value) for value in values])
+        else:
+            result[key] = values
+    return result
+
+
 __all__ = [
     "DEFAULT_GEOMETRY_CACHE_SIZE",
+    "DatasetFields",
     "REUSE_MODES",
     "SPLIT_NAMES",
     "StereoDataset",
     "split_scenes",
     "stereo_collate",
+    "stereo_collate_torch",
     "verify_dataset_archives",
     "validate_sample_records",
 ]

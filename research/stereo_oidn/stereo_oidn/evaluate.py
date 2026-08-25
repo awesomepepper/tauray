@@ -13,20 +13,28 @@ from typing import Any, Iterable, Mapping, Sequence
 import numpy as np
 
 from . import MODEL_IDS
-from .dataset import StereoDataset, stereo_collate, verify_dataset_archives
+from .dataset import (
+    DatasetFields,
+    StereoDataset,
+    stereo_collate_torch,
+    verify_dataset_archives,
+)
 from .io import (
+    DATASET_SCHEMA,
     EVALUATION_SCHEMA,
     PipelineError,
     file_record,
     load_checkpoint,
     provenance,
     read_json,
+    read_manifest,
     write_manifest,
 )
 from .train import (
-    batch_to_torch,
+    DEFAULT_INPUT_CONTRACT,
     build_model,
     forward_model,
+    normalize_model_features,
     resolve_checkpoint_model_id,
     validate_dataset_for_model,
 )
@@ -114,6 +122,315 @@ DIAGNOSTICS = (
     "decision_best_hard_route_delta_mse",
 )
 BOOTSTRAP_METRICS = ("mse", "psnr", "glossy_rmse", "disocclusion_rmse")
+
+
+METRIC_GEOMETRY_FIELDS = frozenset(
+    {"target_to_source_grid", "target_to_source_mask", "depth"}
+)
+MODEL_SAMPLE_FIELDS = frozenset({"color", "albedo", "normal"})
+MODEL_GEOMETRY_FIELDS: Mapping[str, frozenset[str]] = {
+    "mono": frozenset(),
+    "decision": frozenset(
+        {
+            "target_to_source_grid",
+            "target_to_source_mask",
+            "stereo_safe_mask",
+            "risk_mask",
+        }
+    ),
+    "adapter-h4": frozenset(
+        {
+            "target_to_source_grid",
+            "target_to_source_mask",
+            "stereo_safe_mask",
+            "risk_mask",
+        }
+    ),
+    "centered-h8-h16-splat": frozenset(
+        {
+            "eye_to_center_splat",
+            "eye_to_center_splat_mask",
+            "center_to_eye_grid",
+            "center_to_eye_mask",
+            "depth",
+            "stereo_safe_mask",
+            "risk_mask",
+        }
+    ),
+    "centered-h8-h16-exact": frozenset(
+        {
+            "eye_to_center_grid",
+            "eye_to_center_mask",
+            "center_to_eye_grid",
+            "center_to_eye_mask",
+            "stereo_safe_mask",
+            "risk_mask",
+        }
+    ),
+}
+REQUIRED_MODEL_GEOMETRY_FIELDS: Mapping[str, frozenset[str]] = {
+    "mono": frozenset(),
+    "decision": frozenset({"target_to_source_grid"}),
+    "adapter-h4": frozenset({"target_to_source_grid"}),
+    "centered-h8-h16-splat": frozenset(
+        {
+            "eye_to_center_splat",
+            "eye_to_center_splat_mask",
+            "center_to_eye_grid",
+            "center_to_eye_mask",
+            "depth",
+        }
+    ),
+    "centered-h8-h16-exact": frozenset(
+        {
+            "eye_to_center_grid",
+            "eye_to_center_mask",
+            "center_to_eye_grid",
+            "center_to_eye_mask",
+        }
+    ),
+}
+_ARCHIVE_SCOPES = ("static", "geometry", "sample")
+_ARCHIVE_RECORDS = {
+    "static": "static_archive",
+    "geometry": "geometry_archive",
+    "sample": "sample_archive",
+}
+
+
+def evaluation_dataset_fields(model_id: str | None) -> DatasetFields:
+    """Return the archive projection for one independent evaluation pass.
+
+    ``None`` denotes the no-denoise pass. Every pass retains the CPU arrays
+    needed by :func:`sample_metrics`, while checkpoint passes add only the
+    fields consumed by that model's forward route.
+    """
+
+    if model_id is not None and model_id not in MODEL_GEOMETRY_FIELDS:
+        raise PipelineError(f"unknown evaluation model id {model_id!r}")
+    sample = {"color", "material"}
+    geometry = set(METRIC_GEOMETRY_FIELDS)
+    if model_id is not None:
+        sample.update(MODEL_SAMPLE_FIELDS)
+        geometry.update(MODEL_GEOMETRY_FIELDS[model_id])
+    return DatasetFields(
+        static=frozenset({"target"}),
+        geometry=frozenset(geometry),
+        sample=frozenset(sample),
+    )
+
+
+def _evaluation_archive_layout(
+    dataset_path: str | Path,
+    manifest: Mapping[str, Any],
+    *,
+    split: str,
+) -> dict[str, frozenset[str]]:
+    """Return fields present in every selected archive of each scope."""
+
+    source = Path(dataset_path).resolve()
+    samples = [
+        sample
+        for sample in manifest.get("samples", [])
+        if str(sample.get("split")) == split
+    ]
+    layout: dict[str, frozenset[str]] = {}
+    for scope in _ARCHIVE_SCOPES:
+        record_name = _ARCHIVE_RECORDS[scope]
+        records = [sample.get(record_name) for sample in samples]
+        if not records or not all(isinstance(record, Mapping) for record in records):
+            layout[scope] = frozenset()
+            continue
+        paths: dict[Path, Mapping[str, Any]] = {}
+        for record in records:
+            assert isinstance(record, Mapping)
+            path = Path(str(record.get("path", "")))
+            if not path.is_absolute():
+                path = source.parent / path
+            paths[path.resolve()] = record
+        common: frozenset[str] | None = None
+        for path in paths:
+            try:
+                with np.load(path, allow_pickle=False) as archive:
+                    names = frozenset(archive.files)
+            except (OSError, ValueError) as error:
+                raise PipelineError(
+                    f"cannot inspect evaluation {scope} archive {path}: {error}"
+                ) from error
+            common = names if common is None else common.intersection(names)
+        layout[scope] = common or frozenset()
+    return layout
+
+
+def _field_scope_preferences(field: str) -> tuple[str, str, str]:
+    if field == "target":
+        return ("static", "sample", "geometry")
+    if field in MODEL_SAMPLE_FIELDS | {"color", "material"}:
+        return ("sample", "static", "geometry")
+    return ("geometry", "static", "sample")
+
+
+def resolve_evaluation_dataset_fields(
+    dataset_path: str | Path,
+    manifest: Mapping[str, Any],
+    model_id: str | None,
+    *,
+    split: str,
+    archive_layout: Mapping[str, frozenset[str]] | None = None,
+) -> DatasetFields:
+    """Route required and optional evaluation fields to their actual archives.
+
+    Synchronous captures use the fixed static/geometry/sample split represented
+    by :func:`evaluation_dataset_fields`. Legacy prepared-AOV datasets instead
+    store albedo, normal, depth, and correspondence maps in the static archive
+    and may not contain material at all. Optional metric fields are selected
+    only when every archive in one scope contains them.
+    """
+
+    if model_id is not None and model_id not in MODEL_GEOMETRY_FIELDS:
+        raise PipelineError(f"unknown evaluation model id {model_id!r}")
+    layout = dict(
+        archive_layout
+        or _evaluation_archive_layout(dataset_path, manifest, split=split)
+    )
+    required = {"target", "color"}
+    optional = set(METRIC_GEOMETRY_FIELDS) | {"material"}
+    if model_id is not None:
+        required.update(MODEL_SAMPLE_FIELDS - {"color"})
+        required.update(REQUIRED_MODEL_GEOMETRY_FIELDS[model_id])
+        optional.update(
+            MODEL_GEOMETRY_FIELDS[model_id]
+            - REQUIRED_MODEL_GEOMETRY_FIELDS[model_id]
+        )
+    optional.difference_update(required)
+
+    routed = {scope: set() for scope in _ARCHIVE_SCOPES}
+    missing: list[str] = []
+    for field in sorted(required):
+        scope = next(
+            (
+                candidate
+                for candidate in _field_scope_preferences(field)
+                if field in layout.get(candidate, frozenset())
+            ),
+            None,
+        )
+        if scope is None:
+            missing.append(field)
+        else:
+            routed[scope].add(field)
+    if missing:
+        label = model_id or "no-denoise"
+        raise PipelineError(
+            f"evaluation archives for {label} are missing required fields: "
+            + ", ".join(missing)
+        )
+    for field in sorted(optional):
+        scope = next(
+            (
+                candidate
+                for candidate in _field_scope_preferences(field)
+                if field in layout.get(candidate, frozenset())
+            ),
+            None,
+        )
+        if scope is not None:
+            routed[scope].add(field)
+    return DatasetFields(
+        static=frozenset(routed["static"]),
+        geometry=frozenset(routed["geometry"]),
+        sample=frozenset(routed["sample"]),
+    )
+
+
+def _dataset_projection_record(
+    model_id: str | None, fields: DatasetFields
+) -> dict[str, Any]:
+    return {
+        "model_id": model_id or "no-denoise",
+        **{
+            scope: sorted(getattr(fields, scope))
+            for scope in _ARCHIVE_SCOPES
+        },
+    }
+
+
+def _validate_formal_checkpoint_ids(model_ids: Sequence[str]) -> None:
+    expected = set(MODEL_IDS)
+    actual = list(model_ids)
+    if len(actual) != len(MODEL_IDS) or set(actual) != expected:
+        raise PipelineError(
+            "formal evaluation requires exactly one resolved checkpoint for "
+            f"each model ID; resolved: {actual}"
+        )
+
+
+def _evaluation_loader_options(
+    evaluation: Mapping[str, Any], selected_device: Any
+) -> dict[str, Any]:
+    """Build deterministic per-pass loader options for the selected device."""
+
+    return {
+        "batch_size": int(evaluation.get("batch_size", 1)),
+        "shuffle": False,
+        "num_workers": int(evaluation.get("workers", 0)),
+        "collate_fn": stereo_collate_torch,
+        "pin_memory": selected_device.type == "cuda",
+    }
+
+
+def _metric_geometry_arrays(batch: Mapping[str, Any]) -> dict[str, np.ndarray]:
+    """Keep quality-metric geometry on the CPU in its collated representation."""
+
+    return {
+        name: np.asarray(batch[name])
+        for name in METRIC_GEOMETRY_FIELDS | {"material"}
+        if name in batch
+    }
+
+
+def _evaluation_model_tensors(
+    batch: Mapping[str, Any],
+    model_id: str,
+    device: Any,
+    input_contract: Mapping[str, Any] | None,
+) -> tuple[Any, Any, Any | None]:
+    """Transfer only network-consumed fields for one checkpoint pass.
+
+    The reference remains on the CPU for ordinary models. Decision routing is
+    the sole exception because its best-hard-route diagnostic compares four
+    GPU-resident expert candidates with the reference.
+    """
+
+    if model_id not in MODEL_GEOMETRY_FIELDS:
+        raise PipelineError(f"unknown evaluation model id {model_id!r}")
+    import torch
+    from .geometry import GeometryBundle
+
+    def tensor(name: str) -> Any:
+        value = batch[name]
+        if isinstance(value, torch.Tensor):
+            return value.to(
+                device=device, dtype=torch.float32, non_blocking=True
+            )
+        return torch.from_numpy(np.asarray(value)).to(
+            device=device, dtype=torch.float32, non_blocking=True
+        )
+
+    contract = dict(DEFAULT_INPUT_CONTRACT)
+    contract.update(dict(input_contract or {}))
+    value = normalize_model_features(
+        tensor("color"), tensor("albedo"), tensor("normal"), contract
+    )
+    geometry = GeometryBundle(
+        **{
+            name: tensor(name)
+            for name in MODEL_GEOMETRY_FIELDS[model_id]
+            if name in batch
+        }
+    )
+    hard_route_target = tensor("target") if model_id == "decision" else None
+    return value, geometry, hard_route_target
 
 
 def warp_numpy(
@@ -768,6 +1085,8 @@ def evaluate_models(
             "authentication cannot be disabled"
         )
     split = str(evaluation.get("split", "test"))
+    if require_four_grid and split != "test":
+        raise PipelineError("formal evaluation requires split='test'")
     dataset_verification = (
         verify_dataset_archives(dataset_path, splits=(split,))
         if verify_hashes
@@ -775,6 +1094,11 @@ def evaluate_models(
             "status": "skipped_by_explicit_nonformal_configuration",
             "splits": [split],
         }
+    )
+    dataset_record = file_record(dataset_path)
+    dataset_manifest_value = read_manifest(dataset_path, DATASET_SCHEMA)
+    archive_layout = _evaluation_archive_layout(
+        dataset_path, dataset_manifest_value, split=split
     )
     try:
         import torch
@@ -784,35 +1108,93 @@ def evaluate_models(
     selected_device = torch.device(
         device or evaluation.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
     )
-    dataset = StereoDataset(
-        dataset_path,
-        split=split,
-        # The parent process authenticated each unique archive once above.
-        verify_hashes=False,
-    )
-    loader = DataLoader(
-        dataset,
-        batch_size=int(evaluation.get("batch_size", 1)),
-        shuffle=False,
-        num_workers=int(evaluation.get("workers", 0)),
-        collate_fn=stereo_collate,
-    )
+    loader_options = _evaluation_loader_options(evaluation, selected_device)
+
+    def evaluation_loader(fields: DatasetFields) -> tuple[Any, Any]:
+        dataset = StereoDataset(
+            dataset_path,
+            split=split,
+            # The parent process authenticated each unique archive once above.
+            verify_hashes=False,
+            fields=fields,
+        )
+        return dataset, DataLoader(dataset, **loader_options)
+
     rows: list[dict[str, Any]] = []
     checkpoint_records: list[dict[str, Any]] = []
+    resolved_checkpoints: list[dict[str, Any]] = []
+    for specification in specifications:
+        path = Path(str(specification["path"])).resolve()
+        state, metadata = load_checkpoint(path)
+        requested_model = specification.get("model_id")
+        selected_model = resolve_checkpoint_model_id(
+            str(requested_model) if requested_model is not None else None,
+            metadata,
+            operation="evaluation",
+        )
+        if (
+            require_four_grid
+            and metadata.get("dataset_manifest_sha256")
+            != dataset_record["sha256"]
+        ):
+            raise PipelineError(
+                "formal evaluation checkpoint dataset mismatch for "
+                f"{selected_model}: metadata records "
+                f"{metadata.get('dataset_manifest_sha256')!r}, current "
+                f"dataset is {dataset_record['sha256']!r}"
+            )
+        checkpoint_record = {
+            "model_id": selected_model,
+            "checkpoint": file_record(path),
+        }
+        checkpoint_records.append(checkpoint_record)
+        resolved_checkpoints.append(
+            {
+                "path": path,
+                "state": state,
+                "metadata": metadata,
+                "model_id": selected_model,
+                "input_contract": metadata.get("input_contract"),
+            }
+        )
+    if require_four_grid:
+        _validate_formal_checkpoint_ids(
+            [str(item["model_id"]) for item in resolved_checkpoints]
+        )
+
+    no_denoise_fields = resolve_evaluation_dataset_fields(
+        dataset_path,
+        dataset_manifest_value,
+        None,
+        split=split,
+        archive_layout=archive_layout,
+    )
+    for item in resolved_checkpoints:
+        selected_model = str(item["model_id"])
+        validate_dataset_for_model(
+            dataset_path,
+            selected_model,
+            splits=(split,),
+            archives_authenticated=verify_hashes,
+        )
+        item["fields"] = resolve_evaluation_dataset_fields(
+            dataset_path,
+            dataset_manifest_value,
+            selected_model,
+            split=split,
+            archive_layout=archive_layout,
+        )
+
+    dataset_projection: list[dict[str, Any]] = []
     if bool(evaluation.get("include_no_denoise", True)):
+        dataset_projection.append(
+            _dataset_projection_record(None, no_denoise_fields)
+        )
+        dataset, loader = evaluation_loader(no_denoise_fields)
         for batch in loader:
             predictions = np.asarray(batch["color"], dtype=np.float32)
             targets = np.asarray(batch["target"], dtype=np.float32)
-            geometry_arrays = {
-                name: np.asarray(batch[name])
-                for name in (
-                    "target_to_source_grid",
-                    "target_to_source_mask",
-                    "depth",
-                    "material",
-                )
-                if name in batch
-            }
+            geometry_arrays = _metric_geometry_arrays(batch)
             for index in range(predictions.shape[0]):
                 metrics = sample_metrics(
                     predictions[index],
@@ -837,31 +1219,26 @@ def evaluate_models(
                         "inference_ms": 0.0,
                     }
                 )
-    for specification in specifications:
-        path = Path(str(specification["path"])).resolve()
-        state, metadata = load_checkpoint(path)
-        input_contract = metadata.get("input_contract")
-        requested_model = specification.get("model_id")
-        selected_model = resolve_checkpoint_model_id(
-            str(requested_model) if requested_model is not None else None,
-            metadata,
-            operation="evaluation",
-        )
-        validate_dataset_for_model(
-            dataset_path,
-            selected_model,
-            splits=(split,),
-        )
+        del loader, dataset
+    for resolved in resolved_checkpoints:
+        # Keep all metadata-resolved identities available for formal preflight,
+        # then release each CPU checkpoint payload as soon as it is installed.
+        state = resolved.pop("state")
+        input_contract = resolved["input_contract"]
+        selected_model = str(resolved["model_id"])
+        fields = resolved["fields"]
+        assert isinstance(fields, DatasetFields)
         model, _ = build_model(selected_model)
         model.load_state_dict(state, strict=True)
         model.to(selected_device).eval()
-        checkpoint_records.append(
-            {"model_id": selected_model, "checkpoint": file_record(path)}
+        dataset_projection.append(
+            _dataset_projection_record(selected_model, fields)
         )
+        dataset, loader = evaluation_loader(fields)
         with torch.no_grad():
             for batch in loader:
-                value, target, geometry = batch_to_torch(
-                    batch, selected_device, input_contract
+                value, geometry, hard_route_target = _evaluation_model_tensors(
+                    batch, selected_model, selected_device, input_contract
                 )
                 if selected_device.type == "cuda":
                     torch.cuda.reset_peak_memory_stats(selected_device)
@@ -889,7 +1266,13 @@ def evaluate_models(
                 if selected_device.type == "cuda":
                     torch.cuda.synchronize(selected_device)
                 predictions = prediction.detach().cpu().numpy()
-                hard_route = decision_best_hard_route(debug, target, input_contract)
+                hard_route = (
+                    decision_best_hard_route(
+                        debug, hard_route_target, input_contract
+                    )
+                    if selected_model == "decision"
+                    else None
+                )
                 hard_route_values = (
                     hard_route.detach().cpu().numpy()
                     if hard_route is not None else np.full(predictions.shape[0], np.nan)
@@ -897,23 +1280,14 @@ def evaluate_models(
                 swap_errors = (
                     swapped_prediction - prediction.flip(1)
                 ).abs().mean(dim=(1, 2, 3, 4)).detach().cpu().numpy()
-                targets = target.detach().cpu().numpy()
+                targets = np.asarray(batch["target"], dtype=np.float32)
                 per_pair_ms = elapsed_ms / predictions.shape[0]
                 gate = gate_statistics(debug)
                 peak_vram_mb = (
                     float(torch.cuda.max_memory_allocated(selected_device)) / (1024.0**2)
                     if selected_device.type == "cuda" else 0.0
                 )
-                geometry_arrays = {
-                    name: np.asarray(batch[name])
-                    for name in (
-                        "target_to_source_grid",
-                        "target_to_source_mask",
-                        "depth",
-                        "material",
-                    )
-                    if name in batch
-                }
+                geometry_arrays = _metric_geometry_arrays(batch)
                 for index in range(predictions.shape[0]):
                     metrics = sample_metrics(
                         predictions[index],
@@ -942,6 +1316,7 @@ def evaluate_models(
                             ),
                         }
                     )
+        del loader, dataset, model
     return write_reports(
         rows,
         destination,
@@ -949,8 +1324,10 @@ def evaluate_models(
         bootstrap_seed=int(evaluation.get("bootstrap_seed", 20260824)),
         inputs={
             "config": file_record(config_source),
-            "dataset": file_record(dataset_path),
+            "dataset": dataset_record,
             "dataset_verification": dataset_verification,
+            "dataset_projection": dataset_projection,
+            "device": str(selected_device),
             "checkpoints": checkpoint_records,
         },
         repo=repo,
@@ -962,12 +1339,14 @@ def evaluate_models(
 __all__ = [
     "aggregate_rows",
     "decision_best_hard_route",
+    "evaluation_dataset_fields",
     "evaluate_models",
     "gate_statistics",
     "ms_ssim_numpy",
     "paired_bootstrap",
     "parse_checkpoint_overrides",
     "promotion_decisions",
+    "resolve_evaluation_dataset_fields",
     "sample_metrics",
     "validate_min_paired_scenes",
     "warp_numpy",
