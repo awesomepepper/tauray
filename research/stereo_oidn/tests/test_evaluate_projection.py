@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import torch
 
-from stereo_oidn import MODEL_IDS
+from stereo_oidn import FORMAL_MODEL_IDS, MODEL_IDS
 from stereo_oidn.dataset import DatasetFields, StereoDataset
 from stereo_oidn.evaluate import (
     METRIC_GEOMETRY_FIELDS,
@@ -236,11 +236,19 @@ def test_cuda_loader_pins_projected_host_tensors() -> None:
 
 
 def test_formal_checkpoint_ids_use_resolved_identity_and_require_uniqueness() -> None:
-    _validate_formal_checkpoint_ids(MODEL_IDS)
+    _validate_formal_checkpoint_ids(FORMAL_MODEL_IDS)
     with pytest.raises(PipelineError, match="exactly one resolved checkpoint"):
-        _validate_formal_checkpoint_ids((*MODEL_IDS[:-1], MODEL_IDS[0]))
+        _validate_formal_checkpoint_ids(
+            (*FORMAL_MODEL_IDS[:-1], FORMAL_MODEL_IDS[0])
+        )
     with pytest.raises(PipelineError, match="exactly one resolved checkpoint"):
-        _validate_formal_checkpoint_ids(MODEL_IDS[:-1])
+        _validate_formal_checkpoint_ids(FORMAL_MODEL_IDS[:-1])
+    with pytest.raises(PipelineError, match="exactly one resolved checkpoint"):
+        _validate_formal_checkpoint_ids(MODEL_IDS)
+    with pytest.raises(PipelineError, match="exactly one resolved checkpoint"):
+        _validate_formal_checkpoint_ids(
+            (*FORMAL_MODEL_IDS[:-1], "centered-h8-h16-exact")
+        )
 
 
 @pytest.mark.parametrize("model_id", MODEL_IDS)
@@ -272,7 +280,7 @@ def test_nonformal_allows_legacy_checkpoint_but_formal_requires_lineage() -> Non
 def test_formal_models_share_one_registered_cleanaux_identity() -> None:
     checkpoints = [
         {"initialization": _official_initialization_record(model_id)}
-        for model_id in MODEL_IDS
+        for model_id in FORMAL_MODEL_IDS
     ]
     identity = _formal_initialization_identity(checkpoints)
     assert identity["source"]["sha256"] == OFFICIAL_WEIGHT_SHA256
@@ -721,7 +729,7 @@ def test_formal_evaluation_checks_resolved_checkpoint_id_set(
     dataset = tmp_path / "dataset.json"
     dataset.write_text("{}", encoding="utf-8")
     dataset_sha256 = file_record(dataset)["sha256"]
-    resolved_ids = [*MODEL_IDS[:-1], MODEL_IDS[0]]
+    resolved_ids = [*FORMAL_MODEL_IDS[:-1], FORMAL_MODEL_IDS[0]]
     checkpoints = []
     metadata_by_path: dict[Path, dict[str, object]] = {}
     for index, resolved_id in enumerate(resolved_ids):
@@ -767,7 +775,7 @@ def test_formal_evaluation_requires_initializer_on_every_checkpoint(
     dataset_sha256 = file_record(dataset)["sha256"]
     checkpoints = []
     metadata_by_path: dict[Path, dict[str, object]] = {}
-    for model_id in MODEL_IDS:
+    for model_id in FORMAL_MODEL_IDS:
         path = tmp_path / f"{model_id}.safetensors"
         path.write_bytes(model_id.encode("utf-8"))
         checkpoints.append({"path": str(path)})

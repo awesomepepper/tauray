@@ -4,13 +4,16 @@ This directory is the reproducible Python side of the three-path Stereo OIDN
 study.  It keeps renderer sample reuse and denoiser coupling as two independent
 factors, so every report contains the four cells `reuse off/on × mono/stereo`.
 
-The registered model IDs are:
+The four formal model IDs are:
 
 - `mono`
 - `decision`
 - `adapter-h4`
 - `centered-h8-h16-splat`
-- `centered-h8-h16-exact`
+
+`centered-h8-h16-exact` remains implemented and tested only as an offline
+exact-center quality diagnostic.  It is not trained, evaluated for promotion,
+or exported as part of the formal model set.
 
 ## Environment
 
@@ -133,16 +136,15 @@ stereo-oidn export --config smoke --checkpoint <weights.safetensors> --model-id 
 
 Training output roots contain the safe `{model_id}` placeholder, so changing
 `--model-id` cannot overwrite another registered model. A complete formal
-comparison can train all five IDs and evaluate them in one invocation using the
-checkpoint list already present in `configs/formal.json`:
+comparison can train all four formal IDs and evaluate them in one invocation
+using the checkpoint list already present in `configs/formal.json`:
 
 ```powershell
 $models = @(
   "mono",
   "decision",
   "adapter-h4",
-  "centered-h8-h16-splat",
-  "centered-h8-h16-exact"
+  "centered-h8-h16-splat"
 )
 foreach ($model in $models) {
   stereo-oidn train --config formal --dataset-manifest <dataset.json> --model-id $model --initial-weights <rt_hdr_calb_cnrm.tza>

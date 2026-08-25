@@ -61,10 +61,6 @@
       {
         "model_id": "centered-h8-h16-splat",
         "path": "result/stereo-oidn/training/formal/centered-h8-h16-splat/best.safetensors"
-      },
-      {
-        "model_id": "centered-h8-h16-exact",
-        "path": "result/stereo-oidn/training/formal/centered-h8-h16-exact/best.safetensors"
       }
     ]
   },

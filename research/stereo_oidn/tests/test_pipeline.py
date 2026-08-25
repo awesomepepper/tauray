@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from stereo_oidn import MODEL_IDS
+from stereo_oidn import FORMAL_MODEL_IDS, MODEL_IDS
 from stereo_oidn.cli import make_parser
 from stereo_oidn.dataset import (
     StereoDataset,
@@ -323,6 +323,8 @@ def test_difficult_region_and_per_eye_metrics_are_reported() -> None:
 
 def test_model_ids_and_onnx_geometry_inputs_are_canonical() -> None:
     assert "centered-h8-h16-exact" in MODEL_IDS
+    assert "centered-h8-h16-exact" not in FORMAL_MODEL_IDS
+    assert MODEL_IDS == (*FORMAL_MODEL_IDS, "centered-h8-h16-exact")
     assert "exact" not in MODEL_IDS
     assert "eye_to_center_grid" in export_input_names("centered-h8-h16-exact")
     parser = make_parser()
@@ -363,15 +365,19 @@ def test_repeatable_checkpoint_overrides_are_explicit_and_order_independent() ->
         parse_checkpoint_overrides(["first.safetensors", "second.safetensors"])
 
 
-def test_profiles_register_isolated_runs_and_all_five_evaluation_checkpoints() -> None:
+def test_profiles_register_isolated_runs_and_formal_evaluation_checkpoints() -> None:
     config_root = Path(__file__).resolve().parents[1] / "configs"
     for profile in ("smoke", "formal"):
         value = json.loads((config_root / f"{profile}.json").read_text(encoding="utf-8"))
         assert "{model_id}" in value["training"]["output_root"]
         assert value["training"]["verify_hashes"] is True
         specifications = value["evaluation"]["checkpoints"]
-        assert [item["model_id"] for item in specifications] == list(MODEL_IDS)
-        assert len({item["path"] for item in specifications}) == len(MODEL_IDS)
+        assert [item["model_id"] for item in specifications] == list(
+            FORMAL_MODEL_IDS
+        )
+        assert len({item["path"] for item in specifications}) == len(
+            FORMAL_MODEL_IDS
+        )
         assert value["evaluation"]["verify_hashes"] is True
         assert value["evaluation"]["min_paired_scenes"] == (
             3 if profile == "formal" else 0

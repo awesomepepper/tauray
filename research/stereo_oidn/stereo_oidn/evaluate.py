@@ -12,7 +12,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 
-from . import MODEL_IDS
+from . import FORMAL_MODEL_IDS, MODEL_IDS
 from .dataset import (
     DatasetFields,
     StereoDataset,
@@ -360,12 +360,12 @@ def _dataset_projection_record(
 
 
 def _validate_formal_checkpoint_ids(model_ids: Sequence[str]) -> None:
-    expected = set(MODEL_IDS)
+    expected = set(FORMAL_MODEL_IDS)
     actual = list(model_ids)
-    if len(actual) != len(MODEL_IDS) or set(actual) != expected:
+    if len(actual) != len(FORMAL_MODEL_IDS) or set(actual) != expected:
         raise PipelineError(
             "formal evaluation requires exactly one resolved checkpoint for "
-            f"each model ID; resolved: {actual}"
+            f"each formal model ID {FORMAL_MODEL_IDS}; resolved: {actual}"
         )
 
 
