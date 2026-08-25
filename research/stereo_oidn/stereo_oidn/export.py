@@ -20,6 +20,7 @@ from .io import (
     require_module,
     write_manifest,
 )
+from .oidn_weights import validate_official_initialization_record
 from .train import (
     DEFAULT_INPUT_CONTRACT,
     build_model,
@@ -102,6 +103,33 @@ def _dynamic_axes(names: Sequence[str]) -> dict[str, dict[int, str]]:
     return axes
 
 
+def _export_initialization_record(
+    metadata: Mapping[str, Any],
+    model_id: str,
+    *,
+    required: bool,
+) -> dict[str, Any] | None:
+    """Validate checkpoint lineage using metadata only and copy it for export."""
+
+    record = metadata.get("initialization")
+    if record is None:
+        if required:
+            raise PipelineError(
+                "ONNX export requires official OIDN initialization metadata "
+                f"for {model_id}"
+            )
+        return None
+    try:
+        return validate_official_initialization_record(
+            record, model_id=model_id
+        )
+    except PipelineError as error:
+        raise PipelineError(
+            f"cannot export {model_id} with invalid official OIDN "
+            f"initialization metadata: {error}"
+        ) from error
+
+
 def export_onnx(
     config_path: str | Path,
     *,
@@ -123,6 +151,18 @@ def export_onnx(
         str(requested_model) if requested_model is not None else None,
         metadata,
         operation="export",
+    )
+    require_official_initializer = export_config.get(
+        "require_official_initializer", False
+    )
+    if not isinstance(require_official_initializer, bool):
+        raise PipelineError(
+            "export require_official_initializer must be a JSON boolean"
+        )
+    initialization = _export_initialization_record(
+        metadata,
+        selected_model,
+        required=require_official_initializer,
     )
     model, model_config = build_model(selected_model)
     model.load_state_dict(state, strict=True)
@@ -298,7 +338,9 @@ def export_onnx(
                 "oidn_upstream": metadata.get("oidn_upstream"),
                 "fusion": metadata.get("fusion"),
                 "tauray_provenance": metadata.get("tauray_provenance"),
+                "initialization": initialization,
             },
+            "require_official_initializer": require_official_initializer,
             "config": file_record(config_source),
             "onnx": file_record(destination),
             "opset": int(export_config.get("opset", 18)),

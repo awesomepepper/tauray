@@ -13,10 +13,12 @@ from stereo_oidn.dataset import DatasetFields, StereoDataset
 from stereo_oidn.evaluate import (
     METRIC_GEOMETRY_FIELDS,
     MODEL_GEOMETRY_FIELDS,
+    _checkpoint_initialization_record,
     _dataset_projection_record,
     _evaluation_loader_options,
     _evaluation_model_tensors,
     _metric_geometry_arrays,
+    _formal_initialization_identity,
     _validate_formal_checkpoint_ids,
     decision_best_hard_route,
     evaluation_dataset_fields,
@@ -32,6 +34,18 @@ from stereo_oidn.io import (
     read_manifest,
     write_manifest,
 )
+from stereo_oidn.oidn_weights import (
+    INITIALIZATION_SCHEMA,
+    OFFICIAL_LICENSE_URL,
+    OFFICIAL_WEIGHT_FILENAME,
+    OFFICIAL_WEIGHT_REGISTRY_ID,
+    OFFICIAL_WEIGHT_SHA256,
+    OFFICIAL_WEIGHT_SIZE_BYTES,
+    OFFICIAL_WEIGHT_URL,
+    OIDN_SOURCE_COMMIT,
+    OIDN_VERSION,
+    OIDN_WEIGHTS_COMMIT,
+)
 from stereo_oidn.train import (
     DEFAULT_INPUT_CONTRACT,
     batch_to_torch,
@@ -41,6 +55,73 @@ from stereo_oidn.train import (
 
 
 torch.set_num_threads(1)
+
+
+_MODEL_INITIALIZER_APPLICATION = {
+    "mono": ("OIDNBalancedUNet", "", 0),
+    "decision": ("DecisionRoutingStereoOIDN", "mono.", 23),
+    "adapter-h4": ("StereoAdapterOIDN", "mono.", 10),
+    "centered-h8-h16-splat": (
+        "CenteredFeatureStereoOIDN", "mono.", 34
+    ),
+    "centered-h8-h16-exact": (
+        "CenteredFeatureStereoOIDN", "mono.", 34
+    ),
+}
+
+
+def _official_initialization_record(model_id: str) -> dict[str, object]:
+    target_class, target_prefix, stereo_count = (
+        _MODEL_INITIALIZER_APPLICATION[model_id]
+    )
+    return {
+        "schema": INITIALIZATION_SCHEMA,
+        "status": "applied",
+        "source": {
+            "kind": "official-oidn-tza",
+            "registry_id": OFFICIAL_WEIGHT_REGISTRY_ID,
+            "path": "C:/official/rt_hdr_calb_cnrm.tza",
+            "filename": OFFICIAL_WEIGHT_FILENAME,
+            "expected_filename": OFFICIAL_WEIGHT_FILENAME,
+            "size_bytes": OFFICIAL_WEIGHT_SIZE_BYTES,
+            "sha256": OFFICIAL_WEIGHT_SHA256,
+            "url": OFFICIAL_WEIGHT_URL,
+        },
+        "oidn": {
+            "version": OIDN_VERSION,
+            "source_commit": OIDN_SOURCE_COMMIT,
+            "weights_commit": OIDN_WEIGHTS_COMMIT,
+            "filter": "RT",
+            "features": ["hdr", "clean_albedo", "clean_normal"],
+        },
+        "license": {
+            "spdx": "Apache-2.0",
+            "url": OFFICIAL_LICENSE_URL,
+        },
+        "archive": {
+            "format": "TZA",
+            "version": [2, 0],
+            "tensor_count": 32,
+            "matched_tensor_count": 32,
+            "missing_keys": [],
+            "unexpected_keys": [],
+            "source_dtype": "float16",
+            "weight_layout": "oihw",
+            "bias_layout": "x",
+        },
+        "application": {
+            "target_class": target_class,
+            "target_prefix": target_prefix,
+            "target_tensor_count": 32,
+            "matched_tensor_count": 32,
+            "missing_keys": [],
+            "unexpected_keys": [],
+            "source_dtype": "float16",
+            "target_dtypes": ["torch.float32"],
+            "stereo_tensor_count": stereo_count,
+            "stereo_state_preserved_bitwise": True,
+        },
+    }
 
 
 def _identity_grid(height: int, width: int) -> np.ndarray:
@@ -160,6 +241,45 @@ def test_formal_checkpoint_ids_use_resolved_identity_and_require_uniqueness() ->
         _validate_formal_checkpoint_ids((*MODEL_IDS[:-1], MODEL_IDS[0]))
     with pytest.raises(PipelineError, match="exactly one resolved checkpoint"):
         _validate_formal_checkpoint_ids(MODEL_IDS[:-1])
+
+
+@pytest.mark.parametrize("model_id", MODEL_IDS)
+def test_official_checkpoint_lineage_validates_model_specific_mapping(
+    model_id: str,
+) -> None:
+    record = _official_initialization_record(model_id)
+    assert _checkpoint_initialization_record(
+        {"initialization": record}, model_id, required=True
+    ) == record
+
+    application = record["application"]
+    assert isinstance(application, dict)
+    application["target_prefix"] = "wrong."
+    with pytest.raises(PipelineError, match="target_prefix"):
+        _checkpoint_initialization_record(
+            {"initialization": record}, model_id, required=True
+        )
+
+
+def test_nonformal_allows_legacy_checkpoint_but_formal_requires_lineage() -> None:
+    assert _checkpoint_initialization_record(
+        {}, "mono", required=False
+    ) is None
+    with pytest.raises(PipelineError, match="has no official OIDN"):
+        _checkpoint_initialization_record({}, "mono", required=True)
+
+
+def test_formal_models_share_one_registered_cleanaux_identity() -> None:
+    checkpoints = [
+        {"initialization": _official_initialization_record(model_id)}
+        for model_id in MODEL_IDS
+    ]
+    identity = _formal_initialization_identity(checkpoints)
+    assert identity["source"]["sha256"] == OFFICIAL_WEIGHT_SHA256
+    assert identity["oidn"]["features"] == [
+        "hdr", "clean_albedo", "clean_normal"
+    ]
+    assert len(identity["identity_sha256"]) == 64
 
 
 @pytest.mark.parametrize("model_id", MODEL_IDS)
@@ -633,6 +753,49 @@ def test_formal_evaluation_checks_resolved_checkpoint_id_set(
         encoding="utf-8",
     )
     with pytest.raises(PipelineError, match="exactly one resolved checkpoint"):
+        evaluate_models(config, device="cpu")
+
+
+def test_formal_evaluation_requires_initializer_on_every_checkpoint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import stereo_oidn.evaluate as evaluation_module
+
+    _patch_formal_manifest_preflight(monkeypatch)
+    dataset = tmp_path / "dataset.json"
+    dataset.write_text("{}", encoding="utf-8")
+    dataset_sha256 = file_record(dataset)["sha256"]
+    checkpoints = []
+    metadata_by_path: dict[Path, dict[str, object]] = {}
+    for model_id in MODEL_IDS:
+        path = tmp_path / f"{model_id}.safetensors"
+        path.write_bytes(model_id.encode("utf-8"))
+        checkpoints.append({"path": str(path)})
+        metadata_by_path[path.resolve()] = {
+            "model_id": model_id,
+            "dataset_manifest_sha256": dataset_sha256,
+        }
+    monkeypatch.setattr(
+        evaluation_module,
+        "load_checkpoint",
+        lambda path: ({}, metadata_by_path[Path(path).resolve()]),
+    )
+    config = tmp_path / "evaluation.json"
+    config.write_text(
+        json.dumps(
+            {
+                "evaluation": {
+                    "dataset_manifest": str(dataset),
+                    "require_four_grid": True,
+                    "verify_hashes": True,
+                    "split": "test",
+                    "checkpoints": checkpoints,
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(PipelineError, match="has no official OIDN"):
         evaluate_models(config, device="cpu")
 
 

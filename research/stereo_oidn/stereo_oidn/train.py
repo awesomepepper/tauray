@@ -33,6 +33,12 @@ from .io import (
     verify_file_record,
     write_manifest,
 )
+from .oidn_weights import (
+    OFFICIAL_WEIGHT_REGISTRY_ID,
+    apply_official_mono_weights,
+    validate_official_initialization_record,
+    validate_official_weight_archive,
+)
 
 
 BUNDLE_GEOMETRY_FIELDS = (
@@ -73,6 +79,54 @@ OIDN_UPSTREAM = {
     "commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
     "color_transfer": "oidn-pu2-v2.5.1",
 }
+
+
+def _official_initializer_config(training: Mapping[str, Any]) -> dict[str, Any]:
+    """Validate the pinned, local-only official initializer configuration."""
+
+    value = training.get("official_initializer")
+    if not isinstance(value, Mapping):
+        raise PipelineError(
+            "training.official_initializer must be a mapping that requires the "
+            "pinned OIDN 2.5.1 cleanAux initializer"
+        )
+    initializer = dict(value)
+    if initializer.get("required") is not True:
+        raise PipelineError("training.official_initializer.required must be true")
+    registry_id = initializer.get("registry_id")
+    if registry_id != OFFICIAL_WEIGHT_REGISTRY_ID:
+        raise PipelineError(
+            "training.official_initializer.registry_id does not match the pinned "
+            f"registry entry: got {registry_id!r}, expected "
+            f"{OFFICIAL_WEIGHT_REGISTRY_ID!r}"
+        )
+    configured_path = initializer.get("path")
+    if configured_path is not None and (
+        not isinstance(configured_path, str) or not configured_path.strip()
+    ):
+        raise PipelineError(
+            "training.official_initializer.path must be a non-empty local path"
+        )
+    return initializer
+
+
+def _require_resume_initialization(
+    metadata: Mapping[str, Any], model_id: str, registry_id: str
+) -> dict[str, Any]:
+    """Authenticate saved lineage without reopening the original TZA archive."""
+
+    record = metadata.get("initialization")
+    if not isinstance(record, Mapping):
+        raise PipelineError(
+            "resume checkpoint has no official OIDN initialization lineage"
+        )
+    normalized = validate_official_initialization_record(record, model_id=model_id)
+    if normalized["source"]["registry_id"] != registry_id:
+        raise PipelineError(
+            "resume checkpoint official initializer registry_id does not match "
+            "the training configuration"
+        )
+    return normalized
 EXACT_REQUIRED_MAPS = (
     "eye_to_center_grid",
     "eye_to_center_mask",
@@ -945,37 +999,47 @@ def train_model(
     model_id: str | None = None,
     device: str | None = None,
     resume: str | Path | None = None,
+    initial_weights: str | Path | None = None,
     repo: str | Path | None = None,
 ) -> Path:
     config_source = Path(config_path).resolve()
     config = read_json(config_source)
     training = dict(config.get("training", config))
     selected_model = str(model_id or training.get("model_id", "mono"))
-    dataset_path = Path(
-        dataset_manifest or training.get("dataset_manifest", "")
-    ).resolve()
-    if not dataset_path.is_file():
-        raise PipelineError(f"dataset manifest is missing: {dataset_path}")
     verify_hashes = training.get("verify_hashes", True)
     if verify_hashes is not True:
         raise PipelineError(
             "training requires verify_hashes=true so every selected dataset "
             "archive is authenticated before optimization"
         )
+    initializer_config = _official_initializer_config(training)
+    if resume is not None and initial_weights is not None:
+        raise PipelineError(
+            "--initial-weights cannot be used when resuming; resume inherits "
+            "the authenticated initialization lineage from the checkpoint"
+        )
+    configured_initial_weights = initializer_config.get("path")
+    requested_initial_weights = (
+        initial_weights if initial_weights is not None else configured_initial_weights
+    )
+    if resume is None and requested_initial_weights is None:
+        raise PipelineError(
+            "fresh training requires a local official OIDN archive through "
+            "--initial-weights or training.official_initializer.path"
+        )
+    epochs = int(training.get("epochs", 1))
+    start_epoch = 0
+    history: list[dict[str, Any]] = []
+    best = float("inf")
+    dataset_path = Path(
+        dataset_manifest or training.get("dataset_manifest", "")
+    ).resolve()
+    if not dataset_path.is_file():
+        raise PipelineError(f"dataset manifest is missing: {dataset_path}")
     input_contract = dict(DEFAULT_INPUT_CONTRACT)
     input_contract.update(dict(training.get("input_contract", {})))
     dataset_record = file_record(dataset_path)
     config_record = file_record(config_source)
-    dataset_verification = verify_dataset_archives(
-        dataset_path,
-        splits=("train", "validation"),
-    )
-    validated_manifest = validate_dataset_for_model(
-        dataset_path,
-        selected_model,
-        splits=("train", "validation"),
-        archives_authenticated=True,
-    )
     configured_model = str(training.get("model_id", "mono"))
     configured_output = training.get("output_root", "runs/{model_id}")
     output_value = output_root if output_root is not None else configured_output
@@ -991,6 +1055,60 @@ def train_model(
         )
     destination = resolve_model_output_root(output_value, selected_model)
 
+    # Authenticate the small initializer lineage before hashing a potentially
+    # very large formal dataset. Fresh runs validate the local TZA; resumes
+    # validate checkpoint metadata only and deliberately never reopen the TZA.
+    initialization: dict[str, Any] | None = None
+    archive_validation: dict[str, Any] | None = None
+    resume_metadata: dict[str, Any] | None = None
+    resume_path: Path | None = None
+    resume_state: Any | None = None
+    if resume is None:
+        archive_validation = validate_official_weight_archive(
+            requested_initial_weights
+        )
+        if (
+            archive_validation["source"]["registry_id"]
+            != initializer_config["registry_id"]
+        ):
+            raise PipelineError(
+                "validated official initializer registry_id does not match the "
+                "training configuration"
+            )
+    else:
+        resume_path = Path(resume).resolve()
+        resume_state, metadata = load_checkpoint(resume_path)
+        resolve_checkpoint_model_id(selected_model, metadata, operation="resume")
+        initialization = _require_resume_initialization(
+            metadata, selected_model, initializer_config["registry_id"]
+        )
+        if metadata.get("dataset_manifest_sha256") != dataset_record["sha256"]:
+            raise PipelineError("resume checkpoint dataset manifest hash does not match")
+        if dict(metadata.get("input_contract", {})) != input_contract:
+            raise PipelineError("resume checkpoint input contract does not match")
+        resume_metadata = dict(metadata)
+        start_epoch = int(resume_metadata.get("epoch", -1)) + 1
+        history = list(resume_metadata.get("history", []))
+        best = float(
+            resume_metadata.get("best_validation_total", float("inf"))
+        )
+
+    if start_epoch >= epochs:
+        raise PipelineError(
+            f"resume start_epoch {start_epoch} is not below configured epochs {epochs}"
+        )
+
+    dataset_verification = verify_dataset_archives(
+        dataset_path,
+        splits=("train", "validation"),
+    )
+    validated_manifest = validate_dataset_for_model(
+        dataset_path,
+        selected_model,
+        splits=("train", "validation"),
+        archives_authenticated=True,
+    )
+
     try:
         import torch
         from torch.utils.data import DataLoader
@@ -1005,30 +1123,33 @@ def train_model(
         device or training.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
     )
     model, model_config = build_model(selected_model)
-    model.to(selected_device)
-    epochs = int(training.get("epochs", 1))
-    start_epoch = 0
-    history: list[dict[str, Any]] = []
-    best = float("inf")
-    resume_metadata: dict[str, Any] | None = None
-    resume_path: Path | None = None
-    if resume is not None:
-        resume_path = Path(resume).resolve()
-        state, metadata = load_checkpoint(resume_path)
-        resolve_checkpoint_model_id(selected_model, metadata, operation="resume")
-        if metadata.get("dataset_manifest_sha256") != dataset_record["sha256"]:
-            raise PipelineError("resume checkpoint dataset manifest hash does not match")
-        if dict(metadata.get("input_contract", {})) != input_contract:
-            raise PipelineError("resume checkpoint input contract does not match")
-        model.load_state_dict(state, strict=True)
-        start_epoch = int(metadata.get("epoch", -1)) + 1
-        history = list(metadata.get("history", []))
-        best = float(metadata.get("best_validation_total", float("inf")))
-        resume_metadata = dict(metadata)
-    if start_epoch >= epochs:
-        raise PipelineError(
-            f"resume start_epoch {start_epoch} is not below configured epochs {epochs}"
+    if resume is None:
+        initialization = validate_official_initialization_record(
+            apply_official_mono_weights(model, requested_initial_weights),
+            model_id=selected_model,
         )
+        if (
+            initialization["source"]["registry_id"]
+            != initializer_config["registry_id"]
+        ):
+            raise PipelineError(
+                "applied official initializer registry_id does not match the "
+                "training configuration"
+            )
+        for section in ("source", "oidn", "archive"):
+            if (
+                archive_validation is None
+                or initialization[section] != archive_validation[section]
+            ):
+                raise PipelineError(
+                    "applied official initializer does not match its authenticated "
+                    f"preflight record at {section}"
+                )
+    else:
+        if resume_state is None or initialization is None:
+            raise AssertionError("resume preflight did not produce model lineage")
+        model.load_state_dict(resume_state, strict=True)
+    model.to(selected_device)
 
     if bool(training.get("freeze_mono", False)) and hasattr(model, "mono"):
         for parameter in model.mono.parameters():
@@ -1107,6 +1228,18 @@ def train_model(
             raise PipelineError("resume training-state input contract does not match")
         if training_metadata.get("dataset_projection") != dataset_projection:
             raise PipelineError("resume training-state dataset projection does not match")
+        companion_initialization = training_metadata.get("initialization")
+        if not isinstance(companion_initialization, Mapping):
+            raise PipelineError(
+                "resume training state has no official OIDN initialization lineage"
+            )
+        companion_initialization = validate_official_initialization_record(
+            companion_initialization, model_id=selected_model
+        )
+        if companion_initialization != initialization:
+            raise PipelineError(
+                "resume checkpoint and training-state initialization lineage disagree"
+            )
         try:
             _restore_training_state(
                 optimizer, generator, torch, training_tensors, training_metadata
@@ -1143,6 +1276,7 @@ def train_model(
                 "input_contract_sha256": sha256_json(input_contract),
                 "dataset_verification": dataset_verification,
                 "dataset_projection": dataset_projection,
+                "initialization": initialization,
             }
         )
         state_path = destination / f"{label}.training.safetensors"
@@ -1166,6 +1300,7 @@ def train_model(
                 "cross_eye_dropout_probability": dropout_probability,
                 "mask_erosion_radius": erosion_radius,
             },
+            "initialization": initialization,
             "fusion": fusion,
             "oidn_upstream": OIDN_UPSTREAM,
             "tauray_provenance": run_provenance,
@@ -1247,6 +1382,7 @@ def train_model(
                 "dataset": dataset_record,
                 "dataset_verification": dataset_verification,
                 "dataset_projection": dataset_projection,
+                "initialization": initialization,
                 "history": history,
                 "best_validation_total": best,
                 "fusion": fusion,

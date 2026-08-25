@@ -34,6 +34,31 @@ The Windows lock selects the PyTorch 2.5.1 CUDA 12.4 wheel explicitly. Formal
 training must report `torch.cuda.is_available() == True`; the CPU wheel is
 supported for tests and export diagnostics only, not for the production run.
 
+## Official OIDN initialization
+
+Every fresh training run fine-tunes the same pinned official OIDN 2.5.1
+balanced RT clean-aux checkpoint; random initialization is not a supported
+training path.  The selected archive is `rt_hdr_calb_cnrm.tza` because Tauray
+captures noise-free G-buffer albedo/normals and its native OIDN baseline sets
+`cleanAux=true`.  The registry entry is fixed to:
+
+- OIDN commit `6602ee2ca38a1a2a02135beed8f6e68eed630180`;
+- `oidn-weights` commit `28883d1769d5930e13cf7f1676dd852bd81ed9e7`;
+- 1,841,160 bytes; and
+- SHA-256 `d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e`.
+
+Obtain the archive from the pinned [official OIDN weights URL](https://media.githubusercontent.com/media/RenderKit/oidn-weights/28883d1769d5930e13cf7f1676dd852bd81ed9e7/rt_hdr_calb_cnrm.tza)
+and pass its local path through `--initial-weights` (or
+`TAURAY_STEREO_OIDN_WEIGHTS`).  The loader never downloads a file and rejects
+an LFS pointer, wrong digest, wrong TZA schema, or anything other than the exact
+32/32 balanced U-Net tensors.  Mono loads those tensors at the model root;
+each stereo model loads them into its shared `mono` backbone while preserving
+all stereo-only parameters bit-for-bit.  A resume inherits and authenticates
+the checkpoint lineage and therefore must omit `--initial-weights`.
+
+OIDN and its trained weights are distributed under Apache-2.0.  See
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for attribution.
+
 ## Data contract
 
 The primary capture path is Tauray's synchronous Stereo OIDN stage.  Each
@@ -101,7 +126,7 @@ operations use one fixed CLI:
 ```powershell
 stereo-oidn capture --config smoke --repo C:\code\tauray-stereo-oidn-three-paths
 stereo-oidn preprocess --capture-manifest <capture.json> --output-root <dataset>
-stereo-oidn train --config smoke --dataset-manifest <dataset.json> --model-id mono
+stereo-oidn train --config smoke --dataset-manifest <dataset.json> --model-id mono --initial-weights <rt_hdr_calb_cnrm.tza>
 stereo-oidn evaluate --config smoke --dataset-manifest <dataset.json> --checkpoint <weights.safetensors> --model-id mono
 stereo-oidn export --config smoke --checkpoint <weights.safetensors> --model-id mono --output <model.onnx>
 ```
@@ -120,7 +145,7 @@ $models = @(
   "centered-h8-h16-exact"
 )
 foreach ($model in $models) {
-  stereo-oidn train --config formal --dataset-manifest <dataset.json> --model-id $model
+  stereo-oidn train --config formal --dataset-manifest <dataset.json> --model-id $model --initial-weights <rt_hdr_calb_cnrm.tza>
 }
 stereo-oidn evaluate --config formal --dataset-manifest <dataset.json>
 ```
@@ -177,4 +202,6 @@ Before treating a formal run as usable, verify:
 6. paired bootstrap reports scene-unit confidence intervals;
 7. the exported graph retains every required geometry input;
 8. ONNX Runtime parity passes; and
-9. p95 deployment latency meets the configured device gate, when one is set.
+9. every checkpoint proves the same pinned official clean-aux initialization
+   lineage; and
+10. p95 deployment latency meets the configured device gate, when one is set.

@@ -17,6 +17,7 @@ from stereo_oidn.io import (
     read_manifest,
     write_manifest,
 )
+from stereo_oidn.oidn_weights import OFFICIAL_WEIGHT_REGISTRY_ID
 from stereo_oidn.train import (
     AUX_GEOMETRY_FIELDS,
     BUNDLE_GEOMETRY_FIELDS,
@@ -551,6 +552,27 @@ def test_checkpoint_and_train_manifest_record_sorted_dataset_projection(
     monkeypatch.setattr(
         training_module, "build_model", lambda model_id: (TinyMono(), {"tiny": True})
     )
+    archive_validation = {
+        "source": {"registry_id": OFFICIAL_WEIGHT_REGISTRY_ID},
+        "oidn": {"version": "test"},
+        "archive": {"tensor_count": 32},
+    }
+    initialization = {**archive_validation, "application": {"target": "mono"}}
+    monkeypatch.setattr(
+        training_module,
+        "apply_official_mono_weights",
+        lambda model, path: initialization,
+    )
+    monkeypatch.setattr(
+        training_module,
+        "validate_official_initialization_record",
+        lambda record, model_id=None: record,
+    )
+    monkeypatch.setattr(
+        training_module,
+        "validate_official_weight_archive",
+        lambda path: archive_validation,
+    )
     output = tmp_path / "run"
     config = tmp_path / "config.json"
     config.write_text(
@@ -565,6 +587,11 @@ def test_checkpoint_and_train_manifest_record_sorted_dataset_projection(
                     "max_steps": 1,
                     "batch_size": 1,
                     "workers": 0,
+                    "official_initializer": {
+                        "registry_id": OFFICIAL_WEIGHT_REGISTRY_ID,
+                        "required": True,
+                        "path": "unused.tza",
+                    },
                     "cross_eye_dropout_probability": 0.0,
                     "mask_erosion_radius": 0,
                     "swap_training": False,
@@ -584,3 +611,5 @@ def test_checkpoint_and_train_manifest_record_sorted_dataset_projection(
     }
     assert checkpoint_metadata["dataset_projection"] == expected
     assert train_manifest["dataset_projection"] == expected
+    assert checkpoint_metadata["initialization"] == initialization
+    assert train_manifest["initialization"] == initialization

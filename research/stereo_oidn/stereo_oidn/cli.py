@@ -62,6 +62,13 @@ def make_parser() -> argparse.ArgumentParser:
     train.add_argument("--model-id", choices=MODEL_IDS)
     train.add_argument("--device")
     train.add_argument("--resume")
+    train.add_argument(
+        "--initial-weights",
+        help=(
+            "local official OIDN 2.5.1 cleanAux TZA archive; required for a "
+            "fresh run unless configured, and forbidden with --resume"
+        ),
+    )
     train.add_argument("--repo", default=str(DEFAULT_REPO))
 
     evaluate = subparsers.add_parser(
@@ -131,6 +138,7 @@ def dispatch(args: argparse.Namespace) -> Path:
             model_id=args.model_id,
             device=args.device,
             resume=args.resume,
+            initial_weights=args.initial_weights,
             repo=args.repo,
         )
     if args.command == "evaluate":

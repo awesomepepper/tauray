@@ -42,6 +42,7 @@ from stereo_oidn.preprocess import (
     build_validated_correspondence,
     read_surface_keys,
 )
+from stereo_oidn.oidn_weights import OFFICIAL_WEIGHT_REGISTRY_ID
 from stereo_oidn.train import (
     DEFAULT_INPUT_CONTRACT,
     _loss_components,
@@ -624,6 +625,11 @@ def test_training_cannot_disable_dataset_hash_verification(tmp_path: Path) -> No
                     "dataset_manifest": str(dataset),
                     "output_root": str(tmp_path / "run"),
                     "verify_hashes": False,
+                    "official_initializer": {
+                        "registry_id": OFFICIAL_WEIGHT_REGISTRY_ID,
+                        "required": True,
+                        "path": "unused.tza",
+                    },
                 }
             }
         ),
@@ -670,6 +676,11 @@ def test_model_override_refuses_implicit_shared_output(tmp_path: Path) -> None:
                     "model_id": "mono",
                     "dataset_manifest": str(dataset),
                     "output_root": str(tmp_path / "training" / "mono"),
+                    "official_initializer": {
+                        "registry_id": OFFICIAL_WEIGHT_REGISTRY_ID,
+                        "required": True,
+                        "path": "unused.tza",
+                    },
                 }
             }
         ),
@@ -698,6 +709,43 @@ def test_resume_restores_safe_adamw_history_and_rng(
     monkeypatch.setattr(
         training_module, "build_model", lambda model_id: (TinyMono(), {"tiny": True})
     )
+    archive_validation = {
+        "source": {"registry_id": OFFICIAL_WEIGHT_REGISTRY_ID},
+        "oidn": {"version": "test"},
+        "archive": {"tensor_count": 32},
+    }
+    initialization = {**archive_validation, "application": {"target": "mono"}}
+    applications: list[str] = []
+    events: list[str] = []
+    verify_archives = training_module.verify_dataset_archives
+
+    def apply_initializer(model, path):
+        events.append("apply")
+        applications.append(str(path))
+        return initialization
+
+    def validate_archive(path):
+        events.append("initializer-preflight")
+        return archive_validation
+
+    def verify_dataset(*args, **kwargs):
+        events.append("dataset-verification")
+        return verify_archives(*args, **kwargs)
+
+    monkeypatch.setattr(
+        training_module, "apply_official_mono_weights", apply_initializer
+    )
+    monkeypatch.setattr(
+        training_module,
+        "validate_official_weight_archive",
+        validate_archive,
+    )
+    monkeypatch.setattr(training_module, "verify_dataset_archives", verify_dataset)
+    monkeypatch.setattr(
+        training_module,
+        "validate_official_initialization_record",
+        lambda record, model_id=None: record,
+    )
     dataset = _tiny_training_dataset(tmp_path)
     output = tmp_path / "run"
     config = tmp_path / "config.json"
@@ -710,6 +758,11 @@ def test_resume_restores_safe_adamw_history_and_rng(
         "max_steps": 1,
         "batch_size": 1,
         "workers": 0,
+        "official_initializer": {
+            "registry_id": OFFICIAL_WEIGHT_REGISTRY_ID,
+            "required": True,
+            "path": "unused.tza",
+        },
         "learning_rate": 0.01,
         "cross_eye_dropout_probability": 0.0,
         "mask_erosion_radius": 0,
@@ -717,20 +770,32 @@ def test_resume_restores_safe_adamw_history_and_rng(
     }
     config.write_text(json.dumps({"training": training}), encoding="utf-8")
     train_model(config)
+    assert applications == ["unused.tza"]
+    assert events == ["initializer-preflight", "dataset-verification", "apply"]
     last = output / "last.safetensors"
     _, first_metadata = load_checkpoint(last)
+    assert first_metadata["initialization"] == initialization
     state_record = first_metadata["training_state"]
     state_path = output / state_record["path"]
     tensors, state_metadata = load_training_state(state_path)
+    assert state_metadata["initialization"] == initialization
     assert state_metadata["optimizer"]["type"] == "AdamW"
     assert any(name.endswith("exp_avg") for name in tensors)
 
+    events_after_fresh = list(events)
     with pytest.raises(PipelineError, match="start_epoch"):
         train_model(config, resume=last)
+    assert applications == ["unused.tza"]
+    assert events == events_after_fresh
+    assert events.count("initializer-preflight") == 1
+
+    with pytest.raises(PipelineError, match="cannot be used when resuming"):
+        train_model(config, resume=last, initial_weights="another.tza")
 
     training["epochs"] = 2
     config.write_text(json.dumps({"training": training}), encoding="utf-8")
     train_model(config, resume=last)
+    assert applications == ["unused.tza"]
     _, resumed_metadata = load_checkpoint(last)
     assert resumed_metadata["epoch"] == 1
     assert [entry["epoch"] for entry in resumed_metadata["history"]] == [0, 1]

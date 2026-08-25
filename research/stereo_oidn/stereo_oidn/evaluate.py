@@ -30,6 +30,10 @@ from .io import (
     read_manifest,
     write_manifest,
 )
+from .oidn_weights import (
+    official_initialization_identity,
+    validate_official_initialization_record,
+)
 from .train import (
     DEFAULT_INPUT_CONTRACT,
     build_model,
@@ -363,6 +367,51 @@ def _validate_formal_checkpoint_ids(model_ids: Sequence[str]) -> None:
             "formal evaluation requires exactly one resolved checkpoint for "
             f"each model ID; resolved: {actual}"
         )
+
+
+def _checkpoint_initialization_record(
+    metadata: Mapping[str, Any],
+    model_id: str,
+    *,
+    required: bool,
+) -> dict[str, Any] | None:
+    """Validate claimed official lineage without reopening the source TZA."""
+
+    record = metadata.get("initialization")
+    if record is None:
+        if required:
+            raise PipelineError(
+                "formal evaluation checkpoint for "
+                f"{model_id} has no official OIDN initialization metadata"
+            )
+        return None
+    try:
+        return validate_official_initialization_record(
+            record, model_id=model_id
+        )
+    except PipelineError as error:
+        raise PipelineError(
+            f"checkpoint for {model_id} has invalid official OIDN "
+            f"initialization metadata: {error}"
+        ) from error
+
+
+def _formal_initialization_identity(
+    checkpoints: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Require one registered cleanAux lineage across all formal checkpoints."""
+
+    identities = [
+        official_initialization_identity(item["initialization"])
+        for item in checkpoints
+    ]
+    digests = {str(identity["identity_sha256"]) for identity in identities}
+    if len(digests) != 1:
+        raise PipelineError(
+            "formal evaluation checkpoints do not share one official OIDN "
+            f"cleanAux initialization lineage: {sorted(digests)}"
+        )
+    return identities[0]
 
 
 def _evaluation_loader_options(
@@ -1155,12 +1204,31 @@ def evaluate_models(
                 "metadata": metadata,
                 "model_id": selected_model,
                 "input_contract": metadata.get("input_contract"),
+                "checkpoint_record": checkpoint_record,
             }
         )
     if require_four_grid:
         _validate_formal_checkpoint_ids(
             [str(item["model_id"]) for item in resolved_checkpoints]
         )
+
+    for item in resolved_checkpoints:
+        selected_model = str(item["model_id"])
+        initialization = _checkpoint_initialization_record(
+            item["metadata"],
+            selected_model,
+            required=require_four_grid,
+        )
+        item["initialization"] = initialization
+        checkpoint_record = item["checkpoint_record"]
+        assert isinstance(checkpoint_record, dict)
+        if initialization is not None:
+            checkpoint_record["initialization"] = initialization
+    official_initialization = (
+        _formal_initialization_identity(resolved_checkpoints)
+        if require_four_grid
+        else None
+    )
 
     no_denoise_fields = resolve_evaluation_dataset_fields(
         dataset_path,
@@ -1329,6 +1397,7 @@ def evaluate_models(
             "dataset_projection": dataset_projection,
             "device": str(selected_device),
             "checkpoints": checkpoint_records,
+            "official_initialization": official_initialization,
         },
         repo=repo,
         require_four_grid=require_four_grid,

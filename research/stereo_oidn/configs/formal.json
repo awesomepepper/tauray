@@ -11,6 +11,10 @@
     "batch_size": 2,
     "workers": 4,
     "verify_hashes": true,
+    "official_initializer": {
+      "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+      "required": true
+    },
     "learning_rate": 0.0001,
     "weight_decay": 0.0001,
     "gradient_clip": 1.0,
@@ -68,6 +72,7 @@
     "model_id": "mono",
     "checkpoint": "result/stereo-oidn/training/formal/mono/best.safetensors",
     "output": "result/stereo-oidn/export/formal/mono.onnx",
+    "require_official_initializer": true,
     "height": 360,
     "width": 640,
     "opset": 18,
