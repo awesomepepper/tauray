@@ -450,14 +450,20 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
             use_adapter="adapter" in components,
             use_centered="centered" in components,
         )
-    return model, {
+    model_config: dict[str, Any] = {
         "model_id": model_id,
-        "components": sorted(components),
         "route_mode": centered_route_mode(model_id),
-        "composition_semantics": (
-            "immutable-mono-parallel-residuals" if len(components) > 1 else None
-        ),
     }
+    # Preserve the byte-for-byte single-path configuration contract so an
+    # existing formal checkpoint can resume after composition support lands.
+    if len(components) > 1:
+        model_config.update(
+            {
+                "components": sorted(components),
+                "composition_semantics": "immutable-mono-parallel-residuals",
+            }
+        )
+    return model, model_config
 
 
 def normalize_model_features(

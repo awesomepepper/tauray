@@ -86,6 +86,25 @@ def test_training_geometry_field_closure_rejects_unknown_model() -> None:
         training_geometry_fields("unknown")
 
 
+def test_single_path_model_config_remains_resume_compatible() -> None:
+    expected = {
+        "mono": None,
+        "decision": None,
+        "adapter-h4": None,
+        "centered-h8-h16-splat": "splat",
+        "centered-h8-h16-exact": "exact",
+    }
+    for model_id, route_mode in expected.items():
+        _, config = build_model(model_id)
+        assert config == {"model_id": model_id, "route_mode": route_mode}
+
+    _, composed = build_model("decision-adapter-h4")
+    assert composed["components"] == ["adapter", "decision"]
+    assert composed["composition_semantics"] == (
+        "immutable-mono-parallel-residuals"
+    )
+
+
 def test_training_loader_persists_only_real_worker_processes() -> None:
     single_process = _training_loader_options(
         batch_size=2, workers=0, pin_memory=False
