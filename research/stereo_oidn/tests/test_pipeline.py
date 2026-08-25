@@ -7,7 +7,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from stereo_oidn import FORMAL_MODEL_IDS, MODEL_IDS
+from stereo_oidn import (
+    COMBINATION_MODEL_IDS,
+    EXACT_COMBINATION_MODEL_IDS,
+    FORMAL_MODEL_IDS,
+    MODEL_IDS,
+    SINGLE_MODEL_IDS,
+    model_components,
+)
 from stereo_oidn.cli import make_parser
 from stereo_oidn.dataset import (
     StereoDataset,
@@ -324,8 +331,20 @@ def test_difficult_region_and_per_eye_metrics_are_reported() -> None:
 def test_model_ids_and_onnx_geometry_inputs_are_canonical() -> None:
     assert "centered-h8-h16-exact" in MODEL_IDS
     assert "centered-h8-h16-exact" not in FORMAL_MODEL_IDS
-    assert MODEL_IDS == (*FORMAL_MODEL_IDS, "centered-h8-h16-exact")
-    assert "exact" not in MODEL_IDS
+    assert MODEL_IDS == (
+        *SINGLE_MODEL_IDS,
+        *COMBINATION_MODEL_IDS,
+        *EXACT_COMBINATION_MODEL_IDS,
+    )
+    assert len(COMBINATION_MODEL_IDS) == 4
+    assert [model_components(model_id) for model_id in COMBINATION_MODEL_IDS] == [
+        frozenset({"decision", "adapter"}),
+        frozenset({"decision", "centered"}),
+        frozenset({"adapter", "centered"}),
+        frozenset({"decision", "adapter", "centered"}),
+    ]
+    assert all(not model_id.endswith("-exact") for model_id in COMBINATION_MODEL_IDS)
+    assert len(EXACT_COMBINATION_MODEL_IDS) == 3
     assert "eye_to_center_grid" in export_input_names("centered-h8-h16-exact")
     parser = make_parser()
     parsed = parser.parse_args(

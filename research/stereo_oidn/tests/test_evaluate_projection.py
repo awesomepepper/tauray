@@ -8,7 +8,12 @@ import numpy as np
 import pytest
 import torch
 
-from stereo_oidn import FORMAL_MODEL_IDS, MODEL_IDS
+from stereo_oidn import (
+    FORMAL_MODEL_IDS,
+    MODEL_IDS,
+    centered_route_mode,
+    model_components,
+)
 from stereo_oidn.dataset import DatasetFields, StereoDataset
 from stereo_oidn.evaluate import (
     METRIC_GEOMETRY_FIELDS,
@@ -57,16 +62,26 @@ from stereo_oidn.train import (
 torch.set_num_threads(1)
 
 
+def _initializer_application(model_id: str) -> tuple[str, str, int]:
+    components = model_components(model_id)
+    if not components:
+        return "OIDNBalancedUNet", "", 0
+    single_classes = {
+        "decision": "DecisionRoutingStereoOIDN",
+        "adapter": "StereoAdapterOIDN",
+        "centered": "CenteredFeatureStereoOIDN",
+    }
+    target_class = (
+        single_classes[next(iter(components))]
+        if len(components) == 1
+        else "ComposedStereoOIDN"
+    )
+    counts = {"decision": 23, "adapter": 10, "centered": 34}
+    return target_class, "mono.", sum(counts[name] for name in components)
+
+
 _MODEL_INITIALIZER_APPLICATION = {
-    "mono": ("OIDNBalancedUNet", "", 0),
-    "decision": ("DecisionRoutingStereoOIDN", "mono.", 23),
-    "adapter-h4": ("StereoAdapterOIDN", "mono.", 10),
-    "centered-h8-h16-splat": (
-        "CenteredFeatureStereoOIDN", "mono.", 34
-    ),
-    "centered-h8-h16-exact": (
-        "CenteredFeatureStereoOIDN", "mono.", 34
-    ),
+    model_id: _initializer_application(model_id) for model_id in MODEL_IDS
 }
 
 
@@ -302,17 +317,18 @@ def test_model_device_projection_excludes_metrics_only_fields(model_id: str) -> 
             assert isinstance(value, torch.Tensor), name
         else:
             assert value is None, name
-    if model_id == "decision":
+    components = model_components(model_id)
+    if "decision" in components:
         assert isinstance(hard_route_target, torch.Tensor)
     else:
         assert hard_route_target is None
 
     # These arrays exist for CPU metrics in every model loader, but are not
     # transferred unless the selected route consumes the same field.
-    if model_id not in {"decision", "adapter-h4"}:
+    if not components.intersection({"decision", "adapter"}):
         assert geometry.target_to_source_grid is None
         assert geometry.target_to_source_mask is None
-    if model_id != "centered-h8-h16-splat":
+    if centered_route_mode(model_id) != "splat":
         assert geometry.depth is None
 
 
@@ -373,7 +389,7 @@ def test_projected_model_output_and_metrics_match_legacy_full_batch(
         gate_statistics(projected_debug), gate_statistics(legacy_debug)
     )
 
-    if model_id == "decision":
+    if "decision" in model_components(model_id):
         legacy_hard = decision_best_hard_route(
             legacy_debug, legacy_target, DEFAULT_INPUT_CONTRACT
         )

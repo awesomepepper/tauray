@@ -12,7 +12,12 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 
-from . import FORMAL_MODEL_IDS, MODEL_IDS
+from . import (
+    FORMAL_MODEL_IDS,
+    MODEL_IDS,
+    centered_route_mode,
+    model_components,
+)
 from .dataset import (
     DatasetFields,
     StereoDataset,
@@ -132,68 +137,49 @@ METRIC_GEOMETRY_FIELDS = frozenset(
     {"target_to_source_grid", "target_to_source_mask", "depth"}
 )
 MODEL_SAMPLE_FIELDS = frozenset({"color", "albedo", "normal"})
-MODEL_GEOMETRY_FIELDS: Mapping[str, frozenset[str]] = {
-    "mono": frozenset(),
-    "decision": frozenset(
-        {
-            "target_to_source_grid",
-            "target_to_source_mask",
-            "stereo_safe_mask",
-            "risk_mask",
-        }
-    ),
-    "adapter-h4": frozenset(
-        {
-            "target_to_source_grid",
-            "target_to_source_mask",
-            "stereo_safe_mask",
-            "risk_mask",
-        }
-    ),
-    "centered-h8-h16-splat": frozenset(
-        {
-            "eye_to_center_splat",
-            "eye_to_center_splat_mask",
-            "center_to_eye_grid",
-            "center_to_eye_mask",
-            "depth",
-            "stereo_safe_mask",
-            "risk_mask",
-        }
-    ),
-    "centered-h8-h16-exact": frozenset(
-        {
-            "eye_to_center_grid",
-            "eye_to_center_mask",
-            "center_to_eye_grid",
-            "center_to_eye_mask",
-            "stereo_safe_mask",
-            "risk_mask",
-        }
-    ),
-}
-REQUIRED_MODEL_GEOMETRY_FIELDS: Mapping[str, frozenset[str]] = {
-    "mono": frozenset(),
-    "decision": frozenset({"target_to_source_grid"}),
-    "adapter-h4": frozenset({"target_to_source_grid"}),
-    "centered-h8-h16-splat": frozenset(
-        {
-            "eye_to_center_splat",
-            "eye_to_center_splat_mask",
-            "center_to_eye_grid",
-            "center_to_eye_mask",
-            "depth",
-        }
-    ),
-    "centered-h8-h16-exact": frozenset(
-        {
-            "eye_to_center_grid",
-            "eye_to_center_mask",
-            "center_to_eye_grid",
-            "center_to_eye_mask",
-        }
-    ),
-}
+_TARGET_FORWARD_GEOMETRY = frozenset(
+    {
+        "target_to_source_grid",
+        "target_to_source_mask",
+    }
+)
+_TARGET_REQUIRED_GEOMETRY = frozenset({"target_to_source_grid"})
+_CENTER_RETURN_GEOMETRY = frozenset(
+    {"center_to_eye_grid", "center_to_eye_mask"}
+)
+_CENTER_SPLAT_GEOMETRY = frozenset(
+    {"eye_to_center_splat", "eye_to_center_splat_mask", "depth"}
+)
+_CENTER_EXACT_GEOMETRY = frozenset(
+    {"eye_to_center_grid", "eye_to_center_mask"}
+)
+_STEREO_VETO_GEOMETRY = frozenset({"stereo_safe_mask", "risk_mask"})
+
+_model_geometry_fields: dict[str, frozenset[str]] = {}
+_required_model_geometry_fields: dict[str, frozenset[str]] = {}
+for _model_id in MODEL_IDS:
+    _components = model_components(_model_id)
+    _fields: frozenset[str] = frozenset()
+    _required: frozenset[str] = frozenset()
+    if _components.intersection({"decision", "adapter"}):
+        _fields |= _TARGET_FORWARD_GEOMETRY
+        _required |= _TARGET_REQUIRED_GEOMETRY
+    _route_mode = centered_route_mode(_model_id)
+    if _route_mode == "splat":
+        _fields |= _CENTER_SPLAT_GEOMETRY | _CENTER_RETURN_GEOMETRY
+        _required |= _CENTER_SPLAT_GEOMETRY | _CENTER_RETURN_GEOMETRY
+    elif _route_mode == "exact":
+        _fields |= _CENTER_EXACT_GEOMETRY | _CENTER_RETURN_GEOMETRY
+        _required |= _CENTER_EXACT_GEOMETRY | _CENTER_RETURN_GEOMETRY
+    if _components:
+        _fields |= _STEREO_VETO_GEOMETRY
+    _model_geometry_fields[_model_id] = frozenset(_fields)
+    _required_model_geometry_fields[_model_id] = frozenset(_required)
+
+MODEL_GEOMETRY_FIELDS: Mapping[str, frozenset[str]] = _model_geometry_fields
+REQUIRED_MODEL_GEOMETRY_FIELDS: Mapping[
+    str, frozenset[str]
+] = _required_model_geometry_fields
 _ARCHIVE_SCOPES = ("static", "geometry", "sample")
 _ARCHIVE_RECORDS = {
     "static": "static_archive",
@@ -446,9 +432,9 @@ def _evaluation_model_tensors(
 ) -> tuple[Any, Any, Any | None]:
     """Transfer only network-consumed fields for one checkpoint pass.
 
-    The reference remains on the CPU for ordinary models. Decision routing is
-    the sole exception because its best-hard-route diagnostic compares four
-    GPU-resident expert candidates with the reference.
+    The reference remains on the CPU for models without Decision routing.
+    Decision-containing models are the exception because the best-hard-route
+    diagnostic compares four GPU-resident expert candidates with the target.
     """
 
     if model_id not in MODEL_GEOMETRY_FIELDS:
@@ -478,7 +464,11 @@ def _evaluation_model_tensors(
             if name in batch
         }
     )
-    hard_route_target = tensor("target") if model_id == "decision" else None
+    hard_route_target = (
+        tensor("target")
+        if "decision" in model_components(model_id)
+        else None
+    )
     return value, geometry, hard_route_target
 
 
@@ -1338,7 +1328,7 @@ def evaluate_models(
                     decision_best_hard_route(
                         debug, hard_route_target, input_contract
                     )
-                    if selected_model == "decision"
+                    if "decision" in model_components(selected_model)
                     else None
                 )
                 hard_route_values = (

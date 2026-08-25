@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 import torch
 
+from stereo_oidn import MODEL_IDS
 from stereo_oidn.io import PipelineError
 from stereo_oidn.models import (
     CenteredFeatureStereoOIDN,
@@ -37,6 +38,7 @@ from stereo_oidn.oidn_weights import (
     validate_official_initialization_record,
     validate_official_weight_archive,
 )
+from stereo_oidn.train import build_model
 
 
 torch.set_num_threads(1)
@@ -111,11 +113,8 @@ def _pin_synthetic_record(record: dict) -> dict:
 
 def _factories():
     return {
-        "mono": OIDNBalancedUNet,
-        "decision": DecisionRoutingStereoOIDN,
-        "adapter-h4": StereoAdapterOIDN,
-        "centered-h8-h16-splat": CenteredFeatureStereoOIDN,
-        "centered-h8-h16-exact": CenteredFeatureStereoOIDN,
+        model_id: (lambda selected=model_id: build_model(selected)[0])
+        for model_id in MODEL_IDS
     }
 
 
@@ -238,7 +237,7 @@ def test_nonfinite_official_tensor_is_atomic_failure(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("model_id", "factory"), tuple(_factories().items()))
-def test_official_bare_state_maps_strictly_to_all_five_models(
+def test_official_bare_state_maps_strictly_to_all_registered_models(
     tmp_path: Path, model_id: str, factory
 ) -> None:
     path, digest, size = _synthetic_archive(tmp_path)

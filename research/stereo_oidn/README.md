@@ -1,8 +1,9 @@
 # Tauray Stereo OIDN research pipeline
 
 This directory is the reproducible Python side of the three-path Stereo OIDN
-study.  It keeps renderer sample reuse and denoiser coupling as two independent
-factors, so every report contains the four cells `reuse off/on × mono/stereo`.
+study and its controlled path-composition ablations. It keeps renderer sample
+reuse and denoiser coupling as two independent factors, so every report
+contains the four cells `reuse off/on × mono/stereo`.
 
 The four formal model IDs are:
 
@@ -14,6 +15,29 @@ The four formal model IDs are:
 `centered-h8-h16-exact` remains implemented and tested only as an offline
 exact-center quality diagnostic.  It is not trained, evaluated for promotion,
 or exported as part of the formal model set.
+
+Four additional composition families are registered without changing that
+formal set:
+
+- A+B: `decision-adapter-h4`;
+- A+C: `decision-centered-h8-h16-splat`;
+- B+C: `adapter-h4-centered-h8-h16-splat`; and
+- A+B+C: `decision-adapter-h4-centered-h8-h16-splat`.
+
+The three families containing C also have explicit `-exact` checkpoint IDs in
+place of `-splat`. These are offline center-camera upper bounds, not three more
+architecture families. Thus the registry contains four requested composition
+architectures but seven composition checkpoint identities.
+
+Composition is not implemented as a blind A→B→C chain. One immutable native
+Mono-OIDN encoder/decoder snapshot feeds every branch. B forms an H/4 feature
+candidate; C independently computes H/8 and H/16 centered residuals from the
+native snapshot and adds them to that candidate; A computes its target-only
+experts and route probabilities from the native decoder, then applies them on
+top of the B/C feature base. This prevents a feature already transferred by B
+from recirculating through C or becoming source-eye expert RGB in A. Every
+branch has a scalar ablation enable, so disabling it strictly reduces the graph
+to the corresponding registered submodel.
 
 ## Environment
 
@@ -152,6 +176,16 @@ foreach ($model in $models) {
 stereo-oidn evaluate --config formal --dataset-manifest <dataset.json>
 ```
 
+Composition checkpoints use the same command and data manifest, for example:
+
+```powershell
+stereo-oidn train --config formal --dataset-manifest <dataset.json> --model-id decision-adapter-h4 --initial-weights <rt_hdr_calb_cnrm.tza>
+```
+
+They are intentionally absent from `configs/formal.json` until their smoke
+training, evaluation, and ONNX parity gates pass; registering a model ID does
+not silently expand or invalidate the ongoing four-model formal study.
+
 For checkpoints outside the configured locations, repeat `--checkpoint` with
 an explicit tag, for example `--checkpoint mono=<mono.safetensors>` plus
 `--checkpoint adapter-h4=<adapter.safetensors>`. Multiple untagged paths are
@@ -188,9 +222,10 @@ geometry maps as named graph inputs, run mandatory ONNX Runtime parity by
 default, and record median/p95 latency.  `--skip-parity` exists only for an
 explicit diagnostic export and is recorded as skipped.
 
-Decision evaluation also reports a reference-only best-hard-route diagnostic
-over its four target-eye candidates. It is not a bound on the learned soft
-mixture and is deliberately excluded from bootstrap and promotion decisions.
+Every Decision-containing model reports a reference-only best-hard-route
+diagnostic over its four target-eye candidates. It is not a bound on the
+learned soft mixture and is deliberately excluded from bootstrap and promotion
+decisions.
 
 ## Acceptance gates
 

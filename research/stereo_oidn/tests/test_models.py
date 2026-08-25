@@ -3,6 +3,11 @@ from __future__ import annotations
 import pytest
 import torch
 
+from stereo_oidn import (
+    COMBINATION_MODEL_IDS,
+    centered_route_mode,
+    model_components,
+)
 from stereo_oidn.geometry import (
     GeometryBundle,
     crop_stereo_tensor,
@@ -22,11 +27,13 @@ from stereo_oidn.losses import (
 )
 from stereo_oidn.models import (
     CenteredFeatureStereoOIDN,
+    ComposedStereoOIDN,
     DecisionRoutingStereoOIDN,
     OIDNBalancedUNet,
     StereoAdapterOIDN,
     compose_target_only,
 )
+from stereo_oidn.train import build_model
 from stereo_oidn.transfers import depth_aware_splat, warp_other_to_target
 
 
@@ -54,6 +61,17 @@ def splat_geometry(value: torch.Tensor) -> GeometryBundle:
     geometry.eye_to_center_grid = None
     geometry.eye_to_center_mask = None
     return geometry
+
+
+def combination_geometry(model_id: str, value: torch.Tensor) -> GeometryBundle:
+    if centered_route_mode(model_id) == "splat":
+        return splat_geometry(value)
+    return exact_geometry(value)
+
+
+def combination_kwargs(model_id: str) -> dict[str, object]:
+    route_mode = centered_route_mode(model_id)
+    return {"route_mode": route_mode} if route_mode is not None else {}
 
 
 @pytest.mark.parametrize(
@@ -539,6 +557,219 @@ def test_centered_depth_splat_selects_nearest_surface():
     assert output.shape == (1, 1, 1, 1)
     assert valid.item() == 1.0
     assert output.item() == pytest.approx(7.0)
+
+
+@pytest.mark.parametrize("model_id", COMBINATION_MODEL_IDS)
+def test_composed_models_have_finite_shapes_gradients_and_swap_equivariance(
+    model_id: str,
+):
+    torch.manual_seed(101)
+    model, _ = build_model(model_id)
+    assert isinstance(model, ComposedStereoOIDN)
+    value = stereo_input().requires_grad_(True)
+    geometry = combination_geometry(model_id, value)
+    kwargs = combination_kwargs(model_id)
+    output, debug = model(
+        value,
+        geometry,
+        gate_override=1.0,
+        return_debug=True,
+        **kwargs,
+    )
+    assert output.shape == (1, 2, 3, 32, 32)
+    assert torch.isfinite(output).all()
+    assert debug["composition"] == model.composition
+    assert set(debug).issuperset(model_components(model_id))
+    output.square().mean().backward()
+    assert value.grad is not None and torch.isfinite(value.grad).all()
+    assert any(
+        parameter.grad is not None
+        for name, parameter in model.named_parameters()
+        if not name.startswith("mono.")
+    )
+
+    model.eval()
+    with torch.no_grad():
+        swapped = model(
+            value.detach().flip(1),
+            geometry.swapped(),
+            gate_override=1.0,
+            **kwargs,
+        )
+    torch.testing.assert_close(
+        swapped, output.detach().flip(1), atol=2.0e-6, rtol=2.0e-6
+    )
+
+
+@pytest.mark.parametrize("model_id", COMBINATION_MODEL_IDS)
+def test_untrained_composed_models_are_bitwise_mono_and_risk_vetoed(
+    model_id: str,
+):
+    model, _ = build_model(model_id)
+    model.eval()
+    value = stereo_input()
+    geometry = combination_geometry(model_id, value)
+    kwargs = combination_kwargs(model_id)
+    with torch.no_grad():
+        output, debug = model(
+            value, geometry, return_debug=True, **kwargs
+        )
+        expected = model.forward_mono(value)
+    assert torch.count_nonzero(debug["gate"]) == 0
+    assert torch.equal(output, expected)
+    assert torch.equal(output, debug["mono"])
+
+    geometry.risk_mask = torch.ones_like(geometry.risk_mask)
+    with torch.no_grad():
+        vetoed, veto_debug = model(
+            value,
+            geometry,
+            gate_override=1.0,
+            return_debug=True,
+            **kwargs,
+        )
+    assert torch.count_nonzero(veto_debug["gate"]) == 0
+    assert torch.count_nonzero(veto_debug["valid_mask"]) == 0
+    assert torch.equal(vetoed, veto_debug["mono"])
+
+
+def _activate_composed_branches(model: ComposedStereoOIDN) -> None:
+    generator = torch.Generator().manual_seed(211)
+    with torch.no_grad():
+        for name, parameter in model.named_parameters():
+            if name.endswith("stereo_strength"):
+                parameter.fill_(0.75)
+        if model.use_decision:
+            for head in (
+                model.experts.full_head,
+                model.experts.half_head,
+                model.experts.quarter_head,
+            ):
+                head[-1].weight.normal_(std=0.02, generator=generator)
+                head[-1].bias.normal_(std=0.02, generator=generator)
+
+
+@pytest.mark.parametrize(
+    ("model_id", "disabled", "submodel_id"),
+    (
+        ("decision-adapter-h4", "decision", "adapter-h4"),
+        (
+            "decision-centered-h8-h16-splat",
+            "decision",
+            "centered-h8-h16-splat",
+        ),
+        (
+            "adapter-h4-centered-h8-h16-splat",
+            "adapter",
+            "centered-h8-h16-splat",
+        ),
+        (
+            "decision-adapter-h4-centered-h8-h16-splat",
+            "decision",
+            "adapter-h4-centered-h8-h16-splat",
+        ),
+    ),
+)
+def test_disabling_one_composed_branch_strictly_reduces_to_submodel(
+    model_id: str, disabled: str, submodel_id: str
+):
+    model, _ = build_model(model_id)
+    assert isinstance(model, ComposedStereoOIDN)
+    _activate_composed_branches(model)
+    submodel, _ = build_model(submodel_id)
+    source_state = model.state_dict()
+    submodel.load_state_dict(
+        {name: source_state[name] for name in submodel.state_dict()},
+        strict=True,
+    )
+    model.eval()
+    submodel.eval()
+    value = stereo_input()
+    geometry = combination_geometry(model_id, value)
+    kwargs = combination_kwargs(model_id)
+    with torch.no_grad():
+        composed = model(
+            value,
+            geometry,
+            branch_enable_overrides={disabled: 0.0},
+            **kwargs,
+        )
+        expected = submodel(value, geometry, **combination_kwargs(submodel_id))
+    torch.testing.assert_close(composed, expected, atol=2.0e-6, rtol=2.0e-6)
+
+
+def test_composed_branches_read_one_immutable_native_snapshot():
+    model, _ = build_model(
+        "decision-adapter-h4-centered-h8-h16-exact"
+    )
+    assert isinstance(model, ComposedStereoOIDN)
+    _activate_composed_branches(model)
+    model.eval()
+    value = stereo_input()
+    geometry = exact_geometry(value)
+    with torch.no_grad():
+        _, before = model(
+            value,
+            geometry,
+            route_mode="exact",
+            gate_override=1.0,
+            return_debug=True,
+        )
+        # Force only path B to produce a different candidate. C and A must
+        # continue reading the immutable native encoder/decoder snapshot.
+        model.adapter.residual[-1].bias.add_(0.25)
+        _, after = model(
+            value,
+            geometry,
+            route_mode="exact",
+            gate_override=1.0,
+            return_debug=True,
+        )
+    assert not torch.equal(before["feature_candidate"], after["feature_candidate"])
+    assert torch.equal(
+        before["centered"]["h8"]["injection"],
+        after["centered"]["h8"]["injection"],
+    )
+    assert torch.equal(
+        before["centered"]["h16"]["injection"],
+        after["centered"]["h16"]["injection"],
+    )
+    assert torch.equal(before["target_experts"], after["target_experts"])
+    assert torch.equal(before["route_native"], after["route_native"])
+
+
+def test_composed_decision_experts_remain_target_eye_only():
+    model, _ = build_model("decision-adapter-h4-centered-h8-h16-exact")
+    assert isinstance(model, ComposedStereoOIDN)
+    _activate_composed_branches(model)
+    model.eval()
+    value = stereo_input()
+    altered = value.clone()
+    altered[:, 1] = altered[:, 1] * 17.0 + 3.0
+    geometry = exact_geometry(value)
+    with torch.no_grad():
+        _, original_debug = model(
+            value,
+            geometry,
+            route_mode="exact",
+            gate_override=1.0,
+            return_debug=True,
+        )
+        _, altered_debug = model(
+            altered,
+            geometry,
+            route_mode="exact",
+            gate_override=1.0,
+            return_debug=True,
+        )
+    assert torch.equal(
+        original_debug["target_experts"][:, 0],
+        altered_debug["target_experts"][:, 0],
+    )
+    assert torch.equal(
+        original_debug["route_native"][:, 0],
+        altered_debug["route_native"][:, 0],
+    )
 
 
 def test_pu_and_stereo_losses_are_finite_and_differentiable():

@@ -10,6 +10,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
+from . import MODEL_IDS, centered_route_mode, model_components
 from .io import (
     EXPORT_SCHEMA,
     PipelineError,
@@ -31,33 +32,36 @@ from .train import (
 
 
 BASE_INPUTS = ("color", "albedo", "normal")
+_TARGET_INPUTS = ("target_to_source_grid", "target_to_source_mask")
+_CENTER_RETURN_INPUTS = ("center_to_eye_grid", "center_to_eye_mask")
+_CENTER_SPLAT_INPUTS = (
+    "eye_to_center_splat",
+    "eye_to_center_splat_mask",
+    "depth",
+)
+_CENTER_EXACT_INPUTS = ("eye_to_center_grid", "eye_to_center_mask")
+_STEREO_VETO_INPUTS = ("stereo_safe_mask", "risk_mask")
+
+
+def _geometry_inputs(model_id: str) -> tuple[str, ...]:
+    components = model_components(model_id)
+    result: list[str] = []
+    if components.intersection({"decision", "adapter"}):
+        result.extend(_TARGET_INPUTS)
+    route_mode = centered_route_mode(model_id)
+    if route_mode == "splat":
+        result.extend(_CENTER_SPLAT_INPUTS)
+        result.extend(_CENTER_RETURN_INPUTS)
+    elif route_mode == "exact":
+        result.extend(_CENTER_EXACT_INPUTS)
+        result.extend(_CENTER_RETURN_INPUTS)
+    if components:
+        result.extend(_STEREO_VETO_INPUTS)
+    return tuple(result)
+
+
 MODEL_GEOMETRY_INPUTS = {
-    "mono": (),
-    "decision": (
-        "target_to_source_grid", "target_to_source_mask",
-        "stereo_safe_mask", "risk_mask",
-    ),
-    "adapter-h4": (
-        "target_to_source_grid", "target_to_source_mask",
-        "stereo_safe_mask", "risk_mask",
-    ),
-    "centered-h8-h16-splat": (
-        "eye_to_center_splat",
-        "eye_to_center_splat_mask",
-        "center_to_eye_grid",
-        "center_to_eye_mask",
-        "depth",
-        "stereo_safe_mask",
-        "risk_mask",
-    ),
-    "centered-h8-h16-exact": (
-        "eye_to_center_grid",
-        "eye_to_center_mask",
-        "center_to_eye_grid",
-        "center_to_eye_mask",
-        "stereo_safe_mask",
-        "risk_mask",
-    ),
+    model_id: _geometry_inputs(model_id) for model_id in MODEL_IDS
 }
 
 

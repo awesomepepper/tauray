@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from stereo_oidn import MODEL_IDS, centered_route_mode, model_components
 from stereo_oidn.dataset import DatasetFields, stereo_collate, stereo_collate_torch
 from stereo_oidn.io import (
     DATASET_SCHEMA,
@@ -37,45 +38,39 @@ from stereo_oidn.train import (
 )
 
 
+def _expected_geometry_fields(model_id: str) -> set[str]:
+    fields = {
+        "target_to_source_grid",
+        "target_to_source_mask",
+        "stereo_safe_mask",
+    }
+    if model_components(model_id):
+        fields.add("risk_mask")
+    route_mode = centered_route_mode(model_id)
+    if route_mode == "exact":
+        fields.update(
+            {
+                "eye_to_center_grid",
+                "eye_to_center_mask",
+                "center_to_eye_grid",
+                "center_to_eye_mask",
+            }
+        )
+    elif route_mode == "splat":
+        fields.update(
+            {
+                "eye_to_center_splat",
+                "eye_to_center_splat_mask",
+                "center_to_eye_grid",
+                "center_to_eye_mask",
+                "depth",
+            }
+        )
+    return fields
+
+
 EXPECTED_GEOMETRY_FIELDS = {
-    "mono": {
-        "target_to_source_grid",
-        "target_to_source_mask",
-        "stereo_safe_mask",
-    },
-    "decision": {
-        "target_to_source_grid",
-        "target_to_source_mask",
-        "stereo_safe_mask",
-        "risk_mask",
-    },
-    "adapter-h4": {
-        "target_to_source_grid",
-        "target_to_source_mask",
-        "stereo_safe_mask",
-        "risk_mask",
-    },
-    "centered-h8-h16-exact": {
-        "target_to_source_grid",
-        "target_to_source_mask",
-        "eye_to_center_grid",
-        "eye_to_center_mask",
-        "center_to_eye_grid",
-        "center_to_eye_mask",
-        "stereo_safe_mask",
-        "risk_mask",
-    },
-    "centered-h8-h16-splat": {
-        "target_to_source_grid",
-        "target_to_source_mask",
-        "eye_to_center_splat",
-        "eye_to_center_splat_mask",
-        "center_to_eye_grid",
-        "center_to_eye_mask",
-        "depth",
-        "stereo_safe_mask",
-        "risk_mask",
-    },
+    model_id: _expected_geometry_fields(model_id) for model_id in MODEL_IDS
 }
 
 

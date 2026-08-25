@@ -1,4 +1,4 @@
-"""PyTorch cores for the three stereo OIDN research paths.
+"""PyTorch cores for the three stereo OIDN paths and their compositions.
 
 Every stereo model consumes ``[B,2,9,H,W]`` and shares all learned weights
 between eyes.  Channels 0:3 and the three-channel network output use OIDN
@@ -898,17 +898,431 @@ class CenteredFeatureStereoOIDN(StereoModelBase):
         }
 
 
+class ComposedStereoOIDN(StereoModelBase):
+    """Compose two or three stereo paths around one immutable mono snapshot.
+
+    The composition is deliberately not a naive serial nesting.  Path B edits
+    ``pool2`` and is re-encoded normally, while path C computes its H/8 and
+    H/16 residuals from the original mono encoder tensors and adds those
+    residuals to the B candidate.  Path A likewise builds its target-only
+    experts and route probabilities from the original mono decoder.  Thus a
+    source-eye feature accepted by B cannot circulate through C and cannot
+    become source-eye expert RGB in A.
+    """
+
+    expert_count = 4
+
+    def __init__(
+        self,
+        *,
+        use_decision: bool,
+        use_adapter: bool,
+        use_centered: bool,
+        mono: Optional[OIDNBalancedUNet] = None,
+    ):
+        super().__init__(mono)
+        enabled = int(use_decision) + int(use_adapter) + int(use_centered)
+        if enabled < 2:
+            raise ValueError("a composed stereo model requires at least two paths")
+        self.use_decision = bool(use_decision)
+        self.use_adapter = bool(use_adapter)
+        self.use_centered = bool(use_centered)
+
+        # Attribute names intentionally match the single-path models.  This
+        # keeps branch-only checkpoint extraction and ablation comparisons
+        # mechanical while retaining a single shared ``mono`` module.
+        if self.use_decision:
+            self.experts = DecisionExpertBank()
+            self.router = nn.Sequential(
+                nn.Conv2d(32, 32, 3, padding=1),
+                nn.ReLU(inplace=False),
+                nn.Conv2d(32, self.expert_count, 1),
+            )
+            self.gate = ConservativeRouteGate(self.expert_count)
+        if self.use_adapter:
+            self.source_projection = nn.Conv2d(48, 48, 1, bias=False)
+            nn.init.dirac_(self.source_projection.weight)
+            self.adapter = MaskAwareAdapter(48)
+        if self.use_centered:
+            self.center_h8 = CenterLevel(64, 8)
+            self.center_h16 = CenterLevel(96, 16)
+
+    @property
+    def composition(self) -> Tuple[str, ...]:
+        result = []
+        if self.use_decision:
+            result.append("decision")
+        if self.use_adapter:
+            result.append("adapter-h4")
+        if self.use_centered:
+            result.append("centered-h8-h16")
+        return tuple(result)
+
+    @staticmethod
+    def _branch_override(
+        name: str,
+        gate_override: Optional[float | Tensor],
+        branch_gate_overrides: Optional[Mapping[str, float | Tensor]],
+    ) -> Optional[float | Tensor]:
+        if branch_gate_overrides is None:
+            return gate_override
+        return branch_gate_overrides.get(name, gate_override)
+
+    @staticmethod
+    def _branch_enable(
+        name: str,
+        branch_enable_overrides: Optional[Mapping[str, float | Tensor]],
+    ) -> float | Tensor:
+        if branch_enable_overrides is None:
+            return 1.0
+        return branch_enable_overrides.get(name, 1.0)
+
+    @staticmethod
+    def _branch_scale(reference: Tensor, value: float | Tensor) -> Tensor:
+        scale = torch.as_tensor(
+            value, dtype=reference.dtype, device=reference.device
+        )
+        if scale.numel() != 1:
+            raise ValueError("branch enable overrides must be scalar")
+        return scale.clamp(0.0, 1.0)
+
+    @staticmethod
+    def _to_output_size(value: Tensor, output_size: Tuple[int, int]) -> Tensor:
+        batch = value.shape[0]
+        return _unflatten_eyes(
+            F.interpolate(
+                _flatten_eyes(value), size=output_size, mode="nearest"
+            ),
+            batch,
+        )
+
+    def _apply_adapter(
+        self,
+        native: Mapping[str, Tensor],
+        geometry: Any,
+        gate_override: Optional[float | Tensor],
+        branch_enable: float | Tensor,
+        output_size: Tuple[int, int],
+    ) -> Tuple[Dict[str, Tensor], Mapping[str, Any]]:
+        batch = native["pool2"].shape[0]
+        # Both directions read the same immutable pre-adapter snapshot.
+        pre_adapter = native["pool2"]
+        projected_source = _unflatten_eyes(
+            self.source_projection(_flatten_eyes(pre_adapter)), batch
+        )
+        grid = get_geometry_field(geometry, "target_to_source_grid", scale=4)
+        geometry_mask = get_geometry_field(
+            geometry, "target_to_source_mask", scale=4
+        )
+        transferred, valid = warp_other_to_target(
+            projected_source,
+            grid,
+            geometry_mask,
+            target_size=pre_adapter.shape[-2:],
+        )
+        valid = valid * _stereo_allow_mask(geometry, pre_adapter, scale=4)
+        adapted_flat, residual_flat, raw_gate_flat, gate_flat = self.adapter(
+            _flatten_eyes(pre_adapter),
+            _flatten_eyes(transferred),
+            _flatten_eyes(valid),
+            gate_override,
+        )
+        adapted_native = _unflatten_eyes(adapted_flat, batch)
+        residual = _unflatten_eyes(residual_flat, batch)
+        raw_gate = _unflatten_eyes(raw_gate_flat, batch)
+        gate_native = _unflatten_eyes(gate_flat, batch)
+        branch_scale = self._branch_scale(residual, branch_enable)
+        residual = branch_scale * residual
+        gate = branch_scale * gate_native
+        adapted = pre_adapter + residual
+        encoded = _eye_dict_unflatten(
+            self.mono.reencode_from_pool2(
+                _eye_dict_flatten(native), _flatten_eyes(adapted)
+            ),
+            batch,
+        )
+        return encoded, {
+            "pre_adapter": pre_adapter,
+            "projected_source": projected_source,
+            "warped_pre_adapter": transferred,
+            "adapter_feature_native": adapted_native,
+            "adapter_residual": residual,
+            "adapter_feature": adapted,
+            "gate_raw": raw_gate,
+            "gate_native": gate_native,
+            "gate": gate,
+            "branch_enable": branch_scale,
+            "gate_output": self._to_output_size(gate, output_size),
+            "valid_mask_h4": valid,
+            "valid_mask": self._to_output_size(valid, output_size),
+        }
+
+    def _apply_centered(
+        self,
+        native: Mapping[str, Tensor],
+        candidate: Mapping[str, Tensor],
+        geometry: Any,
+        route_mode: str,
+        gate_override: Optional[float | Tensor],
+        branch_enable: float | Tensor,
+        output_size: Tuple[int, int],
+    ) -> Tuple[Dict[str, Tensor], Mapping[str, Any]]:
+        selected = CenteredFeatureStereoOIDN._select_route_mode(
+            geometry, route_mode
+        )
+        if selected == "none":
+            reference = native["h8"]
+            zero = reference.new_zeros(
+                reference.shape[0], 2, 1, *output_size
+            )
+            return dict(candidate), {
+                "route_mode": "none",
+                "gate": zero,
+                "valid_mask": zero,
+            }
+
+        # Centering always reads native features.  Its residuals are then
+        # composed with (rather than recomputed from) the B candidate.
+        _, valid_h16, debug_h16 = self.center_h16(
+            native["h16"], geometry, selected, gate_override
+        )
+        _, valid_h8, debug_h8 = self.center_h8(
+            native["h8"], geometry, selected, gate_override
+        )
+        debug_h16 = dict(debug_h16)
+        debug_h8 = dict(debug_h8)
+        branch_scale = self._branch_scale(
+            debug_h8["injection"], branch_enable
+        )
+        for level_debug in (debug_h8, debug_h16):
+            level_debug["injection_native"] = level_debug["injection"]
+            level_debug["gate_native"] = level_debug["gate"]
+            level_debug["injection"] = (
+                branch_scale * level_debug["injection"]
+            )
+            level_debug["gate"] = branch_scale * level_debug["gate"]
+        combined = dict(candidate)
+        combined["h16"] = candidate["h16"] + debug_h16["injection"]
+        combined["h8"] = candidate["h8"] + debug_h8["injection"]
+
+        valid_h16_out = self._to_output_size(valid_h16, output_size)
+        valid_h8_out = self._to_output_size(valid_h8, output_size)
+        gate_h16_out = self._to_output_size(debug_h16["gate"], output_size)
+        gate_h8_out = self._to_output_size(debug_h8["gate"], output_size)
+        return combined, {
+            "route_mode": selected,
+            "source_h8": native["h8"],
+            "source_h16": native["h16"],
+            "candidate_h8_before_injection": candidate["h8"],
+            "candidate_h16_before_injection": candidate["h16"],
+            "h8": debug_h8,
+            "h16": debug_h16,
+            "branch_enable": branch_scale,
+            "valid_mask_h8": valid_h8,
+            "valid_mask_h16": valid_h16,
+            "gate": torch.maximum(gate_h8_out, gate_h16_out),
+            "valid_mask": torch.maximum(valid_h8_out, valid_h16_out),
+        }
+
+    def _apply_decision(
+        self,
+        decoded_native: Mapping[str, Tensor],
+        base: Tensor,
+        geometry: Any,
+        gate_override: Optional[float | Tensor],
+        branch_enable: float | Tensor,
+    ) -> Tuple[Tensor, Tensor, Mapping[str, Any]]:
+        batch, _, _, height, width = base.shape
+        flat_decoded = _eye_dict_flatten(decoded_native)
+        expert_flat = self.experts(flat_decoded, (height, width))
+        target_experts = expert_flat.reshape(
+            batch, 2, self.expert_count, 3, height, width
+        )
+        route_logits = self.router(flat_decoded["h1"])
+        route_native = F.softmax(
+            route_logits.reshape(
+                batch, 2, self.expert_count, height, width
+            ),
+            dim=2,
+        )
+        grid = get_geometry_field(geometry, "target_to_source_grid")
+        geometry_mask = get_geometry_field(geometry, "target_to_source_mask")
+        route_warped, valid = warp_other_to_target(
+            route_native, grid, geometry_mask, target_size=(height, width)
+        )
+        valid = valid * _stereo_allow_mask(geometry, route_native)
+        route_warped = route_warped / route_warped.sum(
+            dim=2, keepdim=True
+        ).clamp_min(1.0e-8)
+        raw_gate_flat, gate_flat = self.gate(
+            _flatten_eyes(route_native),
+            _flatten_eyes(route_warped),
+            _flatten_eyes(valid),
+            gate_override,
+        )
+        raw_gate = _unflatten_eyes(raw_gate_flat, batch)
+        gate = _unflatten_eyes(gate_flat, batch)
+        (
+            decision_output,
+            decision_native,
+            route_fused_native,
+        ) = compose_target_only(
+            base, target_experts, route_native, route_warped, gate, valid
+        )
+        branch_scale = self._branch_scale(base, branch_enable)
+        output = base + branch_scale * (decision_output - base)
+        native_output = base + branch_scale * (decision_native - base)
+        route_fused = route_native + branch_scale * (
+            route_fused_native - route_native
+        )
+        effective_gate = branch_scale * gate
+        return output, native_output, {
+            "base": base,
+            "target_experts": target_experts,
+            "route_logits": route_logits.reshape(
+                batch, 2, self.expert_count, height, width
+            ),
+            "route_native": route_native,
+            "route_warped": route_warped,
+            "route_fused_native": route_fused_native,
+            "route_fused": route_fused,
+            "branch_enable": branch_scale,
+            "gate_raw": raw_gate,
+            "gate_native": gate,
+            "gate": effective_gate,
+            "valid_mask": valid,
+        }
+
+    def forward(
+        self,
+        value: Tensor,
+        geometry: Any = None,
+        *,
+        route_mode: str = "auto",
+        gate_override: Optional[float | Tensor] = None,
+        branch_gate_overrides: Optional[Mapping[str, float | Tensor]] = None,
+        branch_enable_overrides: Optional[Mapping[str, float | Tensor]] = None,
+        return_debug: bool = False,
+    ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
+        validate_stereo_tensor(value, channels=9)
+        output_size = value.shape[-2:]
+        native = self.encode_stereo(value)
+        pure_mono, decoded_native = self.decode_stereo(native)
+        candidate: Dict[str, Tensor] = dict(native)
+        branch_debug: Dict[str, Mapping[str, Any]] = {}
+        gates = []
+        validity = []
+        feature_validity = []
+
+        if self.use_adapter:
+            candidate, adapter_debug = self._apply_adapter(
+                native,
+                geometry,
+                self._branch_override(
+                    "adapter", gate_override, branch_gate_overrides
+                ),
+                self._branch_enable("adapter", branch_enable_overrides),
+                output_size,
+            )
+            branch_debug["adapter"] = adapter_debug
+            gates.append(adapter_debug["gate_output"])
+            validity.append(adapter_debug["valid_mask"])
+            feature_validity.append(
+                adapter_debug["valid_mask"]
+                * adapter_debug["branch_enable"]
+            )
+
+        if self.use_centered:
+            candidate, centered_debug = self._apply_centered(
+                native,
+                candidate,
+                geometry,
+                route_mode,
+                self._branch_override(
+                    "centered", gate_override, branch_gate_overrides
+                ),
+                self._branch_enable("centered", branch_enable_overrides),
+                output_size,
+            )
+            branch_debug["centered"] = centered_debug
+            gates.append(centered_debug["gate"])
+            validity.append(centered_debug["valid_mask"])
+            feature_validity.append(
+                centered_debug["valid_mask"]
+                * centered_debug.get("branch_enable", 1.0)
+            )
+
+        feature_candidate, _ = self.decode_stereo(candidate)
+        feature_valid = feature_validity[0]
+        for item in feature_validity[1:]:
+            feature_valid = torch.maximum(feature_valid, item)
+        # Decoder convolutions spread accepted feature residuals spatially.
+        # Reapply the union validity in output space so a hard-vetoed pixel is
+        # still bitwise on the native mono path.
+        feature_base = torch.where(
+            feature_valid > 0, feature_candidate, pure_mono
+        )
+        if self.use_decision:
+            output, mono_output, decision_debug = self._apply_decision(
+                decoded_native,
+                feature_base,
+                geometry,
+                self._branch_override(
+                    "decision", gate_override, branch_gate_overrides
+                ),
+                self._branch_enable("decision", branch_enable_overrides),
+            )
+            branch_debug["decision"] = decision_debug
+            gates.append(decision_debug["gate"])
+            validity.append(decision_debug["valid_mask"])
+        else:
+            output = feature_base
+            mono_output = pure_mono
+
+        combined_gate = gates[0]
+        combined_valid = validity[0]
+        for item in gates[1:]:
+            combined_gate = torch.maximum(combined_gate, item)
+        for item in validity[1:]:
+            combined_valid = torch.maximum(combined_valid, item)
+
+        if not return_debug:
+            return output
+        debug: Dict[str, Any] = {
+            "path": "composed",
+            "composition": self.composition,
+            "pure_mono": pure_mono,
+            "feature_candidate": feature_candidate,
+            "feature_valid_mask": feature_valid,
+            "feature_base": feature_base,
+            "mono": mono_output,
+            "gate": combined_gate,
+            "valid_mask": combined_valid,
+            **branch_debug,
+        }
+        # Keep the established top-level Decision diagnostic contract.
+        if self.use_decision:
+            debug.update(branch_debug["decision"])
+            debug["mono"] = mono_output
+            debug["gate"] = combined_gate
+            debug["valid_mask"] = combined_valid
+        return output, debug
+
+
 # Compact aliases used by experiment configuration and notebooks.
 MonoOIDN = OIDNBalancedUNet
 DecisionStereoOIDN = DecisionRoutingStereoOIDN
 AdapterStereoOIDN = StereoAdapterOIDN
 CenteredStereoOIDN = CenteredFeatureStereoOIDN
+CombinedStereoOIDN = ComposedStereoOIDN
 
 
 __all__ = [
     "AdapterStereoOIDN",
     "CenteredFeatureStereoOIDN",
     "CenteredStereoOIDN",
+    "CombinedStereoOIDN",
+    "ComposedStereoOIDN",
     "DecisionRoutingStereoOIDN",
     "DecisionStereoOIDN",
     "MonoOIDN",

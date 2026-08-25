@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from stereo_oidn import MODEL_IDS
+from stereo_oidn import MODEL_IDS, model_components
 from stereo_oidn.export import (
     MODEL_GEOMETRY_INPUTS,
     _export_initialization_record,
@@ -41,7 +41,7 @@ def test_all_models_export_active_odd_graph_with_ort_parity(
         for name, parameter in model.named_parameters():
             if name.endswith("stereo_strength"):
                 parameter.fill_(0.75)
-        if model_id == "decision":
+        if "decision" in model_components(model_id):
             for head in (
                 model.experts.full_head,
                 model.experts.half_head,

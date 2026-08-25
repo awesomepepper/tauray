@@ -1,4 +1,4 @@
-"""Deterministic training entry point for the five experiment model IDs."""
+"""Deterministic training entry point for all registered experiment models."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from typing import Any, Iterable, Mapping
 
 import numpy as np
 
-from . import MODEL_IDS
+from . import MODEL_IDS, centered_route_mode, model_components
 from .dataset import (
     DatasetFields,
     StereoDataset,
@@ -154,25 +154,20 @@ _CENTER_RETURN_FIELDS = frozenset(
     {"center_to_eye_grid", "center_to_eye_mask"}
 )
 _STEREO_VETO_FIELDS = frozenset({"stereo_safe_mask", "risk_mask"})
-TRAIN_GEOMETRY_FIELDS = {
+TRAIN_GEOMETRY_FIELDS: dict[str, frozenset[str]] = {}
+for _model_id in MODEL_IDS:
     # Mono still needs correspondence and the safe mask for the residual
     # binocular-consistency loss used by the formal training profile.
-    "mono": _TARGET_ROUTE_FIELDS | {"stereo_safe_mask"},
-    "decision": _TARGET_ROUTE_FIELDS | _STEREO_VETO_FIELDS,
-    "adapter-h4": _TARGET_ROUTE_FIELDS | _STEREO_VETO_FIELDS,
-    "centered-h8-h16-exact": (
-        _TARGET_ROUTE_FIELDS
-        | _CENTER_EXACT_FIELDS
-        | _CENTER_RETURN_FIELDS
-        | _STEREO_VETO_FIELDS
-    ),
-    "centered-h8-h16-splat": (
-        _TARGET_ROUTE_FIELDS
-        | _CENTER_SPLAT_FIELDS
-        | _CENTER_RETURN_FIELDS
-        | _STEREO_VETO_FIELDS
-    ),
-}
+    _fields = _TARGET_ROUTE_FIELDS | {"stereo_safe_mask"}
+    _components = model_components(_model_id)
+    if _components:
+        _fields = _fields | _STEREO_VETO_FIELDS
+    _route_mode = centered_route_mode(_model_id)
+    if _route_mode == "exact":
+        _fields = _fields | _CENTER_EXACT_FIELDS | _CENTER_RETURN_FIELDS
+    elif _route_mode == "splat":
+        _fields = _fields | _CENTER_SPLAT_FIELDS | _CENTER_RETURN_FIELDS
+    TRAIN_GEOMETRY_FIELDS[_model_id] = frozenset(_fields)
 _TRAIN_SAMPLE_FIELDS = frozenset({"color", "albedo", "normal"})
 _TRAIN_STATIC_FIELDS = frozenset({"target"})
 
@@ -351,16 +346,14 @@ def validate_dataset_for_model(
 
     manifest_path = Path(dataset_path).resolve()
     manifest = read_manifest(manifest_path, DATASET_SCHEMA)
-    if model_id not in {
-        "centered-h8-h16-exact",
-        "centered-h8-h16-splat",
-    }:
+    route_mode = centered_route_mode(model_id)
+    if route_mode is None:
         return manifest
     samples = [
         sample for sample in manifest.get("samples", [])
         if splits is None or str(sample.get("split")) in splits
     ]
-    if model_id == "centered-h8-h16-exact":
+    if route_mode == "exact":
         scenes = sorted({str(sample.get("scene")) for sample in samples})
         capability = manifest.get("geometry_contract", {}).get(
             "exact_center_available", {}
@@ -379,7 +372,7 @@ def validate_dataset_for_model(
         if unavailable or (splits is None and not all_available):
             detail = ", ".join(unavailable) if unavailable else "dataset-wide contract"
             raise PipelineError(
-                "centered-h8-h16-exact requires offline midpoint maps for every "
+                f"{model_id} requires offline midpoint maps for every "
                 f"selected scene; unavailable: {detail}"
             )
         required_maps = EXACT_REQUIRED_MAPS
@@ -440,19 +433,29 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         if isinstance(value, tuple):
             return value[0], dict(value[1])
         return value, {"model_id": model_id}
+    components = model_components(model_id)
     if model_id == "mono":
         model = models.OIDNBalancedUNet()
     elif model_id == "decision":
         model = models.DecisionRoutingStereoOIDN()
     elif model_id == "adapter-h4":
         model = models.StereoAdapterOIDN()
-    else:
+    elif model_id in {
+        "centered-h8-h16-splat", "centered-h8-h16-exact"
+    }:
         model = models.CenteredFeatureStereoOIDN()
+    else:
+        model = models.ComposedStereoOIDN(
+            use_decision="decision" in components,
+            use_adapter="adapter" in components,
+            use_centered="centered" in components,
+        )
     return model, {
         "model_id": model_id,
-        "route_mode": (
-            "splat" if model_id == "centered-h8-h16-splat" else
-            "exact" if model_id == "centered-h8-h16-exact" else None
+        "components": sorted(components),
+        "route_mode": centered_route_mode(model_id),
+        "composition_semantics": (
+            "immutable-mono-parallel-residuals" if len(components) > 1 else None
         ),
     }
 
@@ -554,10 +557,9 @@ def _forward_network(
             return output.reshape(batch, 2, *output.shape[1:]), debug
         return result.reshape(batch, 2, *result.shape[1:])
     kwargs: dict[str, Any] = {"return_debug": return_debug}
-    if model_id == "centered-h8-h16-splat":
-        kwargs["route_mode"] = "splat"
-    elif model_id == "centered-h8-h16-exact":
-        kwargs["route_mode"] = "exact"
+    route_mode = centered_route_mode(model_id)
+    if route_mode is not None:
+        kwargs["route_mode"] = route_mode
     result = model(value, geometry, **kwargs)
     return result
 
@@ -797,11 +799,12 @@ def _restore_training_state(
 
 
 def _fusion_contract(model_id: str, model_config: Mapping[str, Any]) -> dict[str, Any]:
-    scales = (
-        [4] if model_id == "adapter-h4" else
-        [8, 16] if model_id.startswith("centered-h8-h16-") else
-        []
-    )
+    components = model_components(model_id)
+    scales = []
+    if "adapter" in components:
+        scales.append(4)
+    if "centered" in components:
+        scales.extend((8, 16))
     return {
         "scales": scales,
         "feature_normalization": "normalized_pu2_color_albedo_0_1_normal_0_1",

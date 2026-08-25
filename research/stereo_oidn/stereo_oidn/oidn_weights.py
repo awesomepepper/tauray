@@ -20,6 +20,7 @@ from typing import Any, Mapping
 
 import numpy as np
 
+from . import MODEL_IDS, model_components
 from .io import PipelineError
 
 
@@ -392,22 +393,27 @@ def validate_official_weight_archive(
     return record
 
 
+_STEREO_STATE_COUNTS = {"decision": 23, "adapter": 10, "centered": 34}
+
+
+def _model_application(model_id: str) -> tuple[str, str, int]:
+    components = model_components(model_id)
+    if not components:
+        return "OIDNBalancedUNet", "", 0
+    if components == {"decision"}:
+        target_class = "DecisionRoutingStereoOIDN"
+    elif components == {"adapter"}:
+        target_class = "StereoAdapterOIDN"
+    elif components == {"centered"}:
+        target_class = "CenteredFeatureStereoOIDN"
+    else:
+        target_class = "ComposedStereoOIDN"
+    stereo_count = sum(_STEREO_STATE_COUNTS[name] for name in components)
+    return target_class, "mono.", stereo_count
+
+
 _MODEL_APPLICATIONS: Mapping[str, tuple[str, str, int]] = MappingProxyType(
-    {
-        "mono": ("OIDNBalancedUNet", "", 0),
-        "decision": ("DecisionRoutingStereoOIDN", "mono.", 23),
-        "adapter-h4": ("StereoAdapterOIDN", "mono.", 10),
-        "centered-h8-h16-splat": (
-            "CenteredFeatureStereoOIDN",
-            "mono.",
-            34,
-        ),
-        "centered-h8-h16-exact": (
-            "CenteredFeatureStereoOIDN",
-            "mono.",
-            34,
-        ),
-    }
+    {model_id: _model_application(model_id) for model_id in MODEL_IDS}
 )
 
 
@@ -571,7 +577,7 @@ def official_initialization_identity(record: Mapping[str, Any]) -> dict[str, Any
     """Return a stable cross-model lineage identity and its canonical hash.
 
     The identity intentionally excludes the absolute local path and all target
-    model/application fields, allowing all five formal models to prove that
+    model/application fields, allowing every registered model to prove that
     they started from the same registered official source.
     """
 
