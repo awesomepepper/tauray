@@ -148,3 +148,60 @@ def test_factorial_effects_use_canonical_abc_branch_labels() -> None:
     }
     assert ab_labels == {"A", "B", "AB"}
     assert abc_labels == {"A", "B", "C", "AB", "AC", "BC", "ABC"}
+
+
+def test_separable_patch_dilation_is_identical_to_square_pool() -> None:
+    generator = torch.Generator().manual_seed(19)
+    value = (torch.rand(1, 1, 31, 37, generator=generator) > 0.8).float()
+    expected = torch.nn.functional.max_pool2d(
+        value,
+        kernel_size=9,
+        stride=1,
+        padding=4,
+    )
+    actual = reporter._dilate_support(value, radius=4)
+    assert torch.equal(actual, expected)
+
+
+def test_intervention_part_round_trip_validates_provenance(tmp_path: Path) -> None:
+    json_path = tmp_path / "part.json"
+    npz_path = tmp_path / "part.npz"
+    rows = [{"condition": "correct", "mse": 1.0}]
+    visuals = {"sample|correct": np.ones((2, 3, 4, 5), np.float16)}
+    reporter.write_intervention_part(
+        json_path,
+        npz_path,
+        model_id="decision",
+        sample_id="sample",
+        checkpoint_sha256="checkpoint",
+        dataset_sha256="dataset",
+        rows=rows,
+        visuals=visuals,
+    )
+    loaded = reporter.load_intervention_part(
+        json_path,
+        npz_path,
+        model_id="decision",
+        sample_id="sample",
+        checkpoint_sha256="checkpoint",
+        dataset_sha256="dataset",
+        expected_rows=1,
+    )
+    assert loaded is not None
+    loaded_rows, loaded_visuals = loaded
+    assert loaded_rows == rows
+    assert np.array_equal(
+        loaded_visuals["sample|correct"], visuals["sample|correct"]
+    )
+    assert (
+        reporter.load_intervention_part(
+            json_path,
+            npz_path,
+            model_id="decision",
+            sample_id="sample",
+            checkpoint_sha256="wrong-checkpoint",
+            dataset_sha256="dataset",
+            expected_rows=1,
+        )
+        is None
+    )

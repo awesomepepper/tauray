@@ -88,6 +88,7 @@ DEFAULT_DATASET = Path(
     r"G:\stereo-oidn-kitchen-720p-overfit\dataset\dataset_manifest.json"
 )
 EXPOSURE = 1.0561335242076801
+INTERVENTION_PART_SCHEMA = "tauray.stereo-oidn.causal-intervention-part.v1"
 
 
 def sha256(path: Path) -> str:
@@ -121,6 +122,20 @@ def write_json(path: Path, value: Mapping[str, Any]) -> None:
         + "\n",
         encoding="utf-8",
     )
+
+
+def write_json_atomic(path: Path, value: Mapping[str, Any]) -> None:
+    temporary = path.with_name(f"{path.name}.tmp")
+    write_json(temporary, value)
+    temporary.replace(path)
+
+
+def save_npz_atomic(path: Path, values: Mapping[str, np.ndarray]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f"{path.name}.tmp")
+    with temporary.open("wb") as stream:
+        np.savez_compressed(stream, **values)
+    temporary.replace(path)
 
 
 def write_csv(path: Path, rows: Sequence[Mapping[str, Any]]) -> None:
@@ -439,6 +454,108 @@ def intervention_row(
     }
 
 
+def intervention_part_paths(
+    root: Path,
+    model_id: str,
+    sample_id: str,
+) -> tuple[Path, Path]:
+    directory = root / "evaluation" / "intervention-parts" / model_id
+    return directory / f"{sample_id}.json", directory / f"{sample_id}.npz"
+
+
+def load_intervention_part(
+    json_path: Path,
+    npz_path: Path,
+    *,
+    model_id: str,
+    sample_id: str,
+    checkpoint_sha256: str,
+    dataset_sha256: str,
+    expected_rows: int,
+) -> tuple[list[dict[str, Any]], dict[str, np.ndarray]] | None:
+    if not json_path.is_file():
+        return None
+    try:
+        payload = json.loads(json_path.read_text(encoding="utf-8"))
+        rows = list(payload["rows"])
+        visual_keys = list(payload.get("visual_keys", []))
+        if (
+            payload.get("schema") != INTERVENTION_PART_SCHEMA
+            or payload.get("status") != "complete"
+            or payload.get("model_id") != model_id
+            or payload.get("sample_id") != sample_id
+            or payload.get("checkpoint_sha256") != checkpoint_sha256
+            or payload.get("dataset_sha256") != dataset_sha256
+            or int(payload.get("row_count", -1)) != expected_rows
+            or len(rows) != expected_rows
+        ):
+            return None
+        visuals: dict[str, np.ndarray] = {}
+        if visual_keys:
+            archive = dict(payload["visual_archive"])
+            if (
+                not npz_path.is_file()
+                or Path(str(archive["path"])) != npz_path
+                or str(archive["sha256"]) != sha256(npz_path)
+            ):
+                return None
+            with np.load(npz_path, allow_pickle=False) as values:
+                if set(values.files) != set(visual_keys):
+                    return None
+                visuals = {name: values[name].copy() for name in visual_keys}
+        return rows, visuals
+    except (KeyError, OSError, TypeError, ValueError, json.JSONDecodeError):
+        return None
+
+
+def write_intervention_part(
+    json_path: Path,
+    npz_path: Path,
+    *,
+    model_id: str,
+    sample_id: str,
+    checkpoint_sha256: str,
+    dataset_sha256: str,
+    rows: Sequence[Mapping[str, Any]],
+    visuals: Mapping[str, np.ndarray],
+) -> None:
+    visual_archive = None
+    if visuals:
+        save_npz_atomic(npz_path, visuals)
+        visual_archive = file_record(npz_path)
+    write_json_atomic(
+        json_path,
+        {
+            "schema": INTERVENTION_PART_SCHEMA,
+            "status": "complete",
+            "model_id": model_id,
+            "sample_id": sample_id,
+            "checkpoint_sha256": checkpoint_sha256,
+            "dataset_sha256": dataset_sha256,
+            "row_count": len(rows),
+            "rows": list(rows),
+            "visual_archive": visual_archive,
+            "visual_keys": sorted(visuals),
+        },
+    )
+
+
+def _dilate_support(value: torch.Tensor, radius: int) -> torch.Tensor:
+    kernel = 2 * radius + 1
+    horizontal = F.max_pool2d(
+        value,
+        kernel_size=(1, kernel),
+        stride=1,
+        padding=(0, radius),
+    )
+    return F.max_pool2d(
+        horizontal,
+        kernel_size=(kernel, 1),
+        stride=1,
+        padding=(radius, 0),
+    )
+
+
 def _patch_support(
     geometry: Mapping[str, np.ndarray],
     target_eye: int,
@@ -463,7 +580,7 @@ def _patch_support(
     if "target_to_source_mask" in geometry:
         support &= geometry["target_to_source_mask"][target_eye, 0] > 0
     tensor = torch.from_numpy(support.astype(np.float32))[None, None]
-    dilated = F.max_pool2d(tensor, kernel_size=129, stride=1, padding=64)
+    dilated = _dilate_support(tensor, radius=64)
     return dilated[0, 0].numpy() > 0
 
 
@@ -477,12 +594,37 @@ def run_legacy_interventions(
     device = torch.device(device_name)
     rows: list[dict[str, Any]] = []
     visual_predictions: dict[str, np.ndarray] = {}
+    dataset_sha256 = sha256(dataset_manifest)
     for model_id in SEVEN_MODELS:
+        selected_checkpoint = checkpoint_path(root, legacy, model_id)
+        checkpoint_sha256 = sha256(selected_checkpoint)
         model, metadata = load_model(
-            checkpoint_path(root, legacy, model_id), model_id, device
+            selected_checkpoint, model_id, device
         )
         cache, records = dataset_for_model(dataset_manifest, model_id)
+        expected_rows = 70 if "centered" in model_components(model_id) else 68
         for index, record in enumerate(records):
+            sample_id = str(record["id"])
+            part_json, part_npz = intervention_part_paths(
+                root, model_id, sample_id
+            )
+            cached = load_intervention_part(
+                part_json,
+                part_npz,
+                model_id=model_id,
+                sample_id=sample_id,
+                checkpoint_sha256=checkpoint_sha256,
+                dataset_sha256=dataset_sha256,
+                expected_rows=expected_rows,
+            )
+            if cached is not None:
+                cached_rows, cached_visuals = cached
+                rows.extend(cached_rows)
+                visual_predictions.update(cached_visuals)
+                print(f"INTERVENTIONS CACHED {model_id} {sample_id}", flush=True)
+                continue
+            row_start = len(rows)
+            sample_visuals: dict[str, np.ndarray] = {}
             current = cache.get(index)
             value, geometry, target, metric_geometry = tensors_for_sample(
                 current, model_id, device, metadata.get("input_contract")
@@ -790,19 +932,36 @@ def run_legacy_interventions(
                 and str(record["reuse"]) in REUSES
             ):
                 prefix = f"{model_id}|{record['reuse']}"
-                visual_predictions[f"{prefix}|correct"] = baseline_pair.astype(
+                sample_visuals[f"{prefix}|correct"] = baseline_pair.astype(
                     np.float16
                 )
-                visual_predictions[f"{prefix}|target-only"] = target_pair.astype(
+                sample_visuals[f"{prefix}|target-only"] = target_pair.astype(
                     np.float16
                 )
-                visual_predictions[f"{prefix}|content-shuffle"] = np.stack(
+                sample_visuals[f"{prefix}|content-shuffle"] = np.stack(
                     [shuffled_pairs[0], shuffled_pairs[1]], axis=0
                 ).astype(np.float16)
-                visual_predictions[f"{prefix}|geometry-shuffle"] = geometry_pairs[
+                sample_visuals[f"{prefix}|geometry-shuffle"] = geometry_pairs[
                     1
                 ].astype(np.float16)
-                visual_predictions[f"{prefix}|reference"] = target.astype(np.float16)
+                sample_visuals[f"{prefix}|reference"] = target.astype(np.float16)
+            sample_rows = rows[row_start:]
+            if len(sample_rows) != expected_rows:
+                raise RuntimeError(
+                    f"intervention row count mismatch for {model_id} {sample_id}: "
+                    f"expected {expected_rows}, got {len(sample_rows)}"
+                )
+            write_intervention_part(
+                part_json,
+                part_npz,
+                model_id=model_id,
+                sample_id=sample_id,
+                checkpoint_sha256=checkpoint_sha256,
+                dataset_sha256=dataset_sha256,
+                rows=sample_rows,
+                visuals=sample_visuals,
+            )
+            visual_predictions.update(sample_visuals)
             print(f"INTERVENTIONS {model_id} {record['id']}", flush=True)
             del value, geometry
             torch.cuda.empty_cache()
