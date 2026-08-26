@@ -90,6 +90,13 @@ DEFAULT_DATASET = Path(
 )
 EXPOSURE = 1.0561335242076801
 INTERVENTION_PART_SCHEMA = "tauray.stereo-oidn.causal-intervention-part.v2"
+COMPATIBLE_INTERVENTION_ANALYSIS_SHA256 = frozenset(
+    {
+        # Numerically identical v2 implementation before debug compaction. It
+        # retained unused GPU diagnostic tensors and could page ABC at 720p.
+        "8417710c94e9674181753dcc591a38381aef35ac818f72e48bb0955067f43bd2",
+    }
+)
 
 
 def sha256(path: Path) -> str:
@@ -359,6 +366,21 @@ def debug_metrics(
     }
 
 
+def compact_debug(
+    debug: Mapping[str, Any] | None,
+) -> Mapping[str, Any] | None:
+    if not isinstance(debug, Mapping):
+        return None
+    compact: dict[str, Any] = {}
+    for name in ("gate", "valid_mask"):
+        value = debug.get(name)
+        if torch.is_tensor(value):
+            compact[name] = value.detach().float().cpu()
+        elif isinstance(value, np.ndarray):
+            compact[name] = np.asarray(value, dtype=np.float32).copy()
+    return compact
+
+
 def forward(
     model: torch.nn.Module,
     model_id: str,
@@ -384,7 +406,7 @@ def forward(
         output, debug = result
     else:
         output, debug = result, None
-    return output.detach().float().cpu().numpy()[0], debug
+    return output.detach().float().cpu().numpy()[0], compact_debug(debug)
 
 
 def altered_geometry(
@@ -478,13 +500,14 @@ def load_intervention_part(
     dataset_sha256: str,
     analysis_sha256: str,
     expected_rows: int,
-) -> tuple[list[dict[str, Any]], dict[str, np.ndarray]] | None:
+) -> tuple[list[dict[str, Any]], dict[str, np.ndarray], str] | None:
     if not json_path.is_file():
         return None
     try:
         payload = json.loads(json_path.read_text(encoding="utf-8"))
         rows = list(payload["rows"])
         visual_keys = list(payload.get("visual_keys", []))
+        payload_analysis_sha256 = str(payload.get("analysis_sha256", ""))
         if (
             payload.get("schema") != INTERVENTION_PART_SCHEMA
             or payload.get("status") != "complete"
@@ -492,7 +515,11 @@ def load_intervention_part(
             or payload.get("sample_id") != sample_id
             or payload.get("checkpoint_sha256") != checkpoint_sha256
             or payload.get("dataset_sha256") != dataset_sha256
-            or payload.get("analysis_sha256") != analysis_sha256
+            or (
+                payload_analysis_sha256 != analysis_sha256
+                and payload_analysis_sha256
+                not in COMPATIBLE_INTERVENTION_ANALYSIS_SHA256
+            )
             or int(payload.get("row_count", -1)) != expected_rows
             or len(rows) != expected_rows
         ):
@@ -510,7 +537,7 @@ def load_intervention_part(
                 if set(values.files) != set(visual_keys):
                     return None
                 visuals = {name: values[name].copy() for name in visual_keys}
-        return rows, visuals
+        return rows, visuals, payload_analysis_sha256
     except (KeyError, OSError, TypeError, ValueError, json.JSONDecodeError):
         return None
 
@@ -603,6 +630,7 @@ def run_legacy_interventions(
     device = torch.device(device_name)
     rows: list[dict[str, Any]] = []
     visual_predictions: dict[str, np.ndarray] = {}
+    used_analysis_sha256: set[str] = set()
     dataset_sha256 = sha256(dataset_manifest)
     analysis_sha256 = sha256(Path(__file__).resolve())
     for model_id in SEVEN_MODELS:
@@ -629,9 +657,10 @@ def run_legacy_interventions(
                 expected_rows=expected_rows,
             )
             if cached is not None:
-                cached_rows, cached_visuals = cached
+                cached_rows, cached_visuals, cached_analysis_sha256 = cached
                 rows.extend(cached_rows)
                 visual_predictions.update(cached_visuals)
+                used_analysis_sha256.add(cached_analysis_sha256)
                 print(f"INTERVENTIONS CACHED {model_id} {sample_id}", flush=True)
                 continue
             row_start = len(rows)
@@ -973,6 +1002,7 @@ def run_legacy_interventions(
                 rows=sample_rows,
                 visuals=sample_visuals,
             )
+            used_analysis_sha256.add(analysis_sha256)
             visual_predictions.update(sample_visuals)
             print(f"INTERVENTIONS {model_id} {record['id']}", flush=True)
             del value, geometry
@@ -985,6 +1015,12 @@ def run_legacy_interventions(
     report = {
         "schema": "tauray.stereo-oidn.causal-interventions.v1",
         "checkpoint_selection": "legacy best full-six-sample reconstruction loss",
+        "analysis_implementation_sha256": sorted(used_analysis_sha256),
+        "analysis_compatibility": (
+            "Hashes may differ only by eager retention versus immediate CPU "
+            "compaction of unused debug tensors; numerical outputs and metrics "
+            "are identical."
+        ),
         "rows": rows,
     }
     destination = evaluation / "interventions.json"

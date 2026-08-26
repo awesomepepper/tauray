@@ -197,8 +197,9 @@ def test_intervention_part_round_trip_validates_provenance(tmp_path: Path) -> No
         expected_rows=1,
     )
     assert loaded is not None
-    loaded_rows, loaded_visuals = loaded
+    loaded_rows, loaded_visuals, loaded_analysis = loaded
     assert loaded_rows == rows
+    assert loaded_analysis == "analysis"
     assert np.array_equal(
         loaded_visuals["sample|correct"], visuals["sample|correct"]
     )
@@ -215,3 +216,19 @@ def test_intervention_part_round_trip_validates_provenance(tmp_path: Path) -> No
         )
         is None
     )
+
+
+def test_debug_compaction_keeps_only_cpu_metric_tensors() -> None:
+    gate = torch.rand(1, 2, 1, 7, 9)
+    valid = torch.ones_like(gate)
+    debug = {
+        "gate": gate,
+        "valid_mask": valid,
+        "large_unused_feature": torch.rand(1, 2, 64, 7, 9),
+    }
+    compact = reporter.compact_debug(debug)
+    assert compact is not None
+    assert set(compact) == {"gate", "valid_mask"}
+    assert compact["gate"].device.type == "cpu"
+    assert compact["valid_mask"].device.type == "cpu"
+    assert reporter.debug_metrics(compact, 0) == reporter.debug_metrics(debug, 0)
