@@ -10,6 +10,7 @@ import json
 import math
 import shutil
 import site
+import subprocess
 import sys
 from collections import OrderedDict
 from pathlib import Path
@@ -2181,6 +2182,85 @@ def visualize(root: Path, legacy: Path) -> Path:
     return destination
 
 
+def _git_lines(repository: Path, *arguments: str) -> list[str]:
+    result = subprocess.run(
+        ("git", *arguments),
+        cwd=repository,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    return [line for line in result.stdout.splitlines() if line]
+
+
+def write_final_artifact_manifest(
+    root: Path,
+    dataset_manifest: Path,
+    *,
+    repository: Path | None = None,
+) -> Path:
+    repository = (repository or Path(__file__).resolve().parents[1]).resolve()
+    destination = root / "artifact-manifest.json"
+    sidecar = root / "artifact-manifest.sha256"
+    excluded = {destination.resolve(), sidecar.resolve()}
+    artifacts = []
+    for path in sorted(root.rglob("*"), key=lambda item: item.as_posix()):
+        if (
+            not path.is_file()
+            or path.resolve() in excluded
+            or path.name.endswith(".tmp")
+        ):
+            continue
+        record = file_record(path)
+        record["relative_path"] = path.relative_to(root).as_posix()
+        artifacts.append(record)
+
+    experiment_path = root / "experiment_manifest.json"
+    experiment = json.loads(experiment_path.read_text(encoding="utf-8"))
+    dataset_value = json.loads(dataset_manifest.read_text(encoding="utf-8"))
+    tracked_status = _git_lines(
+        repository, "status", "--porcelain=v1", "--untracked-files=no"
+    )
+    complete_status = _git_lines(repository, "status", "--porcelain=v1")
+    revision = _git_lines(repository, "rev-parse", "HEAD")[0]
+    write_json_atomic(
+        destination,
+        {
+            "schema": "tauray.stereo-oidn.causal-artifacts.v1",
+            "experiment_root": str(root),
+            "dataset_manifest": file_record(dataset_manifest),
+            "dataset_declared_hash": dataset_value.get("dataset_hash"),
+            "repository": {
+                "path": str(repository),
+                "analysis_revision": revision,
+                "training_revision": dict(
+                    experiment.get("repository", {})
+                ).get("revision"),
+                "tracked_dirty": bool(tracked_status),
+                "tracked_status": tracked_status,
+                "complete_status": complete_status,
+            },
+            "models": list(SEVEN_MODELS),
+            "modes": list(MODES),
+            "seeds": list(SEEDS),
+            "artifact_count": len(artifacts),
+            "artifact_bytes": sum(int(item["bytes"]) for item in artifacts),
+            "artifacts": artifacts,
+            "self_hash": {
+                "manifest": str(destination),
+                "sidecar": str(sidecar),
+                "algorithm": "sha256",
+            },
+        },
+    )
+    sidecar.write_text(
+        f"{sha256(destination)}  {destination.name}\n", encoding="ascii"
+    )
+    return destination
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -2225,6 +2305,8 @@ def main() -> None:
         summarize(root)
     if args.command in {"visualize", "all"}:
         visualize(root, legacy)
+        manifest = write_final_artifact_manifest(root, dataset)
+        print(manifest, flush=True)
 
 
 if __name__ == "__main__":

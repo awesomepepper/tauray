@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import itertools
+import json
 import sys
 from pathlib import Path
 
@@ -279,3 +280,35 @@ def test_causal_visual_color_maps_are_uint8_rgb() -> None:
     ):
         assert image.shape == (4, 5, 3)
         assert image.dtype == np.uint8
+
+
+def test_final_artifact_manifest_hashes_every_non_self_file(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "experiment"
+    root.mkdir()
+    dataset = tmp_path / "dataset.json"
+    dataset.write_text('{"dataset_hash":"dataset-content"}', encoding="utf-8")
+    (root / "experiment_manifest.json").write_text(
+        '{"repository":{"revision":"training-revision"}}', encoding="utf-8"
+    )
+    nested = root / "evaluation" / "result.csv"
+    nested.parent.mkdir()
+    nested.write_text("metric,value\npsnr,1\n", encoding="utf-8")
+    manifest = reporter.write_final_artifact_manifest(
+        root,
+        dataset,
+        repository=REPO,
+    )
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    assert payload["dataset_declared_hash"] == "dataset-content"
+    assert payload["repository"]["training_revision"] == "training-revision"
+    assert payload["artifact_count"] == 2
+    assert {item["relative_path"] for item in payload["artifacts"]} == {
+        "evaluation/result.csv",
+        "experiment_manifest.json",
+    }
+    sidecar = root / "artifact-manifest.sha256"
+    assert sidecar.read_text(encoding="ascii").split()[0] == reporter.sha256(
+        manifest
+    )
