@@ -95,6 +95,9 @@ COMPATIBLE_INTERVENTION_ANALYSIS_SHA256 = frozenset(
         # Numerically identical v2 implementation before debug compaction. It
         # retained unused GPU diagnostic tensors and could page ABC at 720p.
         "8417710c94e9674181753dcc591a38381aef35ac818f72e48bb0955067f43bd2",
+        # Numerically identical compact-debug implementation before the
+        # center-sample visual payload added full-resolution gate/mask maps.
+        "5a89617bf14976cec9fd72e0741895506214286b03399ef7cb1d2f5ab3e068d4",
     }
 )
 
@@ -490,6 +493,27 @@ def intervention_part_paths(
     return directory / f"{sample_id}.json", directory / f"{sample_id}.npz"
 
 
+def intervention_visual_keys(
+    model_id: str,
+    record: Mapping[str, Any],
+) -> frozenset[str]:
+    if str(record["scene"]) != "kitchen-center":
+        return frozenset()
+    prefix = f"{model_id}|{record['reuse']}"
+    return frozenset(
+        f"{prefix}|{condition}"
+        for condition in (
+            "correct",
+            "target-only",
+            "content-shuffle",
+            "geometry-shuffle",
+            "gate",
+            "valid-mask",
+            "reference",
+        )
+    )
+
+
 def load_intervention_part(
     json_path: Path,
     npz_path: Path,
@@ -500,6 +524,7 @@ def load_intervention_part(
     dataset_sha256: str,
     analysis_sha256: str,
     expected_rows: int,
+    expected_visual_keys: frozenset[str],
 ) -> tuple[list[dict[str, Any]], dict[str, np.ndarray], str] | None:
     if not json_path.is_file():
         return None
@@ -522,6 +547,7 @@ def load_intervention_part(
             )
             or int(payload.get("row_count", -1)) != expected_rows
             or len(rows) != expected_rows
+            or set(visual_keys) != set(expected_visual_keys)
         ):
             return None
         visuals: dict[str, np.ndarray] = {}
@@ -592,6 +618,24 @@ def _dilate_support(value: torch.Tensor, radius: int) -> torch.Tensor:
     )
 
 
+def debug_visual_array(
+    debug: Mapping[str, Any] | None,
+    name: str,
+) -> np.ndarray:
+    if not isinstance(debug, Mapping) or name not in debug:
+        raise RuntimeError(f"missing {name!r} debug map for causal visual")
+    value = debug[name]
+    if torch.is_tensor(value):
+        array = value.detach().float().cpu().numpy()
+    else:
+        array = np.asarray(value, dtype=np.float32)
+    if array.ndim != 5 or array.shape[0] != 1 or array.shape[1:3] != (2, 1):
+        raise RuntimeError(
+            f"unexpected {name!r} debug shape for causal visual: {array.shape}"
+        )
+    return array[0].astype(np.float16)
+
+
 def _patch_support(
     geometry: Mapping[str, np.ndarray],
     target_eye: int,
@@ -655,6 +699,9 @@ def run_legacy_interventions(
                 dataset_sha256=dataset_sha256,
                 analysis_sha256=analysis_sha256,
                 expected_rows=expected_rows,
+                expected_visual_keys=intervention_visual_keys(
+                    model_id, record
+                ),
             )
             if cached is not None:
                 cached_rows, cached_visuals, cached_analysis_sha256 = cached
@@ -984,6 +1031,12 @@ def run_legacy_interventions(
                 sample_visuals[f"{prefix}|geometry-shuffle"] = geometry_pairs[
                     1
                 ].astype(np.float16)
+                sample_visuals[f"{prefix}|gate"] = debug_visual_array(
+                    baseline_debug, "gate"
+                )
+                sample_visuals[f"{prefix}|valid-mask"] = debug_visual_array(
+                    baseline_debug, "valid_mask"
+                )
                 sample_visuals[f"{prefix}|reference"] = target.astype(np.float16)
             sample_rows = rows[row_start:]
             if len(sample_rows) != expected_rows:
@@ -1888,6 +1941,41 @@ def display_rgb(value: np.ndarray) -> np.ndarray:
     )
 
 
+def _heatmap(value: np.ndarray) -> np.ndarray:
+    scalar = np.clip(np.asarray(value, dtype=np.float32), 0.0, 1.0)
+    positions = np.asarray((0.0, 0.25, 0.50, 0.75, 1.0), dtype=np.float32)
+    colors = np.asarray(
+        (
+            (0, 0, 0),
+            (28, 30, 135),
+            (0, 177, 224),
+            (255, 222, 28),
+            (255, 48, 12),
+        ),
+        dtype=np.float32,
+    )
+    channels = [
+        np.interp(scalar, positions, colors[:, channel])
+        for channel in range(3)
+    ]
+    return np.clip(np.stack(channels, axis=-1) + 0.5, 0, 255).astype(
+        np.uint8
+    )
+
+
+def display_error(value: np.ndarray, scale: float) -> np.ndarray:
+    return _heatmap(np.asarray(value, dtype=np.float32) / max(scale, 1.0e-12))
+
+
+def display_gate(value: np.ndarray) -> np.ndarray:
+    return _heatmap(value)
+
+
+def display_mask(value: np.ndarray) -> np.ndarray:
+    scalar = np.clip(np.asarray(value, dtype=np.float32), 0.0, 1.0)
+    return np.repeat((scalar[..., None] * 255.0 + 0.5).astype(np.uint8), 3, axis=2)
+
+
 def _font(size: int, bold: bool = False):
     candidates = (
         Path(r"C:\Windows\Fonts\arialbd.ttf") if bold else Path(r"C:\Windows\Fonts\arial.ttf"),
@@ -1911,61 +1999,140 @@ def visualize(root: Path, legacy: Path) -> Path:
         (root / "causal-summary.json").read_text(encoding="utf-8")
     )
     verdict = {row["model_id"]: row["verdict"] for row in summary["rows"]}
-    conditions = (
-        "correct",
-        "target-only",
-        "content-shuffle",
-        "geometry-shuffle",
-        "reference",
+    columns = (
+        ("correct", "Correct\nstereo", "rgb", "correct"),
+        ("correct-error", "Correct\n|error|", "error", "correct"),
+        ("target-only", "Target-only", "rgb", "target-only"),
+        ("target-error", "Target-only\n|error|", "error", "target-only"),
+        ("content-shuffle", "Content\nshuffle", "rgb", "content-shuffle"),
+        ("content-error", "Content\n|error|", "error", "content-shuffle"),
+        (
+            "geometry-shuffle",
+            "Geometry\nshuffle",
+            "rgb",
+            "geometry-shuffle",
+        ),
+        (
+            "geometry-error",
+            "Geometry\n|error|",
+            "error",
+            "geometry-shuffle",
+        ),
+        ("gate", "Stereo gate", "gate", "gate"),
+        ("valid-mask", "Valid mask", "mask", "valid-mask"),
+        ("reference", "Reference", "rgb", "reference"),
     )
-    labels = {
-        "correct": "Correct stereo",
-        "target-only": "Target-only",
-        "content-shuffle": "Content shuffle",
-        "geometry-shuffle": "Geometry shuffle",
-        "reference": "Reference",
+    model_labels = {
+        "decision": "A — Decision",
+        "adapter-h4": "B — Adapter-H4",
+        "centered-h8-h16-splat": "C — Centered-Splat",
+        "decision-adapter-h4": "AB — Decision + Adapter",
+        "decision-centered-h8-h16-splat": "AC — Decision + Centered",
+        "adapter-h4-centered-h8-h16-splat": "BC — Adapter + Centered",
+        "decision-adapter-h4-centered-h8-h16-splat": (
+            "ABC — Decision + Adapter + Centered"
+        ),
     }
-    eye_w, eye_h = 240, 135
-    cell_w, cell_h = 2 * eye_w + 12, eye_h + 48
-    left_margin, top_margin = 300, 100
-    width = left_margin + len(conditions) * cell_w + 24
-    height = top_margin + len(SEVEN_MODELS) * len(REUSES) * cell_h + 48
+    eye_w, eye_h = 150, 84
+    cell_w, cell_h = 2 * eye_w + 16, eye_h + 48
+    left_margin, top_margin = 520, 118
+    width = left_margin + len(columns) * cell_w + 24
+    height = top_margin + len(SEVEN_MODELS) * len(REUSES) * cell_h + 62
     canvas = Image.new("RGB", (width, height), (246, 248, 251))
     draw = ImageDraw.Draw(canvas)
     title_font = _font(30, True)
-    header_font = _font(21, True)
-    body_font = _font(18)
-    small_font = _font(14)
+    header_font = _font(18, True)
+    body_font = _font(16)
+    small_font = _font(13)
     draw.text(
         (24, 22),
         "Stereo-OIDN cross-eye causal comparison — Kitchen center",
         font=title_font,
         fill=(25, 31, 42),
     )
-    for column, condition in enumerate(conditions):
+    for column, (_, label, _, _) in enumerate(columns):
         x = left_margin + column * cell_w
-        draw.text((x + 8, 68), labels[condition], font=header_font, fill=(45, 53, 68))
+        draw.multiline_text(
+            (x + cell_w // 2, 68),
+            label,
+            font=header_font,
+            fill=(45, 53, 68),
+            anchor="ma",
+            align="center",
+            spacing=2,
+        )
     with np.load(archive_path, allow_pickle=False) as archive:
+        sampled_errors = []
+        for model_id in SEVEN_MODELS:
+            for reuse in REUSES:
+                prefix = f"{model_id}|{reuse}"
+                reference = np.asarray(
+                    archive[f"{prefix}|reference"], dtype=np.float32
+                )
+                for condition in (
+                    "correct",
+                    "target-only",
+                    "content-shuffle",
+                    "geometry-shuffle",
+                ):
+                    prediction = np.asarray(
+                        archive[f"{prefix}|{condition}"], dtype=np.float32
+                    )
+                    error = np.mean(np.abs(prediction - reference), axis=1)
+                    sampled_errors.append(error[:, ::8, ::8].reshape(-1))
+        error_scale = max(
+            1.0e-6,
+            float(np.percentile(np.concatenate(sampled_errors), 99.0)),
+        )
         row_index = 0
         for model_id in SEVEN_MODELS:
             for reuse in REUSES:
                 y = top_margin + row_index * cell_h
-                draw.text((20, y + 25), model_id, font=header_font, fill=(25, 31, 42))
                 draw.text(
-                    (20, y + 56),
+                    (20, y + 12),
+                    model_labels[model_id],
+                    font=header_font,
+                    fill=(25, 31, 42),
+                )
+                draw.text(
+                    (20, y + 40),
+                    model_id,
+                    font=small_font,
+                    fill=(65, 74, 90),
+                )
+                draw.text(
+                    (20, y + 66),
                     f"reuse {reuse} · {verdict[model_id]}",
                     font=small_font,
                     fill=(90, 99, 116),
                 )
-                for column, condition in enumerate(conditions):
-                    pair = np.asarray(
-                        archive[f"{model_id}|{reuse}|{condition}"],
-                        dtype=np.float32,
+                prefix = f"{model_id}|{reuse}"
+                reference = np.asarray(
+                    archive[f"{prefix}|reference"], dtype=np.float32
+                )
+                for column, (_, _, kind, source) in enumerate(columns):
+                    source_pair = np.asarray(
+                        archive[f"{prefix}|{source}"], dtype=np.float32
                     )
                     x = left_margin + column * cell_w
                     for eye in range(2):
-                        image = Image.fromarray(display_rgb(pair[eye])).resize(
-                            (eye_w, eye_h), Image.Resampling.LANCZOS
+                        if kind == "rgb":
+                            pixels = display_rgb(source_pair[eye])
+                            resampling = Image.Resampling.LANCZOS
+                        elif kind == "error":
+                            error = np.mean(
+                                np.abs(source_pair[eye] - reference[eye]), axis=0
+                            )
+                            pixels = display_error(error, error_scale)
+                            resampling = Image.Resampling.LANCZOS
+                        elif kind == "gate":
+                            pixels = display_gate(source_pair[eye, 0])
+                            resampling = Image.Resampling.LANCZOS
+                        else:
+                            pixels = display_mask(source_pair[eye, 0])
+                            resampling = Image.Resampling.NEAREST
+                        image = Image.fromarray(pixels).resize(
+                            (eye_w, eye_h), resampling
                         )
                         canvas.paste(image, (x + eye * (eye_w + 8), y))
                         draw.text(
@@ -1975,8 +2142,18 @@ def visualize(root: Path, legacy: Path) -> Path:
                             fill=(65, 74, 90),
                         )
                 row_index += 1
+    legend_x = 24
+    legend_y = height - 37
+    gradient = _heatmap(np.linspace(0.0, 1.0, 240, dtype=np.float32)[None])
+    canvas.paste(Image.fromarray(gradient).resize((240, 14)), (legend_x, legend_y))
     draw.text(
-        (24, height - 34),
+        (legend_x + 250, legend_y - 2),
+        f"error heatmap: 0 → global p99 {error_scale:.5g} linear HDR",
+        font=small_font,
+        fill=(65, 74, 90),
+    )
+    draw.text(
+        (1000, height - 39),
         "Display only: exposure 1.0561335242 · Reinhard · linear-to-sRGB. Metrics use unmodified linear HDR.",
         font=body_font,
         fill=(90, 99, 116),
@@ -1986,10 +2163,13 @@ def visualize(root: Path, legacy: Path) -> Path:
     write_json(
         root / "visuals" / "visuals_manifest.json",
         {
-            "schema": "tauray.stereo-oidn.causal-visuals.v1",
+            "schema": "tauray.stereo-oidn.causal-visuals.v2",
             "overall": file_record(overall),
             "causal": file_record(destination),
             "source_overall": file_record(source_overall),
+            "causal_inputs": file_record(archive_path),
+            "causal_columns": [column[0] for column in columns],
+            "error_heatmap_global_p99_linear_hdr": error_scale,
             "display": {
                 "exposure": EXPOSURE,
                 "tonemap": "reinhard-x-over-one-plus-x",

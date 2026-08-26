@@ -195,6 +195,7 @@ def test_intervention_part_round_trip_validates_provenance(tmp_path: Path) -> No
         dataset_sha256="dataset",
         analysis_sha256="analysis",
         expected_rows=1,
+        expected_visual_keys=frozenset(visuals),
     )
     assert loaded is not None
     loaded_rows, loaded_visuals, loaded_analysis = loaded
@@ -213,6 +214,21 @@ def test_intervention_part_round_trip_validates_provenance(tmp_path: Path) -> No
             dataset_sha256="dataset",
             analysis_sha256="analysis",
             expected_rows=1,
+            expected_visual_keys=frozenset(visuals),
+        )
+        is None
+    )
+    assert (
+        reporter.load_intervention_part(
+            json_path,
+            npz_path,
+            model_id="decision",
+            sample_id="sample",
+            checkpoint_sha256="checkpoint",
+            dataset_sha256="dataset",
+            analysis_sha256="analysis",
+            expected_rows=1,
+            expected_visual_keys=frozenset(),
         )
         is None
     )
@@ -232,3 +248,34 @@ def test_debug_compaction_keeps_only_cpu_metric_tensors() -> None:
     assert compact["gate"].device.type == "cpu"
     assert compact["valid_mask"].device.type == "cpu"
     assert reporter.debug_metrics(compact, 0) == reporter.debug_metrics(debug, 0)
+    gate_visual = reporter.debug_visual_array(compact, "gate")
+    assert gate_visual.shape == (2, 1, 7, 9)
+    assert gate_visual.dtype == np.float16
+
+
+def test_center_visual_contract_includes_error_support_maps() -> None:
+    record = {"scene": "kitchen-center", "reuse": "off"}
+    keys = reporter.intervention_visual_keys("decision", record)
+    assert keys == {
+        "decision|off|correct",
+        "decision|off|target-only",
+        "decision|off|content-shuffle",
+        "decision|off|geometry-shuffle",
+        "decision|off|gate",
+        "decision|off|valid-mask",
+        "decision|off|reference",
+    }
+    assert not reporter.intervention_visual_keys(
+        "decision", {"scene": "kitchen-left", "reuse": "off"}
+    )
+
+
+def test_causal_visual_color_maps_are_uint8_rgb() -> None:
+    value = np.linspace(0.0, 1.0, 20, dtype=np.float32).reshape(4, 5)
+    for image in (
+        reporter.display_error(value, 1.0),
+        reporter.display_gate(value),
+        reporter.display_mask(value),
+    ):
+        assert image.shape == (4, 5, 3)
+        assert image.dtype == np.uint8
