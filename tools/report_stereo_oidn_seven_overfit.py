@@ -8,13 +8,23 @@ import hashlib
 import json
 import math
 import shutil
-from collections import defaultdict
+import site
+import sys
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 import numpy as np
 import torch
-from PIL import Image, ImageDraw, ImageFont
+
+# The project venv intentionally locks only training dependencies.  Codex's
+# local Python base runtime carries Pillow for artifact rendering; append its
+# site-packages only when Pillow is absent so the venv's NumPy/Torch remain the
+# authoritative scientific stack.
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ModuleNotFoundError:
+    site.addsitedir(str(Path(sys.base_prefix) / "Lib" / "site-packages"))
+    from PIL import Image, ImageDraw, ImageFont
 from torch.utils.data import DataLoader
 
 from stereo_oidn.dataset import DatasetFields, StereoDataset, stereo_collate_torch
@@ -231,6 +241,134 @@ def predict(root: Path, source: Path, dataset_manifest: Path) -> None:
         encoding="utf-8",
     )
     print(destination, flush=True)
+
+
+def diagnose_source_intervention(
+    root: Path, source: Path, dataset_manifest: Path
+) -> Path:
+    """Measure true cross-eye dependence while holding the target eye fixed."""
+
+    device = torch.device("cuda")
+    rows: list[dict[str, Any]] = []
+    aggregates: list[dict[str, Any]] = []
+    for model_id in SEVEN_MODELS:
+        checkpoint = checkpoint_path(root, source, model_id)
+        state, metadata = load_checkpoint(checkpoint)
+        model, _ = build_model(model_id)
+        model.load_state_dict(state, strict=True)
+        model.to(device).eval()
+        fields = DatasetFields(
+            static=frozenset({"target"}),
+            geometry=frozenset(MODEL_GEOMETRY_FIELDS[model_id]),
+            sample=frozenset({"color", "albedo", "normal"}),
+        )
+        dataset = StereoDataset(
+            dataset_manifest,
+            split="train",
+            verify_hashes=False,
+            fields=fields,
+        )
+        loader = DataLoader(
+            dataset,
+            batch_size=1,
+            shuffle=False,
+            num_workers=0,
+            collate_fn=stereo_collate_torch,
+        )
+        with torch.inference_mode():
+            for batch in loader:
+                value, geometry, _ = _evaluation_model_tensors(
+                    batch,
+                    model_id,
+                    device,
+                    metadata.get("input_contract"),
+                )
+                baseline = forward_model(
+                    model,
+                    model_id,
+                    value,
+                    geometry,
+                    return_debug=False,
+                    input_contract=metadata.get("input_contract"),
+                )
+                for target_eye, eye_name in enumerate(("left", "right")):
+                    source_eye = 1 - target_eye
+                    intervened = value.clone()
+                    intervened[:, source_eye].zero_()
+                    changed = forward_model(
+                        model,
+                        model_id,
+                        intervened,
+                        geometry,
+                        return_debug=False,
+                        input_contract=metadata.get("input_contract"),
+                    )
+                    difference = (
+                        changed[:, target_eye] - baseline[:, target_eye]
+                    ).double()
+                    base_value = baseline[:, target_eye].double()
+                    mse = float(torch.mean(difference * difference).cpu())
+                    rmse = math.sqrt(mse)
+                    base_rms = float(
+                        torch.sqrt(torch.mean(base_value * base_value)).cpu()
+                    )
+                    rows.append(
+                        {
+                            "model_id": model_id,
+                            "sample_id": str(batch["sample_id"][0]),
+                            "scene": str(batch["scene"][0]),
+                            "reuse": str(batch["reuse"][0]),
+                            "target_eye": eye_name,
+                            "intervention": "zero_opposite_eye_normalized_features",
+                            "mean_abs": float(torch.mean(torch.abs(difference)).cpu()),
+                            "rmse": rmse,
+                            "max_abs": float(torch.max(torch.abs(difference)).cpu()),
+                            "relative_rmse": rmse / max(base_rms, 1.0e-12),
+                        }
+                    )
+        model_rows = [row for row in rows if row["model_id"] == model_id]
+        aggregates.append(
+            {
+                "model_id": model_id,
+                "target_eyes": len(model_rows),
+                "mean_abs": float(
+                    np.mean([float(row["mean_abs"]) for row in model_rows])
+                ),
+                "rmse": float(np.mean([float(row["rmse"]) for row in model_rows])),
+                "max_abs": float(
+                    np.max([float(row["max_abs"]) for row in model_rows])
+                ),
+                "relative_rmse": float(
+                    np.mean([float(row["relative_rmse"]) for row in model_rows])
+                ),
+            }
+        )
+        print(f"SOURCE INTERVENTION {model_id}", flush=True)
+        del loader, dataset, model
+        torch.cuda.empty_cache()
+
+    evaluation = root / "evaluation"
+    csv_path = evaluation / "source-intervention.csv"
+    _write_csv(csv_path, rows)
+    report = {
+        "schema": "tauray.stereo-oidn.source-intervention.v1",
+        "definition": (
+            "For each target eye, hold its normalized 9-channel input and all "
+            "geometry fixed, zero the opposite eye input, and compare the "
+            "target-eye linear-HDR output with the unmodified forward pass."
+        ),
+        "checkpoint_selection": "best full-six-sample reconstruction loss",
+        "aggregates": aggregates,
+        "rows": rows,
+        "artifact": file_record(csv_path),
+    }
+    destination = evaluation / "source-intervention.json"
+    destination.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    print(destination, flush=True)
+    return destination
 
 
 def _method_archive(root: Path, method_id: str) -> tuple[Path, str]:
@@ -490,13 +628,32 @@ def summarize(root: Path, dataset_manifest: Path) -> None:
                 row[name] = _mean_numeric(selected, name)
             internal_id = "no-denoise" if method_id == "noisy" else method_id
             internal_row = internal.get((internal_id, reuse), {})
+            if not internal_row and reuse == "all":
+                internal_parts = [
+                    internal.get((internal_id, value), {})
+                    for value in ("off", "on")
+                ]
+                if all(internal_parts):
+                    internal_row = {
+                        name: float(
+                            np.mean([float(part[name]) for part in internal_parts])
+                        )
+                        for name in internal_parts[0]
+                        if all(
+                            name in part
+                            and isinstance(part[name], (int, float))
+                            for part in internal_parts
+                        )
+                    }
             for name in (
                 "swap_error",
                 "gate_mean",
                 "gate_p95",
                 "gate_open_fraction",
-                "best_hard_route_mse",
-                "route_oracle_gain",
+                "decision_best_hard_route_mse",
+                "decision_best_hard_route_delta_mse",
+                "inference_ms",
+                "peak_vram_mb",
             ):
                 row[name] = float(internal_row.get(name, float("nan")))
             aggregates.append(row)
@@ -877,7 +1034,8 @@ def visualize(root: Path) -> Path:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "command", choices=("predict", "summarize", "visualize", "all")
+        "command",
+        choices=("predict", "diagnose", "summarize", "visualize", "all"),
     )
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
@@ -892,6 +1050,8 @@ def main() -> None:
     dataset = args.dataset.resolve()
     if args.command in {"predict", "all"}:
         predict(root, source, dataset)
+    if args.command in {"diagnose", "all"}:
+        diagnose_source_intervention(root, source, dataset)
     if args.command in {"summarize", "all"}:
         summarize(root, dataset)
     if args.command in {"visualize", "all"}:
