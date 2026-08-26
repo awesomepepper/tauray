@@ -33,6 +33,7 @@ from stereo_oidn.dataset import (
     stereo_collate_torch,
 )
 from stereo_oidn.evaluate import (
+    METRIC_GEOMETRY_FIELDS,
     MODEL_GEOMETRY_FIELDS,
     _evaluation_model_tensors,
     ms_ssim_numpy,
@@ -88,7 +89,7 @@ DEFAULT_DATASET = Path(
     r"G:\stereo-oidn-kitchen-720p-overfit\dataset\dataset_manifest.json"
 )
 EXPOSURE = 1.0561335242076801
-INTERVENTION_PART_SCHEMA = "tauray.stereo-oidn.causal-intervention-part.v1"
+INTERVENTION_PART_SCHEMA = "tauray.stereo-oidn.causal-intervention-part.v2"
 
 
 def sha256(path: Path) -> str:
@@ -220,7 +221,7 @@ def dataset_for_model(
     records = list(manifest["samples"])
     fields = DatasetFields(
         static=frozenset({"target"}),
-        geometry=frozenset(MODEL_GEOMETRY_FIELDS[model_id]),
+        geometry=causal_geometry_fields(model_id),
         sample=frozenset({"color", "albedo", "normal", "material"}),
     )
     dataset = StereoDataset(
@@ -230,6 +231,10 @@ def dataset_for_model(
         fields=fields,
     )
     return SampleCache(dataset, records), records
+
+
+def causal_geometry_fields(model_id: str) -> frozenset[str]:
+    return frozenset(MODEL_GEOMETRY_FIELDS[model_id] | METRIC_GEOMETRY_FIELDS)
 
 
 def collate(sample: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -471,6 +476,7 @@ def load_intervention_part(
     sample_id: str,
     checkpoint_sha256: str,
     dataset_sha256: str,
+    analysis_sha256: str,
     expected_rows: int,
 ) -> tuple[list[dict[str, Any]], dict[str, np.ndarray]] | None:
     if not json_path.is_file():
@@ -486,6 +492,7 @@ def load_intervention_part(
             or payload.get("sample_id") != sample_id
             or payload.get("checkpoint_sha256") != checkpoint_sha256
             or payload.get("dataset_sha256") != dataset_sha256
+            or payload.get("analysis_sha256") != analysis_sha256
             or int(payload.get("row_count", -1)) != expected_rows
             or len(rows) != expected_rows
         ):
@@ -516,6 +523,7 @@ def write_intervention_part(
     sample_id: str,
     checkpoint_sha256: str,
     dataset_sha256: str,
+    analysis_sha256: str,
     rows: Sequence[Mapping[str, Any]],
     visuals: Mapping[str, np.ndarray],
 ) -> None:
@@ -532,6 +540,7 @@ def write_intervention_part(
             "sample_id": sample_id,
             "checkpoint_sha256": checkpoint_sha256,
             "dataset_sha256": dataset_sha256,
+            "analysis_sha256": analysis_sha256,
             "row_count": len(rows),
             "rows": list(rows),
             "visual_archive": visual_archive,
@@ -595,6 +604,7 @@ def run_legacy_interventions(
     rows: list[dict[str, Any]] = []
     visual_predictions: dict[str, np.ndarray] = {}
     dataset_sha256 = sha256(dataset_manifest)
+    analysis_sha256 = sha256(Path(__file__).resolve())
     for model_id in SEVEN_MODELS:
         selected_checkpoint = checkpoint_path(root, legacy, model_id)
         checkpoint_sha256 = sha256(selected_checkpoint)
@@ -615,6 +625,7 @@ def run_legacy_interventions(
                 sample_id=sample_id,
                 checkpoint_sha256=checkpoint_sha256,
                 dataset_sha256=dataset_sha256,
+                analysis_sha256=analysis_sha256,
                 expected_rows=expected_rows,
             )
             if cached is not None:
@@ -958,6 +969,7 @@ def run_legacy_interventions(
                 sample_id=sample_id,
                 checkpoint_sha256=checkpoint_sha256,
                 dataset_sha256=dataset_sha256,
+                analysis_sha256=analysis_sha256,
                 rows=sample_rows,
                 visuals=sample_visuals,
             )

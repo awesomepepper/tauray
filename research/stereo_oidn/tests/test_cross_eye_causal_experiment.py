@@ -58,6 +58,13 @@ def test_causal_training_profiles_are_model_specific_and_paired() -> None:
     }
 
 
+def test_causal_dataset_always_loads_metric_geometry() -> None:
+    for model_id in reporter.SEVEN_MODELS:
+        fields = reporter.causal_geometry_fields(model_id)
+        assert reporter.METRIC_GEOMETRY_FIELDS <= fields
+        assert reporter.MODEL_GEOMETRY_FIELDS[model_id] <= fields
+
+
 def test_hierarchical_bootstrap_and_holm_are_deterministic() -> None:
     values = np.ones((3, 3, 4), dtype=np.float64) * 0.25
     first = reporter.bootstrap_hierarchical(values, replicates=200, seed=17)
@@ -175,6 +182,7 @@ def test_intervention_part_round_trip_validates_provenance(tmp_path: Path) -> No
         sample_id="sample",
         checkpoint_sha256="checkpoint",
         dataset_sha256="dataset",
+        analysis_sha256="analysis",
         rows=rows,
         visuals=visuals,
     )
@@ -185,6 +193,7 @@ def test_intervention_part_round_trip_validates_provenance(tmp_path: Path) -> No
         sample_id="sample",
         checkpoint_sha256="checkpoint",
         dataset_sha256="dataset",
+        analysis_sha256="analysis",
         expected_rows=1,
     )
     assert loaded is not None
@@ -201,6 +210,7 @@ def test_intervention_part_round_trip_validates_provenance(tmp_path: Path) -> No
             sample_id="sample",
             checkpoint_sha256="wrong-checkpoint",
             dataset_sha256="dataset",
+            analysis_sha256="analysis",
             expected_rows=1,
         )
         is None
