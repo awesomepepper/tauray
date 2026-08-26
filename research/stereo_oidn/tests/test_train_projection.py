@@ -32,6 +32,7 @@ from stereo_oidn.train import (
     build_model,
     regularize_geometry,
     training_dataset_fields,
+    training_cross_eye_modes,
     training_geometry_fields,
     train_model,
     validate_dataset_for_model,
@@ -84,6 +85,32 @@ def test_training_geometry_field_closure_is_minimal(model_id: str) -> None:
 def test_training_geometry_field_closure_rejects_unknown_model() -> None:
     with pytest.raises(PipelineError, match="unknown training model id"):
         training_geometry_fields("unknown")
+
+
+def test_training_cross_eye_modes_are_explicit_and_source_only_is_rejected() -> None:
+    assert training_cross_eye_modes("decision", None) == {
+        "decision": "stereo"
+    }
+    assert training_cross_eye_modes(
+        "decision-adapter-h4-centered-h8-h16-splat",
+        {
+            "decision": "target-only",
+            "adapter": "target-only",
+            "centered": "target-only",
+        },
+    ) == {
+        "decision": "target-only",
+        "adapter": "target-only",
+        "centered": "target-only",
+    }
+    with pytest.raises(PipelineError, match="inference-only"):
+        training_cross_eye_modes(
+            "centered-h8-h16-splat", {"centered": "source-only"}
+        )
+    with pytest.raises(PipelineError, match="inactive components"):
+        training_cross_eye_modes(
+            "decision", {"adapter": "target-only"}
+        )
 
 
 def test_single_path_model_config_remains_resume_compatible() -> None:

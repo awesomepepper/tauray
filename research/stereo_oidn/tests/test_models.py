@@ -32,12 +32,24 @@ from stereo_oidn.models import (
     OIDNBalancedUNet,
     StereoAdapterOIDN,
     compose_target_only,
+    normalize_cross_eye_modes,
 )
 from stereo_oidn.train import build_model
 from stereo_oidn.transfers import depth_aware_splat, warp_other_to_target
 
 
 torch.set_num_threads(1)
+
+
+CAUSAL_MODEL_IDS = (
+    "decision",
+    "adapter-h4",
+    "centered-h8-h16-splat",
+    "decision-adapter-h4",
+    "decision-centered-h8-h16-splat",
+    "adapter-h4-centered-h8-h16-splat",
+    "decision-adapter-h4-centered-h8-h16-splat",
+)
 
 
 def stereo_input(batch: int = 1, height: int = 32, width: int = 32):
@@ -791,6 +803,141 @@ def test_pu_and_stereo_losses_are_finite_and_differentiable():
     assert torch.isfinite(prediction.grad).all()
 
 
+def _activate_causal_model(model: torch.nn.Module) -> None:
+    generator = torch.Generator().manual_seed(319)
+    with torch.no_grad():
+        for name, parameter in model.named_parameters():
+            if name.endswith("stereo_strength"):
+                parameter.fill_(0.75)
+        if hasattr(model, "experts"):
+            for head in (
+                model.experts.full_head,
+                model.experts.half_head,
+                model.experts.quarter_head,
+            ):
+                head[-1].weight.normal_(std=0.02, generator=generator)
+                head[-1].bias.normal_(std=0.02, generator=generator)
+
+
+@pytest.mark.parametrize("model_id", CAUSAL_MODEL_IDS)
+def test_explicit_stereo_cross_eye_modes_preserve_default_graph(model_id: str):
+    model, _ = build_model(model_id)
+    _activate_causal_model(model)
+    model.eval()
+    value = stereo_input()
+    geometry = combination_geometry(model_id, value)
+    modes = {name: "stereo" for name in model_components(model_id)}
+    kwargs = combination_kwargs(model_id)
+    with torch.no_grad():
+        historical = model(value, geometry, gate_override=1.0, **kwargs)
+        explicit = model(
+            value,
+            geometry,
+            gate_override=1.0,
+            cross_eye_modes=modes,
+            **kwargs,
+        )
+    assert torch.equal(historical, explicit)
+
+
+@pytest.mark.parametrize("model_id", CAUSAL_MODEL_IDS)
+def test_target_only_modes_are_strictly_source_eye_invariant(model_id: str):
+    model, _ = build_model(model_id)
+    _activate_causal_model(model)
+    model.eval()
+    value = stereo_input()
+    geometry = combination_geometry(model_id, value)
+    modes = {name: "target-only" for name in model_components(model_id)}
+    kwargs = combination_kwargs(model_id)
+    with torch.no_grad():
+        baseline = model(
+            value,
+            geometry,
+            gate_override=1.0,
+            cross_eye_modes=modes,
+            **kwargs,
+        )
+        for target_eye in range(2):
+            altered = value.clone()
+            altered[:, 1 - target_eye].mul_(37.0).add_(11.0)
+            changed = model(
+                altered,
+                geometry,
+                gate_override=1.0,
+                cross_eye_modes=modes,
+                **kwargs,
+            )
+            assert torch.equal(changed[:, target_eye], baseline[:, target_eye])
+
+
+@pytest.mark.parametrize("model_id", CAUSAL_MODEL_IDS)
+def test_target_only_modes_keep_each_component_trainable(model_id: str):
+    torch.manual_seed(337)
+    model, _ = build_model(model_id)
+    _activate_causal_model(model)
+    value = stereo_input().requires_grad_(True)
+    geometry = combination_geometry(model_id, value)
+    modes = {name: "target-only" for name in model_components(model_id)}
+    output = model(
+        value,
+        geometry,
+        gate_override=1.0,
+        cross_eye_modes=modes,
+        **combination_kwargs(model_id),
+    )
+    output.square().mean().backward()
+    prefixes = {
+        "decision": ("experts.", "router."),
+        "adapter": ("source_projection.", "adapter."),
+        "centered": ("center_h8.", "center_h16."),
+    }
+    for component in model_components(model_id):
+        gradients = [
+            parameter.grad
+            for name, parameter in model.named_parameters()
+            if name.startswith(prefixes[component]) and parameter.grad is not None
+        ]
+        assert gradients, f"{model_id}/{component} received no gradients"
+        assert any(torch.count_nonzero(gradient) for gradient in gradients)
+
+
+@pytest.mark.parametrize("mode", ("target-only", "source-only"))
+def test_centered_causal_modes_are_eye_swap_equivariant(mode: str):
+    model = CenteredFeatureStereoOIDN()
+    _activate_causal_model(model)
+    model.eval()
+    value = stereo_input()
+    geometry = splat_geometry(value)
+    with torch.no_grad():
+        output = model(
+            value,
+            geometry,
+            route_mode="splat",
+            gate_override=1.0,
+            cross_eye_modes={"centered": mode},
+        )
+        swapped = model(
+            value.flip(1),
+            geometry.swapped(),
+            route_mode="splat",
+            gate_override=1.0,
+            cross_eye_modes={"centered": mode},
+        )
+    torch.testing.assert_close(swapped, output.flip(1), atol=2.0e-6, rtol=2.0e-6)
+
+
+def test_cross_eye_mode_validation_rejects_silent_misconfiguration():
+    assert normalize_cross_eye_modes(None, ("decision",)) == {
+        "decision": "stereo"
+    }
+    with pytest.raises(ValueError, match="inactive components"):
+        normalize_cross_eye_modes({"adapter": "target-only"}, ("decision",))
+    with pytest.raises(ValueError, match="inference-only"):
+        normalize_cross_eye_modes(
+            {"centered": "source-only"},
+            ("centered",),
+            allow_source_only=False,
+        )
 def test_pu2_matches_oidn_v251_reference_constants():
     # Values generated directly from OIDN v2.5.1 training/color.py in float64.
     samples = torch.tensor(

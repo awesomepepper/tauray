@@ -171,6 +171,7 @@ def main() -> None:
     parser.add_argument("--mono-checkpoint", required=True)
     parser.add_argument("--initial-weights", required=True)
     parser.add_argument("--stereo-strength", type=float, default=0.05)
+    parser.add_argument("--paired-initializer")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--repo", required=True)
     parser.add_argument("--resume")
@@ -192,6 +193,26 @@ def main() -> None:
     mono_initialization = validate_official_initialization_record(
         mono_metadata.get("initialization", {}), model_id="mono"
     )
+    paired_initializer = (
+        Path(args.paired_initializer).resolve()
+        if args.paired_initializer
+        else None
+    )
+    paired_state = None
+    paired_metadata: Mapping[str, object] | None = None
+    if paired_initializer is not None:
+        paired_state, loaded_metadata = load_checkpoint(paired_initializer)
+        paired_metadata = dict(loaded_metadata)
+        if paired_metadata.get("schema") != (
+            "tauray.stereo-oidn.causal-paired-initializer.v1"
+        ):
+            raise SystemExit("--paired-initializer has an unsupported schema")
+        if paired_metadata.get("model_id") != args.model_id:
+            raise SystemExit("--paired-initializer model_id does not match")
+        if int(paired_metadata.get("training_seed", -1)) != base_seed:
+            raise SystemExit("--paired-initializer training seed does not match")
+        if paired_metadata.get("mono_checkpoint_sha256") != sha256(mono_checkpoint):
+            raise SystemExit("--paired-initializer Mono checkpoint does not match")
 
     base_build_model = training.build_model
     base_apply_official = training.apply_official_mono_weights
@@ -208,6 +229,22 @@ def main() -> None:
             stereo_strength=args.stereo_strength,
             build_model=base_build_model,
         )
+        if paired_state is not None and paired_metadata is not None:
+            recorded_components = dict(
+                paired_metadata.get("canonical_components", {})
+            )
+            expected_hashes = {
+                name: record["sha256"] for name, record in canonical.items()
+            }
+            recorded_hashes = {
+                name: dict(record).get("sha256")
+                for name, record in recorded_components.items()
+            }
+            if recorded_hashes != expected_hashes:
+                raise RuntimeError(
+                    "paired initializer canonical component hashes do not match"
+                )
+            model.load_state_dict(paired_state, strict=True)
         config_record = dict(model_config)
         config_record["warm_start"] = {
             "mono_checkpoint": str(mono_checkpoint),
@@ -225,6 +262,11 @@ def main() -> None:
                 "finetuned_mono_checkpoint"
             ),
         }
+        if paired_initializer is not None:
+            config_record["warm_start"]["paired_initializer"] = {
+                "path": str(paired_initializer),
+                "sha256": sha256(paired_initializer),
+            }
         built_models.append(model)
         return model, config_record
 

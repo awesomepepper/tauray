@@ -181,6 +181,29 @@ def training_geometry_fields(model_id: str) -> frozenset[str]:
         raise PipelineError(f"unknown training model id: {model_id!r}") from error
 
 
+def training_cross_eye_modes(
+    model_id: str,
+    configured: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    """Return an explicit, resume-stable training intervention contract."""
+
+    if model_id not in MODEL_IDS:
+        raise PipelineError(f"unknown training model id: {model_id!r}")
+    from .models import normalize_cross_eye_modes
+
+    components = tuple(
+        name
+        for name in ("decision", "adapter", "centered")
+        if name in model_components(model_id)
+    )
+    try:
+        return normalize_cross_eye_modes(
+            configured, components, allow_source_only=False
+        )
+    except (TypeError, ValueError) as error:
+        raise PipelineError(f"invalid training.cross_eye_modes: {error}") from error
+
+
 def _archive_field_names(
     dataset_path: Path, record: Mapping[str, Any], scope: str
 ) -> frozenset[str]:
@@ -549,10 +572,13 @@ def _forward_network(
     geometry: Any,
     *,
     return_debug: bool = False,
+    network_kwargs: Mapping[str, Any] | None = None,
 ) -> Any:
     """Run the core in its native normalized-PU domain."""
 
     if model_id == "mono":
+        if network_kwargs:
+            raise PipelineError("mono forward does not accept stereo interventions")
         batch = value.shape[0]
         result = model(
             value.reshape(batch * 2, *value.shape[2:]),
@@ -562,10 +588,15 @@ def _forward_network(
             output, debug = result
             return output.reshape(batch, 2, *output.shape[1:]), debug
         return result.reshape(batch, 2, *result.shape[1:])
-    kwargs: dict[str, Any] = {"return_debug": return_debug}
+    kwargs: dict[str, Any] = dict(network_kwargs or {})
+    kwargs["return_debug"] = return_debug
     route_mode = centered_route_mode(model_id)
     if route_mode is not None:
-        kwargs["route_mode"] = route_mode
+        configured_route = kwargs.setdefault("route_mode", route_mode)
+        if configured_route != route_mode:
+            raise PipelineError(
+                f"checkpoint model {model_id!r} requires route_mode={route_mode!r}"
+            )
     result = model(value, geometry, **kwargs)
     return result
 
@@ -577,6 +608,7 @@ def _forward_network_aligned(
     geometry: Any,
     *,
     return_debug: bool = False,
+    network_kwargs: Mapping[str, Any] | None = None,
 ) -> Any:
     """Pad the public tensor/geometry contract, run the core, then crop it."""
 
@@ -596,6 +628,7 @@ def _forward_network_aligned(
         padded_value,
         padded_geometry,
         return_debug=return_debug,
+        network_kwargs=network_kwargs,
     )
     if return_debug:
         output, debug = result
@@ -632,13 +665,30 @@ def forward_model(
     *,
     return_debug: bool = False,
     input_contract: Mapping[str, Any] | None = None,
+    cross_eye_modes: Mapping[str, str] | None = None,
+    branch_gate_overrides: Mapping[str, Any] | None = None,
+    branch_enable_overrides: Mapping[str, Any] | None = None,
 ) -> Any:
     """Public linear-HDR forward; the core itself remains normalized PU2."""
 
     contract = dict(DEFAULT_INPUT_CONTRACT)
     contract.update(dict(input_contract or {}))
+    network_kwargs: dict[str, Any] = {}
+    if cross_eye_modes is not None:
+        network_kwargs["cross_eye_modes"] = dict(cross_eye_modes)
+    if branch_gate_overrides is not None:
+        network_kwargs["branch_gate_overrides"] = dict(branch_gate_overrides)
+    if branch_enable_overrides is not None:
+        network_kwargs["branch_enable_overrides"] = dict(
+            branch_enable_overrides
+        )
     result = _forward_network_aligned(
-        model, model_id, value, geometry, return_debug=return_debug
+        model,
+        model_id,
+        value,
+        geometry,
+        return_debug=return_debug,
+        network_kwargs=network_kwargs,
     )
     if return_debug:
         output, debug = result
@@ -880,6 +930,7 @@ def _loss_components(
     *,
     swap_training: bool,
     input_contract: Mapping[str, Any],
+    cross_eye_modes: Mapping[str, str] | None = None,
 ) -> tuple[Any, Mapping[str, Any]]:
     import torch.nn.functional as F
     from .losses import (
@@ -898,6 +949,11 @@ def _loss_components(
         value,
         geometry,
         return_debug=True,
+        network_kwargs=(
+            {"cross_eye_modes": cross_eye_modes}
+            if cross_eye_modes
+            else None
+        ),
     )
     prediction = decode_model_output(prediction_pu, input_contract)
     swapped = None
@@ -908,6 +964,11 @@ def _loss_components(
             value.flip(1),
             geometry.swapped(),
             return_debug=False,
+            network_kwargs=(
+                {"cross_eye_modes": cross_eye_modes}
+                if cross_eye_modes
+                else None
+            ),
         )
         swapped = decode_model_output(swapped_pu, input_contract)
     mono_output_pu = debug.get("mono") if isinstance(debug, Mapping) else None
@@ -1015,6 +1076,15 @@ def train_model(
     config = read_json(config_source)
     training = dict(config.get("training", config))
     selected_model = str(model_id or training.get("model_id", "mono"))
+    configured_cross_eye_modes = training.get("cross_eye_modes")
+    if configured_cross_eye_modes is not None and not isinstance(
+        configured_cross_eye_modes, Mapping
+    ):
+        raise PipelineError("training.cross_eye_modes must be a mapping")
+    cross_eye_modes = training_cross_eye_modes(
+        selected_model, configured_cross_eye_modes
+    )
+    seed = int(training.get("seed", 20260824))
     verify_hashes = training.get("verify_hashes", True)
     if verify_hashes is not True:
         raise PipelineError(
@@ -1095,6 +1165,17 @@ def train_model(
             raise PipelineError("resume checkpoint dataset manifest hash does not match")
         if dict(metadata.get("input_contract", {})) != input_contract:
             raise PipelineError("resume checkpoint input contract does not match")
+        recorded_cross_eye_modes = metadata.get("cross_eye_modes")
+        if recorded_cross_eye_modes is not None and not isinstance(
+            recorded_cross_eye_modes, Mapping
+        ):
+            raise PipelineError("resume checkpoint cross-eye modes are invalid")
+        if training_cross_eye_modes(
+            selected_model, recorded_cross_eye_modes
+        ) != cross_eye_modes:
+            raise PipelineError("resume checkpoint cross-eye modes do not match")
+        if int(metadata.get("training_seed", seed)) != seed:
+            raise PipelineError("resume checkpoint training seed does not match")
         resume_metadata = dict(metadata)
         start_epoch = int(resume_metadata.get("epoch", -1)) + 1
         history = list(resume_metadata.get("history", []))
@@ -1126,12 +1207,23 @@ def train_model(
             "PyTorch is required for training. Install with: "
             "pip install -e '.[train]'"
         ) from error
-    seed = int(training.get("seed", 20260824))
     _set_seed(seed, torch)
     selected_device = torch.device(
         device or training.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
     )
     model, model_config = build_model(selected_model)
+    if resume_metadata is not None:
+        recorded_model_config_sha256 = resume_metadata.get(
+            "model_config_sha256"
+        )
+        if (
+            recorded_model_config_sha256 is not None
+            and recorded_model_config_sha256 != sha256_json(model_config)
+        ):
+            raise PipelineError(
+                "resume checkpoint model/Mono/canonical initialization contract "
+                "does not match"
+            )
     if resume is None:
         initialization = validate_official_initialization_record(
             apply_official_mono_weights(model, requested_initial_weights),
@@ -1235,6 +1327,17 @@ def train_model(
             raise PipelineError("resume training-state dataset hash does not match")
         if training_metadata.get("input_contract_sha256") != sha256_json(input_contract):
             raise PipelineError("resume training-state input contract does not match")
+        companion_cross_eye_modes = training_metadata.get("cross_eye_modes")
+        if companion_cross_eye_modes is not None and not isinstance(
+            companion_cross_eye_modes, Mapping
+        ):
+            raise PipelineError("resume training-state cross-eye modes are invalid")
+        if training_cross_eye_modes(
+            selected_model, companion_cross_eye_modes
+        ) != cross_eye_modes:
+            raise PipelineError("resume training-state cross-eye modes do not match")
+        if int(training_metadata.get("training_seed", seed)) != seed:
+            raise PipelineError("resume training-state seed does not match")
         if training_metadata.get("dataset_projection") != dataset_projection:
             raise PipelineError("resume training-state dataset projection does not match")
         companion_initialization = training_metadata.get("initialization")
@@ -1283,6 +1386,8 @@ def train_model(
                 "model_id": selected_model,
                 "dataset_manifest_sha256": dataset_record["sha256"],
                 "input_contract_sha256": sha256_json(input_contract),
+                "cross_eye_modes": cross_eye_modes,
+                "training_seed": seed,
                 "dataset_verification": dataset_verification,
                 "dataset_projection": dataset_projection,
                 "initialization": initialization,
@@ -1305,6 +1410,8 @@ def train_model(
             "weights_only": True,
             "input_contract": input_contract,
             "input_contract_sha256": sha256_json(input_contract),
+            "cross_eye_modes": cross_eye_modes,
+            "training_seed": seed,
             "geometry_regularization": {
                 "cross_eye_dropout_probability": dropout_probability,
                 "mask_erosion_radius": erosion_radius,
@@ -1348,6 +1455,7 @@ def train_model(
                     geometry,
                     swap_training=swap_training and optimize,
                     input_contract=input_contract,
+                    cross_eye_modes=cross_eye_modes,
                 )
                 if optimize:
                     components["total"].backward()
@@ -1383,6 +1491,8 @@ def train_model(
                 "model_id": selected_model,
                 "model_config": model_config,
                 "input_contract": input_contract,
+                "cross_eye_modes": cross_eye_modes,
+                "training_seed": seed,
                 "output_contract": {
                     "domain": "linear_hdr",
                     "training_loss": input_contract["loss_domain"],
@@ -1417,6 +1527,7 @@ __all__ = [
     "resolve_checkpoint_model_id",
     "resolve_model_output_root",
     "training_dataset_fields",
+    "training_cross_eye_modes",
     "training_geometry_fields",
     "train_model",
     "validate_dataset_for_model",

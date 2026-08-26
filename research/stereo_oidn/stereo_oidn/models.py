@@ -30,8 +30,56 @@ from .transfers import (
     depth_aware_splat,
     gather_center_to_eyes,
     gather_eyes_to_center,
+    masked_grid_sample,
     warp_other_to_target,
 )
+
+
+CROSS_EYE_MODE_OPTIONS = {
+    "decision": frozenset({"stereo", "target-only"}),
+    "adapter": frozenset({"stereo", "target-only"}),
+    "centered": frozenset({"stereo", "target-only", "source-only"}),
+}
+
+
+def normalize_cross_eye_modes(
+    cross_eye_modes: Optional[Mapping[str, str]],
+    components: Tuple[str, ...],
+    *,
+    allow_source_only: bool = True,
+) -> Dict[str, str]:
+    """Validate and materialize the per-branch causal intervention contract.
+
+    An omitted mapping is deliberately identical to the historical stereo
+    graph.  Unknown/inactive keys are rejected so a misspelled intervention
+    can never silently become a normal stereo forward.
+    """
+
+    if cross_eye_modes is None:
+        supplied: Dict[str, str] = {}
+    elif isinstance(cross_eye_modes, Mapping):
+        supplied = {str(name): str(mode) for name, mode in cross_eye_modes.items()}
+    else:
+        raise TypeError("cross_eye_modes must be a mapping or None")
+    active = frozenset(components)
+    unknown = sorted(set(supplied).difference(active))
+    if unknown:
+        raise ValueError(
+            "cross_eye_modes contains inactive components: " + ", ".join(unknown)
+        )
+    result: Dict[str, str] = {}
+    for component in components:
+        mode = supplied.get(component, "stereo")
+        allowed = CROSS_EYE_MODE_OPTIONS[component]
+        if mode not in allowed:
+            raise ValueError(
+                f"invalid {component} cross-eye mode {mode!r}; expected one of "
+                f"{sorted(allowed)}"
+            )
+        if mode == "source-only" and not allow_source_only:
+            raise ValueError("source-only centered mode is inference-only")
+        result[component] = mode
+    return result
 
 
 def _flatten_eyes(value: Tensor) -> Tensor:
@@ -396,9 +444,13 @@ class DecisionRoutingStereoOIDN(StereoModelBase):
         geometry: Any = None,
         *,
         gate_override: Optional[float | Tensor] = None,
+        cross_eye_modes: Optional[Mapping[str, str]] = None,
         return_debug: bool = False,
     ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
         validate_stereo_tensor(value, channels=9)
+        cross_eye_mode = normalize_cross_eye_modes(
+            cross_eye_modes, ("decision",)
+        )["decision"]
         batch, _, _, height, width = value.shape
         encoded = self.encode_stereo(value)
         base, decoded = self.decode_stereo(encoded)
@@ -416,13 +468,18 @@ class DecisionRoutingStereoOIDN(StereoModelBase):
 
         grid = get_geometry_field(geometry, "target_to_source_grid")
         geometry_mask = get_geometry_field(geometry, "target_to_source_mask")
-        route_warped, valid = warp_other_to_target(
+        stereo_route_warped, valid = warp_other_to_target(
             route_native, grid, geometry_mask, target_size=(height, width)
         )
         valid = valid * _stereo_allow_mask(geometry, route_native)
-        route_warped = route_warped / route_warped.sum(
+        stereo_route_warped = stereo_route_warped / stereo_route_warped.sum(
             dim=2, keepdim=True
         ).clamp_min(1.0e-8)
+        route_warped = (
+            stereo_route_warped
+            if cross_eye_mode == "stereo"
+            else route_native
+        )
 
         raw_gate_flat, gate_flat = self.gate(
             _flatten_eyes(route_native),
@@ -445,6 +502,7 @@ class DecisionRoutingStereoOIDN(StereoModelBase):
             return output
         return output, {
             "path": "decision",
+            "cross_eye_mode": cross_eye_mode,
             "base": base,
             "mono": mono_output,
             "target_experts": target_experts,
@@ -452,6 +510,7 @@ class DecisionRoutingStereoOIDN(StereoModelBase):
                 batch, 2, self.expert_count, height, width
             ),
             "route_native": route_native,
+            "route_warped_stereo": stereo_route_warped,
             "route_warped": route_warped,
             "route_fused": route_fused,
             "gate_raw": raw_gate,
@@ -513,9 +572,13 @@ class StereoAdapterOIDN(StereoModelBase):
         geometry: Any = None,
         *,
         gate_override: Optional[float | Tensor] = None,
+        cross_eye_modes: Optional[Mapping[str, str]] = None,
         return_debug: bool = False,
     ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
         validate_stereo_tensor(value, channels=9)
+        cross_eye_mode = normalize_cross_eye_modes(
+            cross_eye_modes, ("adapter",)
+        )["adapter"]
         batch = value.shape[0]
         encoded = self.encode_stereo(value)
         mono_output, _ = self.decode_stereo(encoded)
@@ -530,7 +593,7 @@ class StereoAdapterOIDN(StereoModelBase):
         geometry_mask = get_geometry_field(
             geometry, "target_to_source_mask", scale=4
         )
-        transferred, valid = warp_other_to_target(
+        stereo_transferred, valid = warp_other_to_target(
             projected_source,
             grid,
             geometry_mask,
@@ -538,6 +601,11 @@ class StereoAdapterOIDN(StereoModelBase):
         )
         valid = valid * _stereo_allow_mask(
             geometry, pre_adapter, scale=4
+        )
+        transferred = (
+            stereo_transferred
+            if cross_eye_mode == "stereo"
+            else projected_source
         )
         adapted_flat, residual_flat, raw_gate_flat, gate_flat = self.adapter(
             _flatten_eyes(pre_adapter),
@@ -577,9 +645,11 @@ class StereoAdapterOIDN(StereoModelBase):
             return output
         return output, {
             "path": "adapter-h4",
+            "cross_eye_mode": cross_eye_mode,
             "mono": mono_output,
             "pre_adapter": pre_adapter,
             "projected_source": projected_source,
+            "warped_pre_adapter_stereo": stereo_transferred,
             "warped_pre_adapter": transferred,
             "adapter_residual": residual,
             "adapter_feature": adapted,
@@ -727,21 +797,121 @@ class CenterLevel(nn.Module):
             "splat_depth": depth,
         }
 
+    def _route_splat_per_target(
+        self,
+        features: Tensor,
+        geometry: Any,
+        cross_eye_mode: str,
+    ) -> Tuple[Tensor, Tensor, Mapping[str, Any]]:
+        """Build one independent center latent for each target eye.
+
+        ``target-only`` routes eye i into the center used by target i;
+        ``source-only`` routes eye 1-i.  Keeping the target dimension explicit
+        prevents either depth winner pass from observing both eyes.
+        """
+
+        grid = get_geometry_field(
+            geometry, "eye_to_center_splat", scale=self.scale
+        )
+        depth = get_geometry_field(geometry, "depth", scale=self.scale)
+        if grid is None or depth is None:
+            raise KeyError("splat centering requires eye_to_center_splat and depth")
+        mask = get_geometry_field(
+            geometry, "eye_to_center_splat_mask", scale=self.scale
+        )
+        size = features.shape[-2:]
+        grid = resize_grid(grid, size)
+        depth = resize_depth(depth, size)
+        if mask is not None:
+            mask = resize_mask(mask, size)
+        source_indices = (0, 1) if cross_eye_mode == "target-only" else (1, 0)
+        routed_values = []
+        routed_validity = []
+        for source_eye in source_indices:
+            eye_mask = None if mask is None else mask[:, source_eye]
+            routed, valid = depth_aware_splat(
+                features[:, source_eye],
+                grid[:, source_eye],
+                depth[:, source_eye],
+                eye_mask,
+                output_size=size,
+            )
+            routed_values.append(routed)
+            routed_validity.append(valid)
+        routed_per_target = torch.stack(routed_values, dim=1)
+        valid_per_target = torch.stack(routed_validity, dim=1)
+        batch = features.shape[0]
+        center_flat, routed_before_refine_flat = self.refine.splat_forward(
+            _flatten_eyes(routed_per_target),
+            _flatten_eyes(valid_per_target),
+        )
+        center = _unflatten_eyes(center_flat, batch)
+        routed_before_refine = _unflatten_eyes(
+            routed_before_refine_flat, batch
+        )
+        return center, valid_per_target, {
+            "center_routed": routed_before_refine,
+            "splat_grid": grid,
+            "splat_depth": depth,
+            "source_eye_for_target": source_indices,
+        }
+
+    @staticmethod
+    def _return_per_target(
+        center: Tensor,
+        center_valid: Tensor,
+        return_grid: Tensor,
+        return_mask: Tensor,
+        size: Tuple[int, int],
+    ) -> Tuple[Tensor, Tensor]:
+        grid = resize_grid(return_grid, size)
+        mask = resize_mask(return_mask, size)
+        returned = []
+        validity = []
+        for target_eye in range(2):
+            eye_returned, geometric_valid = masked_grid_sample(
+                center[:, target_eye],
+                grid[:, target_eye],
+                mask[:, target_eye],
+            )
+            returned_center_valid, _ = masked_grid_sample(
+                center_valid[:, target_eye],
+                grid[:, target_eye],
+                mask[:, target_eye],
+            )
+            returned.append(eye_returned)
+            validity.append(
+                geometric_valid * returned_center_valid.clamp(0.0, 1.0)
+            )
+        return torch.stack(returned, dim=1), torch.stack(validity, dim=1)
+
     def forward(
         self,
         features: Tensor,
         geometry: Any,
         route_mode: str,
         gate_override: Optional[float | Tensor],
+        cross_eye_mode: str = "stereo",
     ) -> Tuple[Tensor, Tensor, Mapping[str, Any]]:
         if route_mode == "exact":
+            if cross_eye_mode != "stereo":
+                raise ValueError(
+                    "target/source-only centered interventions require splat routing"
+                )
             center, center_valid, route_debug = self._route_exact(
                 features, geometry
             )
         elif route_mode == "splat":
-            center, center_valid, route_debug = self._route_splat(
-                features, geometry
-            )
+            if cross_eye_mode == "stereo":
+                center, center_valid, route_debug = self._route_splat(
+                    features, geometry
+                )
+            elif cross_eye_mode in {"target-only", "source-only"}:
+                center, center_valid, route_debug = self._route_splat_per_target(
+                    features, geometry, cross_eye_mode
+                )
+            else:
+                raise ValueError(f"invalid centered cross-eye mode {cross_eye_mode!r}")
         else:
             raise ValueError("route_mode must be 'exact' or 'splat'")
 
@@ -757,19 +927,30 @@ class CenterLevel(nn.Module):
                 "center_to_eye_mask; refusing a silent mono fallback"
             )
 
-        returned, returned_valid = gather_center_to_eyes(
-            center,
-            return_grid,
-            return_mask,
-            eye_size=features.shape[-2:],
-        )
-        returned_center_valid, _ = gather_center_to_eyes(
-            center_valid,
-            return_grid,
-            return_mask,
-            eye_size=features.shape[-2:],
-        )
-        returned_valid = returned_valid * returned_center_valid.clamp(0.0, 1.0)
+        if center.ndim == 4:
+            returned, returned_valid = gather_center_to_eyes(
+                center,
+                return_grid,
+                return_mask,
+                eye_size=features.shape[-2:],
+            )
+            returned_center_valid, _ = gather_center_to_eyes(
+                center_valid,
+                return_grid,
+                return_mask,
+                eye_size=features.shape[-2:],
+            )
+            returned_valid = (
+                returned_valid * returned_center_valid.clamp(0.0, 1.0)
+            )
+        else:
+            returned, returned_valid = self._return_per_target(
+                center,
+                center_valid,
+                return_grid,
+                return_mask,
+                features.shape[-2:],
+            )
         returned_valid = returned_valid * _stereo_allow_mask(
             geometry, features, scale=self.scale
         )
@@ -786,6 +967,7 @@ class CenterLevel(nn.Module):
         gate = _unflatten_eyes(gate_flat, batch)
         return adapted, returned_valid, {
             **route_debug,
+            "cross_eye_mode": cross_eye_mode,
             "center": center,
             "center_valid": center_valid,
             "returned_center": returned,
@@ -820,9 +1002,13 @@ class CenteredFeatureStereoOIDN(StereoModelBase):
         *,
         route_mode: str = "auto",
         gate_override: Optional[float | Tensor] = None,
+        cross_eye_modes: Optional[Mapping[str, str]] = None,
         return_debug: bool = False,
     ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
         validate_stereo_tensor(value, channels=9)
+        cross_eye_mode = normalize_cross_eye_modes(
+            cross_eye_modes, ("centered",)
+        )["centered"]
         encoded = self.encode_stereo(value)
         mono_output, _ = self.decode_stereo(encoded)
         selected = self._select_route_mode(geometry, route_mode)
@@ -832,6 +1018,7 @@ class CenteredFeatureStereoOIDN(StereoModelBase):
                 return mono_output, {
                     "path": "centered-h8-h16",
                     "route_mode": "none",
+                    "cross_eye_mode": cross_eye_mode,
                     "mono": mono_output,
                     "gate": zero,
                     "valid_mask": zero,
@@ -840,10 +1027,18 @@ class CenteredFeatureStereoOIDN(StereoModelBase):
 
         adapted = dict(encoded)
         adapted_h16, valid_h16, debug_h16 = self.center_h16(
-            encoded["h16"], geometry, selected, gate_override
+            encoded["h16"],
+            geometry,
+            selected,
+            gate_override,
+            cross_eye_mode,
         )
         adapted_h8, valid_h8, debug_h8 = self.center_h8(
-            encoded["h8"], geometry, selected, gate_override
+            encoded["h8"],
+            geometry,
+            selected,
+            gate_override,
+            cross_eye_mode,
         )
         adapted["h16"] = adapted_h16
         adapted["h8"] = adapted_h8
@@ -886,6 +1081,7 @@ class CenteredFeatureStereoOIDN(StereoModelBase):
         return output, {
             "path": "centered-h8-h16",
             "route_mode": selected,
+            "cross_eye_mode": cross_eye_mode,
             "mono": mono_output,
             "pre_center_h8": encoded["h8"],
             "pre_center_h16": encoded["h16"],
@@ -1003,6 +1199,7 @@ class ComposedStereoOIDN(StereoModelBase):
         gate_override: Optional[float | Tensor],
         branch_enable: float | Tensor,
         output_size: Tuple[int, int],
+        cross_eye_mode: str,
     ) -> Tuple[Dict[str, Tensor], Mapping[str, Any]]:
         batch = native["pool2"].shape[0]
         # Both directions read the same immutable pre-adapter snapshot.
@@ -1014,13 +1211,18 @@ class ComposedStereoOIDN(StereoModelBase):
         geometry_mask = get_geometry_field(
             geometry, "target_to_source_mask", scale=4
         )
-        transferred, valid = warp_other_to_target(
+        stereo_transferred, valid = warp_other_to_target(
             projected_source,
             grid,
             geometry_mask,
             target_size=pre_adapter.shape[-2:],
         )
         valid = valid * _stereo_allow_mask(geometry, pre_adapter, scale=4)
+        transferred = (
+            stereo_transferred
+            if cross_eye_mode == "stereo"
+            else projected_source
+        )
         adapted_flat, residual_flat, raw_gate_flat, gate_flat = self.adapter(
             _flatten_eyes(pre_adapter),
             _flatten_eyes(transferred),
@@ -1042,8 +1244,10 @@ class ComposedStereoOIDN(StereoModelBase):
             batch,
         )
         return encoded, {
+            "cross_eye_mode": cross_eye_mode,
             "pre_adapter": pre_adapter,
             "projected_source": projected_source,
+            "warped_pre_adapter_stereo": stereo_transferred,
             "warped_pre_adapter": transferred,
             "adapter_feature_native": adapted_native,
             "adapter_residual": residual,
@@ -1066,6 +1270,7 @@ class ComposedStereoOIDN(StereoModelBase):
         gate_override: Optional[float | Tensor],
         branch_enable: float | Tensor,
         output_size: Tuple[int, int],
+        cross_eye_mode: str,
     ) -> Tuple[Dict[str, Tensor], Mapping[str, Any]]:
         selected = CenteredFeatureStereoOIDN._select_route_mode(
             geometry, route_mode
@@ -1077,6 +1282,7 @@ class ComposedStereoOIDN(StereoModelBase):
             )
             return dict(candidate), {
                 "route_mode": "none",
+                "cross_eye_mode": cross_eye_mode,
                 "gate": zero,
                 "valid_mask": zero,
             }
@@ -1084,10 +1290,18 @@ class ComposedStereoOIDN(StereoModelBase):
         # Centering always reads native features.  Its residuals are then
         # composed with (rather than recomputed from) the B candidate.
         _, valid_h16, debug_h16 = self.center_h16(
-            native["h16"], geometry, selected, gate_override
+            native["h16"],
+            geometry,
+            selected,
+            gate_override,
+            cross_eye_mode,
         )
         _, valid_h8, debug_h8 = self.center_h8(
-            native["h8"], geometry, selected, gate_override
+            native["h8"],
+            geometry,
+            selected,
+            gate_override,
+            cross_eye_mode,
         )
         debug_h16 = dict(debug_h16)
         debug_h8 = dict(debug_h8)
@@ -1111,6 +1325,7 @@ class ComposedStereoOIDN(StereoModelBase):
         gate_h8_out = self._to_output_size(debug_h8["gate"], output_size)
         return combined, {
             "route_mode": selected,
+            "cross_eye_mode": cross_eye_mode,
             "source_h8": native["h8"],
             "source_h16": native["h16"],
             "candidate_h8_before_injection": candidate["h8"],
@@ -1131,6 +1346,7 @@ class ComposedStereoOIDN(StereoModelBase):
         geometry: Any,
         gate_override: Optional[float | Tensor],
         branch_enable: float | Tensor,
+        cross_eye_mode: str,
     ) -> Tuple[Tensor, Tensor, Mapping[str, Any]]:
         batch, _, _, height, width = base.shape
         flat_decoded = _eye_dict_flatten(decoded_native)
@@ -1147,13 +1363,18 @@ class ComposedStereoOIDN(StereoModelBase):
         )
         grid = get_geometry_field(geometry, "target_to_source_grid")
         geometry_mask = get_geometry_field(geometry, "target_to_source_mask")
-        route_warped, valid = warp_other_to_target(
+        stereo_route_warped, valid = warp_other_to_target(
             route_native, grid, geometry_mask, target_size=(height, width)
         )
         valid = valid * _stereo_allow_mask(geometry, route_native)
-        route_warped = route_warped / route_warped.sum(
+        stereo_route_warped = stereo_route_warped / stereo_route_warped.sum(
             dim=2, keepdim=True
         ).clamp_min(1.0e-8)
+        route_warped = (
+            stereo_route_warped
+            if cross_eye_mode == "stereo"
+            else route_native
+        )
         raw_gate_flat, gate_flat = self.gate(
             _flatten_eyes(route_native),
             _flatten_eyes(route_warped),
@@ -1177,12 +1398,14 @@ class ComposedStereoOIDN(StereoModelBase):
         )
         effective_gate = branch_scale * gate
         return output, native_output, {
+            "cross_eye_mode": cross_eye_mode,
             "base": base,
             "target_experts": target_experts,
             "route_logits": route_logits.reshape(
                 batch, 2, self.expert_count, height, width
             ),
             "route_native": route_native,
+            "route_warped_stereo": stereo_route_warped,
             "route_warped": route_warped,
             "route_fused_native": route_fused_native,
             "route_fused": route_fused,
@@ -1202,9 +1425,22 @@ class ComposedStereoOIDN(StereoModelBase):
         gate_override: Optional[float | Tensor] = None,
         branch_gate_overrides: Optional[Mapping[str, float | Tensor]] = None,
         branch_enable_overrides: Optional[Mapping[str, float | Tensor]] = None,
+        cross_eye_modes: Optional[Mapping[str, str]] = None,
         return_debug: bool = False,
     ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
         validate_stereo_tensor(value, channels=9)
+        causal_components = tuple(
+            name
+            for name, enabled in (
+                ("decision", self.use_decision),
+                ("adapter", self.use_adapter),
+                ("centered", self.use_centered),
+            )
+            if enabled
+        )
+        selected_cross_eye_modes = normalize_cross_eye_modes(
+            cross_eye_modes, causal_components
+        )
         output_size = value.shape[-2:]
         native = self.encode_stereo(value)
         pure_mono, decoded_native = self.decode_stereo(native)
@@ -1223,6 +1459,7 @@ class ComposedStereoOIDN(StereoModelBase):
                 ),
                 self._branch_enable("adapter", branch_enable_overrides),
                 output_size,
+                selected_cross_eye_modes["adapter"],
             )
             branch_debug["adapter"] = adapter_debug
             gates.append(adapter_debug["gate_output"])
@@ -1243,6 +1480,7 @@ class ComposedStereoOIDN(StereoModelBase):
                 ),
                 self._branch_enable("centered", branch_enable_overrides),
                 output_size,
+                selected_cross_eye_modes["centered"],
             )
             branch_debug["centered"] = centered_debug
             gates.append(centered_debug["gate"])
@@ -1271,6 +1509,7 @@ class ComposedStereoOIDN(StereoModelBase):
                     "decision", gate_override, branch_gate_overrides
                 ),
                 self._branch_enable("decision", branch_enable_overrides),
+                selected_cross_eye_modes["decision"],
             )
             branch_debug["decision"] = decision_debug
             gates.append(decision_debug["gate"])
@@ -1291,6 +1530,7 @@ class ComposedStereoOIDN(StereoModelBase):
         debug: Dict[str, Any] = {
             "path": "composed",
             "composition": self.composition,
+            "cross_eye_modes": selected_cross_eye_modes,
             "pure_mono": pure_mono,
             "feature_candidate": feature_candidate,
             "feature_valid_mask": feature_valid,
@@ -1319,6 +1559,7 @@ CombinedStereoOIDN = ComposedStereoOIDN
 
 __all__ = [
     "AdapterStereoOIDN",
+    "CROSS_EYE_MODE_OPTIONS",
     "CenteredFeatureStereoOIDN",
     "CenteredStereoOIDN",
     "CombinedStereoOIDN",
@@ -1329,4 +1570,5 @@ __all__ = [
     "OIDNBalancedUNet",
     "StereoAdapterOIDN",
     "compose_target_only",
+    "normalize_cross_eye_modes",
 ]
