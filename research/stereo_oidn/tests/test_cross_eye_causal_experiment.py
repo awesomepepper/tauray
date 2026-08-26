@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import itertools
 import sys
 from pathlib import Path
 
@@ -97,3 +98,53 @@ def test_output_delta_reports_relative_dependence() -> None:
     assert metrics["output_mean_abs"] == pytest.approx(0.5)
     assert metrics["output_rmse"] == pytest.approx(0.5)
     assert metrics["output_relative_rmse"] == pytest.approx(0.25)
+
+
+def test_factorial_effects_use_canonical_abc_branch_labels() -> None:
+    rows = []
+    for model_id, components in (
+        ("decision-adapter-h4", "decision+adapter"),
+        (
+            "decision-centered-h8-h16-splat",
+            "decision+centered",
+        ),
+        (
+            "adapter-h4-centered-h8-h16-splat",
+            "adapter+centered",
+        ),
+        (
+            "decision-adapter-h4-centered-h8-h16-splat",
+            "decision+adapter+centered",
+        ),
+    ):
+        component_count = len(components.split("+"))
+        for factorial_type in ("cross-eye", "branch-enable"):
+            for reuse in ("off", "on"):
+                for state in (
+                    "".join(map(str, bits))
+                    for bits in itertools.product((0, 1), repeat=component_count)
+                ):
+                    rows.append(
+                        {
+                            "model_id": model_id,
+                            "components": components,
+                            "factorial_type": factorial_type,
+                            "reuse": reuse,
+                            "state": state,
+                            "mse": 1.0,
+                        }
+                    )
+    effects = reporter.factorial_effects(rows)
+    ab_labels = {
+        row["effect"]
+        for row in effects
+        if row["model_id"] == "decision-adapter-h4"
+    }
+    abc_labels = {
+        row["effect"]
+        for row in effects
+        if row["model_id"]
+        == "decision-adapter-h4-centered-h8-h16-splat"
+    }
+    assert ab_labels == {"A", "B", "AB"}
+    assert abc_labels == {"A", "B", "C", "AB", "AC", "BC", "ABC"}

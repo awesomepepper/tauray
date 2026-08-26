@@ -70,6 +70,11 @@ ROUTING_FIELDS = {
         "center_to_eye_mask",
     ),
 }
+COMPONENT_LABELS = {
+    "decision": "A",
+    "adapter": "B",
+    "centered": "C",
+}
 DEFAULT_ROOT = Path(
     r"G:\stereo-oidn-kitchen-720p-seven-model-cross-eye-causal"
 )
@@ -1372,7 +1377,10 @@ def factorial_effects(
                                 "model_id": model_id,
                                 "factorial_type": factorial_type,
                                 "reuse": reuse,
-                                "effect": "".join(components[index][0].upper() for index in subset),
+                                "effect": "".join(
+                                    COMPONENT_LABELS[components[index]]
+                                    for index in subset
+                                ),
                                 "order": order,
                                 "negative_mse_effect": float(np.mean(contrasts)),
                                 "positive_is_better": True,
