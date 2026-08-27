@@ -22,6 +22,7 @@
 #include "mrwskp_stage.hh"
 #include "scene.hh"
 #include "camera.hh"
+#include "stereo_camera_replay.hh"
 #include "texture.hh"
 #include "environment_map.hh"
 #include "sampler.hh"
@@ -128,6 +129,80 @@ void apply_camera_view(transformable& transform, const mat4& view)
     transform.set_global_position(get_matrix_translation(global));
     transform.set_global_orientation(get_matrix_orientation(global));
     transform.set_global_scaling(get_matrix_scaling(global));
+}
+
+void apply_stereo_camera_replay_view(
+    camera& cam,
+    transformable& transform,
+    const stereo_camera_replay_view& replay
+){
+    cam.set_perspective_projection(replay.projection);
+    apply_camera_view(transform, replay.view);
+}
+
+std::vector<entity> create_stereo_camera_replay_cameras(
+    scene& s,
+    entity source_camera,
+    const stereo_camera_replay_frame& frame,
+    bool center
+){
+    camera* source = s.get<camera>(source_camera);
+    if(!source)
+        throw std::runtime_error(
+            "Stereo camera replay requires a source scene camera"
+        );
+    camera source_projection;
+    source_projection.copy_projection(*source);
+
+    s.foreach([&](camera_metadata& metadata){ metadata.enabled = false; });
+    const size_t camera_count = center ? 1 : 2;
+    std::vector<entity> result;
+    result.reserve(camera_count);
+    for(size_t index = 0; index < camera_count; ++index)
+    {
+        const stereo_camera_replay_view* replay = nullptr;
+        if(center)
+        {
+            if(!frame.center)
+                throw std::runtime_error(
+                    "--stereo-camera-replay-center requires center data in "
+                    "every replay frame"
+                );
+            replay = &*frame.center;
+        }
+        else replay = &frame.eyes[index];
+
+        camera cam;
+        cam.copy_projection(source_projection);
+        transformable transform;
+        apply_stereo_camera_replay_view(cam, transform, *replay);
+        result.push_back(s.add(
+            std::move(cam),
+            std::move(transform),
+            camera_metadata{true, int(index), false}
+        ));
+    }
+    return result;
+}
+
+void apply_stereo_camera_replay_frame(
+    scene& s,
+    const std::vector<entity>& cameras,
+    const stereo_camera_replay_frame& frame,
+    bool center
+){
+    if(cameras.size() != (center ? 1u : 2u))
+        throw std::runtime_error("Stereo camera replay camera count changed");
+    for(size_t index = 0; index < cameras.size(); ++index)
+    {
+        camera* cam = s.get<camera>(cameras[index]);
+        transformable* transform = s.get<transformable>(cameras[index]);
+        if(!cam || !transform)
+            throw std::runtime_error("Stereo camera replay camera was removed");
+        const stereo_camera_replay_view& replay = center ?
+            *frame.center : frame.eyes[index];
+        apply_stereo_camera_replay_view(*cam, *transform, replay);
+    }
 }
 
 void validate_camera_projection(const camera& cam, const mat4& expected)
@@ -467,9 +542,12 @@ context* create_context(const options& opt)
         hd_opt.output_file_type = opt.filetype;
         hd_opt.viewer = opt.headful;
         hd_opt.viewer_fullscreen = opt.fullscreen;
-        hd_opt.display_count =
-            opt.headful ? 1 : opt.camera_grid.w * opt.camera_grid.h;
-        hd_opt.single_frame = !opt.animation_flag && !opt.frames;
+        hd_opt.display_count = opt.headful ? 1 :
+            (!opt.stereo_camera_replay.empty() ?
+                (opt.stereo_camera_replay_center ? 1 : 2) :
+                opt.camera_grid.w * opt.camera_grid.h);
+        hd_opt.single_frame = !opt.animation_flag && !opt.frames &&
+            opt.camera_replay.empty() && opt.stereo_camera_replay.empty();
         hd_opt.first_frame_index = opt.skip_frames;
         hd_opt.skip_nan_check =
             (std::holds_alternative<feature_stage::feature>(opt.renderer) &&
@@ -1104,15 +1182,21 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
             }
         case options::STEREO_RESTIR_V21:
             {
+                const bool grid_stereo = opt.stereo_camera_replay.empty() &&
+                    opt.camera_grid.w == 2 && opt.camera_grid.h == 1 &&
+                    abs(opt.camera_grid.y) <= 1e-7f &&
+                    abs(opt.camera_grid_roll) <= 1e-7f;
+                const bool replay_stereo =
+                    !opt.stereo_camera_replay.empty() &&
+                    !opt.stereo_camera_replay_center;
                 if(opt.headless == "" || opt.headful ||
-                   opt.camera_grid.w != 2 || opt.camera_grid.h != 1 ||
-                   abs(opt.camera_grid.y) > 1e-7f ||
-                   abs(opt.camera_grid_roll) > 1e-7f ||
+                   (!grid_stereo && !replay_stereo) ||
                    !opt.spatial_reprojection.empty())
                 {
                     throw std::runtime_error(
                         "Stereo ReSTIR PT v2.1 requires offline headless "
-                        "camera-grid=2,1,IPD,0 with roll 0 and no viewport reordering"
+                        "two-eye camera-grid or stereo-camera-replay input "
+                        "with no viewport reordering"
                     );
                 }
                 if((opt.denoiser != options::denoiser_type::NONE &&
@@ -1213,6 +1297,23 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                     capture_opt.recentering_distance =
                         re_opt.recentering_distance;
                     capture_opt.shift_mapping = "hybrid-shift";
+                    if(opt.stereo_camera_replay_runtime.active)
+                    {
+                        capture_opt.camera_sequence_path =
+                            opt.stereo_camera_replay_runtime.source_path;
+                        capture_opt.camera_sequence_schema =
+                            opt.stereo_camera_replay_runtime.schema;
+                        capture_opt.camera_rig_id =
+                            opt.stereo_camera_replay_runtime.rig_id;
+                        capture_opt.camera_trajectory_id =
+                            opt.stereo_camera_replay_runtime.trajectory_id;
+                        capture_opt.camera_sequence_selected_frame =
+                            opt.stereo_camera_replay_frame;
+                        capture_opt.camera_sequence_frame_ids =
+                            opt.stereo_camera_replay_runtime.frame_ids;
+                        capture_opt.camera_sequence_scene_times =
+                            opt.stereo_camera_replay_runtime.scene_times;
+                    }
                     re_opt.capture_options = capture_opt;
                 }
 
@@ -1710,8 +1811,73 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
 
     transformable* cam = s.get<transformable>(cam_id);
 
+    if(!opt.camera_replay.empty() && !opt.stereo_camera_replay.empty())
+        throw std::runtime_error(
+            "--camera-replay and --stereo-camera-replay are mutually exclusive"
+        );
+    if(opt.stereo_camera_replay.empty() &&
+       (opt.stereo_camera_replay_frame >= 0 ||
+        opt.stereo_camera_replay_center))
+        throw std::runtime_error(
+            "--stereo-camera-replay-frame/center requires "
+            "--stereo-camera-replay"
+        );
+
+    std::optional<stereo_camera_replay_data> stereo_camera_replay;
+    if(!opt.stereo_camera_replay.empty())
+    {
+        if(opt.camera_grid.w != 1 || opt.camera_grid.h != 1 ||
+           opt.camera_offset != vec3(0) ||
+           abs(opt.camera_grid_roll) > 1e-7f)
+            throw std::runtime_error(
+                "--stereo-camera-replay cannot be combined with camera-grid, "
+                "camera-offset or camera-grid-roll"
+            );
+        stereo_camera_replay =
+            load_stereo_camera_replay(opt.stereo_camera_replay);
+        if(opt.stereo_camera_replay_frame >=
+           int(stereo_camera_replay->frames.size()))
+            throw std::runtime_error(
+                "--stereo-camera-replay-frame exceeds the replay length"
+            );
+        const size_t initial_frame = opt.stereo_camera_replay_frame >= 0 ?
+            size_t(opt.stereo_camera_replay_frame) : 0;
+        if(opt.stereo_camera_replay_center &&
+           !stereo_camera_replay->frames[initial_frame].center)
+            throw std::runtime_error(
+                "--stereo-camera-replay-center requires explicit center "
+                "matrices in the replay"
+            );
+
+        opt.stereo_camera_replay_runtime.active = true;
+        opt.stereo_camera_replay_runtime.schema = stereo_camera_replay->schema;
+        opt.stereo_camera_replay_runtime.source_path =
+            fs::absolute(opt.stereo_camera_replay).lexically_normal().string();
+        opt.stereo_camera_replay_runtime.rig_id = stereo_camera_replay->rig_id;
+        opt.stereo_camera_replay_runtime.trajectory_id =
+            stereo_camera_replay->trajectory_id;
+        for(const stereo_camera_replay_frame& frame:
+            stereo_camera_replay->frames)
+        {
+            opt.stereo_camera_replay_runtime.frame_ids.push_back(frame.id);
+            opt.stereo_camera_replay_runtime.scene_times.push_back(
+                frame.scene_time_seconds
+            );
+        }
+    }
+
     std::vector<camera_log> camera_logs;
-    std::vector<entity> cameras = generate_cameras(cam_id, s, opt, true);
+    std::vector<entity> cameras = stereo_camera_replay ?
+        create_stereo_camera_replay_cameras(
+            s,
+            cam_id,
+            stereo_camera_replay->frames[
+                opt.stereo_camera_replay_frame >= 0 ?
+                    size_t(opt.stereo_camera_replay_frame) : 0
+            ],
+            opt.stereo_camera_replay_center
+        ) :
+        generate_cameras(cam_id, s, opt, true);
     if(cameras.size() == 0)
     {
         if(openxr* xr = dynamic_cast<openxr*>(&ctx))
@@ -1761,7 +1927,10 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
 
     size_t frame_count = opt.frames ? opt.frames : -1;
     bool is_animated = is_playing(s);
-    if(!opt.frames && camera_replay)
+    if(!opt.frames && stereo_camera_replay)
+        frame_count = opt.stereo_camera_replay_frame >= 0 ?
+            1 : stereo_camera_replay->frames.size();
+    else if(!opt.frames && camera_replay)
         frame_count = camera_replay->views.size();
     else if(!opt.frames && !is_animated)
         frame_count = 1;
@@ -1771,6 +1940,19 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
             "Requested frame count exceeds the camera replay length."
         );
     }
+    if(stereo_camera_replay && opt.stereo_camera_replay_frame < 0 &&
+       frame_count > stereo_camera_replay->frames.size())
+        throw std::runtime_error(
+            "Requested frame count exceeds the stereo camera replay length"
+        );
+
+    const bool stereo_replay_sequence = stereo_camera_replay &&
+        opt.stereo_camera_replay_frame < 0 && frame_count > 1;
+    const bool frozen_replay_scene = stereo_camera_replay &&
+        opt.stereo_camera_replay_frame >= 0 &&
+        stereo_camera_replay->frames[
+            size_t(opt.stereo_camera_replay_frame)
+        ].scene_time_seconds.has_value();
 
     if(opt.progress && frame_count != size_t(-1))
     {
@@ -1781,11 +1963,31 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
 
     for(size_t i = 0; i < frame_count; ++i)
     {
-        if(!opt.frames && is_animated && !is_playing(s))
+        if(!opt.frames && !stereo_camera_replay &&
+           is_animated && !is_playing(s))
             break;
 
-        if(camera_replay)
+        const stereo_camera_replay_frame* stereo_frame = nullptr;
+        if(stereo_camera_replay)
+        {
+            const size_t source_frame = opt.stereo_camera_replay_frame >= 0 ?
+                size_t(opt.stereo_camera_replay_frame) : i;
+            stereo_frame = &stereo_camera_replay->frames[source_frame];
+        }
+
+        if(camera_replay && !rr)
             apply_camera_view(*replay_transform, camera_replay->views[i]);
+        if(stereo_frame && !rr)
+        {
+            if(stereo_frame->scene_time_seconds)
+                set_animation_time(
+                    s,
+                    time_ticks(round(*stereo_frame->scene_time_seconds * 1e6))
+                );
+            apply_stereo_camera_replay_frame(
+                s, cameras, *stereo_frame, opt.stereo_camera_replay_center
+            );
+        }
 
         if(!rr)
         {
@@ -1810,9 +2012,19 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
 
         // First frame should not update time.
         time_ticks dt = i == 0 ? 0 : update_dt;
-        update(s, dt, true);
+        if(stereo_frame && stereo_frame->scene_time_seconds)
+            set_animation_time(
+                s,
+                time_ticks(round(*stereo_frame->scene_time_seconds * 1e6))
+            );
+        else
+            update(s, dt, true);
         if(camera_replay)
             apply_camera_view(*replay_transform, camera_replay->views[i]);
+        if(stereo_frame)
+            apply_stereo_camera_replay_frame(
+                s, cameras, *stereo_frame, opt.stereo_camera_replay_center
+            );
         for(camera_log& clog: camera_logs)
             clog.frame(dt);
 
@@ -1824,7 +2036,9 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
                 // large reference sample count into watchdog-safe dispatches.
                 // Preserve that explicitly requested accumulation, while
                 // keeping animation and camera-replay frames independent.
-                if(!opt.accumulation || is_animated || camera_replay)
+                if(!opt.accumulation ||
+                   (is_animated && !frozen_replay_scene) ||
+                   camera_replay || stereo_replay_sequence)
                     rr->reset_accumulation();
                 rr->render();
                 if(opt.timing) ctx.get_timing().print_last_trace(opt.trace);

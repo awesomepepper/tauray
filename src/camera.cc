@@ -1,5 +1,7 @@
 #include "camera.hh"
 #include "json.hpp"
+#include <array>
+#include <cmath>
 #include <fstream>
 
 namespace
@@ -22,7 +24,9 @@ namespace tr
 {
 
 camera::camera()
-: jitter_index(0)
+: perspective_projection_override(false),
+  perspective_projection_base(1.0f),
+  jitter_index(0)
 {
     perspective(90.0f, 1.0f, 0.1f, 100.0f);
 }
@@ -31,12 +35,79 @@ void camera::copy_projection(const camera& other)
 {
     type = other.type;
     pd = other.pd;
+    perspective_projection_override = other.perspective_projection_override;
+    perspective_projection_base = other.perspective_projection_base;
 }
 
 void camera::perspective(float fov, float aspect, float near, float far)
 {
     type = PERSPECTIVE;
+    perspective_projection_override = false;
     pd.perspective = {{}, vec2(0), fov, aspect, near, far, vec4(1,0,0,0)};
+    refresh();
+}
+
+void camera::set_perspective_projection(const mat4& projection)
+{
+    constexpr float epsilon = 1e-6f;
+    const vec4 focus = type == PERSPECTIVE ?
+        pd.perspective.focus : vec4(1, 0, 0, 0);
+    for(size_t column = 0; column < 4; ++column)
+    for(size_t row = 0; row < 4; ++row)
+    {
+        if(!std::isfinite(projection[column][row]))
+            throw std::runtime_error(
+                "Perspective projection contains a non-finite value"
+            );
+    }
+
+    // Tauray's camera shaders assume an axis-aligned, right-handed Vulkan
+    // projection. Reject skewed/reversed-Z input instead of approximating it.
+    const std::array<std::pair<size_t, size_t>, 9> zero_entries = {{
+        {0, 1}, {0, 2}, {0, 3},
+        {1, 0}, {1, 2}, {1, 3},
+        {3, 0}, {3, 1}, {3, 3}
+    }};
+    for(const auto& entry: zero_entries)
+    {
+        if(abs(projection[entry.first][entry.second]) > epsilon)
+            throw std::runtime_error(
+                "Perspective projection must be axis-aligned and use "
+                "Tauray's matrix convention"
+            );
+    }
+    if(projection[0][0] <= epsilon || projection[1][1] <= epsilon ||
+       abs(projection[2][3] + 1.0f) > epsilon ||
+       projection[2][2] >= -epsilon || projection[3][2] >= -epsilon)
+    {
+        throw std::runtime_error(
+            "Perspective projection must use right-handed Vulkan depth [0,1]"
+        );
+    }
+
+    const float near = projection[3][2] / projection[2][2];
+    const float far_denominator = projection[2][2] + 1.0f;
+    const float far = abs(far_denominator) <= epsilon ?
+        INFINITY : projection[3][2] / far_denominator;
+    if(!std::isfinite(near) || near <= 0.0f ||
+       (std::isfinite(far) && far <= near))
+        throw std::runtime_error(
+            "Perspective projection has an invalid clip range"
+        );
+
+    type = PERSPECTIVE;
+    perspective_projection_override = true;
+    perspective_projection_base = projection;
+    pd.perspective.projection = projection;
+    pd.perspective.fov_offset = vec2(projection[2][0], projection[2][1]);
+    pd.perspective.fov = glm::degrees(
+        atan((projection[2][1] + 1.0f) / projection[1][1]) -
+        atan((projection[2][1] - 1.0f) / projection[1][1])
+    );
+    pd.perspective.aspect = projection[1][1] / projection[0][0];
+    pd.perspective.near = near;
+    pd.perspective.far = far;
+    pd.perspective.focus = focus;
     refresh();
 }
 
@@ -45,6 +116,7 @@ void camera::ortho(
     float near, float far
 ){
     type = ORTHOGRAPHIC;
+    perspective_projection_override = false;
     pd.orthographic = {{}, left, right, bottom, top, near, far};
     refresh();
 }
@@ -52,6 +124,7 @@ void camera::ortho(
 void camera::equirectangular(float fov_x, float fov_y)
 {
     type = EQUIRECTANGULAR;
+    perspective_projection_override = false;
     pd.equirectangular.fov = vec2(fov_x, fov_y);
     refresh();
 }
@@ -93,6 +166,7 @@ void camera::set_near(float near)
     switch(type)
     {
     case PERSPECTIVE:
+        perspective_projection_override = false;
         pd.perspective.near = near;
         break;
     case ORTHOGRAPHIC:
@@ -109,6 +183,7 @@ void camera::set_far(float far)
     switch(type)
     {
     case PERSPECTIVE:
+        perspective_projection_override = false;
         pd.perspective.far = far;
         break;
     case ORTHOGRAPHIC:
@@ -179,6 +254,7 @@ void camera::set_aspect(float aspect)
     switch(type)
     {
     case PERSPECTIVE:
+        perspective_projection_override = false;
         pd.perspective.aspect = aspect;
         break;
     case ORTHOGRAPHIC:
@@ -201,6 +277,7 @@ void camera::set_fov(float fov)
     switch(type)
     {
     case PERSPECTIVE:
+        perspective_projection_override = false;
         pd.perspective.fov = fov;
         break;
     case EQUIRECTANGULAR:
@@ -225,14 +302,29 @@ void camera::set_fov(
 
         float w = right - left;
         float h = up - down;
+        if(!std::isfinite(w) || !std::isfinite(h) || w <= 0 || h <= 0)
+            throw std::runtime_error("Perspective FOV bounds are invalid");
 
-        pd.perspective.fov_offset = vec2(
-            (right + left) / w,
-            (up + down) / h
-        );
-
-        pd.perspective.fov = fov_up-fov_down;
-        pd.perspective.aspect = w/h;
+        mat4 projection(0.0f);
+        projection[0][0] = 2.0f / w;
+        projection[1][1] = 2.0f / h;
+        projection[2][0] = (right + left) / w;
+        projection[2][1] = (up + down) / h;
+        if(pd.perspective.far == INFINITY)
+        {
+            projection[2][2] = -1.0f;
+            projection[3][2] = -pd.perspective.near;
+        }
+        else
+        {
+            projection[2][2] = pd.perspective.far /
+                (pd.perspective.near - pd.perspective.far);
+            projection[3][2] = pd.perspective.near * pd.perspective.far /
+                (pd.perspective.near - pd.perspective.far);
+        }
+        projection[2][3] = -1.0f;
+        set_perspective_projection(projection);
+        return;
     }
     refresh();
 }
@@ -242,6 +334,11 @@ void camera::set_pan(vec2 offset)
     if(type == PERSPECTIVE)
     {
         pd.perspective.fov_offset = offset;
+        if(perspective_projection_override)
+        {
+            perspective_projection_base[2][0] = offset.x;
+            perspective_projection_base[2][1] = offset.y;
+        }
     }
     refresh();
 }
@@ -251,7 +348,13 @@ float camera::get_vfov() const
     switch(type)
     {
     case PERSPECTIVE:
-        return pd.perspective.fov;
+        {
+            const mat4 projection = get_unjittered_projection_matrix();
+            return glm::degrees(
+                atan((projection[2][1] + 1.0f) / projection[1][1]) -
+                atan((projection[2][1] - 1.0f) / projection[1][1])
+            );
+        }
     case EQUIRECTANGULAR:
         return pd.equirectangular.fov.y;
     default:
@@ -264,7 +367,13 @@ float camera::get_hfov() const
     switch(type)
     {
     case PERSPECTIVE:
-        return 2.0f * glm::degrees(atan(pd.perspective.aspect * tan(glm::radians(pd.perspective.fov * 0.5f))));
+        {
+            const mat4 projection = get_unjittered_projection_matrix();
+            return glm::degrees(
+                atan((projection[2][0] + 1.0f) / projection[0][0]) -
+                atan((projection[2][0] - 1.0f) / projection[0][0])
+            );
+        }
     case EQUIRECTANGULAR:
         return pd.equirectangular.fov.x;
     default:
@@ -337,25 +446,16 @@ vec4 camera::get_projection_info() const
     {
     case PERSPECTIVE:
         {
-            float rad_fov = glm::radians(pd.perspective.fov);
-            vec4 proj_info;
-            proj_info.w = 2*tan(rad_fov/2.0f);
-            proj_info.z = proj_info.w * pd.perspective.aspect;
-            if(pd.perspective.far == INFINITY)
-            {
-                proj_info.x = -pd.perspective.near;
-                proj_info.y = -1;
-            }
-            else
-            {
-
-                float near = pd.perspective.near;
-                float far = pd.perspective.far;
-
-                proj_info.x = near * far / (near-far);
-                proj_info.y = (near + far) / (near-far);
-            }
-            return proj_info;
+            // Shader depth helpers first remap Vulkan [0,1] depth to [-1,1].
+            // For a Vulkan projection with coefficients A/B this makes the
+            // legacy helper coefficients B and 2*A+1 respectively.
+            const mat4 projection = get_unjittered_projection_matrix();
+            return vec4(
+                projection[3][2],
+                2.0f * projection[2][2] + 1.0f,
+                2.0f / projection[0][0],
+                2.0f / projection[1][1]
+            );
         }
     case ORTHOGRAPHIC:
         {
@@ -378,13 +478,18 @@ void camera::refresh()
     case PERSPECTIVE:
         {
             auto& [projection, fov_offset, fov, aspect, near, far, focus] = pd.perspective;
-            float rad_fov = glm::radians(fov);
-            if(far == INFINITY)
-                projection = glm::infinitePerspective(rad_fov, aspect, near);
+            if(perspective_projection_override)
+                projection = perspective_projection_base;
             else
-                projection = glm::perspective(rad_fov, aspect, near, far);
-            projection[2][0] = fov_offset.x;
-            projection[2][1] = fov_offset.y;
+            {
+                float rad_fov = glm::radians(fov);
+                if(far == INFINITY)
+                    projection = glm::infinitePerspective(rad_fov, aspect, near);
+                else
+                    projection = glm::perspective(rad_fov, aspect, near, far);
+                projection[2][0] = fov_offset.x;
+                projection[2][1] = fov_offset.y;
+            }
             if(jitter_sequence.size())
             {
                 projection[2][0] += jitter_sequence[jitter_index].x;
@@ -524,7 +629,11 @@ camera_log::~camera_log()
 
 void camera_log::frame(time_ticks dt)
 {
-    frames.push_back({dt, inverse(cam_transform->get_global_transform())});
+    frames.push_back({
+        dt,
+        cam->get_unjittered_projection_matrix(),
+        inverse(cam_transform->get_global_transform())
+    });
 }
 
 void camera_log::write(const std::string& path)
@@ -535,7 +644,9 @@ void camera_log::write(const std::string& path)
     {
     case camera::PERSPECTIVE:
     case camera::ORTHOGRAPHIC:
-        out["projection"] = matrix_to_json(cam->get_projection_matrix());
+        out["projection"] = matrix_to_json(
+            cam->get_unjittered_projection_matrix()
+        );
         break;
     case camera::EQUIRECTANGULAR:
         out["projection"] = {
@@ -551,6 +662,7 @@ void camera_log::write(const std::string& path)
     {
         out["frames"].push_back({
             {"delta", fd.dt/1000000.0},
+            {"projection", matrix_to_json(fd.projection)},
             {"view", matrix_to_json(fd.view)}
         });
     }

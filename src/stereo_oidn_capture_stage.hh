@@ -13,8 +13,10 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace tr
 {
@@ -116,6 +118,17 @@ public:
         uint32_t native_passes = 1;
         float recentering_distance = INFINITY;
         std::string shift_mapping = "hybrid-shift";
+
+        // Optional tracked-rig replay provenance. Geometry remains explicit in
+        // each frame's camera matrices; these fields bind it to the source
+        // sequence and its stable frame identifiers.
+        std::string camera_sequence_path;
+        std::string camera_sequence_schema;
+        std::string camera_rig_id;
+        std::string camera_trajectory_id;
+        int camera_sequence_selected_frame = -1;
+        std::vector<std::string> camera_sequence_frame_ids;
+        std::vector<std::optional<double>> camera_sequence_scene_times;
     };
 
     stereo_oidn_capture_stage(

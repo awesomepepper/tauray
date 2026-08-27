@@ -4,6 +4,7 @@
 #include "log.hh"
 #include "scene.hh"
 
+#include <cmath>
 #include <cstdlib>
 
 namespace tr
@@ -312,53 +313,35 @@ void stereo_restir_v21_renderer::validate_stereo_scene(scene& s) const
             throw std::runtime_error("Stereo ReSTIR PT v2.1 requires unit camera scale");
     }
 
-    quat eye_orientation[2] = {
-        normalize(eye_transform[0]->get_global_orientation()),
-        normalize(eye_transform[1]->get_global_orientation())
-    };
-    if(abs(dot(eye_orientation[0], eye_orientation[1])) < 0.99999f)
-    {
-        throw std::runtime_error("Stereo ReSTIR PT v2.1 requires parallel eye poses");
-    }
-
     vec3 baseline_world =
         eye_transform[1]->get_global_position() -
         eye_transform[0]->get_global_position();
-    vec3 baseline_local =
-        inverse(eye_orientation[0]) * baseline_world;
-    float baseline_tolerance = max(abs(baseline_local.x), 1.0f) * 1e-4f;
-    if(baseline_local.x < -baseline_tolerance ||
-       abs(baseline_local.y) > baseline_tolerance ||
-       abs(baseline_local.z) > baseline_tolerance)
-    {
+    if(!std::isfinite(baseline_world.x) ||
+       !std::isfinite(baseline_world.y) ||
+       !std::isfinite(baseline_world.z) ||
+       length(baseline_world) <= 1e-7f)
         throw std::runtime_error(
-            "Stereo ReSTIR PT v2.1 requires a horizontal left-to-right baseline"
+            "Stereo ReSTIR PT v2.1 requires two distinct finite eye poses"
         );
-    }
 
-    if(abs(eye_camera[0]->get_vfov() - eye_camera[1]->get_vfov()) > 1e-4f ||
-       abs(eye_camera[0]->get_hfov() - eye_camera[1]->get_hfov()) > 1e-4f ||
-       abs(eye_camera[0]->get_near() - eye_camera[1]->get_near()) > 1e-6f ||
-       abs(eye_camera[0]->get_far() - eye_camera[1]->get_far()) > 1e-4f)
+    for(unsigned eye = 0; eye < 2; ++eye)
     {
-        throw std::runtime_error(
-            "Stereo ReSTIR PT v2.1 requires matching eye FOV and clip ranges"
-        );
-    }
-
-    mat4 p0 = eye_camera[0]->get_projection_matrix();
-    mat4 p1 = eye_camera[1]->get_projection_matrix();
-    for(int column = 0; column < 4; ++column)
-    for(int row = 0; row < 4; ++row)
-    {
-        if(column == 2 && row == 0)
-            continue; // Horizontal off-axis pan is intentionally different.
-        if(abs(p0[column][row] - p1[column][row]) > 1e-5f)
+        const mat4 projection = eye_camera[eye]->get_projection_matrix();
+        const mat4 view = inverse(eye_transform[eye]->get_global_transform());
+        for(int column = 0; column < 4; ++column)
+        for(int row = 0; row < 4; ++row)
         {
-            throw std::runtime_error(
-                "Stereo ReSTIR PT v2.1 requires matching projections except horizontal pan"
-            );
+            if(!std::isfinite(projection[column][row]) ||
+               !std::isfinite(view[column][row]))
+                throw std::runtime_error(
+                    "Stereo ReSTIR PT v2.1 requires finite camera matrices"
+                );
         }
+        if(abs(determinant(projection)) <= 1e-8f ||
+           abs(determinant(view)) <= 1e-8f)
+            throw std::runtime_error(
+                "Stereo ReSTIR PT v2.1 requires invertible camera matrices"
+            );
     }
 }
 

@@ -37,6 +37,12 @@ target_link_libraries(stereo_v21_cpu_test PUBLIC tauray-core)
 target_include_directories(stereo_v21_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
 add_test(NAME stereo_v21_cpu_test COMMAND stereo_v21_cpu_test WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+add_executable(stereo_camera_replay_cpu_test stereo_camera_replay_cpu_test.cc)
+target_link_libraries(stereo_camera_replay_cpu_test PUBLIC tauray-core)
+target_include_directories(stereo_camera_replay_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
+add_test(NAME stereo_camera_replay_cpu_test COMMAND stereo_camera_replay_cpu_test
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 add_executable(stereo_oidn_capture_cpu_test stereo_oidn_capture_cpu_test.cc)
 target_link_libraries(stereo_oidn_capture_cpu_test PUBLIC tauray-core)
 target_include_directories(stereo_oidn_capture_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
@@ -147,6 +153,30 @@ if(TAURAY_ENABLE_GPU_TESTS)
     )
     set(STEREO_V21_GPU_SCENE
         "${CMAKE_CURRENT_SOURCE_DIR}/pbrt/stereo_v21_depth_layers.pbrt")
+
+    add_test(NAME stereo_v21_gpu_tracked_rig_replay
+        COMMAND $<TARGET_FILE:tauray>
+            --renderer=stereo-restir-v2.1
+            --display=headless
+            --devices=0
+            --width=64
+            --height=64
+            --frames=2
+            --validation=on
+            --rng-seed=17
+            --accumulation=off
+            --denoiser=none
+            --max-ray-depth=3
+            --restir.temporal-reuse=on
+            --restir.shift-mapping-type=hybrid-shift
+            --stereo-restir-v21.stereo-reuse=on
+            --stereo-camera-replay=${CMAKE_CURRENT_SOURCE_DIR}/stereo_camera_replay.json
+            --headless=${STEREO_V21_GPU_ROOT}/tracked-replay-
+            --filetype=none
+            ${STEREO_V21_GPU_SCENE}
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+    set_tests_properties(stereo_v21_gpu_tracked_rig_replay PROPERTIES
+        LABELS "gpu;stereo-v21;stereo-oidn")
 
     add_test(NAME stereo_v21_gpu_finite_spatial2
         COMMAND $<TARGET_FILE:tauray>

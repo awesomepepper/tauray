@@ -503,6 +503,62 @@ void validate_manifest_contract(const nlohmann::json& manifest)
             "manifest.center_job.runtime_camera_created must be false"
         );
 
+    if(manifest.contains("camera_sequence"))
+    {
+        const nlohmann::json& sequence = manifest["camera_sequence"];
+        if(!sequence.is_object())
+            manifest_contract_error("manifest.camera_sequence must be an object");
+        require_exact_string(
+            require_member(sequence, "schema", "manifest.camera_sequence"),
+            "tauray.stereo-camera-replay.v1",
+            "manifest.camera_sequence.schema"
+        );
+        for(const char* field: {"source_path", "rig_id", "trajectory_id"})
+            require_nonempty_string(
+                require_member(sequence, field, "manifest.camera_sequence"),
+                std::string("manifest.camera_sequence.") + field
+            );
+        require_exact_string(
+            require_member(sequence, "render_mode", "manifest.camera_sequence"),
+            "stereo",
+            "manifest.camera_sequence.render_mode"
+        );
+        const nlohmann::json& selected_frame = require_member(
+            sequence, "selected_frame", "manifest.camera_sequence"
+        );
+        if(!selected_frame.is_null())
+            require_nonnegative_integer(
+                selected_frame, "manifest.camera_sequence.selected_frame"
+            );
+        const nlohmann::json& frame_ids = require_member(
+            sequence, "frame_ids", "manifest.camera_sequence"
+        );
+        const nlohmann::json& scene_times = require_member(
+            sequence, "scene_time_seconds", "manifest.camera_sequence"
+        );
+        if(!frame_ids.is_array() || frame_ids.empty() ||
+           !scene_times.is_array() || scene_times.size() != frame_ids.size())
+            manifest_contract_error(
+                "manifest.camera_sequence frame_ids/scene_time_seconds sizes "
+                "are inconsistent"
+            );
+        for(size_t index = 0; index < frame_ids.size(); ++index)
+        {
+            require_nonempty_string(
+                frame_ids[index],
+                "manifest.camera_sequence.frame_ids[" +
+                    std::to_string(index) + "]"
+            );
+            if(!scene_times[index].is_null())
+                require_finite_number(
+                    scene_times[index],
+                    "manifest.camera_sequence.scene_time_seconds[" +
+                        std::to_string(index) + "]",
+                    true
+                );
+        }
+    }
+
     const nlohmann::json& frames =
         require_member(manifest, "frames", "manifest");
     if(!frames.is_array())
@@ -519,6 +575,37 @@ void validate_manifest_contract(const nlohmann::json& manifest)
         require_finite_number(
             require_member(frame, "ipd", frame_path), frame_path + ".ipd", true
         );
+        if(manifest.contains("camera_sequence"))
+        {
+            const nlohmann::json& source_index_json = require_member(
+                frame, "camera_sequence_index", frame_path
+            );
+            require_nonnegative_integer(
+                source_index_json,
+                frame_path + ".camera_sequence_index"
+            );
+            const nlohmann::json& source_id = require_member(
+                frame, "camera_sequence_id", frame_path
+            );
+            require_nonempty_string(
+                source_id,
+                frame_path + ".camera_sequence_id"
+            );
+            const nlohmann::json& sequence = manifest["camera_sequence"];
+            const size_t source_index = source_index_json.get<size_t>();
+            const nlohmann::json& frame_ids = sequence["frame_ids"];
+            if(source_index >= frame_ids.size() ||
+               source_id.get<std::string>() !=
+                    frame_ids[source_index].get<std::string>())
+                manifest_contract_error(
+                    frame_path + " camera sequence index/ID does not match"
+                );
+            if(!sequence["selected_frame"].is_null() &&
+               source_index != sequence["selected_frame"].get<size_t>())
+                manifest_contract_error(
+                    frame_path + " does not use the selected camera sequence frame"
+                );
+        }
 
         const nlohmann::json& cameras =
             require_member(frame, "cameras", frame_path);
@@ -930,12 +1017,27 @@ void stereo_oidn_capture_stage::write_manifest() const
                     aov_relative_path(eye, aov(feature), frame_number)
                         .generic_string();
         }
-        frames.push_back({
+        nlohmann::json frame = {
             {"frame", frame_number},
             {"ipd", snapshot.ipd},
             {"cameras", cameras},
             {"files", files}
-        });
+        };
+        if(!opt.camera_sequence_path.empty())
+        {
+            const size_t source_index =
+                opt.camera_sequence_selected_frame >= 0 ?
+                    size_t(opt.camera_sequence_selected_frame) :
+                    size_t(frame_number);
+            if(source_index >= opt.camera_sequence_frame_ids.size())
+                throw std::runtime_error(
+                    "Captured frame exceeds camera sequence provenance"
+                );
+            frame["camera_sequence_index"] = source_index;
+            frame["camera_sequence_id"] =
+                opt.camera_sequence_frame_ids[source_index];
+        }
+        frames.push_back(std::move(frame));
     }
 
     const nlohmann::json recentering_distance =
@@ -1003,6 +1105,33 @@ void stereo_oidn_capture_stage::write_manifest() const
         }},
         {"frames", frames}
     };
+
+    if(!opt.camera_sequence_path.empty())
+    {
+        if(opt.camera_sequence_frame_ids.empty() ||
+           opt.camera_sequence_scene_times.size() !=
+                opt.camera_sequence_frame_ids.size())
+            throw std::runtime_error(
+                "Camera sequence provenance is incomplete"
+            );
+        nlohmann::json scene_times = nlohmann::json::array();
+        for(const std::optional<double>& value:
+            opt.camera_sequence_scene_times)
+            scene_times.push_back(value ? nlohmann::json(*value) :
+                nlohmann::json(nullptr));
+        manifest["camera_sequence"] = {
+            {"schema", opt.camera_sequence_schema},
+            {"source_path", opt.camera_sequence_path},
+            {"rig_id", opt.camera_rig_id},
+            {"trajectory_id", opt.camera_trajectory_id},
+            {"render_mode", "stereo"},
+            {"selected_frame", opt.camera_sequence_selected_frame >= 0 ?
+                nlohmann::json(opt.camera_sequence_selected_frame) :
+                nlohmann::json(nullptr)},
+            {"frame_ids", opt.camera_sequence_frame_ids},
+            {"scene_time_seconds", scene_times}
+        };
+    }
 
     validate_manifest_contract(manifest);
 

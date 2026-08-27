@@ -418,6 +418,27 @@ void test_manifest_contract()
     center_mismatch["center_job"]["requested"] = true;
     check(manifest_is_rejected(center_mismatch),
         "manifest with inconsistent center-job state was accepted");
+
+    nlohmann::json replay = valid;
+    replay["camera_sequence"] = {
+        {"schema", "tauray.stereo-camera-replay.v1"},
+        {"source_path", "C:/traces/headset.json"},
+        {"rig_id", "headset-a"},
+        {"trajectory_id", "trace-1"},
+        {"render_mode", "stereo"},
+        {"selected_frame", 0},
+        {"frame_ids", {"source-frame-0"}},
+        {"scene_time_seconds", {0.0}}
+    };
+    replay["frames"][0]["camera_sequence_index"] = 0;
+    replay["frames"][0]["camera_sequence_id"] = "source-frame-0";
+    check(!manifest_is_rejected(replay),
+        "valid camera-sequence provenance was rejected");
+
+    nlohmann::json wrong_replay_id = replay;
+    wrong_replay_id["frames"][0]["camera_sequence_id"] = "wrong";
+    check(manifest_is_rejected(wrong_replay_id),
+        "camera-sequence frame ID mismatch was accepted");
 }
 
 }

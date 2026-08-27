@@ -53,6 +53,7 @@ def _validate_synchronous_stage(
     height: int,
     frames: range,
     center_requested: bool,
+    camera_sequence_required: bool = False,
 ) -> None:
     """Cross-check the renderer-owned manifest before accepting its files."""
 
@@ -86,6 +87,31 @@ def _validate_synchronous_stage(
         raise PipelineError(
             f"synchronous capture frame set does not match profile: {path}"
         )
+    if camera_sequence_required:
+        sequence = stage.get("camera_sequence")
+        if not isinstance(sequence, Mapping) or sequence.get("schema") != (
+            "tauray.stereo-camera-replay.v1"
+        ):
+            raise PipelineError(
+                f"synchronous capture is missing camera-sequence provenance: {path}"
+            )
+        frame_ids = sequence.get("frame_ids")
+        if not isinstance(frame_ids, list):
+            raise PipelineError(
+                f"synchronous camera-sequence frame IDs are invalid: {path}"
+            )
+        for entry in entries:
+            source_index = int(entry.get("camera_sequence_index", -1))
+            if (
+                source_index != int(entry["frame"])
+                or source_index < 0
+                or source_index >= len(frame_ids)
+                or str(entry.get("camera_sequence_id"))
+                != str(frame_ids[source_index])
+            ):
+                raise PipelineError(
+                    f"synchronous camera-sequence frame mapping is invalid: {path}"
+                )
     for entry in entries:
         if set(entry.get("cameras", {})) != {"left", "right"}:
             raise PipelineError(f"synchronous capture camera pair is incomplete: {path}")
@@ -139,6 +165,7 @@ def discover_capture(
     *,
     repo: str | Path,
     planned: bool = False,
+    scene_root: str | Path | None = None,
 ) -> dict[str, Any]:
     """Build the canonical capture manifest from an existing runner output."""
 
@@ -147,6 +174,13 @@ def discover_capture(
     if not isinstance(profile, dict):
         raise PipelineError("renderer profile must be a JSON object")
     root = Path(experiment_root).resolve()
+    repo_path = Path(repo).resolve()
+    scene_root_value = scene_root or profile.get(
+        "scene_root", repo_path.parent / "scene"
+    )
+    scene_root_path = _resolved_path(
+        scene_root_value, base=profile_source.parent, repo=repo_path
+    )
     cache: dict[Path, dict[str, Any]] = {}
     width = int(profile["width"])
     height = int(profile["height"])
@@ -182,6 +216,9 @@ def discover_capture(
                             center_requested=bool(
                                 profile.get("request_exact_center", False)
                             ),
+                            camera_sequence_required=(
+                                scene.get("stereo_camera_replay") is not None
+                            ),
                         )
                         synchronous_manifests[(scene_name, seed, str(algorithm))] = (
                             stage_path,
@@ -196,20 +233,53 @@ def discover_capture(
             )
 
     scenes: list[dict[str, Any]] = []
+    references_by_scene_frame: dict[
+        tuple[str, int], list[list[dict[str, Any]]]
+    ] = {}
     for scene_config in profile["scenes"]:
         scene_name = str(scene_config["name"])
         prepared = root / "prepared" / scene_name
-        references = [
-            [
-                _planned_file(
-                    prepared / f"reference-{split}" / f"eye_{eye}_0.raw",
-                    planned,
-                    cache,
-                )
-                for eye in range(2)
+        replay_dataset = scene_config.get("stereo_camera_replay") is not None
+        camera_sequence: dict[str, Any] | None = None
+        if replay_dataset:
+            replay_text = str(scene_config["stereo_camera_replay"]).replace(
+                "{repo}", str(repo_path)
+            ).replace("{scene_root}", str(scene_root_path))
+            replay_path = Path(replay_text)
+            if not replay_path.is_absolute():
+                replay_path = profile_source.parent / replay_path
+            camera_sequence = _planned_file(
+                replay_path.resolve(), planned, cache
+            )
+        if replay_dataset:
+            references: list[list[dict[str, Any]]] = []
+            for frame in range(warmup, total):
+                references_by_scene_frame[(scene_name, frame)] = [
+                    [
+                        _planned_file(
+                            prepared
+                            / f"reference-{split}"
+                            / f"frame_{frame:06d}"
+                            / f"eye_{eye}_0.raw",
+                            planned,
+                            cache,
+                        )
+                        for eye in range(2)
+                    ]
+                    for split in range(2)
+                ]
+        else:
+            references = [
+                [
+                    _planned_file(
+                        prepared / f"reference-{split}" / f"eye_{eye}_0.raw",
+                        planned,
+                        cache,
+                    )
+                    for eye in range(2)
+                ]
+                for split in range(2)
             ]
-            for split in range(2)
-        ]
         aovs = {
             name: [
                 _planned_file(
@@ -246,6 +316,7 @@ def discover_capture(
                 cache,
             )
         offline_center: dict[str, Any] | None = None
+        offline_center_by_frame: dict[str, dict[str, Any]] = {}
         if bool(profile.get("request_exact_center", False)):
             center_manifest_path = prepared / "center-job" / "manifest.json"
             if planned:
@@ -254,37 +325,79 @@ def discover_capture(
                 }
             else:
                 center_manifest = read_json(center_manifest_path)
-                if center_manifest.get("schema") != "tauray.stereo-oidn.center-capture.v1":
+                center_schema = center_manifest.get("schema")
+                if center_schema not in (
+                    "tauray.stereo-oidn.center-capture.v1",
+                    "tauray.stereo-oidn.center-capture.v2",
+                ):
                     raise PipelineError(
                         f"unexpected offline center schema: {center_manifest_path}"
                     )
-                offline_center = {
-                    "manifest": _planned_file(center_manifest_path, False, cache),
-                    "camera": _planned_file(
-                        center_manifest_path.parent / center_manifest["camera"],
-                        False,
-                        cache,
-                    ),
-                    "aovs": {
-                        name: _planned_file(
-                            center_manifest_path.parent / path, False, cache
-                        )
-                        for name, path in center_manifest["aovs"].items()
-                    },
-                    "coordinate_system": center_manifest["coordinate_system"],
-                }
+                if center_schema.endswith(".v1"):
+                    offline_center = {
+                        "manifest": _planned_file(center_manifest_path, False, cache),
+                        "camera": _planned_file(
+                            center_manifest_path.parent / center_manifest["camera"],
+                            False,
+                            cache,
+                        ),
+                        "aovs": {
+                            name: _planned_file(
+                                center_manifest_path.parent / path, False, cache
+                            )
+                            for name, path in center_manifest["aovs"].items()
+                        },
+                        "coordinate_system": center_manifest["coordinate_system"],
+                    }
+                else:
+                    for entry in center_manifest.get("frames", []):
+                        frame = int(entry["frame"])
+                        offline_center_by_frame[str(frame)] = {
+                            "manifest": _planned_file(
+                                center_manifest_path, False, cache
+                            ),
+                            "camera": _planned_file(
+                                center_manifest_path.parent / entry["camera"],
+                                False,
+                                cache,
+                            ),
+                            "aovs": {
+                                name: _planned_file(
+                                    center_manifest_path.parent / path,
+                                    False,
+                                    cache,
+                                )
+                                for name, path in entry["aovs"].items()
+                            },
+                            "coordinate_system": center_manifest[
+                                "coordinate_system"
+                            ],
+                            "frame_id": entry["frame_id"],
+                            "scene_time_seconds": entry.get(
+                                "scene_time_seconds"
+                            ),
+                        }
         scenes.append(
             {
                 "name": scene_name,
-                "zero_disparity_distance": float(
-                    scene_config["zero_disparity_distance"]
+                "zero_disparity_distance": (
+                    float(scene_config["zero_disparity_distance"])
+                    if "zero_disparity_distance" in scene_config
+                    else None
                 ),
                 "references": references,
+                "references_by_frame": {
+                    str(frame): references_by_scene_frame[(scene_name, frame)]
+                    for frame in range(warmup, total)
+                    if (scene_name, frame) in references_by_scene_frame
+                },
                 "aovs": aovs,
                 "cameras": cameras,
                 "center_aovs": center_aovs,
                 "center_camera": center_camera,
                 "offline_center": offline_center,
+                "offline_center_by_frame": offline_center_by_frame,
+                "camera_sequence": camera_sequence,
                 "geometry": (
                     _planned_file(prepared / "geometry.bin", planned, cache)
                     if not synchronous_manifests else None
@@ -312,6 +425,11 @@ def discover_capture(
                             "reuse": reuse,
                             "algorithm": str(algorithm),
                         }
+                    dynamic_references = references_by_scene_frame.get(
+                        (scene_name, frame)
+                    )
+                    if dynamic_references is not None:
+                        sample["references"] = dynamic_references
                     stage_entry = synchronous_manifests.get(
                         (scene_name, seed, str(algorithm))
                     )
@@ -348,6 +466,19 @@ def discover_capture(
                                 "center_job": stage.get("center_job", {}),
                             }
                         )
+                        sequence = stage.get("camera_sequence")
+                        if isinstance(sequence, Mapping):
+                            source_index = int(entry["camera_sequence_index"])
+                            scene_times = sequence.get("scene_time_seconds", [])
+                            sample["camera_sequence_index"] = source_index
+                            sample["camera_sequence_id"] = str(
+                                entry["camera_sequence_id"]
+                            )
+                            sample["scene_time_seconds"] = (
+                                scene_times[source_index]
+                                if source_index < len(scene_times)
+                                else None
+                            )
                     else:
                         sample["color"] = [
                             _planned_file(
@@ -482,7 +613,11 @@ def run_capture(
     ):
         return manifest_path
     manifest = discover_capture(
-        profile_path, experiment_root, repo=repo_path, planned=dry_run
+        profile_path,
+        experiment_root,
+        repo=repo_path,
+        planned=dry_run,
+        scene_root=scene_root,
     )
     write_manifest(manifest_path, manifest)
     return manifest_path

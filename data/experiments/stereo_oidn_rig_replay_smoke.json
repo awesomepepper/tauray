@@ -1,0 +1,27 @@
+{
+  "name": "stereo-oidn-rig-replay-smoke",
+  "width": 32,
+  "height": 24,
+  "warmup_frames": 1,
+  "measurement_frames": 1,
+  "master_seed": 20260828,
+  "reference_spp": 1,
+  "reference_chunk_spp": 1,
+  "reference_seeds": [101, 102],
+  "seeds": [17],
+  "capture_algorithms": ["B", "C"],
+  "request_exact_center": true,
+  "common_args": [
+    "--max-ray-depth=3",
+    "--restir.temporal-reuse=on",
+    "--restir.shift-mapping-type=hybrid-shift",
+    "--restir.spatial-samples=2"
+  ],
+  "scenes": [
+    {
+      "name": "tracked-depth-layers",
+      "path": "{repo}/test/pbrt/stereo_v21_depth_layers.pbrt",
+      "stereo_camera_replay": "{repo}/test/stereo_camera_replay.json"
+    }
+  ]
+}

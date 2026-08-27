@@ -199,6 +199,29 @@ int main()
         "capture frame list accepted an empty token or uint32 overflow"
     )) return 1;
 
+    tr::options replay_options;
+    if(!require(
+        parse_cli({
+            "--stereo-camera-replay=traces/headset.json",
+            "--stereo-camera-replay-frame=12",
+            "--stereo-camera-replay-center=on",
+            "scene.gltf"
+        }, replay_options),
+        "failed to parse tracked stereo camera replay options"
+    )) return 1;
+    if(!require(
+        replay_options.stereo_camera_replay == "traces/headset.json" &&
+        replay_options.stereo_camera_replay_frame == 12 &&
+        replay_options.stereo_camera_replay_center,
+        "tracked stereo camera replay option values changed"
+    )) return 1;
+    if(!require(
+        !parse_cli({
+            "--stereo-camera-replay-frame=-2", "scene.gltf"
+        }, replay_options),
+        "stereo camera replay accepted a frame below -1"
+    )) return 1;
+
     tr::options flat_normal_options;
     if(!require(
         parse_cli({"--renderer=world-flat-normal", "scene.gltf"},

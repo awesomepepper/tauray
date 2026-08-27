@@ -1,15 +1,25 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
+import stereo_oidn.preprocess as preprocess_module
 from stereo_oidn.capture import (
     STAGE_SCHEMA,
     SYNCHRONOUS_AOVS,
     _validate_synchronous_stage,
+    discover_capture,
 )
-from stereo_oidn.io import PipelineError
+from stereo_oidn.io import (
+    CAPTURE_SCHEMA,
+    DATASET_SCHEMA,
+    PipelineError,
+    read_manifest,
+    write_manifest,
+)
 
 
 def stage_manifest() -> dict:
@@ -85,3 +95,198 @@ def test_synchronous_contract_rejects_wrong_reuse_cell() -> None:
             frames=range(4, 5),
             center_requested=True,
         )
+
+
+def test_synchronous_contract_binds_replay_frame_identity() -> None:
+    stage = stage_manifest()
+    stage["camera_sequence"] = {
+        "schema": "tauray.stereo-camera-replay.v1",
+        "frame_ids": [f"trace-{index}" for index in range(5)],
+        "scene_time_seconds": [index / 90.0 for index in range(5)],
+    }
+    stage["frames"][0].update(
+        {"camera_sequence_index": 4, "camera_sequence_id": "trace-4"}
+    )
+    _validate_synchronous_stage(
+        stage,
+        path=Path("manifest.json"),
+        algorithm="B",
+        seed=23,
+        width=19,
+        height=17,
+        frames=range(4, 5),
+        center_requested=True,
+        camera_sequence_required=True,
+    )
+    stage["frames"][0]["camera_sequence_id"] = "trace-3"
+    with pytest.raises(PipelineError, match="frame mapping is invalid"):
+        _validate_synchronous_stage(
+            stage,
+            path=Path("manifest.json"),
+            algorithm="B",
+            seed=23,
+            width=19,
+            height=17,
+            frames=range(4, 5),
+            center_requested=True,
+            camera_sequence_required=True,
+        )
+
+
+def test_planned_capture_uses_per_frame_replay_targets(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    replay = tmp_path / "trace.json"
+    replay.write_text("{}", encoding="utf-8")
+    profile = tmp_path / "profile.json"
+    profile.write_text(
+        json.dumps(
+            {
+                "name": "tracked-rig",
+                "width": 19,
+                "height": 17,
+                "warmup_frames": 1,
+                "measurement_frames": 2,
+                "reference_spp": 8,
+                "seeds": [23],
+                "capture_algorithms": ["B", "C"],
+                "request_exact_center": True,
+                "scenes": [
+                    {
+                        "name": "scene",
+                        "path": str(tmp_path / "scene.gltf"),
+                        "stereo_camera_replay": str(replay),
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    manifest = discover_capture(
+        profile,
+        tmp_path / "experiment",
+        repo=repo,
+        planned=True,
+    )
+    scene = manifest["scenes"][0]
+    assert scene["references"] == []
+    assert set(scene["references_by_frame"]) == {"1", "2"}
+    assert scene["camera_sequence"]["sha256"]
+    assert len(manifest["samples"]) == 4
+    for sample in manifest["samples"]:
+        frame = str(sample["frame"])
+        assert sample["references"] == scene["references_by_frame"][frame]
+
+
+def test_preprocess_binds_dynamic_target_to_matching_frame(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    height, width = 3, 4
+
+    def record(name: str) -> dict[str, object]:
+        return {"path": name, "bytes": 1, "sha256": "0" * 64}
+
+    references_by_frame = {
+        str(frame): [
+            [record(f"reference-{split}-frame-{frame}-eye-{eye}.raw")
+             for eye in range(2)]
+            for split in range(2)
+        ]
+        for frame in (1, 2)
+    }
+    samples = []
+    for frame in (1, 2):
+        for reuse in ("off", "on"):
+            samples.append(
+                {
+                    "id": f"scene__s7__f{frame:06d}__reuse-{reuse}",
+                    "scene": "scene",
+                    "seed": 7,
+                    "frame": frame,
+                    "reuse": reuse,
+                    "synchronous": True,
+                    "camera_sequence_index": frame,
+                    "camera_sequence_id": f"trace-{frame}",
+                    "scene_time_seconds": frame / 90.0,
+                }
+            )
+    capture_path = tmp_path / "capture.json"
+    write_manifest(
+        capture_path,
+        {
+            "schema": CAPTURE_SCHEMA,
+            "dimensions": {"width": width, "height": height},
+            "reference_spp": 8,
+            "synchronous_stage": True,
+            "scenes": [
+                {
+                    "name": "scene",
+                    "references": [],
+                    "references_by_frame": references_by_frame,
+                    "offline_center": None,
+                    "offline_center_by_frame": {},
+                }
+            ],
+            "samples": samples,
+        },
+    )
+
+    def load_pair(pair: object, *_args: object, **_kwargs: object) -> np.ndarray:
+        name = str(pair)
+        frame = 2 if "frame-2" in name else 1
+        return np.full((2, 4, height, width), frame, np.float32)
+
+    def load_sample(
+        sample: dict[str, object], *_args: object, **_kwargs: object
+    ) -> dict[str, object]:
+        frame = int(sample["frame"])
+        normal = np.zeros((2, 3, height, width), np.float32)
+        normal[:, 2] = 1
+        material = np.zeros((2, 4, height, width), np.float32)
+        material[:, 1] = 0.5
+        key = np.ones((2, 2, height, width), np.uint32)
+        identity = np.eye(4, dtype=np.float64)
+        cameras = [
+            {
+                "projection": identity,
+                "inverse_projection": identity,
+                "view": identity,
+                "inverse_view": identity,
+            }
+            for _ in range(2)
+        ]
+        return {
+            "beauty": np.full((2, 3, height, width), frame, np.float32),
+            "albedo": np.ones((2, 3, height, width), np.float32),
+            "shading_normal": normal,
+            "flat_normal": normal,
+            "depth": np.full((2, 1, height, width), 0.5, np.float32),
+            "material": material,
+            "confidence": np.ones((2, 1, height, width), np.float32),
+            "surface_key": key,
+            "cameras": cameras,
+        }
+
+    monkeypatch.setattr(preprocess_module, "_load_pair", load_pair)
+    monkeypatch.setattr(
+        preprocess_module, "_load_synchronous_sample", load_sample
+    )
+    output = tmp_path / "dataset"
+    dataset_path = preprocess_module.preprocess_capture(
+        capture_path, output, verify_hashes=False
+    )
+    dataset = read_manifest(dataset_path, DATASET_SCHEMA)
+    archives_by_frame: dict[int, set[str]] = {}
+    for sample in dataset["samples"]:
+        frame = int(sample["frame"])
+        assert sample["camera_sequence_index"] == frame
+        assert sample["camera_sequence_id"] == f"trace-{frame}"
+        assert sample["scene_time_seconds"] == pytest.approx(frame / 90.0)
+        archives_by_frame.setdefault(int(sample["frame"]), set()).add(
+            str(sample["static_archive"]["path"])
+        )
+    assert archives_by_frame[1] != archives_by_frame[2]
+    for frame, paths in archives_by_frame.items():
+        assert len(paths) == 1
+        with np.load(output / next(iter(paths))) as archive:
+            assert np.all(archive["target"] == frame)

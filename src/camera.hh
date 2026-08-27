@@ -21,6 +21,10 @@ public:
     void copy_projection(const camera& other);
 
     void perspective(float fov, float aspect, float near, float far = INFINITY);
+    // Installs a Tauray/Vulkan depth-[0,1] axis-aligned perspective matrix
+    // verbatim. Tracked displays can have asymmetric per-eye frusta that a
+    // single vertical FOV cannot represent without loss.
+    void set_perspective_projection(const mat4& projection);
     void ortho(float left, float right, float bottom, float top, float near, float far);
     void equirectangular(float fov_x, float fov_y);
 
@@ -99,6 +103,8 @@ private:
             vec2 fov;
         } equirectangular;
     } pd;
+    bool perspective_projection_override;
+    mat4 perspective_projection_base;
     std::vector<vec2> jitter_sequence;
     unsigned jitter_index;
 };
@@ -118,6 +124,7 @@ private:
     struct frame_data
     {
         time_ticks dt;
+        mat4 projection;
         mat4 view;
     };
     std::vector<frame_data> frames;

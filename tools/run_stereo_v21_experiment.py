@@ -301,6 +301,8 @@ class Experiment:
             "--headless", "--display", "--width", "--height", "--frames",
             "--camera-grid", "--camera-grid-roll",
             "--camera-recentering-distance", "--accumulation", "--denoiser",
+            "--stereo-camera-replay", "--stereo-camera-replay-frame",
+            "--stereo-camera-replay-center",
             "--animation", "--replay",
             "--taa.sequence-length", "--tonemap", "--exposure", "--filetype",
             "--timing", "--timing-output",
@@ -320,6 +322,49 @@ class Experiment:
             path = self.scene_path(scene)
             if not path.is_file():
                 raise ExperimentError(f"scene not found: {path}")
+            replay = self.scene_replay_path(scene)
+            if replay is not None:
+                if not replay.is_file():
+                    raise ExperimentError(f"stereo camera replay not found: {replay}")
+                replay_json = load_json(replay)
+                if replay_json.get("schema") != "tauray.stereo-camera-replay.v1":
+                    raise ExperimentError(
+                        f"unsupported stereo camera replay schema: {replay}"
+                    )
+                frames = replay_json.get("frames")
+                if not isinstance(frames, list) or len(frames) < self.total_frames:
+                    raise ExperimentError(
+                        f"stereo camera replay must contain at least "
+                        f"{self.total_frames} frames: {replay}"
+                    )
+                animation_name = scene.get("animation")
+                if animation_name is not None:
+                    if not isinstance(animation_name, str) or not animation_name:
+                        raise ExperimentError(
+                            f"scene {name} animation must be a non-empty name"
+                        )
+                    if any(
+                        not isinstance(frame, Mapping)
+                        or not isinstance(frame.get("scene_time_seconds"), (int, float))
+                        for frame in frames[: self.total_frames]
+                    ):
+                        raise ExperimentError(
+                            f"animated scene {name} requires scene_time_seconds "
+                            "on every used replay frame"
+                        )
+                if bool(self.config.get("request_exact_center", False)) and any(
+                    not isinstance(frame, Mapping) or "center" not in frame
+                    for frame in frames[: self.total_frames]
+                ):
+                    raise ExperimentError(
+                        f"exact-center capture requires center matrices on every "
+                        f"used replay frame: {replay}"
+                    )
+            elif "zero_disparity_distance" not in scene:
+                raise ExperimentError(
+                    f"scene {name} requires zero_disparity_distance when no "
+                    "stereo_camera_replay is supplied"
+                )
             for value in (*common_values, *scene.get("arguments", [])):
                 option = str(value).split("=", 1)[0].strip().lower()
                 if option in reserved_options:
@@ -338,6 +383,14 @@ class Experiment:
             replace_tokens(str(value), self.repo, self.scene_root)
             for value in scene.get("arguments", [])
         ]
+
+    def scene_replay_path(self, scene: Mapping[str, Any]) -> Path | None:
+        value = scene.get("stereo_camera_replay")
+        if value is None:
+            return None
+        return Path(
+            replace_tokens(str(value), self.repo, self.scene_root)
+        ).resolve()
 
     @staticmethod
     def _json_uris(value: object) -> Iterable[str]:
@@ -465,6 +518,12 @@ class Experiment:
         entry = self.scene_path(scene)
         dependency_tree = self._scene_dependencies(entry)
         explicit_resources = self._explicit_resource_paths(scene, entry)
+        replay = self.scene_replay_path(scene)
+        if replay is not None:
+            explicit_resources = sorted(
+                {*explicit_resources, replay},
+                key=lambda path: path.as_posix().lower(),
+            )
         record = {
             "name": name,
             "entry": self._input_file_record(entry),
@@ -496,18 +555,16 @@ class Experiment:
         scene: Mapping[str, Any],
         frames: int,
         camera_count: int = 2,
+        replay_frame: int | None = None,
+        replay_center: bool = False,
     ) -> list[str]:
         ipd = float(self.config.get("ipd", 0.064))
-        distance = float(scene["zero_disparity_distance"])
         result = [
             "--display=headless",
             "--devices=0",
             f"--width={self.width}",
             f"--height={self.height}",
             f"--frames={frames}",
-            f"--camera-grid={camera_count},1,{ipd if camera_count == 2 else 0},0",
-            "--camera-grid-roll=0",
-            f"--camera-recentering-distance={distance}",
             "--force-double-sided=on",
             "--tonemap=linear",
             "--exposure=1",
@@ -516,6 +573,34 @@ class Experiment:
             "--denoiser=none",
             "--taa.sequence-length=1",
         ]
+        if scene.get("animation") is not None:
+            result.extend(
+                (f"--animation={scene['animation']}", "--replay=on")
+            )
+        replay = self.scene_replay_path(scene)
+        if replay is not None:
+            result.append(f"--stereo-camera-replay={replay}")
+            if replay_frame is not None:
+                result.append(f"--stereo-camera-replay-frame={replay_frame}")
+            if replay_center:
+                result.append("--stereo-camera-replay-center=on")
+            # Retained as descriptive renderer metadata only; actual geometry
+            # is always taken from the replay matrices.
+            if "zero_disparity_distance" in scene:
+                result.append(
+                    "--camera-recentering-distance="
+                    f"{float(scene['zero_disparity_distance'])}"
+                )
+        else:
+            distance = float(scene["zero_disparity_distance"])
+            result.extend(
+                (
+                    f"--camera-grid={camera_count},1,"
+                    f"{ipd if camera_count == 2 else 0},0",
+                    "--camera-grid-roll=0",
+                    f"--camera-recentering-distance={distance}",
+                )
+            )
         result.extend(str(value) for value in self.config.get("common_args", []))
         result.extend(self.scene_args(scene))
         result.append(str(self.scene_path(scene)))
@@ -639,20 +724,41 @@ class Experiment:
         return self.root / "prepared" / str(scene["name"])
 
     def reference_pair(
-        self, scene: Mapping[str, Any], split: int
+        self,
+        scene: Mapping[str, Any],
+        split: int,
+        frame: int | None = None,
     ) -> list[Path]:
         directory = self.prepared_dir(scene) / f"reference-{split}"
+        if frame is not None:
+            directory /= f"frame_{frame:06d}"
         return [directory / f"eye_{eye}_0.raw" for eye in range(2)]
 
-    def prepare_reference(self, scene: Mapping[str, Any], split: int) -> None:
+    def prepare_reference(
+        self,
+        scene: Mapping[str, Any],
+        split: int,
+        frame: int | None = None,
+    ) -> None:
+        if self.scene_replay_path(scene) is not None and frame is None:
+            for replay_frame in range(self.warmup, self.total_frames):
+                self.prepare_reference(scene, split, replay_frame)
+            return
         directory = self.prepared_dir(scene) / f"reference-{split}"
-        outputs = self.reference_pair(scene, split)
+        if frame is not None:
+            directory /= f"frame_{frame:06d}"
+        outputs = self.reference_pair(scene, split, frame)
         complete = directory / "complete.json"
         prefix = directory / "eye_"
         seeds = self.config.get("reference_seeds", [900001, 900002])
         reference_spp = int(self.config["reference_spp"])
         chunk_spp = int(self.config.get("reference_chunk_spp", reference_spp))
         chunk_count = reference_spp // chunk_spp
+        common = (
+            self.common_args(scene, 1)
+            if frame is None
+            else self.common_args(scene, 1, replay_frame=frame)
+        )
         command = [
             str(self.exe),
             "--preset=reference",
@@ -660,7 +766,7 @@ class Experiment:
             "--film=point",
             f"--rng-seed={int(seeds[split])}",
             f"--headless={prefix}",
-        ] + self.common_args(scene, 1)
+        ] + common
         if chunk_count > 1:
             # Accumulate all but the final chunk without presenting or saving
             # them. Tauray's static headless path preserves this explicitly
@@ -691,7 +797,8 @@ class Experiment:
             )
         write_prepared_complete(
             complete,
-            kind=f"reference-{split}",
+            kind=f"reference-{split}" +
+                (f"-frame-{frame}" if frame is not None else ""),
             directory=directory,
             command=command,
             input_fingerprint=input_fingerprint,
@@ -817,13 +924,24 @@ class Experiment:
             for split in range(2):
                 self.prepare_reference(scene, split)
 
-    def center_job_dir(self, scene: Mapping[str, Any]) -> Path:
-        return self.prepared_dir(scene) / "center-job"
+    def center_job_dir(
+        self, scene: Mapping[str, Any], frame: int | None = None
+    ) -> Path:
+        directory = self.prepared_dir(scene) / "center-job"
+        return directory if frame is None else directory / f"frame_{frame:06d}"
 
     def prepare_center_aov(
-        self, scene: Mapping[str, Any], renderer: str
+        self,
+        scene: Mapping[str, Any],
+        renderer: str,
+        frame: int | None = None,
     ) -> None:
-        directory = self.center_job_dir(scene) / "aov" / renderer
+        center_root = (
+            self.center_job_dir(scene)
+            if frame is None
+            else self.center_job_dir(scene, frame)
+        )
+        directory = center_root / "aov" / renderer
         output = directory / "eye_0_0.raw"
         complete = directory / "complete.json"
         camera = directory / "camera.json"
@@ -838,7 +956,16 @@ class Experiment:
         ]
         if renderer == "world-pos":
             command.append(f"--camera-log={directory / 'camera'}")
-        command += self.common_args(scene, 1, camera_count=1)
+        if frame is None:
+            command += self.common_args(scene, 1, camera_count=1)
+        else:
+            command += self.common_args(
+                scene,
+                1,
+                camera_count=1,
+                replay_frame=frame,
+                replay_center=True,
+            )
         expected = [output] + ([camera] if renderer == "world-pos" else [])
         input_fingerprint = self.prepared_input_fingerprint(scene)
         if prepared_cache_valid(
@@ -862,7 +989,8 @@ class Experiment:
             )
         write_prepared_complete(
             complete,
-            kind=f"center-aov-{renderer}",
+            kind=f"center-aov-{renderer}" +
+                (f"-frame-{frame}" if frame is not None else ""),
             directory=directory,
             command=command,
             input_fingerprint=input_fingerprint,
@@ -878,16 +1006,27 @@ class Experiment:
             "albedo": "albedo",
             "distance": "distance",
         }
-        for renderer in aov_renderers.values():
-            self.prepare_center_aov(scene, renderer)
+        replay = self.scene_replay_path(scene)
+        frames: list[int | None] = (
+            list(range(self.warmup, self.total_frames))
+            if replay is not None
+            else [None]
+        )
+        for frame in frames:
+            for renderer in aov_renderers.values():
+                self.prepare_center_aov(scene, renderer, frame)
         if self.dry_run:
             return
         directory = self.center_job_dir(scene)
         scene_path = self.scene_path(scene)
-        semantic_manifest = {
-            "schema": "tauray.stereo-oidn.center-capture.v1",
+        semantic_manifest: dict[str, Any] = {
+            "schema": (
+                "tauray.stereo-oidn.center-capture.v2"
+                if replay is not None
+                else "tauray.stereo-oidn.center-capture.v1"
+            ),
             "coordinate_system": "offline_true_midpoint_camera",
-            "static_scene_assumed": True,
+            "static_scene_assumed": replay is None,
             "scene": {
                 "name": str(scene["name"]),
                 "path": str(scene_path),
@@ -905,13 +1044,55 @@ class Experiment:
             "source_stereo_eye_count": 2,
             "width": self.width,
             "height": self.height,
-            "camera": "aov/world-pos/camera.json",
-            "aovs": {
-                name: f"aov/{renderer}/eye_0_0.raw"
-                for name, renderer in aov_renderers.items()
-            },
             "producer_renderers": aov_renderers,
         }
+        if replay is None:
+            semantic_manifest.update(
+                {
+                    "camera": "aov/world-pos/camera.json",
+                    "aovs": {
+                        name: f"aov/{renderer}/eye_0_0.raw"
+                        for name, renderer in aov_renderers.items()
+                    },
+                }
+            )
+        else:
+            replay_json = load_json(replay)
+            semantic_manifest.update(
+                {
+                    "camera_sequence": {
+                        "path": str(replay),
+                        "sha256": sha256_file(replay),
+                        "schema": replay_json["schema"],
+                        "rig_id": replay_json["rig_id"],
+                        "trajectory_id": replay_json["trajectory_id"],
+                    },
+                    "frames": [
+                        {
+                            "frame": int(frame),
+                            "frame_id": str(
+                                replay_json["frames"][int(frame)].get(
+                                    "id", int(frame)
+                                )
+                            ),
+                            "scene_time_seconds": replay_json["frames"][
+                                int(frame)
+                            ].get("scene_time_seconds"),
+                            "camera": (
+                                f"frame_{int(frame):06d}/aov/world-pos/camera.json"
+                            ),
+                            "aovs": {
+                                name: (
+                                    f"frame_{int(frame):06d}/aov/{renderer}/"
+                                    "eye_0_0.raw"
+                                )
+                                for name, renderer in aov_renderers.items()
+                            },
+                        }
+                        for frame in frames
+                    ],
+                }
+            )
         manifest_path = directory / "manifest.json"
         if manifest_path.is_file():
             try:

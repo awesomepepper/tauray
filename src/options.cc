@@ -278,6 +278,18 @@ void parse_command_line_options(char** argv, options& opt)
                     opt.stereo_oidn.capture_center = parse_toggle(
                         "stereo-oidn.capture-center", arg
                     );
+                ELSEIF(prefix(arg, "stereo-camera-replay="))
+                    opt.stereo_camera_replay = arg;
+                ELSEIF(prefix(arg, "stereo-camera-replay-frame="))
+                    opt.stereo_camera_replay_frame = parse_int(
+                        "stereo-camera-replay-frame", arg, -1, INT_MAX
+                    );
+                ELSEIF(cmp(arg, "stereo-camera-replay-center"))
+                    opt.stereo_camera_replay_center = true;
+                ELSEIF(prefix(arg, "stereo-camera-replay-center="))
+                    opt.stereo_camera_replay_center = parse_toggle(
+                        "stereo-camera-replay-center", arg
+                    );
                 ELSEIF(prefix(arg, "mrwskp-model="))
                     opt.mrwskp_model = arg;
                 ELSEIF(cmp(arg, "mrwskp-temporal"))
@@ -579,6 +591,28 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
             got_any = true;
             continue;
         }
+        if(identifier == "stereo-camera-replay")
+        {
+            opt.stereo_camera_replay = arg;
+            got_any = true;
+            continue;
+        }
+        if(identifier == "stereo-camera-replay-frame")
+        {
+            opt.stereo_camera_replay_frame = parse_int(
+                "stereo-camera-replay-frame", arg, -1, INT_MAX
+            );
+            got_any = true;
+            continue;
+        }
+        if(identifier == "stereo-camera-replay-center")
+        {
+            opt.stereo_camera_replay_center = parse_toggle(
+                "stereo-camera-replay-center", arg
+            );
+            got_any = true;
+            continue;
+        }
         if(identifier == "mrwskp-model")
         {
             opt.mrwskp_model = arg;
@@ -790,6 +824,33 @@ bool parse_command(const char* config_str, options& opt)
 
 void print_command_help(const std::string& command)
 {
+    if(command == "stereo-camera-replay")
+    {
+        std::cout << build_option_string(
+            "stereo-camera-replay", "string", '\0',
+            "Replay a synchronized tracked stereo rig with full per-frame "
+            "projection/view matrices.", "", false
+        );
+        return;
+    }
+    if(command == "stereo-camera-replay-frame")
+    {
+        std::cout << build_option_string(
+            "stereo-camera-replay-frame", "integer", '\0',
+            "Select one zero-based replay frame; -1 plays the sequence.",
+            "-1", false
+        );
+        return;
+    }
+    if(command == "stereo-camera-replay-center")
+    {
+        std::cout << build_option_string(
+            "stereo-camera-replay-center", "on|off", '\0',
+            "Render the replay's explicit center camera for offline AOVs.",
+            "off", false
+        );
+        return;
+    }
     if(command == "stereo-oidn.capture-directory")
     {
         std::cout << build_option_string(
@@ -1043,6 +1104,19 @@ Options:
         "creating a third runtime camera.", "off"
     );
     lopt(
+        "stereo-camera-replay", "string", '\0',
+        "Replay a synchronized tracked stereo rig with full per-frame "
+        "projection/view matrices.", ""
+    );
+    lopt(
+        "stereo-camera-replay-frame", "integer", '\0',
+        "Select one zero-based replay frame; -1 plays the sequence.", "-1"
+    );
+    lopt(
+        "stereo-camera-replay-center", "on|off", '\0',
+        "Render the replay's explicit center camera for offline AOVs.", "off"
+    );
+    lopt(
         "mrwskp-model", "string", '\0',
         "Path to a 64-spp Tungsten .mrwskp model exported with "
         "tools/export_mrwskp.py.",
@@ -1220,6 +1294,18 @@ void print_options(options& opt, bool full)
             opt.stereo_oidn.capture_center ? "on" : "off"
         );
     }
+    if(full || !opt.stereo_camera_replay.empty())
+        dump("stereo-camera-replay", "\"" + opt.stereo_camera_replay + "\"");
+    if(full || opt.stereo_camera_replay_frame != -1)
+        dump(
+            "stereo-camera-replay-frame",
+            std::to_string(opt.stereo_camera_replay_frame)
+        );
+    if(full || opt.stereo_camera_replay_center)
+        dump(
+            "stereo-camera-replay-center",
+            opt.stereo_camera_replay_center ? "on" : "off"
+        );
     if(full || opt.mrwskp_model !=
        "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp")
     {

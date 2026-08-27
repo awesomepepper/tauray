@@ -617,14 +617,13 @@ def _world_footprint(world: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return footprint, valid
 
 
-def _load_offline_center(
-    scene: Mapping[str, Any],
+def _load_offline_center_record(
+    center: Mapping[str, Any] | None,
     capture_path: Path,
     width: int,
     height: int,
     verify_hashes: bool,
 ) -> dict[str, Any] | None:
-    center = scene.get("offline_center")
     if not center:
         return None
     aovs = center["aovs"]
@@ -649,6 +648,22 @@ def _load_offline_center(
             _record_path(center["camera"], capture_path, verify_hashes)
         ),
     }
+
+
+def _load_offline_center(
+    scene: Mapping[str, Any],
+    capture_path: Path,
+    width: int,
+    height: int,
+    verify_hashes: bool,
+) -> dict[str, Any] | None:
+    return _load_offline_center_record(
+        scene.get("offline_center"),
+        capture_path,
+        width,
+        height,
+        verify_hashes,
+    )
 
 
 def _assert_geometry_independent(
@@ -985,11 +1000,34 @@ def preprocess_capture(
     assignment = split_scenes(
         scenes_by_name, seed=split_seed, ratios=split_ratios
     )
-    static_records: dict[str, dict[str, Any]] = {}
+    static_records: dict[tuple[str, int | None], dict[str, Any]] = {}
     geometry_coverage: dict[str, dict[str, float]] = {}
     synchronous = bool(capture.get("synchronous_stage"))
     exact_by_scene = {scene_name: False for scene_name in scenes_by_name}
     for scene_name, scene in scenes_by_name.items():
+        references_by_frame = scene.get("references_by_frame", {})
+        if synchronous and references_by_frame:
+            for frame_text, frame_references in sorted(
+                references_by_frame.items(), key=lambda item: int(item[0])
+            ):
+                frame = int(frame_text)
+                references = [
+                    _load_pair(pair, capture_path, width, height, verify_hashes)
+                    for pair in frame_references
+                ]
+                arrays = {
+                    "target": np.nan_to_num(
+                        np.mean(
+                            np.stack(references, axis=0)[:, :, :3], axis=0
+                        )
+                    ).astype(np.float32)
+                }
+                static_path = static_root / f"{scene_name}__f{frame:06d}.npz"
+                _atomic_npz(static_path, arrays)
+                static_records[(scene_name, frame)] = file_record(
+                    static_path, relative_to=destination
+                )
+            continue
         if synchronous:
             references = [
                 _load_pair(pair, capture_path, width, height, verify_hashes)
@@ -1006,7 +1044,9 @@ def preprocess_capture(
             )
         static_path = static_root / f"{scene_name}.npz"
         _atomic_npz(static_path, arrays)
-        static_records[scene_name] = file_record(static_path, relative_to=destination)
+        static_records[(scene_name, None)] = file_record(
+            static_path, relative_to=destination
+        )
         if not synchronous:
             geometry_coverage[scene_name] = {
                 name: float(np.mean(value))
@@ -1022,10 +1062,20 @@ def preprocess_capture(
             )
             for scene_name, scene in scenes_by_name.items()
         }
-        exact_by_scene = {
-            scene_name: center is not None
-            for scene_name, center in centers_by_scene.items()
-        }
+        centers_by_scene_frame: dict[tuple[str, int], dict[str, Any]] = {}
+        for scene_name, scene in scenes_by_name.items():
+            for frame_text, center_record in scene.get(
+                "offline_center_by_frame", {}
+            ).items():
+                center = _load_offline_center_record(
+                    center_record,
+                    capture_path,
+                    width,
+                    height,
+                    verify_hashes,
+                )
+                if center is not None:
+                    centers_by_scene_frame[(scene_name, int(frame_text))] = center
         grouped: dict[tuple[str, int, int], dict[str, Mapping[str, Any]]] = {}
         for sample in capture["samples"]:
             if not sample.get("synchronous"):
@@ -1048,7 +1098,10 @@ def preprocess_capture(
             context = f"{scene_name}/{seed}/{frame}"
             _assert_geometry_independent(off_values, on_values, context)
             geometry = _synchronous_geometry(
-                off_values, centers_by_scene[scene_name]
+                off_values,
+                centers_by_scene_frame.get(
+                    (scene_name, frame), centers_by_scene[scene_name]
+                ),
             )
             geometry_path = geometry_root / f"{scene_name}__s{seed}__f{frame:06d}.npz"
             _atomic_npz(geometry_path, geometry)
@@ -1066,21 +1119,30 @@ def preprocess_capture(
                 sample = pair[reuse]
                 sample_path = sample_root / f"{sample['id']}.npz"
                 _atomic_npz(sample_path, _synchronous_model_arrays(values, geometry))
-                records.append(
-                    {
-                        "id": str(sample["id"]),
-                        "scene": scene_name,
-                        "seed": seed,
-                        "frame": frame,
-                        "reuse": reuse,
-                        "split": assignment[scene_name],
-                        "sample_archive": file_record(
-                            sample_path, relative_to=destination
-                        ),
-                        "static_archive": static_records[scene_name],
-                        "geometry_archive": geometry_record,
-                    }
-                )
+                record = {
+                    "id": str(sample["id"]),
+                    "scene": scene_name,
+                    "seed": seed,
+                    "frame": frame,
+                    "reuse": reuse,
+                    "split": assignment[scene_name],
+                    "sample_archive": file_record(
+                        sample_path, relative_to=destination
+                    ),
+                    "static_archive": static_records.get(
+                        (scene_name, frame),
+                        static_records.get((scene_name, None)),
+                    ),
+                    "geometry_archive": geometry_record,
+                }
+                for field in (
+                    "camera_sequence_index",
+                    "camera_sequence_id",
+                    "scene_time_seconds",
+                ):
+                    if field in sample:
+                        record[field] = sample[field]
+                records.append(record)
     else:
         for sample in capture["samples"]:
             scene_name = str(sample["scene"])
@@ -1103,9 +1165,25 @@ def preprocess_capture(
                     "sample_archive": file_record(
                         sample_path, relative_to=destination
                     ),
-                    "static_archive": static_records[scene_name],
+                    "static_archive": static_records[(scene_name, None)],
                 }
             )
+    if any(record.get("static_archive") is None for record in records):
+        raise PipelineError("a sample has no matching per-frame reference target")
+    if synchronous:
+        frames_by_scene: dict[str, set[int]] = {}
+        for record in records:
+            frames_by_scene.setdefault(str(record["scene"]), set()).add(
+                int(record["frame"])
+            )
+        exact_by_scene = {
+            scene_name: bool(frames) and all(
+                centers_by_scene[scene_name] is not None
+                or (scene_name, frame) in centers_by_scene_frame
+                for frame in frames
+            )
+            for scene_name, frames in frames_by_scene.items()
+        }
     validate_sample_records(records)
     manifest = {
         "schema": DATASET_SCHEMA,

@@ -782,6 +782,12 @@ struct options
         bool capture_center = false;
     } stereo_oidn;
 
+    // Parsed manually in options.cc to avoid extending MSVC's already
+    // limit-sized generated option chain.
+    std::string stereo_camera_replay;
+    int stereo_camera_replay_frame = -1;
+    bool stereo_camera_replay_center = false;
+
     std::string mrwskp_model =
         "data/mrwskp/kitchen-restir-1spp-overfit.mrwskp";
     struct
@@ -864,6 +870,19 @@ struct options
 #define TR_STRUCT_OPT_STRING(name, default) std::string name = default;
 #define TR_STRUCT_OPT_ENUM(name, type, default, ...) type name = default;
     TR_OPTIONS
+
+    // Populated after the replay file is parsed and consumed by capture
+    // provenance. These are runtime facts rather than command-line options.
+    struct
+    {
+        bool active = false;
+        std::string schema;
+        std::string source_path;
+        std::string rig_id;
+        std::string trajectory_id;
+        std::vector<std::string> frame_ids;
+        std::vector<std::optional<double>> scene_times;
+    } stereo_camera_replay_runtime;
 #undef TR_BOOL_OPT
 #undef TR_BOOL_SOPT
 #undef TR_INT_OPT
