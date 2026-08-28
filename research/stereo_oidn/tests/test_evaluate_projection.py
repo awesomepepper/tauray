@@ -12,6 +12,7 @@ from stereo_oidn import (
     FORMAL_MODEL_IDS,
     MODEL_IDS,
     centered_route_mode,
+    centered_trunk_split_scale,
     model_components,
 )
 from stereo_oidn.dataset import DatasetFields, StereoDataset
@@ -66,6 +67,8 @@ def _initializer_application(model_id: str) -> tuple[str, str, int]:
     components = model_components(model_id)
     if not components:
         return "OIDNBalancedUNet", "", 0
+    if centered_trunk_split_scale(model_id) is not None:
+        return "CenteredTrunkStereoOIDN", "mono.", 17
     single_classes = {
         "decision": "DecisionRoutingStereoOIDN",
         "adapter": "StereoAdapterOIDN",

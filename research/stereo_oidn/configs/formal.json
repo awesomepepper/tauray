@@ -59,8 +59,8 @@
         "path": "result/stereo-oidn/training/formal/adapter-h4/best.safetensors"
       },
       {
-        "model_id": "centered-h8-h16-splat",
-        "path": "result/stereo-oidn/training/formal/centered-h8-h16-splat/best.safetensors"
+        "model_id": "centered-trunk-h4-splat",
+        "path": "result/stereo-oidn/training/formal/centered-trunk-h4-splat/best.safetensors"
       }
     ]
   },

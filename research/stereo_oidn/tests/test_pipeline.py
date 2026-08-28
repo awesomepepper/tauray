@@ -329,6 +329,9 @@ def test_difficult_region_and_per_eye_metrics_are_reported() -> None:
 
 
 def test_model_ids_and_onnx_geometry_inputs_are_canonical() -> None:
+    assert FORMAL_MODEL_IDS[-1] == "centered-trunk-h4-splat"
+    assert "centered-trunk-h2-splat" in MODEL_IDS
+    assert "centered-trunk-h2-splat" not in FORMAL_MODEL_IDS
     assert "centered-h8-h16-exact" in MODEL_IDS
     assert "centered-h8-h16-exact" not in FORMAL_MODEL_IDS
     assert MODEL_IDS == (
@@ -401,6 +404,26 @@ def test_profiles_register_isolated_runs_and_formal_evaluation_checkpoints() -> 
         assert value["evaluation"]["min_paired_scenes"] == (
             3 if profile == "formal" else 0
         )
+
+
+def test_split_ablation_profile_compares_only_h4_and_h2_nonformally() -> None:
+    config_root = Path(__file__).resolve().parents[1] / "configs"
+    value = json.loads(
+        (config_root / "split_ablation.json").read_text(encoding="utf-8")
+    )
+    assert value["training"]["model_id"] == "centered-trunk-h2-splat"
+    assert value["training"]["dataset_manifest"] == (
+        "result/stereo-oidn/datasets/formal/dataset_manifest.json"
+    )
+    evaluation = value["evaluation"]
+    assert evaluation["split"] == "test"
+    assert evaluation["require_four_grid"] is False
+    assert evaluation["include_no_denoise"] is False
+    assert [item["model_id"] for item in evaluation["checkpoints"]] == [
+        "centered-trunk-h4-splat",
+        "centered-trunk-h2-splat",
+    ]
+    assert value["export"]["model_id"] == "centered-trunk-h2-splat"
 
 
 def test_formal_renderer_profile_has_three_held_out_scene_units() -> None:

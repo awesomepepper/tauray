@@ -277,7 +277,7 @@ def fallback_loss(
     *,
     gate_epsilon: float = 1.0e-7,
 ) -> Tensor:
-    """Supervise exact mono behavior wherever transfer is disabled."""
+    """Match the supplied local/mono fallback wherever transfer is disabled."""
 
     validate_stereo_tensor(stereo_output)
     validate_stereo_tensor(mono_output)

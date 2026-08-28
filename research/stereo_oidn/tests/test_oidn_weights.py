@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 import torch
 
-from stereo_oidn import MODEL_IDS
+from stereo_oidn import MODEL_IDS, centered_trunk_split_scale
 from stereo_oidn.io import PipelineError
 from stereo_oidn.models import (
     CenteredFeatureStereoOIDN,
@@ -274,7 +274,11 @@ def test_official_bare_state_maps_strictly_to_all_registered_models(
 
 @pytest.mark.parametrize(
     ("model_id", "factory"),
-    tuple(item for item in _factories().items() if item[0] != "mono"),
+        tuple(
+            item
+            for item in _factories().items()
+            if item[0] != "mono" and centered_trunk_split_scale(item[0]) is None
+        ),
 )
 def test_imported_stereo_wrapper_still_has_exact_mono_bypass(
     tmp_path: Path, model_id: str, factory

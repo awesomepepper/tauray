@@ -235,7 +235,13 @@ def test_geometry_pyramid_uses_ceil_and_conservative_boundaries():
     original_mask = geometry.target_to_source_mask.clone()
 
     pyramid = materialize_geometry_pyramid(geometry)
-    expected_sizes = {1: (17, 19), 4: (5, 5), 8: (3, 3), 16: (2, 2)}
+    expected_sizes = {
+        1: (17, 19),
+        2: (9, 10),
+        4: (5, 5),
+        8: (3, 3),
+        16: (2, 2),
+    }
     for scale, size in expected_sizes.items():
         assert get_geometry_field(
             pyramid, "target_to_source_grid", scale=scale

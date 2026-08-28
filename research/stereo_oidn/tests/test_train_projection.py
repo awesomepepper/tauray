@@ -7,7 +7,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from stereo_oidn import MODEL_IDS, centered_route_mode, model_components
+from stereo_oidn import (
+    MODEL_IDS,
+    centered_route_mode,
+    centered_trunk_split_scale,
+    model_components,
+)
 from stereo_oidn.dataset import DatasetFields, stereo_collate, stereo_collate_torch
 from stereo_oidn.io import (
     DATASET_SCHEMA,
@@ -24,6 +29,7 @@ from stereo_oidn.train import (
     BUNDLE_GEOMETRY_FIELDS,
     DEFAULT_INPUT_CONTRACT,
     TRAIN_GEOMETRY_FIELDS,
+    _fusion_contract,
     _loss_components,
     _objective,
     _require_resume_dataset_projection,
@@ -130,6 +136,40 @@ def test_single_path_model_config_remains_resume_compatible() -> None:
     assert composed["composition_semantics"] == (
         "immutable-mono-parallel-residuals"
     )
+
+
+@pytest.mark.parametrize(
+    ("model_id", "split_scale", "center_scales", "local_scales"),
+    (
+        ("centered-trunk-h4-splat", 4, [4, 8, 16], [1, 2]),
+        ("centered-trunk-h2-splat", 2, [2, 4, 8, 16], [1]),
+    ),
+)
+def test_centered_trunk_model_config_binds_split_identity(
+    model_id: str,
+    split_scale: int,
+    center_scales: list[int],
+    local_scales: list[int],
+) -> None:
+    _, config = build_model(model_id)
+    assert centered_trunk_split_scale(model_id) == split_scale
+    assert config == {
+        "model_id": model_id,
+        "route_mode": "splat",
+        "architecture": "centered-trunk-v1",
+        "split_scale": split_scale,
+        "routing_scales": [split_scale],
+        "center_trunk_scales": center_scales,
+        "local_skip_scales": local_scales,
+        "fallback": "shared-shallow-local-projection",
+    }
+    fusion = _fusion_contract(model_id, config)
+    assert fusion["split_scale"] == split_scale
+    assert fusion["routing_scales"] == [split_scale]
+    assert fusion["center_trunk_scales"] == center_scales
+    assert fusion["local_skip_scales"] == local_scales
+    assert fusion["configuration"] == config
+    assert len(fusion["configuration_sha256"]) == 64
 
 
 def test_training_loader_persists_only_real_worker_processes() -> None:

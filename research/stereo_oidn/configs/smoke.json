@@ -60,8 +60,8 @@
         "path": "result/stereo-oidn/training/smoke/adapter-h4/best.safetensors"
       },
       {
-        "model_id": "centered-h8-h16-splat",
-        "path": "result/stereo-oidn/training/smoke/centered-h8-h16-splat/best.safetensors"
+        "model_id": "centered-trunk-h4-splat",
+        "path": "result/stereo-oidn/training/smoke/centered-trunk-h4-splat/best.safetensors"
       }
     ]
   },

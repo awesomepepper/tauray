@@ -6,11 +6,18 @@ FORMAL_MODEL_IDS = (
     "mono",
     "decision",
     "adapter-h4",
-    "centered-h8-h16-splat",
+    "centered-trunk-h4-splat",
+)
+
+CENTERED_TRUNK_MODEL_IDS = (
+    "centered-trunk-h4-splat",
+    "centered-trunk-h2-splat",
 )
 
 SINGLE_MODEL_IDS = (
     *FORMAL_MODEL_IDS,
+    "centered-trunk-h2-splat",
+    "centered-h8-h16-splat",
     "centered-h8-h16-exact",
 )
 
@@ -50,7 +57,7 @@ def model_components(model_id: str) -> frozenset[str]:
         result.add("decision")
     if "adapter-h4" in model_id:
         result.add("adapter")
-    if "centered-h8-h16" in model_id:
+    if "centered" in model_id:
         result.add("centered")
     return frozenset(result)
 
@@ -68,14 +75,28 @@ def centered_route_mode(model_id: str) -> str | None:
     raise ValueError(f"centered model has no explicit route mode: {model_id!r}")
 
 
+def centered_trunk_split_scale(model_id: str) -> int | None:
+    """Return the eye/center split divisor for a centered-trunk model."""
+
+    if model_id not in MODEL_IDS:
+        raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
+    if model_id == "centered-trunk-h2-splat":
+        return 2
+    if model_id == "centered-trunk-h4-splat":
+        return 4
+    return None
+
+
 __all__ = [
     "COMBINATION_MODEL_IDS",
+    "CENTERED_TRUNK_MODEL_IDS",
     "EXACT_COMBINATION_MODEL_IDS",
     "FORMAL_MODEL_IDS",
     "MODEL_IDS",
     "SINGLE_MODEL_IDS",
     "__version__",
     "centered_route_mode",
+    "centered_trunk_split_scale",
     "model_components",
 ]
 __version__ = "0.1.0"

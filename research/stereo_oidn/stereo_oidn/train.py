@@ -10,7 +10,12 @@ from typing import Any, Iterable, Mapping
 
 import numpy as np
 
-from . import MODEL_IDS, centered_route_mode, model_components
+from . import (
+    MODEL_IDS,
+    centered_route_mode,
+    centered_trunk_split_scale,
+    model_components,
+)
 from .dataset import (
     DatasetFields,
     StereoDataset,
@@ -463,9 +468,11 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         model = models.DecisionRoutingStereoOIDN()
     elif model_id == "adapter-h4":
         model = models.StereoAdapterOIDN()
-    elif model_id in {
-        "centered-h8-h16-splat", "centered-h8-h16-exact"
-    }:
+    elif centered_trunk_split_scale(model_id) is not None:
+        model = models.CenteredTrunkStereoOIDN(
+            split_scale=centered_trunk_split_scale(model_id)
+        )
+    elif model_id in {"centered-h8-h16-splat", "centered-h8-h16-exact"}:
         model = models.CenteredFeatureStereoOIDN()
     else:
         model = models.ComposedStereoOIDN(
@@ -477,6 +484,18 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         "model_id": model_id,
         "route_mode": centered_route_mode(model_id),
     }
+    split_scale = centered_trunk_split_scale(model_id)
+    if split_scale is not None:
+        model_config.update(
+            {
+                "architecture": "centered-trunk-v1",
+                "split_scale": split_scale,
+                "routing_scales": [split_scale],
+                "center_trunk_scales": list(model.center_trunk_scales),
+                "local_skip_scales": list(model.local_skip_scales),
+                "fallback": "shared-shallow-local-projection",
+            }
+        )
     # Preserve the byte-for-byte single-path configuration contract so an
     # existing formal checkpoint can resume after composition support lands.
     if len(components) > 1:
@@ -693,9 +712,11 @@ def forward_model(
     if return_debug:
         output, debug = result
         output = decode_model_output(output, contract)
-        if isinstance(debug, dict) and debug.get("mono") is not None:
+        if isinstance(debug, dict):
             debug = dict(debug)
-            debug["mono"] = decode_model_output(debug["mono"], contract)
+            for name in ("mono", "local"):
+                if debug.get(name) is not None:
+                    debug[name] = decode_model_output(debug[name], contract)
         return output, debug
     return decode_model_output(result, contract)
 
@@ -859,14 +880,27 @@ def _fusion_contract(model_id: str, model_config: Mapping[str, Any]) -> dict[str
     scales = []
     if "adapter" in components:
         scales.append(4)
-    if "centered" in components:
+    split_scale = centered_trunk_split_scale(model_id)
+    if split_scale is not None:
+        scales.extend(model_config["center_trunk_scales"])
+    elif "centered" in components:
         scales.extend((8, 16))
-    return {
+    result = {
         "scales": scales,
         "feature_normalization": "normalized_pu2_color_albedo_0_1_normal_0_1",
         "configuration": dict(model_config),
         "configuration_sha256": sha256_json(dict(model_config)),
     }
+    if split_scale is not None:
+        result.update(
+            {
+                "split_scale": split_scale,
+                "routing_scales": [split_scale],
+                "center_trunk_scales": list(model_config["center_trunk_scales"]),
+                "local_skip_scales": list(model_config["local_skip_scales"]),
+            }
+        )
+    return result
 
 
 def _erode_eye_mask(mask: Any, radius: int) -> Any:
@@ -971,10 +1005,14 @@ def _loss_components(
             ),
         )
         swapped = decode_model_output(swapped_pu, input_contract)
-    mono_output_pu = debug.get("mono") if isinstance(debug, Mapping) else None
-    mono_output = (
-        decode_model_output(mono_output_pu, input_contract)
-        if mono_output_pu is not None else None
+    fallback_output_pu = None
+    if isinstance(debug, Mapping):
+        fallback_output_pu = debug.get("mono")
+        if fallback_output_pu is None:
+            fallback_output_pu = debug.get("local")
+    fallback_output = (
+        decode_model_output(fallback_output_pu, input_contract)
+        if fallback_output_pu is not None else None
     )
     gate = debug.get("gate") if isinstance(debug, Mapping) else None
     if gate is None and isinstance(debug, Mapping):
@@ -1026,8 +1064,8 @@ def _loss_components(
         else swap_equivariance_loss(prediction, swapped)
     )
     fallback = (
-        prediction.new_zeros(()) if mono_output is None
-        else fallback_loss(prediction, mono_output, valid, gate)
+        prediction.new_zeros(()) if fallback_output is None
+        else fallback_loss(prediction, fallback_output, valid, gate)
     )
     gate_term = (
         prediction.new_zeros(()) if gate is None

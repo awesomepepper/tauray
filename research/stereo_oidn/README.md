@@ -1,7 +1,7 @@
 # Tauray Stereo OIDN research pipeline
 
-This directory is the reproducible Python side of the three-path Stereo OIDN
-study and its controlled path-composition ablations. It keeps renderer sample
+This directory is the reproducible Python side of the Stereo OIDN study and
+its controlled architecture ablations. It keeps renderer sample
 reuse and denoiser coupling as two independent factors, so every report
 contains the four cells `reuse off/on × mono/stereo`.
 
@@ -10,11 +10,40 @@ The four formal model IDs are:
 - `mono`
 - `decision`
 - `adapter-h4`
-- `centered-h8-h16-splat`
+- `centered-trunk-h4-splat`
 
-`centered-h8-h16-exact` remains implemented and tested only as an offline
-exact-center quality diagnostic.  It is not trained, evaluated for promotion,
-or exported as part of the formal model set.
+`centered-trunk-h2-splat` is a registered split-depth ablation. It uses the
+same data split as the H/4 model but is only trained or evaluated when selected
+explicitly or through `configs/split_ablation.json`; it never satisfies or
+expands the four-model formal gate.
+
+The earlier `centered-h8-h16-splat` and `centered-h8-h16-exact` models remain
+implemented with their original checkpoint identities. The exact model is an
+offline exact-center quality diagnostic. Neither legacy centered model is
+trained, evaluated for promotion, or exported as part of the new formal set.
+
+The centered-trunk models split one official balanced OIDN U-Net into shared
+eye-space front and back stages around a single centered deep trunk:
+
+- H/4: each eye runs `enc_conv0..enc_conv2` through `pool2`; one centered
+  trunk runs `enc_conv3..enc_conv5b` and `dec_conv4a..dec_conv3b`; each eye
+  retains its H/2 `pool1` and full-resolution input skips for
+  `dec_conv2a..dec_conv0`.
+- H/2: each eye runs `enc_conv0..enc_conv1` through `pool1`; one centered
+  trunk runs `enc_conv2..enc_conv5b` and `dec_conv4a..dec_conv2b`; each eye
+  retains only its full-resolution input skip for `dec_conv1a..dec_conv0`.
+
+In normal stereo inference, the eye-space stages run with batch `2B` and the
+center trunk runs once with batch `B`. Target-only and source-only diagnostics
+may intentionally run two isolated center latents with batch `2B`. Each eye is
+forward-splatted independently with a hard depth winner. Renderer splat,
+safety, and risk masks are hard upper bounds on learned importance. A
+swap-symmetric importance network and zero-initialized center residual fuse the
+observations. On return, a zero-strength ReZero suppressor selects the centered
+feature wherever geometry is valid and a shared shallow local projection at
+invalid, occluded, or high-risk locations. Debug/training forwards additionally
+emit the local-only output for the fallback loss; ordinary inference decodes
+each eye only once.
 
 Four additional composition families are registered without changing that
 formal set:
@@ -140,7 +169,7 @@ non-negative linear HDR. This contract is embedded in
 checkpoints and ONNX export manifests.
 
 The public forward path pads the image and every geometry field together to a
-multiple of 16, builds conservative H/4, H/8, and H/16 geometry maps, then
+multiple of 16, builds conservative H/2, H/4, H/8, and H/16 geometry maps, then
 crops the output back to the requested size. Odd dimensions and the formal
 360×640 resolution therefore use the same geometry convention as aligned crops.
 
@@ -168,12 +197,21 @@ $models = @(
   "mono",
   "decision",
   "adapter-h4",
-  "centered-h8-h16-splat"
+  "centered-trunk-h4-splat"
 )
 foreach ($model in $models) {
   stereo-oidn train --config formal --dataset-manifest <dataset.json> --model-id $model --initial-weights <rt_hdr_calb_cnrm.tza>
 }
 stereo-oidn evaluate --config formal --dataset-manifest <dataset.json>
+```
+
+The split-depth ablation trains H/2 explicitly and compares it directly with
+the formal H/4 checkpoint without enabling the formal four-model gate:
+
+```powershell
+stereo-oidn train --config split-ablation --dataset-manifest <dataset.json> --model-id centered-trunk-h2-splat --initial-weights <rt_hdr_calb_cnrm.tza>
+stereo-oidn evaluate --config split-ablation --dataset-manifest <dataset.json>
+stereo-oidn export --config split-ablation --model-id centered-trunk-h2-splat
 ```
 
 Composition checkpoints use the same command and data manifest, for example:
@@ -221,6 +259,10 @@ paired bootstrap first aggregates paired deltas by scene.  ONNX exports expose
 geometry maps as named graph inputs, run mandatory ONNX Runtime parity by
 default, and record median/p95 latency.  `--skip-parity` exists only for an
 explicit diagnostic export and is recorded as skipped.
+
+Centered-trunk checkpoints additionally bind the split scale, routing scale,
+center-trunk scales, and retained local-skip scales in their hashed model
+configuration. H/2, H/4, and legacy centered identities are not interchangeable.
 
 Every Decision-containing model reports a reference-only best-hard-route
 diagnostic over its four target-eye candidates. It is not a bound on the

@@ -184,7 +184,8 @@ def depth_aware_splat(
     *,
     output_size: Optional[Tuple[int, int]] = None,
     depth_epsilon: float = 1.0e-6,
-) -> Tuple[Tensor, Tensor]:
+    return_support: bool = False,
+) -> Tuple[Tensor, Tensor] | Tuple[Tensor, Tensor, Tensor]:
     """Bilinearly splat one or more sources with a hard z winner.
 
     Args:
@@ -195,7 +196,9 @@ def depth_aware_splat(
 
     Equal-depth contributors are averaged using their bilinear weights.  This
     makes two exact observations of the same surface deterministic while a
-    genuinely nearer surface fully occludes a farther one.
+    genuinely nearer surface fully occludes a farther one.  ``return_support``
+    additionally returns the post-z-test accumulated bilinear/mask weight as
+    ``[B,1,H,W]`` without changing the historical two-value default API.
     """
 
     squeeze_source = values.ndim == 4
@@ -312,6 +315,9 @@ def depth_aware_splat(
     output = torch.where(valid[:, None], output, torch.zeros_like(output))
     output = output.reshape(batch, out_h, out_w, channels).permute(0, 3, 1, 2)
     valid_mask = valid.reshape(batch, 1, out_h, out_w).to(dtype=dtype)
+    if return_support:
+        support = denominator.reshape(batch, 1, out_h, out_w)
+        return output, valid_mask, support
     return output, valid_mask
 
 

@@ -1,4 +1,4 @@
-"""Geometry contracts shared by the three stereo OIDN research paths.
+"""Geometry contracts shared by the stereo OIDN research paths.
 
 All sampling grids use the :func:`torch.nn.functional.grid_sample` convention:
 ``[..., 0]`` is normalized x, ``[..., 1]`` is normalized y, and
@@ -589,7 +589,7 @@ def _pool_to_size(value: Tensor, size: Tuple[int, int], mode: str) -> Tensor:
     """Pool to ``size`` while keeping aligned pyramids ONNX-exportable.
 
     Training inputs are padded to a multiple of 16 before the geometry
-    pyramid is built, so its H/4, H/8 and H/16 levels are exact integer
+    pyramid is built, so its H/2, H/4, H/8 and H/16 levels are exact integer
     reductions.  Fixed-kernel pooling exports cleanly to ONNX, whereas
     PyTorch's adaptive max-pool exporter cannot recover the input size from
     this traced geometry path.  The adaptive fallback preserves the original
@@ -675,7 +675,7 @@ def _scale_one(value: Any) -> Optional[Tensor]:
 
 def materialize_geometry_pyramid(
     geometry: GeometryBundle,
-    scales: Sequence[int] = (1, 4, 8, 16),
+    scales: Sequence[int] = (1, 2, 4, 8, 16),
 ) -> GeometryBundle:
     """Clone geometry and materialize conservative multi-resolution fields.
 

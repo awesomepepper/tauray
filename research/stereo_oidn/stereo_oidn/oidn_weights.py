@@ -20,7 +20,7 @@ from typing import Any, Mapping
 
 import numpy as np
 
-from . import MODEL_IDS, model_components
+from . import MODEL_IDS, centered_trunk_split_scale, model_components
 from .io import PipelineError
 
 
@@ -393,13 +393,22 @@ def validate_official_weight_archive(
     return record
 
 
-_STEREO_STATE_COUNTS = {"decision": 23, "adapter": 10, "centered": 34}
+_STEREO_STATE_COUNTS = {
+    "decision": 23,
+    "adapter": 10,
+    "centered": 34,
+    "centered_trunk": 17,
+}
 
 
 def _model_application(model_id: str) -> tuple[str, str, int]:
     components = model_components(model_id)
     if not components:
         return "OIDNBalancedUNet", "", 0
+    if centered_trunk_split_scale(model_id) is not None:
+        target_class = "CenteredTrunkStereoOIDN"
+        stereo_count = _STEREO_STATE_COUNTS["centered_trunk"]
+        return target_class, "mono.", stereo_count
     if components == {"decision"}:
         target_class = "DecisionRoutingStereoOIDN"
     elif components == {"adapter"}:
