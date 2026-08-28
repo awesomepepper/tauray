@@ -29,6 +29,39 @@ place of `-splat`. These are offline center-camera upper bounds, not three more
 architecture families. Thus the registry contains four requested composition
 architectures but seven composition checkpoint identities.
 
+The experimental model ID `c1` is a structural successor to C, not part of the
+four-model formal promotion set.  It is designed for one network dispatch per
+stereo frame:
+
+```text
+left/right 9ch inputs
+        │ tied native stems (2B), through H/4 × 48ch
+        ▼
+depth/surface-validated centered splat + symmetric fusion
+        │ one centered tensor (B)
+        ▼
+OIDN deep encoder + bottleneck + deep decoder (B), H/4 ↔ H/16
+        │ center-to-eye gather
+        ▼
+tied eye reconstruction tails (2B)
+        │
+        └── ONNX [B,6,H,W]: left RGB, then right RGB
+```
+
+The splat resolves the hard depth winner before learned fusion and transports
+eye provenance with each winning feature.  Learned center refinement uses only
+the winner average, absolute left/right difference, overlap, and coverage, so
+it is invariant to eye order and cannot blend a farther surface into the
+winner.  `stereo_safe_mask` and `risk_mask` veto source contribution before
+centering and target contribution after the return gather.
+
+C1 deliberately does **not** claim the exact Mono-OIDN fallback provided by
+A/B/C. Once two H/4 stems have collapsed into one deep centered stream, two
+independent native deep streams no longer exist. Missing splat or return maps
+therefore fail explicitly. `target-only` and `source-only` remain available as
+causal diagnostics, but they run two per-target deep streams and are not the
+single-trunk deployment graph.
+
 Composition is not implemented as a blind A→B→C chain. One immutable native
 Mono-OIDN encoder/decoder snapshot feeds every branch. B forms an H/4 feature
 candidate; C independently computes H/8 and H/16 centered residuals from the
@@ -181,6 +214,19 @@ Composition checkpoints use the same command and data manifest, for example:
 ```powershell
 stereo-oidn train --config formal --dataset-manifest <dataset.json> --model-id decision-adapter-h4 --initial-weights <rt_hdr_calb_cnrm.tza>
 ```
+
+C1 uses the same captured data and official initializer. It can be smoke
+trained and exported without changing the ongoing formal checkpoint list:
+
+```powershell
+stereo-oidn train --config smoke --dataset-manifest <dataset.json> --model-id c1 --initial-weights <rt_hdr_calb_cnrm.tza>
+stereo-oidn evaluate --config smoke --dataset-manifest <dataset.json> --checkpoint <c1.safetensors> --model-id c1
+stereo-oidn export --config smoke --checkpoint <c1.safetensors> --model-id c1 --output <c1.onnx>
+```
+
+The Python/public evaluation output stays `[B,2,3,H,W]` so existing metrics
+remain unchanged. Only the C1 ONNX deployment contract is channel-packed to
+`[B,6,H,W]`; its export manifest records the exact left-RGB/right-RGB order.
 
 They are intentionally absent from `configs/formal.json` until their smoke
 training, evaluation, and ONNX parity gates pass; registering a model ID does

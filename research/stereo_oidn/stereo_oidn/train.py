@@ -467,6 +467,8 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         "centered-h8-h16-splat", "centered-h8-h16-exact"
     }:
         model = models.CenteredFeatureStereoOIDN()
+    elif model_id == "c1":
+        model = models.C1CenteredJointStereoOIDN()
     else:
         model = models.ComposedStereoOIDN(
             use_decision="decision" in components,
@@ -477,6 +479,16 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         "model_id": model_id,
         "route_mode": centered_route_mode(model_id),
     }
+    if model_id == "c1":
+        model_config.update(
+            {
+                "architecture": "single-centered-deep-trunk",
+                "center_scale": 4,
+                "public_output_layout": "stereo-eye-major",
+                "export_output_layout": "left-rgb-right-rgb-channels",
+                "exact_mono_fallback": False,
+            }
+        )
     # Preserve the byte-for-byte single-path configuration contract so an
     # existing formal checkpoint can resume after composition support lands.
     if len(components) > 1:
@@ -859,7 +871,9 @@ def _fusion_contract(model_id: str, model_config: Mapping[str, Any]) -> dict[str
     scales = []
     if "adapter" in components:
         scales.append(4)
-    if "centered" in components:
+    if model_id == "c1":
+        scales.append(4)
+    elif "centered" in components:
         scales.extend((8, 16))
     return {
         "scales": scales,

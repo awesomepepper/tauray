@@ -26,6 +26,8 @@ from stereo_oidn.losses import (
     residual_binocular_consistency_loss,
 )
 from stereo_oidn.models import (
+    C1CenteredJointStereoOIDN,
+    C1SymmetricCenterFusion,
     CenteredFeatureStereoOIDN,
     ComposedStereoOIDN,
     DecisionRoutingStereoOIDN,
@@ -569,6 +571,118 @@ def test_centered_depth_splat_selects_nearest_surface():
     assert output.shape == (1, 1, 1, 1)
     assert valid.item() == 1.0
     assert output.item() == pytest.approx(7.0)
+
+
+def test_c1_shapes_gradients_and_single_deep_batch_contract():
+    torch.manual_seed(401)
+    model = C1CenteredJointStereoOIDN()
+    value = stereo_input(batch=2, height=32, width=48).requires_grad_(True)
+    geometry = splat_geometry(value)
+    calls: dict[str, list[int]] = {name: [] for name in ("stem", "deep", "decode", "tail")}
+    hooks = (
+        model.mono.enc_conv0.register_forward_hook(
+            lambda _module, inputs, _output: calls["stem"].append(inputs[0].shape[0])
+        ),
+        model.mono.enc_conv3.register_forward_hook(
+            lambda _module, inputs, _output: calls["deep"].append(inputs[0].shape[0])
+        ),
+        model.mono.dec_conv4a.register_forward_hook(
+            lambda _module, inputs, _output: calls["decode"].append(inputs[0].shape[0])
+        ),
+        model.mono.dec_conv1a.register_forward_hook(
+            lambda _module, inputs, _output: calls["tail"].append(inputs[0].shape[0])
+        ),
+    )
+    try:
+        output, debug = model(value, geometry, return_debug=True)
+    finally:
+        for hook in hooks:
+            hook.remove()
+
+    assert output.shape == (2, 2, 3, 32, 48)
+    assert torch.isfinite(output).all()
+    assert calls == {
+        "stem": [4],
+        "deep": [2],
+        "decode": [2],
+        "tail": [4],
+    }
+    assert debug["path"] == "c1"
+    assert debug["single_deep_trunk"] is True
+    assert debug["deep_batch_size"] == 2
+    assert "mono" not in debug
+    assert "gate" not in debug
+
+    output.square().mean().backward()
+    assert value.grad is not None and torch.isfinite(value.grad).all()
+    stereo_gradients = [
+        parameter.grad
+        for name, parameter in model.named_parameters()
+        if not name.startswith("mono.") and parameter.grad is not None
+    ]
+    assert stereo_gradients
+    assert any(torch.count_nonzero(gradient) for gradient in stereo_gradients)
+
+
+def test_c1_stereo_path_is_eye_swap_equivariant():
+    torch.manual_seed(409)
+    model = C1CenteredJointStereoOIDN().eval()
+    value = stereo_input(height=32, width=48)
+    geometry = splat_geometry(value)
+    with torch.no_grad():
+        output = model(value, geometry)
+        swapped = model(value.flip(1), geometry.swapped()).flip(1)
+    torch.testing.assert_close(output, swapped, atol=2.0e-6, rtol=2.0e-6)
+
+
+def test_c1_target_only_control_is_strictly_source_eye_invariant():
+    torch.manual_seed(419)
+    model = C1CenteredJointStereoOIDN().eval()
+    value = stereo_input(height=32, width=48)
+    geometry = splat_geometry(value)
+    modes = {"centered": "target-only"}
+    with torch.no_grad():
+        baseline, debug = model(
+            value, geometry, cross_eye_modes=modes, return_debug=True
+        )
+        assert debug["single_deep_trunk"] is False
+        assert debug["deep_batch_size"] == 2
+        for target_eye in range(2):
+            altered = value.clone()
+            altered[:, 1 - target_eye].mul_(37.0).add_(11.0)
+            changed = model(altered, geometry, cross_eye_modes=modes)
+            assert torch.equal(changed[:, target_eye], baseline[:, target_eye])
+
+
+def test_c1_center_winner_never_mixes_farther_surface():
+    fusion = C1SymmetricCenterFusion().eval()
+    features = torch.stack(
+        (
+            torch.full((48, 1, 1), 2.0),
+            torch.full((48, 1, 1), 7.0),
+        ),
+        dim=0,
+    ).unsqueeze(0)
+    geometry = GeometryBundle.identity(1, 1, 1)
+    geometry.depth = torch.tensor([4.0, 1.0]).reshape(1, 2, 1, 1, 1)
+    with torch.no_grad():
+        center, valid, debug = fusion(features, geometry, "stereo")
+    assert torch.equal(valid, torch.ones_like(valid))
+    assert torch.equal(center, torch.full_like(center, 7.0))
+    assert torch.equal(
+        debug["eye_provenance"],
+        torch.tensor([0.0, 1.0]).reshape(1, 2, 1, 1),
+    )
+    assert torch.count_nonzero(debug["winner_overlap"]) == 0
+
+
+def test_c1_rejects_missing_center_return_without_claiming_mono_fallback():
+    value = stereo_input()
+    geometry = splat_geometry(value)
+    geometry.center_to_eye_grid = None
+    model = C1CenteredJointStereoOIDN().eval()
+    with pytest.raises(KeyError, match="nonexistent mono fallback"):
+        model(value, geometry)
 
 
 @pytest.mark.parametrize("model_id", COMBINATION_MODEL_IDS)

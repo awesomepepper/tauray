@@ -12,6 +12,7 @@ FORMAL_MODEL_IDS = (
 SINGLE_MODEL_IDS = (
     *FORMAL_MODEL_IDS,
     "centered-h8-h16-exact",
+    "c1",
 )
 
 # The four additional architecture families requested by combining A/B/C.
@@ -52,6 +53,8 @@ def model_components(model_id: str) -> frozenset[str]:
         result.add("adapter")
     if "centered-h8-h16" in model_id:
         result.add("centered")
+    if model_id == "c1":
+        result.add("centered")
     return frozenset(result)
 
 
@@ -61,6 +64,8 @@ def centered_route_mode(model_id: str) -> str | None:
     components = model_components(model_id)
     if "centered" not in components:
         return None
+    if model_id == "c1":
+        return "splat"
     if model_id.endswith("-splat"):
         return "splat"
     if model_id.endswith("-exact"):

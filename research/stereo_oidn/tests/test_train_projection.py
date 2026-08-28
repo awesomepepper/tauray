@@ -131,6 +131,18 @@ def test_single_path_model_config_remains_resume_compatible() -> None:
         "immutable-mono-parallel-residuals"
     )
 
+    model, c1 = build_model("c1")
+    assert type(model).__name__ == "C1CenteredJointStereoOIDN"
+    assert c1 == {
+        "model_id": "c1",
+        "route_mode": "splat",
+        "architecture": "single-centered-deep-trunk",
+        "center_scale": 4,
+        "public_output_layout": "stereo-eye-major",
+        "export_output_layout": "left-rgb-right-rgb-channels",
+        "exact_mono_fallback": False,
+    }
+
 
 def test_training_loader_persists_only_real_worker_processes() -> None:
     single_process = _training_loader_options(

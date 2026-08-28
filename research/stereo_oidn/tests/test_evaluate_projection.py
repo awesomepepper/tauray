@@ -66,6 +66,8 @@ def _initializer_application(model_id: str) -> tuple[str, str, int]:
     components = model_components(model_id)
     if not components:
         return "OIDNBalancedUNet", "", 0
+    if model_id == "c1":
+        return "C1CenteredJointStereoOIDN", "mono.", 10
     single_classes = {
         "decision": "DecisionRoutingStereoOIDN",
         "adapter": "StereoAdapterOIDN",

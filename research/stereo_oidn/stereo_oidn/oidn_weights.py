@@ -393,13 +393,20 @@ def validate_official_weight_archive(
     return record
 
 
-_STEREO_STATE_COUNTS = {"decision": 23, "adapter": 10, "centered": 34}
+_STEREO_STATE_COUNTS = {
+    "decision": 23,
+    "adapter": 10,
+    "centered": 34,
+    "c1": 10,
+}
 
 
 def _model_application(model_id: str) -> tuple[str, str, int]:
     components = model_components(model_id)
     if not components:
         return "OIDNBalancedUNet", "", 0
+    if model_id == "c1":
+        return "C1CenteredJointStereoOIDN", "mono.", _STEREO_STATE_COUNTS["c1"]
     if components == {"decision"}:
         target_class = "DecisionRoutingStereoOIDN"
     elif components == {"adapter"}:

@@ -274,7 +274,11 @@ def test_official_bare_state_maps_strictly_to_all_registered_models(
 
 @pytest.mark.parametrize(
     ("model_id", "factory"),
-    tuple(item for item in _factories().items() if item[0] != "mono"),
+    tuple(
+        item
+        for item in _factories().items()
+        if item[0] not in {"mono", "c1"}
+    ),
 )
 def test_imported_stereo_wrapper_still_has_exact_mono_bypass(
     tmp_path: Path, model_id: str, factory
@@ -300,6 +304,32 @@ def test_imported_stereo_wrapper_still_has_exact_mono_bypass(
     ]
     assert strengths
     assert all(torch.count_nonzero(value) == 0 for value in strengths)
+
+
+def test_imported_c1_preserves_official_backbone_but_has_no_mono_bypass(
+    tmp_path: Path,
+) -> None:
+    path, digest, size = _synthetic_archive(tmp_path)
+    model, _ = build_model("c1")
+    stereo_before = {
+        name: value.clone()
+        for name, value in model.state_dict().items()
+        if not name.startswith("mono.")
+    }
+    record = apply_official_mono_weights(
+        model, path, expected_sha256=digest, expected_size=size
+    )
+    assert record["application"]["target_class"] == (
+        "C1CenteredJointStereoOIDN"
+    )
+    assert record["application"]["stereo_tensor_count"] == 10
+    after = model.state_dict()
+    assert all(
+        torch.equal(value, after[name])
+        for name, value in stereo_before.items()
+    )
+    with pytest.raises(KeyError, match="C1 requires"):
+        model(torch.rand(1, 2, 9, 16, 16), geometry=None)
 
 
 def test_metadata_gate_rejects_tampering_and_wrong_model_prefix(tmp_path: Path) -> None:

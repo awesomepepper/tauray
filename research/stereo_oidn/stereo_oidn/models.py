@@ -231,12 +231,13 @@ class OIDNBalancedUNet(nn.Module):
 
         if pool2.shape[1] != 48 or pool2.shape[-2:] != encoded["pool2"].shape[-2:]:
             raise ValueError("replacement pool2 must match [N,48,H/4,W/4]")
-        h4 = self._relu(self.enc_conv3(pool2))
         result = dict(encoded)
-        result["pool2"] = pool2
-        return self.reencode_from_h4(result, h4)
+        result.update(self.encode_deep_from_pool2(pool2))
+        return result
 
-    def encode(self, value: Tensor) -> Dict[str, Tensor]:
+    def encode_to_pool2(self, value: Tensor) -> Dict[str, Tensor]:
+        """Run only the native-eye stem through the 48-channel H/4 tensor."""
+
         if value.ndim != 4 or value.shape[1] != self.in_channels:
             raise ValueError(
                 f"mono input must be [N,{self.in_channels},H,W], got "
@@ -250,19 +251,44 @@ class OIDNBalancedUNet(nn.Module):
         pool1 = self._pool(enc1)
         enc2 = self._relu(self.enc_conv2(pool1))
         pool2 = self._pool(enc2)
-        h4 = self._relu(self.enc_conv3(pool2))
-        result: Dict[str, Tensor] = {
+        return {
             "input": value,
             "enc0": enc0,
             "enc1": enc1,
             "pool1": pool1,
             "enc2": enc2,
             "pool2": pool2,
-            "h4": h4,
         }
-        return self.reencode_from_h4(result, h4)
 
-    def decode(self, encoded: Mapping[str, Tensor]) -> Tuple[Tensor, Dict[str, Tensor]]:
+    def encode_deep_from_pool2(self, pool2: Tensor) -> Dict[str, Tensor]:
+        """Run the expensive H/4-to-H/16 encoder on one feature stream."""
+
+        if pool2.ndim != 4 or pool2.shape[1] != 48:
+            raise ValueError("pool2 must be [N,48,H/4,W/4]")
+        h4 = self._relu(self.enc_conv3(pool2))
+        h8 = self._pool(h4)
+        enc4 = self._relu(self.enc_conv4(h8))
+        x = self._pool(enc4)
+        x = self._relu(self.enc_conv5a(x))
+        h16 = self._relu(self.enc_conv5b(x))
+        return {
+            "pool2": pool2,
+            "h4": h4,
+            "h8": h8,
+            "enc4": enc4,
+            "h16": h16,
+        }
+
+    def encode(self, value: Tensor) -> Dict[str, Tensor]:
+        result = self.encode_to_pool2(value)
+        result.update(self.encode_deep_from_pool2(result["pool2"]))
+        return result
+
+    def decode_deep_to_h4(
+        self, encoded: Mapping[str, Tensor]
+    ) -> Tuple[Tensor, Dict[str, Tensor]]:
+        """Decode one H/16 stream back to the 96-channel H/4 feature."""
+
         h8 = self._upsample(encoded["h16"])
         h8 = torch.cat((h8, encoded["h8"]), dim=1)
         h8 = self._relu(self.dec_conv4a(h8))
@@ -272,18 +298,34 @@ class OIDNBalancedUNet(nn.Module):
         h4 = torch.cat((h4, encoded["pool2"]), dim=1)
         h4 = self._relu(self.dec_conv3a(h4))
         h4 = self._relu(self.dec_conv3b(h4))
+        return h4, {"h8": h8, "h4": h4}
+
+    def decode_tail_from_h4(
+        self, h4: Tensor, shallow: Mapping[str, Tensor]
+    ) -> Tuple[Tensor, Dict[str, Tensor]]:
+        """Run the target-grid H/2 and full-resolution reconstruction tail."""
+
+        if h4.ndim != 4 or h4.shape[1] != 96:
+            raise ValueError("decoder h4 must be [N,96,H/4,W/4]")
+        if h4.shape[-2:] != shallow["pool2"].shape[-2:]:
+            raise ValueError("decoder h4 and shallow pool2 resolutions differ")
 
         h2 = self._upsample(h4)
-        h2 = torch.cat((h2, encoded["pool1"]), dim=1)
+        h2 = torch.cat((h2, shallow["pool1"]), dim=1)
         h2 = self._relu(self.dec_conv2a(h2))
         h2 = self._relu(self.dec_conv2b(h2))
 
         h1a = self._upsample(h2)
-        h1a = torch.cat((h1a, encoded["input"]), dim=1)
+        h1a = torch.cat((h1a, shallow["input"]), dim=1)
         h1a = self._relu(self.dec_conv1a(h1a))
         h1 = self._relu(self.dec_conv1b(h1a))
         rgb = self.dec_conv0(h1)
-        return rgb, {"h8": h8, "h4": h4, "h2": h2, "h1a": h1a, "h1": h1}
+        return rgb, {"h2": h2, "h1a": h1a, "h1": h1}
+
+    def decode(self, encoded: Mapping[str, Tensor]) -> Tuple[Tensor, Dict[str, Tensor]]:
+        h4, deep = self.decode_deep_to_h4(encoded)
+        rgb, tail = self.decode_tail_from_h4(h4, encoded)
+        return rgb, {**deep, **tail}
 
     def forward(
         self, value: Tensor, *, return_debug: bool = False
@@ -974,6 +1016,401 @@ class CenterLevel(nn.Module):
             "injection": residual,
             "gate_raw": raw_gate,
             "gate": gate,
+        }
+
+
+class C1SymmetricCenterFusion(nn.Module):
+    """Fuse the two native H/4 stems into one visibility-resolved latent.
+
+    The hard depth winner is resolved before learned fusion.  Eye provenance
+    is splatted alongside the features, which lets the refinement observe an
+    absolute (therefore eye-order invariant) difference only when both eyes
+    actually contributed to the winning surface.
+    """
+
+    def __init__(self, channels: int = 48):
+        super().__init__()
+        self.channels = channels
+        self.refine = nn.Sequential(
+            nn.Conv2d(2 * channels + 2, channels, 3, padding=1),
+            nn.ReLU(inplace=False),
+            nn.Conv2d(channels, channels, 3, padding=1),
+        )
+        # Official OIDN features initially pass through the centered winner
+        # unchanged; fine-tuning can then learn only the genuinely binocular
+        # correction.
+        nn.init.zeros_(self.refine[-1].weight)
+        nn.init.zeros_(self.refine[-1].bias)
+
+    @staticmethod
+    def _routing_geometry(
+        features: Tensor, geometry: Any
+    ) -> Tuple[Tensor, Tensor, Tensor]:
+        size = features.shape[-2:]
+        grid = get_geometry_field(geometry, "eye_to_center_splat", scale=4)
+        depth = get_geometry_field(geometry, "depth", scale=4)
+        mask = get_geometry_field(
+            geometry, "eye_to_center_splat_mask", scale=4
+        )
+        if grid is None or depth is None or mask is None:
+            raise KeyError(
+                "C1 requires eye_to_center_splat, "
+                "eye_to_center_splat_mask, and depth at H/4"
+            )
+        grid = resize_grid(grid, size)
+        depth = resize_depth(depth, size)
+        mask = resize_mask(mask, size).to(
+            device=features.device, dtype=features.dtype
+        )
+        # Renderer vetoes constrain source contribution before the winner
+        # pass.  They are applied again on the target grid after return.
+        mask = mask * _stereo_allow_mask(geometry, features, scale=4)
+        return grid, depth, mask
+
+    def _route_stereo(
+        self, features: Tensor, grid: Tensor, depth: Tensor, mask: Tensor
+    ) -> Tuple[Tensor, Tensor, Mapping[str, Tensor]]:
+        batch, _, channels, height, width = features.shape
+        zero_scalar = features.new_zeros(batch, 1, height, width)
+        one_scalar = features.new_ones(batch, 1, height, width)
+        zero_feature = features.new_zeros(batch, channels, height, width)
+
+        # One splat jointly resolves depth and transports both the winning
+        # feature and its eye identity.  Dividing the eye slots by provenance
+        # recovers each eye's mean feature without mixing a farther layer.
+        left_value = torch.cat(
+            (
+                one_scalar,
+                zero_scalar,
+                features[:, 0],
+                zero_feature,
+            ),
+            dim=1,
+        )
+        right_value = torch.cat(
+            (
+                zero_scalar,
+                one_scalar,
+                zero_feature,
+                features[:, 1],
+            ),
+            dim=1,
+        )
+        routed, center_valid = depth_aware_splat(
+            torch.stack((left_value, right_value), dim=1),
+            grid,
+            depth,
+            mask,
+            output_size=(height, width),
+        )
+        provenance = routed[:, :2].clamp(0.0, 1.0)
+        left_weight = provenance[:, 0:1]
+        right_weight = provenance[:, 1:2]
+        left_weighted = routed[:, 2 : 2 + channels]
+        right_weighted = routed[:, 2 + channels : 2 + 2 * channels]
+        left_slot = left_weighted / left_weight.clamp_min(1.0e-8)
+        right_slot = right_weighted / right_weight.clamp_min(1.0e-8)
+        left_slot = torch.where(
+            left_weight > 0, left_slot, torch.zeros_like(left_slot)
+        )
+        right_slot = torch.where(
+            right_weight > 0, right_slot, torch.zeros_like(right_slot)
+        )
+
+        base = left_weighted + right_weighted
+        # Equal winners produce overlap=1; a sole winner produces zero.  The
+        # expression is invariant to swapping left and right.
+        overlap = 2.0 * torch.minimum(left_weight, right_weight)
+        refinement_input = torch.cat(
+            (
+                base,
+                (left_slot - right_slot).abs(),
+                overlap,
+                center_valid,
+            ),
+            dim=1,
+        )
+        residual = overlap * self.refine(refinement_input)
+        center = torch.where(
+            center_valid > 0, base + residual, torch.zeros_like(base)
+        )
+        return center, center_valid, {
+            "center_base": base,
+            "center_residual": residual,
+            "eye_provenance": provenance,
+            "winner_overlap": overlap,
+            "left_winner_slot": left_slot,
+            "right_winner_slot": right_slot,
+        }
+
+    def _route_per_target(
+        self,
+        features: Tensor,
+        grid: Tensor,
+        depth: Tensor,
+        mask: Tensor,
+        cross_eye_mode: str,
+    ) -> Tuple[Tensor, Tensor, Mapping[str, Any]]:
+        source_indices = (
+            (0, 1) if cross_eye_mode == "target-only" else (1, 0)
+        )
+        centers = []
+        validities = []
+        for source_eye in source_indices:
+            center, valid = depth_aware_splat(
+                features[:, source_eye],
+                grid[:, source_eye],
+                depth[:, source_eye],
+                mask[:, source_eye],
+                output_size=features.shape[-2:],
+            )
+            centers.append(center)
+            validities.append(valid)
+        return (
+            torch.stack(centers, dim=1),
+            torch.stack(validities, dim=1),
+            {"source_eye_for_target": source_indices},
+        )
+
+    def forward(
+        self,
+        features: Tensor,
+        geometry: Any,
+        cross_eye_mode: str,
+    ) -> Tuple[Tensor, Tensor, Mapping[str, Any]]:
+        grid, depth, mask = self._routing_geometry(features, geometry)
+        if cross_eye_mode == "stereo":
+            center, valid, debug = self._route_stereo(
+                features, grid, depth, mask
+            )
+        elif cross_eye_mode in {"target-only", "source-only"}:
+            center, valid, debug = self._route_per_target(
+                features, grid, depth, mask, cross_eye_mode
+            )
+        else:
+            raise ValueError(f"invalid C1 cross-eye mode {cross_eye_mode!r}")
+        return center, valid, {
+            **debug,
+            "splat_grid": grid,
+            "splat_depth": depth,
+            "splat_mask": mask,
+        }
+
+
+class C1EyeTailFusion(nn.Module):
+    """Return one centered deep feature to tied native-eye decoder tails."""
+
+    def __init__(self, native_channels: int = 48, deep_channels: int = 96):
+        super().__init__()
+        self.native_projection = nn.Conv2d(
+            native_channels, deep_channels, 1
+        )
+        self.refine = nn.Sequential(
+            nn.Conv2d(3 * deep_channels + 1, deep_channels, 3, padding=1),
+            nn.ReLU(inplace=False),
+            nn.Conv2d(deep_channels, deep_channels, 3, padding=1),
+        )
+        nn.init.zeros_(self.refine[-1].weight)
+        nn.init.zeros_(self.refine[-1].bias)
+
+    def forward(
+        self, native_pool2: Tensor, returned_deep: Tensor, valid: Tensor
+    ) -> Tuple[Tensor, Tensor, Tensor]:
+        native = self.native_projection(native_pool2)
+        refinement_input = torch.cat(
+            (native, returned_deep, (native - returned_deep).abs(), valid),
+            dim=1,
+        )
+        residual = valid * self.refine(refinement_input)
+        base = torch.where(valid > 0, returned_deep, native)
+        return base + residual, native, residual
+
+
+class C1CenteredJointStereoOIDN(StereoModelBase):
+    """C1: tied eye stems/tails around one centered deep OIDN trunk.
+
+    Normal stereo inference executes the expensive H/4--H/16 encoder,
+    bottleneck and H/16--H/4 decoder exactly once with batch ``B``.  Only the
+    shallow stem and reconstruction tail use the flattened ``2B`` eye batch.
+    The public research API remains ``[B,2,3,H,W]``; ONNX export packs that to
+    ``[B,6,H,W]`` in left-RGB/right-RGB channel order.
+
+    Unlike paths A/B/C, C1 has no exact mono bypass: after two eye stems become
+    one centered latent there is no pair of native deep features to recover.
+    Missing geometry is consequently an error rather than a silent fallback.
+    """
+
+    center_scale = 4
+    export_output_layout = "left_rgb_right_rgb_channels"
+
+    def __init__(self, mono: Optional[OIDNBalancedUNet] = None):
+        super().__init__(mono)
+        self.center_fusion = C1SymmetricCenterFusion(48)
+        self.eye_tail_fusion = C1EyeTailFusion(48, 96)
+
+    @staticmethod
+    def _gather_per_target(
+        centers: Tensor,
+        center_valid: Tensor,
+        return_grid: Tensor,
+        return_mask: Tensor,
+        size: Tuple[int, int],
+    ) -> Tuple[Tensor, Tensor]:
+        grid = resize_grid(return_grid, size)
+        mask = resize_mask(return_mask, size)
+        returned = []
+        validities = []
+        for target_eye in range(2):
+            eye_value, geometric_valid = masked_grid_sample(
+                centers[:, target_eye],
+                grid[:, target_eye],
+                mask[:, target_eye],
+            )
+            eye_center_valid, _ = masked_grid_sample(
+                center_valid[:, target_eye],
+                grid[:, target_eye],
+                mask[:, target_eye],
+            )
+            returned.append(eye_value)
+            validities.append(
+                geometric_valid * eye_center_valid.clamp(0.0, 1.0)
+            )
+        return torch.stack(returned, dim=1), torch.stack(validities, dim=1)
+
+    def _return_to_eyes(
+        self,
+        center_deep: Tensor,
+        center_valid: Tensor,
+        geometry: Any,
+        reference: Tensor,
+    ) -> Tuple[Tensor, Tensor]:
+        return_grid = get_geometry_field(
+            geometry, "center_to_eye_grid", scale=4
+        )
+        return_mask = get_geometry_field(
+            geometry, "center_to_eye_mask", scale=4
+        )
+        if return_grid is None or return_mask is None:
+            raise KeyError(
+                "C1 requires center_to_eye_grid and center_to_eye_mask at "
+                "H/4; refusing a nonexistent mono fallback"
+            )
+        if center_deep.ndim == 4:
+            returned, geometric_valid = gather_center_to_eyes(
+                center_deep,
+                return_grid,
+                return_mask,
+                eye_size=reference.shape[-2:],
+            )
+            returned_center_valid, _ = gather_center_to_eyes(
+                center_valid,
+                return_grid,
+                return_mask,
+                eye_size=reference.shape[-2:],
+            )
+            valid = geometric_valid * returned_center_valid.clamp(0.0, 1.0)
+        else:
+            returned, valid = self._gather_per_target(
+                center_deep,
+                center_valid,
+                return_grid,
+                return_mask,
+                reference.shape[-2:],
+            )
+        valid = valid * _stereo_allow_mask(geometry, reference, scale=4)
+        return returned, valid
+
+    def forward(
+        self,
+        value: Tensor,
+        geometry: Any = None,
+        *,
+        route_mode: str = "splat",
+        cross_eye_modes: Optional[Mapping[str, str]] = None,
+        return_debug: bool = False,
+    ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
+        validate_stereo_tensor(value, channels=9)
+        if route_mode not in {"auto", "splat"}:
+            raise ValueError("C1 supports only depth-aware splat centering")
+        cross_eye_mode = normalize_cross_eye_modes(
+            cross_eye_modes, ("centered",)
+        )["centered"]
+        batch = value.shape[0]
+
+        # Tied native-eye work.  The returned mapping is kept flat so the same
+        # official tail can consume the two eye skips without copying weights.
+        shallow_flat = self.mono.encode_to_pool2(_flatten_eyes(value))
+        native_pool2 = _unflatten_eyes(shallow_flat["pool2"], batch)
+        center_pool2, center_valid, center_debug = self.center_fusion(
+            native_pool2, geometry, cross_eye_mode
+        )
+
+        # The deployable stereo path is the key C1 invariant: one deep stream
+        # per stereo pair.  Per-target causal interventions deliberately use
+        # 2B deep streams and are diagnostics, not the deployed graph.
+        deep_input = (
+            center_pool2
+            if center_pool2.ndim == 4
+            else _flatten_eyes(center_pool2)
+        )
+        deep_encoded = self.mono.encode_deep_from_pool2(deep_input)
+        center_deep_flat, deep_decoder = self.mono.decode_deep_to_h4(
+            deep_encoded
+        )
+        center_deep = (
+            center_deep_flat
+            if center_pool2.ndim == 4
+            else _unflatten_eyes(center_deep_flat, batch)
+        )
+        returned_deep, returned_valid = self._return_to_eyes(
+            center_deep, center_valid, geometry, native_pool2
+        )
+
+        eye_h4_flat, native_projection_flat, eye_residual_flat = (
+            self.eye_tail_fusion(
+                shallow_flat["pool2"],
+                _flatten_eyes(returned_deep),
+                _flatten_eyes(returned_valid),
+            )
+        )
+        rgb_flat, tail_debug = self.mono.decode_tail_from_h4(
+            eye_h4_flat, shallow_flat
+        )
+        output = _unflatten_eyes(rgb_flat, batch)
+        if not return_debug:
+            return output
+
+        output_valid = _unflatten_eyes(
+            F.interpolate(
+                _flatten_eyes(returned_valid),
+                size=value.shape[-2:],
+                mode="nearest",
+            ),
+            batch,
+        )
+        return output, {
+            "path": "c1",
+            "route_mode": "splat",
+            "cross_eye_mode": cross_eye_mode,
+            "single_deep_trunk": cross_eye_mode == "stereo",
+            "deep_batch_size": int(deep_input.shape[0]),
+            "native_pool2": native_pool2,
+            "center_pool2": center_pool2,
+            "center_valid": center_valid,
+            "center": center_debug,
+            "center_deep_h4": center_deep,
+            "returned_deep_h4": returned_deep,
+            "returned_valid_h4": returned_valid,
+            "native_projection_h4": _unflatten_eyes(
+                native_projection_flat, batch
+            ),
+            "eye_tail_residual_h4": _unflatten_eyes(
+                eye_residual_flat, batch
+            ),
+            "eye_tail_h4": _unflatten_eyes(eye_h4_flat, batch),
+            "deep_decoder": deep_decoder,
+            "tail_decoder": tail_debug,
+            "valid_mask": output_valid,
         }
 
 

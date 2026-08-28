@@ -11,6 +11,7 @@ from stereo_oidn.export import (
     MODEL_GEOMETRY_INPUTS,
     _export_initialization_record,
     export_onnx,
+    pack_export_output,
 )
 from stereo_oidn.io import PipelineError, read_json, save_checkpoint
 from stereo_oidn.train import DEFAULT_INPUT_CONTRACT, build_model
@@ -95,6 +96,24 @@ def test_all_models_export_active_odd_graph_with_ort_parity(
         "source": {"checkpoint": model_id},
     }
     assert manifest["require_official_initializer"] is False
+    if model_id == "c1":
+        assert manifest["output_contract"]["tensor_layout"] == (
+            "B,C=6,H,W (left RGB then right RGB)"
+        )
+    else:
+        assert manifest["output_contract"]["tensor_layout"] == (
+            "B,eye=2,C=3,H,W"
+        )
+
+
+def test_c1_export_channel_order_is_left_then_right() -> None:
+    left = torch.full((1, 3, 2, 2), 3.0)
+    right = torch.full((1, 3, 2, 2), 7.0)
+    stereo = torch.stack((left, right), dim=1)
+    packed = pack_export_output("c1", stereo)
+    assert packed.shape == (1, 6, 2, 2)
+    assert torch.equal(packed[:, :3], left)
+    assert torch.equal(packed[:, 3:], right)
 
 
 def test_export_initializer_gate_keeps_legacy_nonformal_compatibility() -> None:

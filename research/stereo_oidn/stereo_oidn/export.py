@@ -107,6 +107,23 @@ def _dynamic_axes(names: Sequence[str]) -> dict[str, dict[int, str]]:
     return axes
 
 
+def pack_export_output(model_id: str, value: Any) -> Any:
+    """Apply the checkpoint-bound ONNX output layout.
+
+    C1 exposes both eyes as six image channels so a runtime dispatches one
+    graph per stereo frame.  Other research models retain the historical
+    explicit eye dimension for checkpoint/export compatibility.
+    """
+
+    if model_id != "c1":
+        return value
+    if value.ndim != 5 or value.shape[1:3] != (2, 3):
+        raise PipelineError(
+            "C1 export output must be [B,2,3,H,W] before channel packing"
+        )
+    return value.reshape(value.shape[0], 6, *value.shape[-2:])
+
+
 def _export_initialization_record(
     metadata: Mapping[str, Any],
     model_id: str,
@@ -210,7 +227,7 @@ def export_onnx(
             geometry = GeometryBundle(**values)
             for name, tensor in auxiliary.items():
                 setattr(geometry, name, tensor)
-            return forward_model(
+            output = forward_model(
                 self.wrapped,
                 selected_model,
                 model_input,
@@ -218,6 +235,7 @@ def export_onnx(
                 return_debug=False,
                 input_contract=color_contract,
             )
+            return pack_export_output(selected_model, output)
 
     wrapper = ExplicitGeometryWrapper(model)
     inputs = _dummy_inputs(selected_model, height, width, torch)
@@ -329,6 +347,11 @@ def export_onnx(
             "output_contract": {
                 "public_domain": "linear_hdr",
                 "network_domain": "normalized_oidn_pu2",
+                "tensor_layout": (
+                    "B,C=6,H,W (left RGB then right RGB)"
+                    if selected_model == "c1"
+                    else "B,eye=2,C=3,H,W"
+                ),
                 "color_transfer": color_contract["color_transfer"],
                 "peak_luminance": color_contract["peak_luminance"],
                 "exposure_convention": color_contract["exposure_convention"],
@@ -361,4 +384,10 @@ def export_onnx(
     return destination
 
 
-__all__ = ["BASE_INPUTS", "MODEL_GEOMETRY_INPUTS", "export_input_names", "export_onnx"]
+__all__ = [
+    "BASE_INPUTS",
+    "MODEL_GEOMETRY_INPUTS",
+    "export_input_names",
+    "export_onnx",
+    "pack_export_output",
+]
