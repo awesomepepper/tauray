@@ -29,16 +29,25 @@ COMPONENT_SPECS = {
         "model_id": "decision",
         "seed_offset": 101,
         "prefixes": ("experts.", "router.", "gate."),
+        "requires_stereo_strength": True,
     },
     "adapter": {
         "model_id": "adapter-h4",
         "seed_offset": 202,
         "prefixes": ("source_projection.", "adapter."),
+        "requires_stereo_strength": True,
     },
     "centered": {
         "model_id": "centered-h8-h16-splat",
         "seed_offset": 303,
         "prefixes": ("center_h8.", "center_h16."),
+        "requires_stereo_strength": True,
+    },
+    "c1": {
+        "model_id": "centered-trunk-h4-splat",
+        "seed_offset": 404,
+        "prefixes": ("center_fusion.", "return_blend."),
+        "requires_stereo_strength": False,
     },
 }
 
@@ -114,7 +123,13 @@ def canonicalize_model_components(
     stereo_strength: float,
     build_model: Callable[[str], tuple[torch.nn.Module, dict]],
 ) -> dict[str, dict[str, object]]:
-    components = sorted(model_components(model_id))
+    # The deployable H/4 centered trunk is evaluated as C1. Its parameters are
+    # deliberately isolated from legacy path C's H/8/H/16 residual modules.
+    components = (
+        ["c1"]
+        if model_id == "centered-trunk-h4-splat"
+        else sorted(model_components(model_id))
+    )
     if not components:
         raise RuntimeError(f"{model_id} has no stereo component")
     destination = model.state_dict()
@@ -143,7 +158,11 @@ def canonicalize_model_components(
             if name.endswith("stereo_strength"):
                 parameter.fill_(stereo_strength)
                 strength_names.append(name)
-    if not strength_names:
+    requires_strength = any(
+        bool(COMPONENT_SPECS[component]["requires_stereo_strength"])
+        for component in components
+    )
+    if requires_strength and not strength_names:
         raise RuntimeError(f"{model_id} exposes no stereo_strength parameter")
 
     final_state = model.state_dict()
@@ -153,7 +172,11 @@ def canonicalize_model_components(
         records[component].update(
             {
                 "sha256": state_sha256(subset),
-                "stereo_strength": stereo_strength,
+                "stereo_strength": (
+                    stereo_strength
+                    if COMPONENT_SPECS[component]["requires_stereo_strength"]
+                    else None
+                ),
                 "strength_parameters": [
                     name for name in strength_names if name.startswith(prefixes)
                 ],
