@@ -12,11 +12,13 @@ FORMAL_MODEL_IDS = (
 CENTERED_TRUNK_MODEL_IDS = (
     "centered-trunk-h4-splat",
     "centered-trunk-h2-splat",
+    "centered-trunk-h4-fast-splat",
 )
 
 SINGLE_MODEL_IDS = (
     *FORMAL_MODEL_IDS,
     "centered-trunk-h2-splat",
+    "centered-trunk-h4-fast-splat",
     "centered-h8-h16-splat",
     "centered-h8-h16-exact",
 )
@@ -82,7 +84,10 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
     if model_id == "centered-trunk-h2-splat":
         return 2
-    if model_id == "centered-trunk-h4-splat":
+    if model_id in {
+        "centered-trunk-h4-splat",
+        "centered-trunk-h4-fast-splat",
+    }:
         return 4
     return None
 

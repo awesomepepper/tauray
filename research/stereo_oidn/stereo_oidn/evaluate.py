@@ -45,6 +45,7 @@ from .train import (
     forward_model,
     normalize_model_features,
     resolve_checkpoint_model_id,
+    validate_checkpoint_model_config,
     validate_dataset_for_model,
 )
 
@@ -1286,7 +1287,13 @@ def evaluate_models(
         selected_model = str(resolved["model_id"])
         fields = resolved["fields"]
         assert isinstance(fields, DatasetFields)
-        model, _ = build_model(selected_model)
+        model, model_config = build_model(selected_model)
+        validate_checkpoint_model_config(
+            selected_model,
+            resolved["metadata"],
+            model_config,
+            operation="evaluation",
+        )
         model.load_state_dict(state, strict=True)
         model.to(selected_device).eval()
         dataset_projection.append(

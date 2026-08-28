@@ -12,7 +12,7 @@ from stereo_oidn.export import (
     _export_initialization_record,
     export_onnx,
 )
-from stereo_oidn.io import PipelineError, read_json, save_checkpoint
+from stereo_oidn.io import PipelineError, read_json, save_checkpoint, sha256_json
 from stereo_oidn.train import DEFAULT_INPUT_CONTRACT, build_model
 
 
@@ -57,6 +57,7 @@ def test_all_models_export_active_odd_graph_with_ort_parity(
             "schema": "tauray.stereo-oidn.checkpoint.v1",
             "model_id": model_id,
             "model_config": model_config,
+            "model_config_sha256": sha256_json(model_config),
             "input_contract": dict(DEFAULT_INPUT_CONTRACT),
             "initialization": {"checkpoint": model_id},
         },
@@ -117,6 +118,7 @@ def test_export_rejects_missing_initializer_when_config_requires_it(
             "schema": "tauray.stereo-oidn.checkpoint.v1",
             "model_id": "mono",
             "model_config": model_config,
+            "model_config_sha256": sha256_json(model_config),
             "input_contract": dict(DEFAULT_INPUT_CONTRACT),
         },
     )

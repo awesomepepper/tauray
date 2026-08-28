@@ -358,6 +358,58 @@ def resolve_checkpoint_model_id(
     return recorded
 
 
+def validate_checkpoint_model_config(
+    model_id: str,
+    metadata: Mapping[str, Any],
+    expected: Mapping[str, Any],
+    *,
+    operation: str,
+) -> None:
+    """Bind new performance variants to their recorded architecture config.
+
+    Canonical warm-start training appends provenance to ``model_config``, so
+    consumers compare the base architecture fields as a subset while also
+    authenticating the complete recorded configuration with its stored hash.
+    Older model families retain their existing metadata compatibility; the
+    new fast variant always requires both records.
+    """
+
+    required = model_id == "centered-trunk-h4-fast-splat"
+    recorded = metadata.get("model_config")
+    recorded_hash = metadata.get("model_config_sha256")
+    if not isinstance(recorded, Mapping):
+        if isinstance(recorded_hash, str):
+            if recorded_hash != sha256_json(dict(expected)):
+                raise PipelineError(
+                    f"{operation} checkpoint model configuration does not match"
+                )
+            return
+        if required:
+            raise PipelineError(
+                f"{operation} checkpoint has no model_config for {model_id!r}"
+            )
+        return
+    if not isinstance(recorded_hash, str):
+        if required:
+            raise PipelineError(
+                f"{operation} checkpoint has no model_config_sha256 for "
+                f"{model_id!r}"
+            )
+        return
+    elif recorded_hash != sha256_json(dict(recorded)):
+        raise PipelineError(
+            f"{operation} checkpoint model_config_sha256 is invalid"
+        )
+    mismatched = [
+        name for name, value in expected.items() if recorded.get(name) != value
+    ]
+    if mismatched:
+        raise PipelineError(
+            f"{operation} checkpoint architecture configuration does not match "
+            + ", ".join(sorted(mismatched))
+        )
+
+
 def validate_dataset_for_model(
     dataset_path: str | Path,
     model_id: str,
@@ -470,7 +522,8 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         model = models.StereoAdapterOIDN()
     elif centered_trunk_split_scale(model_id) is not None:
         model = models.CenteredTrunkStereoOIDN(
-            split_scale=centered_trunk_split_scale(model_id)
+            split_scale=centered_trunk_split_scale(model_id),
+            fast_fusion=model_id == "centered-trunk-h4-fast-splat",
         )
     elif model_id in {"centered-h8-h16-splat", "centered-h8-h16-exact"}:
         model = models.CenteredFeatureStereoOIDN()
@@ -486,16 +539,29 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
     }
     split_scale = centered_trunk_split_scale(model_id)
     if split_scale is not None:
+        fast_fusion = model_id == "centered-trunk-h4-fast-splat"
         model_config.update(
             {
-                "architecture": "centered-trunk-v1",
+                "architecture": (
+                    "centered-trunk-fast-v1"
+                    if fast_fusion
+                    else "centered-trunk-v1"
+                ),
                 "split_scale": split_scale,
                 "routing_scales": [split_scale],
                 "center_trunk_scales": list(model.center_trunk_scales),
                 "local_skip_scales": list(model.local_skip_scales),
-                "fallback": "shared-shallow-local-projection",
+                "fallback": (
+                    "shared-shallow-local-projection-64ch-statistical-gate"
+                    if fast_fusion
+                    else "shared-shallow-local-projection"
+                ),
             }
         )
+        if fast_fusion:
+            model_config["performance_variant"] = (
+                "oidn-cuda-inspired-low-width-fusion"
+            )
     # Preserve the byte-for-byte single-path configuration contract so an
     # existing formal checkpoint can resume after composition support lands.
     if len(components) > 1:
@@ -632,15 +698,49 @@ def _forward_network_aligned(
     """Pad the public tensor/geometry contract, run the core, then crop it."""
 
     from .geometry import (
+        StereoPadInfo,
         crop_stereo_tensor,
         crop_top_level_debug,
         materialize_geometry_pyramid,
         pad_stereo_to_alignment,
     )
 
-    padded_value, padded_geometry, pad = pad_stereo_to_alignment(value, geometry)
-    if padded_geometry is not None:
-        padded_geometry = materialize_geometry_pyramid(padded_geometry)
+    # OIDN keeps an already aligned image in device memory and executes its
+    # committed graph without first cloning every input buffer.  Preserve the
+    # public padding helper's copy semantics, but take the same zero-copy fast
+    # path here when no padding is actually required.
+    size = (int(value.shape[-2]), int(value.shape[-1]))
+    if size[0] % 16 == 0 and size[1] % 16 == 0:
+        padded_value = value
+        padded_geometry = geometry
+        pad = StereoPadInfo(size, size)
+    else:
+        padded_value, padded_geometry, pad = pad_stereo_to_alignment(
+            value, geometry
+        )
+
+    # Materializing all five geometry levels every frame is analogous to
+    # rebuilding work that a committed OIDN graph has already pruned.  Keep
+    # the general pyramid API unchanged, but build only levels consumed by the
+    # selected network. Full-resolution-only paths use the original tensors.
+    split_scale = centered_trunk_split_scale(model_id)
+    pyramid_scales: set[int] = set()
+    if split_scale is not None:
+        pyramid_scales.add(split_scale)
+    else:
+        components = model_components(model_id)
+        if "adapter" in components:
+            pyramid_scales.add(4)
+        if "centered" in components:
+            pyramid_scales.update((8, 16))
+        # A composed Decision path needs its full-resolution entry after the
+        # geometry fields have been converted from tensors to scale mappings.
+        if "decision" in components and pyramid_scales:
+            pyramid_scales.add(1)
+    if padded_geometry is not None and pyramid_scales:
+        padded_geometry = materialize_geometry_pyramid(
+            padded_geometry, scales=tuple(sorted(pyramid_scales))
+        )
     result = _forward_network(
         model,
         model_id,
@@ -1251,17 +1351,12 @@ def train_model(
     )
     model, model_config = build_model(selected_model)
     if resume_metadata is not None:
-        recorded_model_config_sha256 = resume_metadata.get(
-            "model_config_sha256"
+        validate_checkpoint_model_config(
+            selected_model,
+            resume_metadata,
+            model_config,
+            operation="resume",
         )
-        if (
-            recorded_model_config_sha256 is not None
-            and recorded_model_config_sha256 != sha256_json(model_config)
-        ):
-            raise PipelineError(
-                "resume checkpoint model/Mono/canonical initialization contract "
-                "does not match"
-            )
     if resume is None:
         initialization = validate_official_initialization_record(
             apply_official_mono_weights(model, requested_initial_weights),
@@ -1568,5 +1663,6 @@ __all__ = [
     "training_cross_eye_modes",
     "training_geometry_fields",
     "train_model",
+    "validate_checkpoint_model_config",
     "validate_dataset_for_model",
 ]

@@ -49,6 +49,12 @@ COMPONENT_SPECS = {
         "prefixes": ("center_fusion.", "return_blend."),
         "requires_stereo_strength": False,
     },
+    "c1-fast": {
+        "model_id": "centered-trunk-h4-fast-splat",
+        "seed_offset": 505,
+        "prefixes": ("center_fusion.", "return_blend."),
+        "requires_stereo_strength": False,
+    },
 }
 
 
@@ -125,11 +131,12 @@ def canonicalize_model_components(
 ) -> dict[str, dict[str, object]]:
     # The deployable H/4 centered trunk is evaluated as C1. Its parameters are
     # deliberately isolated from legacy path C's H/8/H/16 residual modules.
-    components = (
-        ["c1"]
-        if model_id == "centered-trunk-h4-splat"
-        else sorted(model_components(model_id))
-    )
+    if model_id == "centered-trunk-h4-splat":
+        components = ["c1"]
+    elif model_id == "centered-trunk-h4-fast-splat":
+        components = ["c1-fast"]
+    else:
+        components = sorted(model_components(model_id))
     if not components:
         raise RuntimeError(f"{model_id} has no stereo component")
     destination = model.state_dict()

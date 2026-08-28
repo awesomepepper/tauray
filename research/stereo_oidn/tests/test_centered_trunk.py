@@ -9,6 +9,7 @@ from stereo_oidn import (
     COMBINATION_MODEL_IDS,
     EXACT_COMBINATION_MODEL_IDS,
     FORMAL_MODEL_IDS,
+    MODEL_IDS,
     centered_trunk_split_scale,
 )
 from stereo_oidn.geometry import (
@@ -16,10 +17,15 @@ from stereo_oidn.geometry import (
     get_geometry_field,
     materialize_geometry_pyramid,
 )
-from stereo_oidn.io import PipelineError
+from stereo_oidn.io import PipelineError, sha256_json
 from stereo_oidn.models import CenteredTrunkStereoOIDN, OIDNBalancedUNet
 from stereo_oidn.oidn_weights import OFFICIAL_TENSOR_SPECS
-from stereo_oidn.train import build_model, forward_model, resolve_checkpoint_model_id
+from stereo_oidn.train import (
+    build_model,
+    forward_model,
+    resolve_checkpoint_model_id,
+    validate_checkpoint_model_config,
+)
 from stereo_oidn.transfers import depth_aware_splat
 
 
@@ -494,3 +500,83 @@ def test_centered_trunk_registry_and_checkpoint_identity_are_isolated() -> None:
                 {"model_id": recorded},
                 operation="resume",
             )
+
+
+def test_fast_centered_trunk_is_nonformal_and_state_isolated() -> None:
+    fast_id = "centered-trunk-h4-fast-splat"
+    baseline_id = "centered-trunk-h4-splat"
+
+    assert fast_id in MODEL_IDS
+    assert fast_id in CENTERED_TRUNK_MODEL_IDS
+    assert fast_id not in FORMAL_MODEL_IDS
+    assert centered_trunk_split_scale(fast_id) == 4
+
+    fast_model, _ = build_model(fast_id)
+    stereo_state = {
+        name: tensor
+        for name, tensor in fast_model.state_dict().items()
+        if not name.startswith("mono.")
+    }
+    stereo_parameters = {
+        name: parameter
+        for name, parameter in fast_model.named_parameters()
+        if not name.startswith("mono.")
+    }
+    assert len(stereo_state) == 17
+    assert sum(parameter.numel() for parameter in stereo_parameters.values()) == 157_227
+
+    for destination_id, source_id in (
+        (fast_id, baseline_id),
+        (baseline_id, fast_id),
+    ):
+        destination, _ = build_model(destination_id)
+        source, _ = build_model(source_id)
+        with pytest.raises(RuntimeError):
+            destination.load_state_dict(source.state_dict(), strict=True)
+        with pytest.raises(PipelineError, match="model_id mismatch"):
+            resolve_checkpoint_model_id(
+                destination_id,
+                {"model_id": source_id},
+                operation="resume",
+            )
+
+
+def test_fast_checkpoint_binds_authenticated_architecture_config() -> None:
+    fast_id = "centered-trunk-h4-fast-splat"
+    _, expected = build_model(fast_id)
+    recorded = {**expected, "warm_start": {"source": "test"}}
+    metadata = {
+        "model_config": recorded,
+        "model_config_sha256": sha256_json(recorded),
+    }
+    validate_checkpoint_model_config(
+        fast_id, metadata, expected, operation="evaluation"
+    )
+
+    with pytest.raises(PipelineError, match="model_config_sha256"):
+        validate_checkpoint_model_config(
+            fast_id,
+            {"model_config": recorded},
+            expected,
+            operation="evaluation",
+        )
+    with pytest.raises(PipelineError, match="architecture configuration"):
+        incompatible = {**recorded, "fallback": "different"}
+        validate_checkpoint_model_config(
+            fast_id,
+            {
+                "model_config": incompatible,
+                "model_config_sha256": sha256_json(incompatible),
+            },
+            expected,
+            operation="evaluation",
+        )
+
+    # Existing model families keep accepting pre-hash research checkpoints.
+    _, compatible_legacy = build_model("centered-trunk-h4-splat")
+    validate_checkpoint_model_config(
+        "centered-trunk-h4-splat",
+        {},
+        compatible_legacy,
+        operation="evaluation",
+    )

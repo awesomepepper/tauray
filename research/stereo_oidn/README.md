@@ -17,6 +17,12 @@ same data split as the H/4 model but is only trained or evaluated when selected
 explicitly or through `configs/split_ablation.json`; it never satisfies or
 expands the four-model formal gate.
 
+`centered-trunk-h4-fast-splat` is a separate, nonformal speed ablation. It
+retains the H/4 center trunk and full symmetric center estimator, but replaces
+the expensive 289-channel return suppressor with a five-statistic gate and a
+narrower 48→64→96 local projection. Its checkpoint identity and authenticated
+model configuration are intentionally incompatible with the formal H/4 model.
+
 The earlier `centered-h8-h16-splat` and `centered-h8-h16-exact` models remain
 implemented with their original checkpoint identities. The exact model is an
 offline exact-center quality diagnostic. Neither legacy centered model is
@@ -169,9 +175,10 @@ non-negative linear HDR. This contract is embedded in
 checkpoints and ONNX export manifests.
 
 The public forward path pads the image and every geometry field together to a
-multiple of 16, builds conservative H/2, H/4, H/8, and H/16 geometry maps, then
-crops the output back to the requested size. Odd dimensions and the formal
-360×640 resolution therefore use the same geometry convention as aligned crops.
+multiple of 16, materializes only the conservative geometry levels consumed by
+the selected model, then crops the output back to the requested size. Odd
+dimensions and the formal 360×640 resolution therefore use the same geometry
+convention as aligned crops.
 
 ## Commands
 
@@ -212,6 +219,14 @@ the formal H/4 checkpoint without enabling the formal four-model gate:
 stereo-oidn train --config split-ablation --dataset-manifest <dataset.json> --model-id centered-trunk-h2-splat --initial-weights <rt_hdr_calb_cnrm.tza>
 stereo-oidn evaluate --config split-ablation --dataset-manifest <dataset.json>
 stereo-oidn export --config split-ablation --model-id centered-trunk-h2-splat
+```
+
+The CUDA benchmark for the compatible H/4, fast H/4, and Mono checkpoints uses
+interleaved, rotating execution order so no model systematically benefits from
+GPU boost or allocator warm state:
+
+```powershell
+python tools/benchmark_stereo_oidn_h4_fast.py --mono-checkpoint <mono.safetensors> --c1-checkpoint <c1.safetensors> --fast-checkpoint <fast.safetensors> --output <timing.json>
 ```
 
 Composition checkpoints use the same command and data manifest, for example:
@@ -262,7 +277,9 @@ explicit diagnostic export and is recorded as skipped.
 
 Centered-trunk checkpoints additionally bind the split scale, routing scale,
 center-trunk scales, and retained local-skip scales in their hashed model
-configuration. H/2, H/4, and legacy centered identities are not interchangeable.
+configuration. The fast H/4 consumer also requires and verifies that complete
+configuration hash. H/2, formal H/4, fast H/4, and legacy centered identities
+are not interchangeable.
 
 Every Decision-containing model reports a reference-only best-hard-route
 diagnostic over its four target-eye candidates. It is not a bound on the

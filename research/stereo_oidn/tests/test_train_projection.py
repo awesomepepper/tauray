@@ -172,6 +172,30 @@ def test_centered_trunk_model_config_binds_split_identity(
     assert len(fusion["configuration_sha256"]) == 64
 
 
+def test_fast_centered_trunk_config_binds_performance_identity() -> None:
+    model_id = "centered-trunk-h4-fast-splat"
+    _, config = build_model(model_id)
+    assert centered_trunk_split_scale(model_id) == 4
+    assert config == {
+        "model_id": model_id,
+        "route_mode": "splat",
+        "architecture": "centered-trunk-fast-v1",
+        "split_scale": 4,
+        "routing_scales": [4],
+        "center_trunk_scales": [4, 8, 16],
+        "local_skip_scales": [1, 2],
+        "fallback": "shared-shallow-local-projection-64ch-statistical-gate",
+        "performance_variant": "oidn-cuda-inspired-low-width-fusion",
+    }
+    fusion = _fusion_contract(model_id, config)
+    assert fusion["split_scale"] == 4
+    assert fusion["routing_scales"] == [4]
+    assert fusion["center_trunk_scales"] == [4, 8, 16]
+    assert fusion["local_skip_scales"] == [1, 2]
+    assert fusion["configuration"] == config
+    assert len(fusion["configuration_sha256"]) == 64
+
+
 def test_training_loader_persists_only_real_worker_processes() -> None:
     single_process = _training_loader_options(
         batch_size=2, workers=0, pin_memory=False

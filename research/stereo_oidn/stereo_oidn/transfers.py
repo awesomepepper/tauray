@@ -166,14 +166,21 @@ def gather_center_to_eyes(
     mask = None
     if center_to_eye_mask is not None:
         mask = resize_mask(center_to_eye_mask, size)
-    outputs = []
-    validities = []
-    for eye in range(2):
-        eye_mask = None if mask is None else mask[:, eye]
-        output, valid = masked_grid_sample(center, grid[:, eye], eye_mask)
-        outputs.append(output)
-        validities.append(valid)
-    return torch.stack(outputs, 1), torch.stack(validities, 1)
+    # Match OIDN's batched device execution: the two eye gathers share one
+    # grid-sample launch instead of dispatching two tiny, serial kernels.  The
+    # expanded center preserves exactly the same per-eye interpolation
+    # semantics; a backend may materialize the following reshape.
+    expanded = center[:, None].expand(-1, 2, -1, -1, -1)
+    flat_center = expanded.reshape(batch * 2, channels, height, width)
+    flat_grid = grid.reshape(batch * 2, *grid.shape[2:])
+    flat_mask = None
+    if mask is not None:
+        flat_mask = mask.reshape(batch * 2, *mask.shape[2:])
+    output, valid = masked_grid_sample(flat_center, flat_grid, flat_mask)
+    return (
+        output.reshape(batch, 2, channels, *size),
+        valid.reshape(batch, 2, 1, *size),
+    )
 
 
 def depth_aware_splat(

@@ -198,7 +198,11 @@ class OIDNBalancedUNet(nn.Module):
 
     @staticmethod
     def _relu(value: Tensor) -> Tensor:
-        return F.relu(value, inplace=False)
+        # Official OIDN backends fuse ReLU into convolution kernels. PyTorch
+        # eager cannot express that fusion directly, but an in-place ReLU
+        # avoids allocating another activation tensor while preserving the
+        # exported weights and graph topology.
+        return F.relu(value, inplace=True)
 
     @staticmethod
     def _pool(value: Tensor) -> Tensor:
@@ -321,6 +325,62 @@ class OIDNBalancedUNet(nn.Module):
         rgb = self.dec_conv0(h1)
         return rgb, {"h2": h2, "h1a": h1a, "h1": h1}
 
+    def decode_h2_to_output_compact(self, h2: Tensor, raw_input: Tensor) -> Tensor:
+        """Run the output tail without retaining debug-only activations."""
+
+        value = self._upsample(h2)
+        value = torch.cat((value, raw_input), dim=1)
+        value = self._relu(self.dec_conv1a(value))
+        value = self._relu(self.dec_conv1b(value))
+        return self.dec_conv0(value)
+
+    def run_pool2_to_h4_compact(self, pool2: Tensor) -> Tensor:
+        """Run the H/4 center trunk with OIDN-style activation lifetimes."""
+
+        h4_encoder = self._relu(self.enc_conv3(pool2))
+        h8_skip = self._pool(h4_encoder)
+        value = self._relu(self.enc_conv4(h8_skip))
+        value = self._pool(value)
+        value = self._relu(self.enc_conv5a(value))
+        value = self._relu(self.enc_conv5b(value))
+        value = self._upsample(value)
+        value = torch.cat((value, h8_skip), dim=1)
+        value = self._relu(self.dec_conv4a(value))
+        value = self._relu(self.dec_conv4b(value))
+        value = self._upsample(value)
+        value = torch.cat((value, pool2), dim=1)
+        value = self._relu(self.dec_conv3a(value))
+        return self._relu(self.dec_conv3b(value))
+
+    def run_pool1_to_h2_compact(self, pool1: Tensor) -> Tensor:
+        """Run the H/2 center trunk without retaining debug-only tensors."""
+
+        value = self._relu(self.enc_conv2(pool1))
+        pool2 = self._pool(value)
+        value = self.run_pool2_to_h4_compact(pool2)
+        return self.decode_h4_to_h2(value, pool1)
+
+    def forward_compact(self, value: Tensor) -> Tensor:
+        """Execute Mono OIDN with the same ops and shorter tensor lifetimes."""
+
+        if value.ndim != 4 or value.shape[1] != self.in_channels:
+            raise ValueError(
+                f"mono input must be [N,{self.in_channels},H,W], got "
+                f"{tuple(value.shape)}"
+            )
+        if value.shape[-2] % self.alignment or value.shape[-1] % self.alignment:
+            raise ValueError("OIDN inputs must be padded to multiples of 16")
+
+        raw_input = value
+        value = self._relu(self.enc_conv0(value))
+        value = self._relu(self.enc_conv1(value))
+        pool1 = self._pool(value)
+        value = self._relu(self.enc_conv2(pool1))
+        pool2 = self._pool(value)
+        value = self.run_pool2_to_h4_compact(pool2)
+        value = self.decode_h4_to_h2(value, pool1)
+        return self.decode_h2_to_output_compact(value, raw_input)
+
     def decode(self, encoded: Mapping[str, Tensor]) -> Tuple[Tensor, Dict[str, Tensor]]:
         h4, deep = self.decode_to_h4(encoded)
         h2 = self.decode_h4_to_h2(h4, encoded["pool1"])
@@ -330,11 +390,11 @@ class OIDNBalancedUNet(nn.Module):
     def forward(
         self, value: Tensor, *, return_debug: bool = False
     ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
+        if not return_debug:
+            return self.forward_compact(value)
         encoded = self.encode(value)
         rgb, decoded = self.decode(encoded)
-        if return_debug:
-            return rgb, {"encoder": encoded, "decoder": decoded}
-        return rgb
+        return rgb, {"encoder": encoded, "decoder": decoded}
 
 
 class StereoModelBase(nn.Module):
@@ -1144,12 +1204,12 @@ class SymmetricCenterFusion(nn.Module):
         hidden = max(16, channels // 2)
         self.importance = nn.Sequential(
             nn.Conv2d(channels + 1, hidden, 3, padding=1),
-            nn.ReLU(inplace=False),
+            nn.ReLU(inplace=True),
             nn.Conv2d(hidden, 1, 1),
         )
         self.refine = nn.Sequential(
             nn.Conv2d(2 * channels + 1, channels, 3, padding=1),
-            nn.ReLU(inplace=False),
+            nn.ReLU(inplace=True),
             nn.Conv2d(channels, channels, 3, padding=1),
         )
         # Equal eye importance and a no-op residual reproduce the geometric
@@ -1204,12 +1264,12 @@ class CenterReturnBlend(nn.Module):
         super().__init__()
         self.local_projection = nn.Sequential(
             nn.Conv2d(input_channels, output_channels, 3, padding=1),
-            nn.ReLU(inplace=False),
+            nn.ReLU(inplace=True),
             nn.Conv2d(output_channels, output_channels, 3, padding=1),
         )
         self.suppression = nn.Sequential(
             nn.Conv2d(3 * output_channels + 1, 24, 3, padding=1),
-            nn.ReLU(inplace=False),
+            nn.ReLU(inplace=True),
             nn.Conv2d(24, 1, 1),
         )
         self.suppression_strength = nn.Parameter(torch.zeros(()))
@@ -1244,6 +1304,60 @@ class CenterReturnBlend(nn.Module):
         return blended, local, learned_open, gate
 
 
+class FastCenterReturnBlend(nn.Module):
+    """Low-GMAC center return used only by the explicit speed ablation."""
+
+    def __init__(self, input_channels: int, output_channels: int):
+        super().__init__()
+        hidden = 64
+        self.local_projection = nn.Sequential(
+            nn.Conv2d(input_channels, hidden, 3, padding=1),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(hidden, output_channels, 3, padding=1),
+        )
+        self.suppression = nn.Sequential(
+            nn.Conv2d(5, 16, 3, padding=1),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(16, 1, 1),
+        )
+        self.suppression_strength = nn.Parameter(torch.zeros(()))
+        nn.init.zeros_(self.local_projection[-1].weight)
+        nn.init.zeros_(self.local_projection[-1].bias)
+        nn.init.zeros_(self.suppression[-1].weight)
+        nn.init.zeros_(self.suppression[-1].bias)
+
+    def forward(
+        self,
+        split_feature: Tensor,
+        returned_center: Tensor,
+        valid: Tensor,
+        gate_override: Optional[float | Tensor],
+    ) -> Tuple[Tensor, Tensor, Tensor, Tensor]:
+        local = self.local_projection(split_feature)
+        difference = (local - returned_center).abs()
+        inputs = torch.cat(
+            (
+                local.mean(dim=1, keepdim=True),
+                returned_center.mean(dim=1, keepdim=True),
+                difference.mean(dim=1, keepdim=True),
+                difference.amax(dim=1, keepdim=True),
+                valid,
+            ),
+            dim=1,
+        )
+        learned_open = 1.0 - self.suppression_strength.clamp(0.0, 1.0) * (
+            torch.sigmoid(self.suppression(inputs))
+        )
+        if gate_override is None:
+            gate = valid * learned_open
+        else:
+            gate = valid * torch.as_tensor(
+                gate_override, dtype=valid.dtype, device=valid.device
+            ).clamp(0.0, 1.0)
+        blended = local + gate * (returned_center - local)
+        return blended, local, learned_open, gate
+
+
 class CenteredTrunkStereoOIDN(StereoModelBase):
     """Single centered OIDN trunk with an H/2 or H/4 eye-space split."""
 
@@ -1254,16 +1368,28 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
         self,
         split_scale: int,
         mono: Optional[OIDNBalancedUNet] = None,
+        *,
+        fast_fusion: bool = False,
     ):
         super().__init__(mono)
         if split_scale not in self._SPLIT_CHANNELS:
             raise ValueError("centered trunk split_scale must be 2 or 4")
         self.split_scale = int(split_scale)
+        self.fast_fusion = bool(fast_fusion)
+        if self.fast_fusion and self.split_scale != 4:
+            raise ValueError("fast centered trunk is defined only for the H/4 split")
         self.split_key = "pool1" if split_scale == 2 else "pool2"
         split_channels = self._SPLIT_CHANNELS[self.split_scale]
         return_channels = self._RETURN_CHANNELS[self.split_scale]
+        # The speed variant keeps the full symmetric center estimator because
+        # it runs only once at H/4. Most avoidable GMACs are in the two-eye
+        # local return path, where a narrower projection and statistical gate
+        # avoid the original 289-channel suppression convolution.
+        return_type = (
+            FastCenterReturnBlend if self.fast_fusion else CenterReturnBlend
+        )
         self.center_fusion = SymmetricCenterFusion(split_channels)
-        self.return_blend = CenterReturnBlend(split_channels, return_channels)
+        self.return_blend = return_type(split_channels, return_channels)
 
     @property
     def center_trunk_scales(self) -> Tuple[int, ...]:
@@ -1279,8 +1405,12 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
         flattened = _flatten_eyes(value)
         if self.split_scale == 2:
             encoded = self.mono.encode_to_pool1(flattened)
+            encoded = {name: encoded[name] for name in ("input", "pool1")}
         else:
             encoded = self.mono.encode_to_pool2(flattened)
+            encoded = {
+                name: encoded[name] for name in ("input", "pool1", "pool2")
+            }
         return _eye_dict_unflatten(encoded, batch)
 
     def _route_eyes_to_center(
@@ -1313,29 +1443,28 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
         )
         source_mask = mask.clamp(0.0, 1.0) * source_allow
 
-        routed = []
-        support = []
-        hard_valid = []
-        for eye in range(2):
-            eye_routed, eye_valid, eye_support = depth_aware_splat(
-                features[:, eye],
-                grid[:, eye],
-                depth[:, eye],
-                source_mask[:, eye],
-                output_size=size,
-                return_support=True,
-            )
-            routed.append(eye_routed)
-            hard_valid.append(eye_valid)
-            support.append(eye_support.clamp(0.0, 1.0) * eye_valid)
+        batch, eyes, channels = features.shape[:3]
+        eye_routed, eye_valid, eye_support = depth_aware_splat(
+            features.reshape(batch * eyes, channels, *size),
+            grid.reshape(batch * eyes, *grid.shape[2:]),
+            depth.reshape(batch * eyes, 1, *size),
+            source_mask.reshape(batch * eyes, 1, *size),
+            output_size=size,
+            return_support=True,
+        )
+        routed = eye_routed.reshape(batch, eyes, channels, *size)
+        hard_valid = eye_valid.reshape(batch, eyes, 1, *size)
+        support = (
+            eye_support.clamp(0.0, 1.0) * eye_valid
+        ).reshape(batch, eyes, 1, *size)
         return (
-            torch.stack(routed, dim=1),
-            torch.stack(support, dim=1),
+            routed,
+            support,
             {
                 "grid": grid,
                 "depth": depth,
                 "source_mask": source_mask,
-                "hard_valid": torch.stack(hard_valid, dim=1),
+                "hard_valid": hard_valid,
             },
         )
 
@@ -1373,16 +1502,9 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
         batch = center_entry.shape[0]
         flattened = _flatten_eyes(center_entry) if per_target else center_entry
         if self.split_scale == 2:
-            encoded = self.mono.reencode_from_pool1(
-                {"pool1": flattened}, flattened
-            )
-            h4, _ = self.mono.decode_to_h4(encoded)
-            returned = self.mono.decode_h4_to_h2(h4, encoded["pool1"])
+            returned = self.mono.run_pool1_to_h2_compact(flattened)
         else:
-            encoded = self.mono.reencode_from_pool2(
-                {"pool2": flattened}, flattened
-            )
-            returned, _ = self.mono.decode_to_h4(encoded)
+            returned = self.mono.run_pool2_to_h4_compact(flattened)
         return _unflatten_eyes(returned, batch) if per_target else returned
 
     def _return_center_to_eyes(
@@ -1404,18 +1526,17 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
                 "center_to_eye_mask"
             )
         if center.ndim == 4:
-            returned, geometric_valid = gather_center_to_eyes(
-                center,
+            # Features and support use the same return grid. Concatenating the
+            # single support channel folds four former grid-sample launches
+            # (two fields x two eyes) into one batched launch.
+            returned_with_support, geometric_valid = gather_center_to_eyes(
+                torch.cat((center, center_support), dim=1),
                 return_grid,
                 return_mask,
                 eye_size=reference.shape[-2:],
             )
-            returned_support, _ = gather_center_to_eyes(
-                center_support,
-                return_grid,
-                return_mask,
-                eye_size=reference.shape[-2:],
-            )
+            returned = returned_with_support[:, :, :-1]
+            returned_support = returned_with_support[:, :, -1:]
             # Support magnitude remains a fusion confidence, not a second
             # blend gate. Any post-z-winner support opens the center path
             # fully at initialization; exact zero remains a hard local route.
@@ -1455,6 +1576,8 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
         self,
         split_feature: Tensor,
         front: Mapping[str, Tensor],
+        *,
+        return_debug: bool = True,
     ) -> Tuple[Tensor, Dict[str, Tensor]]:
         batch = split_feature.shape[0]
         flattened = _flatten_eyes(split_feature)
@@ -1465,6 +1588,9 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
             decoded["h4"] = flattened
         else:
             h2 = flattened
+        if not return_debug:
+            rgb = self.mono.decode_h2_to_output_compact(h2, flat_front["input"])
+            return _unflatten_eyes(rgb, batch), {}
         rgb, tail = self.mono.decode_h2_to_output(h2, flat_front["input"])
         decoded.update(tail)
         return _unflatten_eyes(rgb, batch), _eye_dict_unflatten(decoded, batch)
@@ -1516,7 +1642,9 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
         local = _unflatten_eyes(local_flat, batch)
         learned_open = _unflatten_eyes(learned_open_flat, batch)
         gate = _unflatten_eyes(gate_flat, batch)
-        output, decoder_debug = self._decode_from_split(blended, front)
+        output, decoder_debug = self._decode_from_split(
+            blended, front, return_debug=return_debug
+        )
         if not return_debug:
             return output
         local_output, _ = self._decode_from_split(local, front)

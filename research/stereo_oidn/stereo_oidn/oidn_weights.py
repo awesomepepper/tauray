@@ -398,6 +398,7 @@ _STEREO_STATE_COUNTS = {
     "adapter": 10,
     "centered": 34,
     "centered_trunk": 17,
+    "centered_trunk_fast": 17,
 }
 
 
@@ -407,7 +408,11 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:
         target_class = "CenteredTrunkStereoOIDN"
-        stereo_count = _STEREO_STATE_COUNTS["centered_trunk"]
+        stereo_count = _STEREO_STATE_COUNTS[
+            "centered_trunk_fast"
+            if model_id == "centered-trunk-h4-fast-splat"
+            else "centered_trunk"
+        ]
         return target_class, "mono.", stereo_count
     if components == {"decision"}:
         target_class = "DecisionRoutingStereoOIDN"

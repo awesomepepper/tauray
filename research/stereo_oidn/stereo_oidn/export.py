@@ -28,6 +28,7 @@ from .train import (
     forward_model,
     normalize_model_features,
     resolve_checkpoint_model_id,
+    validate_checkpoint_model_config,
 )
 
 
@@ -169,6 +170,12 @@ def export_onnx(
         required=require_official_initializer,
     )
     model, model_config = build_model(selected_model)
+    validate_checkpoint_model_config(
+        selected_model,
+        metadata,
+        model_config,
+        operation="export",
+    )
     model.load_state_dict(state, strict=True)
     model.eval()
     destination = Path(

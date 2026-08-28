@@ -635,6 +635,11 @@ def test_evaluate_builds_an_independent_projected_loader_for_each_pass(
     monkeypatch.setattr(
         evaluation_module, "build_model", lambda model_id: (EmptyModel(), {})
     )
+    monkeypatch.setattr(
+        evaluation_module,
+        "validate_checkpoint_model_config",
+        lambda *args, **kwargs: None,
+    )
     monkeypatch.setattr(evaluation_module, "forward_model", fake_forward_model)
     monkeypatch.setattr(evaluation_module, "write_reports", fake_write_reports)
     monkeypatch.setattr(torch.utils.data, "DataLoader", recording_data_loader)

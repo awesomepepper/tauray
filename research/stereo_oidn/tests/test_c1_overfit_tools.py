@@ -31,6 +31,9 @@ reporter = _load(
     "c1_overfit_reporter", "report_stereo_oidn_seven_overfit.py"
 )
 benchmark = _load("c1_benchmark", "benchmark_stereo_oidn_c1.py")
+fast_benchmark = _load(
+    "c1_fast_benchmark", "benchmark_stereo_oidn_h4_fast.py"
+)
 
 
 def test_c1_has_a_distinct_deterministic_canonical_warmstart() -> None:
@@ -48,6 +51,26 @@ def test_c1_has_a_distinct_deterministic_canonical_warmstart() -> None:
     assert record["seed"] == 20261229
     assert record["prefixes"] == ["center_fusion.", "return_blend."]
     assert record["tensor_count"] == 17
+    assert record["stereo_strength"] is None
+    assert record["strength_parameters"] == []
+
+
+def test_c1_fast_has_a_distinct_deterministic_canonical_warmstart() -> None:
+    model, _ = build_model("centered-trunk-h4-fast-splat")
+    records = warmstart.canonicalize_model_components(
+        model,
+        "centered-trunk-h4-fast-splat",
+        base_seed=20260825,
+        stereo_strength=0.05,
+        build_model=build_model,
+    )
+    assert set(records) == {"c1-fast"}
+    record = records["c1-fast"]
+    assert record["standalone_model_id"] == "centered-trunk-h4-fast-splat"
+    assert record["seed"] == 20261330
+    assert record["prefixes"] == ["center_fusion.", "return_blend."]
+    assert record["tensor_count"] == 17
+    assert record["element_count"] == 157_227
     assert record["stereo_strength"] is None
     assert record["strength_parameters"] == []
 
@@ -98,3 +121,13 @@ def test_timing_statistics_are_finite_and_ordered() -> None:
     assert result["median_ms"] <= result["p95_ms"]
     assert result["p95_ms"] <= result["max_ms"]
 
+
+def test_fast_benchmark_rotates_order_and_reports_stable_statistics() -> None:
+    order = fast_benchmark.MODEL_ORDER
+    assert fast_benchmark.rotated_order(order, 0) == order
+    assert fast_benchmark.rotated_order(order, 1) == (*order[1:], order[0])
+    assert fast_benchmark.rotated_order(order, len(order)) == order
+    result = fast_benchmark.stats([4.0, 1.0, 3.0, 2.0, 5.0])
+    assert result["samples"] == 5
+    assert result["median_ms"] == pytest.approx(3.0)
+    assert result["min_ms"] <= result["median_ms"] <= result["max_ms"]
