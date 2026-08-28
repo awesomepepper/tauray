@@ -68,7 +68,12 @@ def _initializer_application(model_id: str) -> tuple[str, str, int]:
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:
-        return "CenteredTrunkStereoOIDN", "mono.", 17
+        target_class = (
+            "CompactH4H2CenteredTrunkStereoOIDN"
+            if model_id == "centered-trunk-h4-h2-compact-splat"
+            else "CenteredTrunkStereoOIDN"
+        )
+        return target_class, "mono.", 17
     single_classes = {
         "decision": "DecisionRoutingStereoOIDN",
         "adapter": "StereoAdapterOIDN",

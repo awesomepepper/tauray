@@ -399,6 +399,7 @@ _STEREO_STATE_COUNTS = {
     "centered": 34,
     "centered_trunk": 17,
     "centered_trunk_fast": 17,
+    "centered_trunk_h4_h2_compact": 17,
 }
 
 
@@ -407,11 +408,19 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:
-        target_class = "CenteredTrunkStereoOIDN"
+        target_class = (
+            "CompactH4H2CenteredTrunkStereoOIDN"
+            if model_id == "centered-trunk-h4-h2-compact-splat"
+            else "CenteredTrunkStereoOIDN"
+        )
         stereo_count = _STEREO_STATE_COUNTS[
-            "centered_trunk_fast"
-            if model_id == "centered-trunk-h4-fast-splat"
-            else "centered_trunk"
+            "centered_trunk_h4_h2_compact"
+            if model_id == "centered-trunk-h4-h2-compact-splat"
+            else (
+                "centered_trunk_fast"
+                if model_id == "centered-trunk-h4-fast-splat"
+                else "centered_trunk"
+            )
         ]
         return target_class, "mono.", stereo_count
     if components == {"decision"}:

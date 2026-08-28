@@ -23,6 +23,16 @@ the expensive 289-channel return suppressor with a five-statistic gate and a
 narrower 48→64→96 local projection. Its checkpoint identity and authenticated
 model configuration are intentionally incompatible with the formal H/4 model.
 
+`centered-trunk-h4-h2-compact-splat` is the nonformal **Centered Stereo-OIDN
+H4→H2-C** ablation. It performs all correspondence, depth-aware splatting,
+importance fusion, and learned suppression at H/4, keeps the center decoder
+shared through H/2, compresses its 64-channel output to a 16-channel latent,
+and only then gathers and branches into the two eyes. The H/2 eye path combines
+the compact latent with each eye's retained 32-channel `pool1` through a shared
+1×1 projection. The 16-channel transfer is one third smaller than warping the
+96-channel H/4 decoder feature and stays below the 24-channel equal-payload
+limit for an H/2 transfer.
+
 The earlier `centered-h8-h16-splat` and `centered-h8-h16-exact` models remain
 implemented with their original checkpoint identities. The exact model is an
 offline exact-center quality diagnostic. Neither legacy centered model is
@@ -38,6 +48,11 @@ eye-space front and back stages around a single centered deep trunk:
 - H/2: each eye runs `enc_conv0..enc_conv1` through `pool1`; one centered
   trunk runs `enc_conv2..enc_conv5b` and `dec_conv4a..dec_conv2b`; each eye
   retains only its full-resolution input skip for `dec_conv1a..dec_conv0`.
+- H4→H2-C: the H/4 entry and center trunk match H/4, but the center decoder
+  additionally runs the 96→64→64 H/2 block without an eye-space skip. A
+  learned 64→16 compact latent returns to both eyes; an H/4 scalar gate is
+  nearest-upsampled and intersected with H/2 renderer geometry before the
+  retained per-eye `pool1` and compact latent are projected to 64 channels.
 
 In normal stereo inference, the eye-space stages run with batch `2B` and the
 center trunk runs once with batch `B`. Target-only and source-only diagnostics
@@ -221,12 +236,21 @@ stereo-oidn evaluate --config split-ablation --dataset-manifest <dataset.json>
 stereo-oidn export --config split-ablation --model-id centered-trunk-h2-splat
 ```
 
-The CUDA benchmark for the compatible H/4, fast H/4, and Mono checkpoints uses
+The CUDA benchmark for the compatible centered variants and Mono uses
 interleaved, rotating execution order so no model systematically benefits from
-GPU boost or allocator warm state:
+GPU boost or allocator warm state. It writes authenticated JSON plus CSV and
+Markdown frame-time tables:
 
 ```powershell
-python tools/benchmark_stereo_oidn_h4_fast.py --mono-checkpoint <mono.safetensors> --c1-checkpoint <c1.safetensors> --fast-checkpoint <fast.safetensors> --output <timing.json>
+python tools/benchmark_stereo_oidn_h4_fast.py --mono-checkpoint <mono.safetensors> --c1-checkpoint <c1.safetensors> --fast-checkpoint <fast.safetensors> --compact-checkpoint <h4-h2-compact.safetensors> --output <timing.json>
+```
+
+The sealed Kitchen overfit schedule can train and report H4→H2-C as an
+independent extension without modifying the seven-model or C1 roots:
+
+```powershell
+python tools/run_stereo_oidn_c1_overfit.py all --model-id centered-trunk-h4-h2-compact-splat
+python tools/report_stereo_oidn_seven_overfit.py all --root G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit --include-c1 --include-h4-h2-compact
 ```
 
 Composition checkpoints use the same command and data manifest, for example:

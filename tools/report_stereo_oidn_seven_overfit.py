@@ -48,6 +48,8 @@ SEVEN_MODELS = (
     "decision-adapter-h4-centered-h8-h16-splat",
 )
 C1_MODEL = "centered-trunk-h4-splat"
+H4_H2_COMPACT_MODEL = "centered-trunk-h4-h2-compact-splat"
+EXTENSION_MODELS = (C1_MODEL, H4_H2_COMPACT_MODEL)
 MODEL_METHODS = ("mono", *SEVEN_MODELS)
 METHODS = (
     "noisy",
@@ -67,6 +69,7 @@ LABELS = {
     "adapter-h4-centered-h8-h16-splat": "BC · Adapter+Centered",
     "decision-adapter-h4-centered-h8-h16-splat": "ABC · All paths",
     "centered-trunk-h4-splat": "C1 · Center trunk H/4",
+    "centered-trunk-h4-h2-compact-splat": "H4→H2-C · Compact center",
     "reference": "Reference",
 }
 DEFAULT_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-seven-model-overfit")
@@ -79,6 +82,7 @@ DEFAULT_DATASET = Path(
 DEFAULT_REFERENCE_ROOT = Path(
     r"G:\stereo-oidn-kitchen-720p-seven-model-overfit"
 )
+DEFAULT_C1_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-c1-h4-overfit")
 NUMERIC_METRICS = (
     "mse",
     "mae",
@@ -96,16 +100,40 @@ NUMERIC_METRICS = (
 EXPOSURE = 1.0561335242076801
 
 
-def configure_methods(*, include_c1: bool) -> None:
-    """Select the sealed seven-model report or its standalone C1 extension."""
+def configure_methods(
+    *, include_c1: bool, include_h4_h2_compact: bool = False
+) -> None:
+    """Select the sealed report and any independently trained extensions."""
 
     global MODEL_METHODS, METHODS
-    MODEL_METHODS = (
-        ("mono", *SEVEN_MODELS, C1_MODEL)
-        if include_c1
-        else ("mono", *SEVEN_MODELS)
+    extensions = (
+        *((C1_MODEL,) if include_c1 else ()),
+        *((H4_H2_COMPACT_MODEL,) if include_h4_h2_compact else ()),
     )
+    MODEL_METHODS = ("mono", *SEVEN_MODELS, *extensions)
     METHODS = ("noisy", "official-oidn", *MODEL_METHODS, "reference")
+
+
+def _extension_title() -> str:
+    extensions = [model_id for model_id in EXTENSION_MODELS if model_id in MODEL_METHODS]
+    if extensions == [C1_MODEL]:
+        return "seven-model + C1"
+    if extensions == [H4_H2_COMPACT_MODEL]:
+        return "seven-model + H4→H2-C"
+    if extensions:
+        return "seven-model + C1 + H4→H2-C"
+    return "seven-model"
+
+
+def _schema_suffix() -> str:
+    extensions = [model_id for model_id in EXTENSION_MODELS if model_id in MODEL_METHODS]
+    if extensions == [C1_MODEL]:
+        return "seven-plus-c1"
+    if extensions == [H4_H2_COMPACT_MODEL]:
+        return "seven-plus-h4-h2-compact"
+    if extensions:
+        return "seven-plus-c1-plus-h4-h2-compact"
+    return "seven"
 
 
 def sha256(path: Path) -> str:
@@ -141,10 +169,13 @@ def checkpoint_path(
     source: Path,
     model_id: str,
     reference_root: Path | None = None,
+    c1_root: Path | None = None,
 ) -> Path:
     if model_id == "mono":
         return source / "training" / "mono" / "best.safetensors"
-    if reference_root is not None and model_id != C1_MODEL:
+    if model_id == C1_MODEL and c1_root is not None:
+        return c1_root / "training" / model_id / "best.safetensors"
+    if reference_root is not None and model_id not in EXTENSION_MODELS:
         return reference_root / "training" / model_id / "best.safetensors"
     return root / "training" / model_id / "best.safetensors"
 
@@ -154,6 +185,7 @@ def predict(
     source: Path,
     dataset_manifest: Path,
     reference_root: Path | None = None,
+    c1_root: Path | None = None,
 ) -> None:
     prediction_root = root / "predictions"
     prediction_root.mkdir(parents=True, exist_ok=True)
@@ -170,15 +202,23 @@ def predict(
     artifacts: list[dict[str, Any]] = []
     reference_ids: list[str] | None = None
     for model_id in MODEL_METHODS:
-        checkpoint = checkpoint_path(root, source, model_id, reference_root)
+        checkpoint = checkpoint_path(
+            root, source, model_id, reference_root, c1_root
+        )
         destination = prediction_root / f"{model_id}.npz"
+        reusable_root = (
+            c1_root
+            if model_id == C1_MODEL and c1_root is not None
+            else reference_root
+            if reference_root is not None and model_id not in EXTENSION_MODELS
+            else None
+        )
         if (
-            reference_root is not None
-            and model_id != C1_MODEL
+            reusable_root is not None
             and not destination.is_file()
         ):
             copy_verified(
-                reference_root / "predictions" / f"{model_id}.npz",
+                reusable_root / "predictions" / f"{model_id}.npz",
                 destination,
             )
         if destination.is_file():
@@ -265,11 +305,7 @@ def predict(
         torch.cuda.empty_cache()
 
     manifest = {
-        "schema": (
-            "tauray.stereo-oidn.seven-plus-c1-overfit-predictions.v1"
-            if C1_MODEL in MODEL_METHODS
-            else "tauray.stereo-oidn.seven-overfit-predictions.v1"
-        ),
+        "schema": f"tauray.stereo-oidn.{_schema_suffix()}-overfit-predictions.v1",
         "dataset_manifest": file_record(dataset_manifest),
         "baselines": {
             "inputs": file_record(prediction_root / "inputs.npz"),
@@ -290,6 +326,7 @@ def diagnose_source_intervention(
     source: Path,
     dataset_manifest: Path,
     reference_root: Path | None = None,
+    c1_root: Path | None = None,
 ) -> Path:
     """Measure true cross-eye dependence while holding the target eye fixed."""
 
@@ -297,12 +334,13 @@ def diagnose_source_intervention(
     rows: list[dict[str, Any]] = []
     aggregates: list[dict[str, Any]] = []
     diagnostic_models = (
-        (*SEVEN_MODELS, C1_MODEL)
-        if C1_MODEL in MODEL_METHODS
-        else SEVEN_MODELS
+        *SEVEN_MODELS,
+        *(model_id for model_id in EXTENSION_MODELS if model_id in MODEL_METHODS),
     )
     for model_id in diagnostic_models:
-        checkpoint = checkpoint_path(root, source, model_id, reference_root)
+        checkpoint = checkpoint_path(
+            root, source, model_id, reference_root, c1_root
+        )
         state, metadata = load_checkpoint(checkpoint)
         model, _ = build_model(model_id)
         model.load_state_dict(state, strict=True)
@@ -507,17 +545,24 @@ def _write_csv(path: Path, rows: list[Mapping[str, Any]]) -> None:
 
 
 def _internal_aggregate_lookup(
-    root: Path, reference_root: Path | None = None
+    root: Path,
+    reference_root: Path | None = None,
+    c1_root: Path | None = None,
 ) -> dict[tuple[str, str], dict[str, Any]]:
     paths = []
     if reference_root is not None:
         paths.append(
             reference_root / "evaluation" / "stereo-internal" / "summary.json"
         )
+    if c1_root is not None:
+        paths.append(
+            c1_root / "evaluation" / "c1-internal" / "summary.json"
+        )
     paths.extend(
         (
             root / "evaluation" / "stereo-internal" / "summary.json",
             root / "evaluation" / "c1-internal" / "summary.json",
+            root / "evaluation" / "h4-h2-compact-internal" / "summary.json",
         )
     )
     result: dict[tuple[str, str], dict[str, Any]] = {}
@@ -603,6 +648,7 @@ def summarize(
     root: Path,
     dataset_manifest: Path,
     reference_root: Path | None = None,
+    c1_root: Path | None = None,
 ) -> None:
     inputs_path = root / "predictions" / "inputs.npz"
     with np.load(inputs_path, allow_pickle=False) as inputs:
@@ -670,7 +716,7 @@ def summarize(
         print(f"METRICS {method_id}", flush=True)
         del predictions
 
-    internal = _internal_aggregate_lookup(root, reference_root)
+    internal = _internal_aggregate_lookup(root, reference_root, c1_root)
     aggregates: list[dict[str, Any]] = []
     for method_id in METHODS:
         method_rows = [row for row in per_pair if row["method_id"] == method_id]
@@ -750,11 +796,7 @@ def summarize(
     _write_csv(evaluation / "aggregate.csv", aggregates)
     _write_csv(evaluation / "factorial-effects.csv", factorial)
     comparison = {
-        "schema": (
-            "tauray.stereo-oidn.seven-plus-c1-overfit-comparison.v1"
-            if C1_MODEL in MODEL_METHODS
-            else "tauray.stereo-oidn.seven-overfit-comparison.v1"
-        ),
+        "schema": f"tauray.stereo-oidn.{_schema_suffix()}-overfit-comparison.v1",
         "dataset_manifest": file_record(dataset_manifest),
         "resolution": {"width": 1280, "height": 720},
         "reference_spp": 4096,
@@ -791,11 +833,7 @@ def _write_markdown_report(
     factorial: list[Mapping[str, Any]],
 ) -> None:
     lines = [
-        (
-            "# Kitchen 720p seven-model + C1 stereo OIDN overfit comparison"
-            if C1_MODEL in MODEL_METHODS
-            else "# Kitchen 720p seven-model stereo OIDN overfit comparison"
-        ),
+        f"# Kitchen 720p {_extension_title()} stereo OIDN overfit comparison",
         "",
         "Training-set capacity experiment: 3 camera poses × Stereo ReSTIR reuse off/on, 4096 spp reference. Exact-center models are excluded.",
         "",
@@ -812,6 +850,24 @@ def _write_markdown_report(
             f"{float(all_row['ms_ssim']):.6f} | {float(all_row['mae']):.6f} | "
             f"{float(all_row['psnr_delta_vs_mono']):+.3f} |"
         )
+    lines.extend(
+        (
+            "",
+            "## Image and experiment parameters",
+            "",
+            "| Parameter | Value |",
+            "|---|---|",
+            "| Resolution | 1280 × 720 per eye |",
+            "| Samples | 3 poses × reuse off/on = 6 stereo pairs |",
+            "| Reference | 4096 spp |",
+            "| Training | 50 epochs × 6 pairs = 300 updates |",
+            "| Metric domain | Unmodified linear HDR |",
+            "| Display exposure | 1.0561335242 |",
+            "| Display transform | Reinhard x/(1+x), linear-to-sRGB, Lanczos |",
+        )
+    )
+    if H4_H2_COMPACT_MODEL in MODEL_METHODS:
+        lines.append("| H4→H2-C latent | H/2 × 16 channels (H/4 centering) |")
     lines.extend(("", "## Factorial PSNR effects", ""))
     for row in factorial:
         if row["reuse"] == "all" and row["metric"] == "psnr":
@@ -904,6 +960,7 @@ def visualize(root: Path) -> Path:
         "single": (45, 116, 218),
         "combo": (227, 126, 34),
         "c1": (132, 78, 190),
+        "hybrid": (0, 132, 122),
         "reference": (30, 37, 47),
     }
     eye_w, eye_h, eye_gap = 236, 133, 4
@@ -925,11 +982,7 @@ def visualize(root: Path) -> Path:
 
     draw.text(
         (24, 16),
-        (
-            "Kitchen 720p — seven-model + C1 stereo OIDN overfit comparison"
-            if C1_MODEL in MODEL_METHODS
-            else "Kitchen 720p — seven-model stereo OIDN overfit comparison"
-        ),
+        f"Kitchen 720p — {_extension_title()} stereo OIDN overfit comparison",
         font=title_font,
         fill=ink,
     )
@@ -957,6 +1010,8 @@ def visualize(root: Path) -> Path:
             group = (
                 "baseline"
                 if method_id in {"noisy", "official-oidn", "mono"}
+                else "hybrid"
+                if method_id == H4_H2_COMPACT_MODEL
                 else "c1"
                 if method_id == C1_MODEL
                 else "single"
@@ -1096,11 +1151,7 @@ def visualize(root: Path) -> Path:
         preview, optimize=True
     )
     manifest = {
-        "schema": (
-            "tauray.stereo-oidn.seven-plus-c1-overfit-visuals.v1"
-            if C1_MODEL in MODEL_METHODS
-            else "tauray.stereo-oidn.seven-overfit-visuals.v1"
-        ),
+        "schema": f"tauray.stereo-oidn.{_schema_suffix()}-overfit-visuals.v1",
         "methods": list(METHODS),
         "rows": [f"{scene}/{reuse}" for scene, reuse in row_keys],
         "display": {
@@ -1130,9 +1181,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--include-c1", action="store_true")
+    parser.add_argument("--include-h4-h2-compact", action="store_true")
     parser.add_argument(
         "--reference-root", type=Path, default=DEFAULT_REFERENCE_ROOT
     )
+    parser.add_argument("--c1-root", type=Path, default=DEFAULT_C1_ROOT)
     return parser.parse_args()
 
 
@@ -1141,14 +1194,21 @@ def main() -> None:
     root = args.root.resolve()
     source = args.source.resolve()
     dataset = args.dataset.resolve()
-    configure_methods(include_c1=args.include_c1)
-    reference_root = args.reference_root.resolve() if args.include_c1 else None
+    configure_methods(
+        include_c1=args.include_c1,
+        include_h4_h2_compact=args.include_h4_h2_compact,
+    )
+    extended = args.include_c1 or args.include_h4_h2_compact
+    reference_root = args.reference_root.resolve() if extended else None
+    c1_root = args.c1_root.resolve() if args.include_c1 else None
     if args.command in {"predict", "all"}:
-        predict(root, source, dataset, reference_root)
+        predict(root, source, dataset, reference_root, c1_root)
     if args.command in {"diagnose", "all"}:
-        diagnose_source_intervention(root, source, dataset, reference_root)
+        diagnose_source_intervention(
+            root, source, dataset, reference_root, c1_root
+        )
     if args.command in {"summarize", "all"}:
-        summarize(root, dataset, reference_root)
+        summarize(root, dataset, reference_root, c1_root)
     if args.command in {"visualize", "all"}:
         visualize(root)
 

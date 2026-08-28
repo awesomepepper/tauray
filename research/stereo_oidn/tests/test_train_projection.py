@@ -196,6 +196,34 @@ def test_fast_centered_trunk_config_binds_performance_identity() -> None:
     assert len(fusion["configuration_sha256"]) == 64
 
 
+def test_h4_h2_compact_config_binds_centering_branching_and_transfer() -> None:
+    model_id = "centered-trunk-h4-h2-compact-splat"
+    _, config = build_model(model_id)
+    assert centered_trunk_split_scale(model_id) == 2
+    assert config["architecture"] == "centered-trunk-h4-h2-compact-v1"
+    assert config["split_scale"] == 2
+    assert config["centering_scale"] == 4
+    assert config["branching_scale"] == 2
+    assert config["routing_scales"] == [4]
+    assert config["center_trunk_scales"] == [2, 4, 8, 16]
+    assert config["local_skip_scales"] == [1, 2]
+    assert config["transfer_scale"] == 2
+    assert config["transfer_channels"] == 16
+    fusion = _fusion_contract(model_id, config)
+    for name in (
+        "centering_scale",
+        "branching_scale",
+        "transfer_scale",
+        "transfer_channels",
+        "transfer",
+        "gate",
+    ):
+        assert fusion[name] == config[name]
+    assert fusion["routing_scales"] == [4]
+    assert fusion["configuration"] == config
+    assert len(fusion["configuration_sha256"]) == 64
+
+
 def test_training_loader_persists_only_real_worker_processes() -> None:
     single_process = _training_loader_options(
         batch_size=2, workers=0, pin_memory=False

@@ -18,7 +18,11 @@ from stereo_oidn.geometry import (
     materialize_geometry_pyramid,
 )
 from stereo_oidn.io import PipelineError, sha256_json
-from stereo_oidn.models import CenteredTrunkStereoOIDN, OIDNBalancedUNet
+from stereo_oidn.models import (
+    CompactH4H2CenteredTrunkStereoOIDN,
+    CenteredTrunkStereoOIDN,
+    OIDNBalancedUNet,
+)
 from stereo_oidn.oidn_weights import OFFICIAL_TENSOR_SPECS
 from stereo_oidn.train import (
     build_model,
@@ -500,6 +504,144 @@ def test_centered_trunk_registry_and_checkpoint_identity_are_isolated() -> None:
                 {"model_id": recorded},
                 operation="resume",
             )
+
+
+def test_h4_h2_compact_topology_and_checkpoint_identity() -> None:
+    model_id = "centered-trunk-h4-h2-compact-splat"
+    model, config = build_model(model_id)
+    assert isinstance(model, CompactH4H2CenteredTrunkStereoOIDN)
+    assert model.transfer_channels == 16
+    assert centered_trunk_split_scale(model_id) == 2
+    assert config == {
+        "model_id": model_id,
+        "route_mode": "splat",
+        "architecture": "centered-trunk-h4-h2-compact-v1",
+        "split_scale": 2,
+        "centering_scale": 4,
+        "branching_scale": 2,
+        "routing_scales": [4],
+        "center_trunk_scales": [2, 4, 8, 16],
+        "local_skip_scales": [1, 2],
+        "transfer_scale": 2,
+        "transfer_channels": 16,
+        "transfer": "center-h2-compact-latent",
+        "fallback": "shared-pool1-plus-compact-1x1",
+        "gate": "h4-rezero-suppressor-nearest-h2-geometry-veto",
+    }
+    stereo_state = {
+        name: tensor
+        for name, tensor in model.state_dict().items()
+        if not name.startswith("mono.")
+    }
+    assert len(stereo_state) == 17
+    assert sum(tensor.numel() for tensor in stereo_state.values()) == 84_635
+    with pytest.raises(RuntimeError):
+        model.load_state_dict(
+            build_model("centered-trunk-h2-splat")[0].state_dict(), strict=True
+        )
+
+
+def test_h4_h2_compact_routes_at_h4_and_branches_at_h2() -> None:
+    batch = 2
+    value = _stereo_input(batch=batch, height=32, width=48)
+    geometry = _identity_geometry(value)
+    model = CompactH4H2CenteredTrunkStereoOIDN().eval()
+
+    with torch.no_grad():
+        output, debug = model(value, geometry, return_debug=True)
+
+    assert output.shape == (batch, 2, 3, 32, 48)
+    assert debug["split_feature"].shape == (batch, 2, 48, 8, 12)
+    assert debug["routed_eyes"].shape == (batch, 2, 48, 8, 12)
+    assert debug["center_h4"].shape == (batch, 96, 8, 12)
+    assert debug["center_feature"].shape == (batch, 64, 16, 24)
+    assert debug["compact_center_latent"].shape == (batch, 16, 16, 24)
+    assert debug["returned_center"].shape == (batch, 2, 16, 16, 24)
+    assert debug["gate_h4"].shape == (batch, 2, 1, 8, 12)
+    assert debug["gate_split"].shape == (batch, 2, 1, 16, 24)
+    assert torch.all(debug["gate_h4"] > 0.999)
+
+
+def test_h4_h2_compact_is_swap_equivariant_and_hard_vetoed() -> None:
+    torch.manual_seed(859)
+    model = CompactH4H2CenteredTrunkStereoOIDN().eval()
+    value = _stereo_input(height=32, width=48)
+    geometry = _identity_geometry(value)
+    with torch.no_grad():
+        for name, parameter in model.named_parameters():
+            if not name.startswith("mono."):
+                parameter.normal_(mean=0.0, std=0.02)
+        model.transfer_gate.suppression_strength.fill_(0.35)
+        output = model(value, geometry)
+        swapped = model(value.flip(1), geometry.swapped())
+    torch.testing.assert_close(swapped, output.flip(1), atol=2.0e-6, rtol=2.0e-6)
+
+    invalid = GeometryBundle.invalid(1, 32, 48)
+    invalid = materialize_geometry_pyramid(invalid)
+    with torch.no_grad():
+        output, debug = model(
+            value, invalid, gate_override=1.0, return_debug=True
+        )
+    assert torch.count_nonzero(debug["gate"]) == 0
+    assert torch.count_nonzero(debug["valid_mask"]) == 0
+    assert torch.equal(output, debug["local"])
+
+
+def test_h4_h2_compact_target_only_is_source_invariant_and_has_gradients() -> None:
+    torch.manual_seed(863)
+    model = CompactH4H2CenteredTrunkStereoOIDN()
+    with torch.no_grad():
+        model.transfer_gate.suppression_strength.fill_(0.35)
+    value = _stereo_input(height=32, width=48).requires_grad_(True)
+    geometry = _identity_geometry(value)
+    output, debug = model(
+        value,
+        geometry,
+        gate_override=1.0,
+        cross_eye_modes={"centered": "target-only"},
+        return_debug=True,
+    )
+    altered = value.detach().clone()
+    altered[:, 1].mul_(17.0).add_(2.0)
+    altered_output = model(
+        altered,
+        geometry,
+        gate_override=1.0,
+        cross_eye_modes={"centered": "target-only"},
+    )
+    torch.testing.assert_close(
+        altered_output[:, 0], output.detach()[:, 0], atol=2.0e-6, rtol=2.0e-6
+    )
+    gradient_output, gradient_debug = model(
+        value,
+        geometry,
+        cross_eye_modes={"centered": "target-only"},
+        return_debug=True,
+    )
+    (
+        gradient_output.square().mean()
+        + 0.1 * gradient_debug["local"].square().mean()
+    ).backward()
+    assert value.grad is not None and torch.isfinite(value.grad).all()
+    for prefix in (
+        "center_fusion.",
+        "transfer_compress.",
+        "transfer_gate.",
+        "eye_fusion.",
+    ):
+        gradients = [
+            parameter.grad
+            for name, parameter in model.named_parameters()
+            if name.startswith(prefix) and parameter.grad is not None
+        ]
+        assert gradients, prefix
+        assert all(torch.isfinite(gradient).all() for gradient in gradients)
+
+
+def test_h4_h2_compact_enforces_the_h2_bandwidth_channel_cap() -> None:
+    assert CompactH4H2CenteredTrunkStereoOIDN(transfer_channels=24)
+    with pytest.raises(ValueError, match=r"\[1,24\]"):
+        CompactH4H2CenteredTrunkStereoOIDN(transfer_channels=25)
 
 
 def test_fast_centered_trunk_is_nonformal_and_state_isolated() -> None:

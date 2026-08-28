@@ -313,6 +313,28 @@ class OIDNBalancedUNet(nn.Module):
         h2 = self._relu(self.dec_conv2b(h2))
         return h2
 
+    def decode_h4_to_center_h2(self, h4: Tensor) -> Tensor:
+        """Decode a centered H/4 feature to H/2 without an eye-space skip.
+
+        ``dec_conv2a`` stores the official OIDN weights for the concatenation
+        ``[upsampled_h4, pool1]``.  The first 96 input channels are therefore a
+        self-contained centered decoder.  Slicing them avoids both an invalid
+        eye-space ``pool1`` concatenation and the arithmetic of convolving 32
+        known-zero channels.
+        """
+
+        if h4.ndim != 4 or h4.shape[1] != 96:
+            raise ValueError("center h4 must be [N,96,H/4,W/4]")
+        h2 = self._upsample(h4)
+        h2 = F.conv2d(
+            h2,
+            self.dec_conv2a.weight[:, : h2.shape[1]],
+            self.dec_conv2a.bias,
+            padding=self.dec_conv2a.padding,
+        )
+        h2 = self._relu(h2)
+        return self._relu(self.dec_conv2b(h2))
+
     def decode_h2_to_output(
         self, h2: Tensor, raw_input: Tensor
     ) -> Tuple[Tensor, Dict[str, Tensor]]:
@@ -1358,6 +1380,50 @@ class FastCenterReturnBlend(nn.Module):
         return blended, local, learned_open, gate
 
 
+class H4CompactTransferGate(nn.Module):
+    """Predict an H/4 suppressor for a compact H/2 center transfer.
+
+    The learned work remains at H/4.  Only the resulting scalar gate is
+    nearest-neighbour upsampled to H/2, where renderer geometry applies a final
+    hard veto.  A zero-strength ReZero suppressor initializes every valid
+    transfer fully open without allowing learned logits to override geometry.
+    """
+
+    def __init__(self, local_channels: int):
+        super().__init__()
+        self.suppression = nn.Sequential(
+            nn.Conv2d(local_channels + 1, 16, 3, padding=1),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(16, 1, 1),
+        )
+        self.suppression_strength = nn.Parameter(torch.zeros(()))
+        nn.init.zeros_(self.suppression[-1].weight)
+        nn.init.zeros_(self.suppression[-1].bias)
+
+    def forward(
+        self,
+        local_h4: Tensor,
+        returned_support: Tensor,
+        valid: Tensor,
+        gate_override: Optional[float | Tensor],
+    ) -> Tuple[Tensor, Tensor]:
+        if returned_support.shape != valid.shape:
+            raise ValueError("returned support and validity shapes differ")
+        logits = self.suppression(
+            torch.cat((local_h4, returned_support.clamp(0.0, 1.0)), dim=1)
+        )
+        learned_open = 1.0 - self.suppression_strength.clamp(0.0, 1.0) * (
+            torch.sigmoid(logits)
+        )
+        if gate_override is None:
+            gate = valid * learned_open
+        else:
+            gate = valid * torch.as_tensor(
+                gate_override, dtype=valid.dtype, device=valid.device
+            ).clamp(0.0, 1.0)
+        return learned_open, gate
+
+
 class CenteredTrunkStereoOIDN(StereoModelBase):
     """Single centered OIDN trunk with an H/2 or H/4 eye-space split."""
 
@@ -1418,16 +1484,17 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
         features: Tensor,
         geometry: Any,
     ) -> Tuple[Tensor, Tensor, Mapping[str, Tensor]]:
+        route_scale = int(getattr(self, "route_scale", self.split_scale))
         grid = get_geometry_field(
-            geometry, "eye_to_center_splat", scale=self.split_scale
+            geometry, "eye_to_center_splat", scale=route_scale
         )
-        depth = get_geometry_field(geometry, "depth", scale=self.split_scale)
+        depth = get_geometry_field(geometry, "depth", scale=route_scale)
         if grid is None or depth is None:
             raise KeyError(
                 "centered trunk splat requires eye_to_center_splat and depth"
             )
         mask = get_geometry_field(
-            geometry, "eye_to_center_splat_mask", scale=self.split_scale
+            geometry, "eye_to_center_splat_mask", scale=route_scale
         )
         size = features.shape[-2:]
         grid = resize_grid(grid, size)
@@ -1439,7 +1506,7 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
                 device=features.device, dtype=features.dtype
             )
         source_allow = _stereo_allow_mask(
-            geometry, features, scale=self.split_scale
+            geometry, features, scale=route_scale
         )
         source_mask = mask.clamp(0.0, 1.0) * source_allow
 
@@ -1668,6 +1735,282 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
             "gate_raw": learned_open,
             "gate_split": gate,
             "valid_mask_split": valid,
+            "gate": output_gate,
+            "valid_mask": output_valid,
+            "decoder": decoder_debug,
+            "route": route_debug,
+            "fusion": fusion_debug,
+        }
+
+
+class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+    """H/4 centering with an H/2, 16-channel compact branch.
+
+    Correspondence, depth-aware splatting, learned eye importance, and the
+    return suppressor all operate at H/4.  The single center trunk continues
+    through an H/2 decoder without using either eye's ``pool1`` skip.  A compact
+    latent is then gathered once into both eyes and fused with their retained
+    H/2 ``pool1`` features by one shared 1x1 projection.
+    """
+
+    centering_scale = 4
+    branching_scale = 2
+
+    def __init__(
+        self,
+        mono: Optional[OIDNBalancedUNet] = None,
+        *,
+        transfer_channels: int = 16,
+    ):
+        # Initialize only the common mono wrapper. Calling the parent
+        # CenteredTrunk constructor would register its incompatible H/4 return
+        # blend and make the two checkpoint identities accidentally overlap.
+        StereoModelBase.__init__(self, mono)
+        if not 1 <= int(transfer_channels) <= 24:
+            raise ValueError("compact transfer_channels must be in [1,24]")
+        self.split_scale = self.branching_scale
+        self.route_scale = self.centering_scale
+        self.split_key = "pool2"
+        self.transfer_channels = int(transfer_channels)
+        self.center_fusion = SymmetricCenterFusion(48)
+        self.transfer_compress = nn.Conv2d(64, self.transfer_channels, 1)
+        self.transfer_gate = H4CompactTransferGate(48)
+        self.eye_fusion = nn.Conv2d(32 + self.transfer_channels, 64, 1)
+
+    @property
+    def center_trunk_scales(self) -> Tuple[int, ...]:
+        return (2, 4, 8, 16)
+
+    @property
+    def local_skip_scales(self) -> Tuple[int, ...]:
+        return (1, 2)
+
+    def _encode_front(self, value: Tensor) -> Dict[str, Tensor]:
+        validate_stereo_tensor(value, channels=9)
+        batch = value.shape[0]
+        encoded = self.mono.encode_to_pool2(_flatten_eyes(value))
+        return _eye_dict_unflatten(
+            {name: encoded[name] for name in ("input", "pool1", "pool2")},
+            batch,
+        )
+
+    def _run_center_to_h2(
+        self, center_entry: Tensor
+    ) -> Tuple[Tensor, Tensor, Tensor]:
+        per_target = center_entry.ndim == 5
+        batch = center_entry.shape[0]
+        flattened = _flatten_eyes(center_entry) if per_target else center_entry
+        center_h4 = self.mono.run_pool2_to_h4_compact(flattened)
+        center_h2 = self.mono.decode_h4_to_center_h2(center_h4)
+        compact = self.transfer_compress(center_h2)
+        if per_target:
+            return (
+                _unflatten_eyes(center_h4, batch),
+                _unflatten_eyes(center_h2, batch),
+                _unflatten_eyes(compact, batch),
+            )
+        return center_h4, center_h2, compact
+
+    @staticmethod
+    def _gather_center_field_to_eyes(
+        center: Tensor,
+        geometry: Any,
+        reference: Tensor,
+        *,
+        scale: int,
+    ) -> Tuple[Tensor, Tensor]:
+        return_grid = get_geometry_field(
+            geometry, "center_to_eye_grid", scale=scale
+        )
+        return_mask = get_geometry_field(
+            geometry, "center_to_eye_mask", scale=scale
+        )
+        if return_grid is None or return_mask is None:
+            raise KeyError(
+                "compact centered trunk requires center_to_eye_grid and "
+                "center_to_eye_mask"
+            )
+        size = reference.shape[-2:]
+        if center.ndim == 4:
+            return gather_center_to_eyes(
+                center,
+                return_grid,
+                return_mask,
+                eye_size=size,
+            )
+        grid = resize_grid(return_grid, size)
+        mask = resize_mask(return_mask, size)
+        returned_values = []
+        validity = []
+        for target_eye in range(2):
+            eye_returned, eye_valid = masked_grid_sample(
+                center[:, target_eye],
+                grid[:, target_eye],
+                mask[:, target_eye],
+            )
+            returned_values.append(eye_returned)
+            validity.append(eye_valid)
+        return torch.stack(returned_values, dim=1), torch.stack(validity, dim=1)
+
+    def _decode_h2(
+        self,
+        h2: Tensor,
+        front: Mapping[str, Tensor],
+        *,
+        return_debug: bool,
+    ) -> Tuple[Tensor, Dict[str, Tensor]]:
+        batch = h2.shape[0]
+        flattened = _flatten_eyes(h2)
+        raw_input = _flatten_eyes(front["input"])
+        if not return_debug:
+            output = self.mono.decode_h2_to_output_compact(flattened, raw_input)
+            return _unflatten_eyes(output, batch), {}
+        output, decoded = self.mono.decode_h2_to_output(flattened, raw_input)
+        return _unflatten_eyes(output, batch), _eye_dict_unflatten(decoded, batch)
+
+    def forward(
+        self,
+        value: Tensor,
+        geometry: Any = None,
+        *,
+        route_mode: str = "splat",
+        gate_override: Optional[float | Tensor] = None,
+        cross_eye_modes: Optional[Mapping[str, str]] = None,
+        return_debug: bool = False,
+    ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
+        validate_stereo_tensor(value, channels=9)
+        if route_mode != "splat":
+            raise ValueError("compact centered trunk supports only splat routing")
+        cross_eye_mode = normalize_cross_eye_modes(
+            cross_eye_modes, ("centered",)
+        )["centered"]
+        front = self._encode_front(value)
+        pool2 = front["pool2"]
+        routed, support, route_debug = self._route_eyes_to_center(pool2, geometry)
+        center_entry, center_support, fusion_debug = self._fuse_center(
+            routed, support, cross_eye_mode
+        )
+        center_h4, center_h2, compact = self._run_center_to_h2(center_entry)
+
+        returned_support, support_geometry_valid = self._gather_center_field_to_eyes(
+            center_support,
+            geometry,
+            pool2,
+            scale=self.centering_scale,
+        )
+        h4_allow = _stereo_allow_mask(
+            geometry, pool2, scale=self.centering_scale
+        )
+        h4_valid = (
+            support_geometry_valid
+            * (returned_support > 0).to(dtype=support_geometry_valid.dtype)
+            * h4_allow
+        )
+        batch = value.shape[0]
+        learned_open_flat, gate_h4_flat = self.transfer_gate(
+            _flatten_eyes(pool2),
+            _flatten_eyes(returned_support),
+            _flatten_eyes(h4_valid),
+            gate_override,
+        )
+        learned_open_h4 = _unflatten_eyes(learned_open_flat, batch)
+        gate_h4 = _unflatten_eyes(gate_h4_flat, batch)
+
+        pool1 = front["pool1"]
+        returned_compact, compact_geometry_valid = (
+            self._gather_center_field_to_eyes(
+                compact,
+                geometry,
+                pool1,
+                scale=self.branching_scale,
+            )
+        )
+        h2_allow = _stereo_allow_mask(
+            geometry, pool1, scale=self.branching_scale
+        )
+        upsampled_h4_valid = _unflatten_eyes(
+            F.interpolate(
+                _flatten_eyes(h4_valid),
+                size=pool1.shape[-2:],
+                mode="nearest",
+            ),
+            batch,
+        )
+        valid_h2 = upsampled_h4_valid * compact_geometry_valid * h2_allow
+        gate_h2 = _unflatten_eyes(
+            F.interpolate(
+                _flatten_eyes(gate_h4),
+                size=pool1.shape[-2:],
+                mode="nearest",
+            ),
+            batch,
+        )
+        gate_h2 = gate_h2 * compact_geometry_valid * h2_allow
+
+        fused_h2 = _unflatten_eyes(
+            F.relu(
+                self.eye_fusion(
+                    torch.cat(
+                        (
+                            _flatten_eyes(pool1),
+                            _flatten_eyes(returned_compact * gate_h2),
+                        ),
+                        dim=1,
+                    )
+                ),
+                inplace=True,
+            ),
+            batch,
+        )
+        output, decoder_debug = self._decode_h2(
+            fused_h2, front, return_debug=return_debug
+        )
+        if not return_debug:
+            return output
+
+        local_h2 = _unflatten_eyes(
+            F.relu(
+                self.eye_fusion(
+                    torch.cat(
+                        (
+                            _flatten_eyes(pool1),
+                            torch.zeros_like(_flatten_eyes(returned_compact)),
+                        ),
+                        dim=1,
+                    )
+                ),
+                inplace=True,
+            ),
+            batch,
+        )
+        local_output, _ = self._decode_h2(local_h2, front, return_debug=False)
+        output_gate = self._to_output_size(gate_h2, value.shape[-2:])
+        output_valid = self._to_output_size(valid_h2, value.shape[-2:])
+        return output, {
+            "path": "centered-trunk-h4-h2-compact",
+            "route_mode": route_mode,
+            "cross_eye_mode": cross_eye_mode,
+            "centering_scale": self.centering_scale,
+            "branching_scale": self.branching_scale,
+            "transfer_channels": self.transfer_channels,
+            "local": local_output,
+            "split_feature": pool2,
+            "pool1": pool1,
+            "routed_eyes": routed,
+            "route_support": support,
+            "center_entry": center_entry,
+            "center_support": center_support,
+            "center_h4": center_h4,
+            "center_feature": center_h2,
+            "compact_center_latent": compact,
+            "returned_support_h4": returned_support,
+            "returned_center": returned_compact,
+            "local_feature": local_h2,
+            "blended_feature": fused_h2,
+            "gate_raw_h4": learned_open_h4,
+            "gate_h4": gate_h4,
+            "gate_split": gate_h2,
+            "valid_mask_split": valid_h2,
             "gate": output_gate,
             "valid_mask": output_valid,
             "decoder": decoder_debug,
@@ -2137,6 +2480,7 @@ DecisionStereoOIDN = DecisionRoutingStereoOIDN
 AdapterStereoOIDN = StereoAdapterOIDN
 CenteredStereoOIDN = CenteredFeatureStereoOIDN
 CenteredTrunkOIDN = CenteredTrunkStereoOIDN
+CompactH4H2CenteredTrunkOIDN = CompactH4H2CenteredTrunkStereoOIDN
 CombinedStereoOIDN = ComposedStereoOIDN
 
 
@@ -2147,6 +2491,8 @@ __all__ = [
     "CenteredStereoOIDN",
     "CenteredTrunkOIDN",
     "CenteredTrunkStereoOIDN",
+    "CompactH4H2CenteredTrunkOIDN",
+    "CompactH4H2CenteredTrunkStereoOIDN",
     "CombinedStereoOIDN",
     "ComposedStereoOIDN",
     "DecisionRoutingStereoOIDN",

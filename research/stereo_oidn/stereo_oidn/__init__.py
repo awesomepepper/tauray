@@ -12,12 +12,14 @@ FORMAL_MODEL_IDS = (
 CENTERED_TRUNK_MODEL_IDS = (
     "centered-trunk-h4-splat",
     "centered-trunk-h2-splat",
+    "centered-trunk-h4-h2-compact-splat",
     "centered-trunk-h4-fast-splat",
 )
 
 SINGLE_MODEL_IDS = (
     *FORMAL_MODEL_IDS,
     "centered-trunk-h2-splat",
+    "centered-trunk-h4-h2-compact-splat",
     "centered-trunk-h4-fast-splat",
     "centered-h8-h16-splat",
     "centered-h8-h16-exact",
@@ -78,11 +80,14 @@ def centered_route_mode(model_id: str) -> str | None:
 
 
 def centered_trunk_split_scale(model_id: str) -> int | None:
-    """Return the eye/center split divisor for a centered-trunk model."""
+    """Return the eye-space branching divisor for a centered-trunk model."""
 
     if model_id not in MODEL_IDS:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
-    if model_id == "centered-trunk-h2-splat":
+    if model_id in {
+        "centered-trunk-h2-splat",
+        "centered-trunk-h4-h2-compact-splat",
+    }:
         return 2
     if model_id in {
         "centered-trunk-h4-splat",
@@ -90,6 +95,17 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
     }:
         return 4
     return None
+
+
+def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
+    """Return geometry pyramid levels consumed by a centered-trunk model."""
+
+    if model_id not in MODEL_IDS:
+        raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
+    if model_id == "centered-trunk-h4-h2-compact-splat":
+        return (2, 4)
+    split_scale = centered_trunk_split_scale(model_id)
+    return () if split_scale is None else (split_scale,)
 
 
 __all__ = [
@@ -101,6 +117,7 @@ __all__ = [
     "SINGLE_MODEL_IDS",
     "__version__",
     "centered_route_mode",
+    "centered_trunk_geometry_scales",
     "centered_trunk_split_scale",
     "model_components",
 ]

@@ -13,6 +13,7 @@ import numpy as np
 from . import (
     MODEL_IDS,
     centered_route_mode,
+    centered_trunk_geometry_scales,
     centered_trunk_split_scale,
     model_components,
 )
@@ -374,7 +375,10 @@ def validate_checkpoint_model_config(
     new fast variant always requires both records.
     """
 
-    required = model_id == "centered-trunk-h4-fast-splat"
+    required = model_id in {
+        "centered-trunk-h4-fast-splat",
+        "centered-trunk-h4-h2-compact-splat",
+    }
     recorded = metadata.get("model_config")
     recorded_hash = metadata.get("model_config_sha256")
     if not isinstance(recorded, Mapping):
@@ -520,6 +524,10 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         model = models.DecisionRoutingStereoOIDN()
     elif model_id == "adapter-h4":
         model = models.StereoAdapterOIDN()
+    elif model_id == "centered-trunk-h4-h2-compact-splat":
+        model = models.CompactH4H2CenteredTrunkStereoOIDN(
+            transfer_channels=16
+        )
     elif centered_trunk_split_scale(model_id) is not None:
         model = models.CenteredTrunkStereoOIDN(
             split_scale=centered_trunk_split_scale(model_id),
@@ -538,7 +546,24 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         "route_mode": centered_route_mode(model_id),
     }
     split_scale = centered_trunk_split_scale(model_id)
-    if split_scale is not None:
+    if model_id == "centered-trunk-h4-h2-compact-splat":
+        model_config.update(
+            {
+                "architecture": "centered-trunk-h4-h2-compact-v1",
+                "split_scale": 2,
+                "centering_scale": 4,
+                "branching_scale": 2,
+                "routing_scales": [4],
+                "center_trunk_scales": list(model.center_trunk_scales),
+                "local_skip_scales": list(model.local_skip_scales),
+                "transfer_scale": 2,
+                "transfer_channels": model.transfer_channels,
+                "transfer": "center-h2-compact-latent",
+                "fallback": "shared-pool1-plus-compact-1x1",
+                "gate": "h4-rezero-suppressor-nearest-h2-geometry-veto",
+            }
+        )
+    elif split_scale is not None:
         fast_fusion = model_id == "centered-trunk-h4-fast-splat"
         model_config.update(
             {
@@ -724,10 +749,8 @@ def _forward_network_aligned(
     # the general pyramid API unchanged, but build only levels consumed by the
     # selected network. Full-resolution-only paths use the original tensors.
     split_scale = centered_trunk_split_scale(model_id)
-    pyramid_scales: set[int] = set()
-    if split_scale is not None:
-        pyramid_scales.add(split_scale)
-    else:
+    pyramid_scales: set[int] = set(centered_trunk_geometry_scales(model_id))
+    if split_scale is None:
         components = model_components(model_id)
         if "adapter" in components:
             pyramid_scales.add(4)
@@ -995,11 +1018,21 @@ def _fusion_contract(model_id: str, model_config: Mapping[str, Any]) -> dict[str
         result.update(
             {
                 "split_scale": split_scale,
-                "routing_scales": [split_scale],
+                "routing_scales": list(model_config["routing_scales"]),
                 "center_trunk_scales": list(model_config["center_trunk_scales"]),
                 "local_skip_scales": list(model_config["local_skip_scales"]),
             }
         )
+        for name in (
+            "centering_scale",
+            "branching_scale",
+            "transfer_scale",
+            "transfer_channels",
+            "transfer",
+            "gate",
+        ):
+            if name in model_config:
+                result[name] = model_config[name]
     return result
 
 

@@ -75,6 +75,32 @@ def test_c1_fast_has_a_distinct_deterministic_canonical_warmstart() -> None:
     assert record["strength_parameters"] == []
 
 
+def test_h4_h2_compact_has_a_distinct_deterministic_canonical_warmstart() -> None:
+    model_id = "centered-trunk-h4-h2-compact-splat"
+    model, _ = build_model(model_id)
+    records = warmstart.canonicalize_model_components(
+        model,
+        model_id,
+        base_seed=20260825,
+        stereo_strength=0.05,
+        build_model=build_model,
+    )
+    assert set(records) == {"h4-h2-compact"}
+    record = records["h4-h2-compact"]
+    assert record["standalone_model_id"] == model_id
+    assert record["seed"] == 20261431
+    assert record["prefixes"] == [
+        "center_fusion.",
+        "transfer_compress.",
+        "transfer_gate.",
+        "eye_fusion.",
+    ]
+    assert record["tensor_count"] == 17
+    assert record["element_count"] == 84_635
+    assert record["stereo_strength"] is None
+    assert record["strength_parameters"] == []
+
+
 def test_c1_overfit_profile_matches_the_sealed_300_update_schedule(
     tmp_path: Path,
 ) -> None:
@@ -99,6 +125,26 @@ def test_c1_overfit_profile_matches_the_sealed_300_update_schedule(
     }
 
 
+def test_h4_h2_compact_profile_matches_the_sealed_300_update_schedule(
+    tmp_path: Path,
+) -> None:
+    model_id = "centered-trunk-h4-h2-compact-splat"
+    profile = runner._profile(
+        root=tmp_path / "run",
+        source=tmp_path / "source",
+        dataset=tmp_path / "dataset.json",
+        smoke=False,
+        model_id=model_id,
+    )
+    training = profile["training"]
+    assert training["model_id"] == model_id
+    assert training["epochs"] == 50
+    assert training["batch_size"] == 1
+    assert training["learning_rate"] == pytest.approx(0.001)
+    assert training["freeze_mono"] is True
+    assert profile["evaluation"]["checkpoints"][0]["model_id"] == model_id
+
+
 def test_c1_report_extension_preserves_factorial_model_set() -> None:
     reporter.configure_methods(include_c1=True)
     try:
@@ -109,6 +155,29 @@ def test_c1_report_extension_preserves_factorial_model_set() -> None:
         )
         assert reporter.METHODS[-2:] == ("centered-trunk-h4-splat", "reference")
         assert "centered-trunk-h4-splat" not in reporter.SEVEN_MODELS
+    finally:
+        reporter.configure_methods(include_c1=False)
+
+
+def test_h4_h2_report_extension_keeps_c1_and_factorial_models() -> None:
+    reporter.configure_methods(
+        include_c1=True, include_h4_h2_compact=True
+    )
+    try:
+        assert reporter.MODEL_METHODS == (
+            "mono",
+            *reporter.SEVEN_MODELS,
+            "centered-trunk-h4-splat",
+            "centered-trunk-h4-h2-compact-splat",
+        )
+        assert reporter.METHODS[-3:] == (
+            "centered-trunk-h4-splat",
+            "centered-trunk-h4-h2-compact-splat",
+            "reference",
+        )
+        assert reporter._schema_suffix() == (
+            "seven-plus-c1-plus-h4-h2-compact"
+        )
     finally:
         reporter.configure_methods(include_c1=False)
 

@@ -28,7 +28,11 @@ from train_stereo_oidn_canonical_warmstart import (
 
 
 MODEL_ID = "centered-trunk-h4-splat"
+H4_H2_COMPACT_MODEL_ID = "centered-trunk-h4-h2-compact-splat"
 DEFAULT_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-c1-h4-overfit")
+DEFAULT_H4_H2_COMPACT_ROOT = Path(
+    r"G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit"
+)
 DEFAULT_REFERENCE = Path(
     r"G:\stereo-oidn-kitchen-720p-seven-model-overfit"
 )
@@ -39,6 +43,28 @@ DEFAULT_DATASET = Path(
     r"G:\stereo-oidn-kitchen-720p-overfit\dataset\dataset_manifest.json"
 )
 C1_PREFIXES = ("center_fusion.", "return_blend.")
+H4_H2_COMPACT_PREFIXES = (
+    "center_fusion.",
+    "transfer_compress.",
+    "transfer_gate.",
+    "eye_fusion.",
+)
+MODEL_SPECS = {
+    MODEL_ID: {
+        "slug": "c1",
+        "architecture": "centered-trunk-h4-splat",
+        "canonical_component": "c1",
+        "prefixes": C1_PREFIXES,
+        "schema_slug": "c1",
+    },
+    H4_H2_COMPACT_MODEL_ID: {
+        "slug": "h4-h2-compact",
+        "architecture": "centered-trunk-h4-h2-compact-v1",
+        "canonical_component": "h4-h2-compact",
+        "prefixes": H4_H2_COMPACT_PREFIXES,
+        "schema_slug": "h4-h2-compact",
+    },
+}
 
 
 def sha256(path: Path) -> str:
@@ -66,18 +92,25 @@ def write_json(path: Path, value: Mapping[str, Any]) -> None:
 
 
 def _profile(
-    *, root: Path, source: Path, dataset: Path, smoke: bool
+    *,
+    root: Path,
+    source: Path,
+    dataset: Path,
+    smoke: bool,
+    model_id: str = MODEL_ID,
 ) -> dict[str, Any]:
+    specification = MODEL_SPECS[model_id]
+    slug = str(specification["slug"])
     output_group = "smoke" if smoke else "training"
     return {
         "schema": "tauray.stereo-oidn.pipeline-profile.v1",
         "name": (
-            "kitchen-720p-c1-smoke"
+            f"kitchen-720p-{slug}-smoke"
             if smoke
-            else "kitchen-720p-c1-overfit-300"
+            else f"kitchen-720p-{slug}-overfit-300"
         ),
         "training": {
-            "model_id": MODEL_ID,
+            "model_id": model_id,
             "dataset_manifest": str(dataset),
             "output_root": str(root / output_group / "{model_id}"),
             "seed": 20260825,
@@ -121,7 +154,7 @@ def _profile(
         },
         "evaluation": {
             "dataset_manifest": str(dataset),
-            "output_root": str(root / "evaluation" / "c1-internal"),
+            "output_root": str(root / "evaluation" / f"{slug}-internal"),
             "split": "train",
             "batch_size": 1,
             "workers": 0,
@@ -133,9 +166,9 @@ def _profile(
             "include_no_denoise": False,
             "checkpoints": [
                 {
-                    "model_id": MODEL_ID,
+                    "model_id": model_id,
                     "path": str(
-                        root / "training" / MODEL_ID / "best.safetensors"
+                        root / "training" / model_id / "best.safetensors"
                     ),
                 }
             ],
@@ -149,7 +182,9 @@ def prepare(
     source: Path,
     dataset: Path,
     repo: Path,
+    model_id: str = MODEL_ID,
 ) -> Path:
+    specification = MODEL_SPECS[model_id]
     required = (
         dataset,
         reference / "evaluation" / "comparison.json",
@@ -175,11 +210,23 @@ def prepare(
         (root / name).mkdir(parents=True, exist_ok=True)
     write_json(
         root / "config" / "pipeline.json",
-        _profile(root=root, source=source, dataset=dataset, smoke=False),
+        _profile(
+            root=root,
+            source=source,
+            dataset=dataset,
+            smoke=False,
+            model_id=model_id,
+        ),
     )
     write_json(
         root / "config" / "smoke.json",
-        _profile(root=root, source=source, dataset=dataset, smoke=True),
+        _profile(
+            root=root,
+            source=source,
+            dataset=dataset,
+            smoke=True,
+            model_id=model_id,
+        ),
     )
     revision = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -198,10 +245,13 @@ def prepare(
         ).stdout.strip()
     )
     manifest = {
-        "schema": "tauray.stereo-oidn.c1-overfit-experiment.v1",
+        "schema": (
+            f"tauray.stereo-oidn.{specification['schema_slug']}-"
+            "overfit-experiment.v1"
+        ),
         "root": str(root),
-        "model_id": MODEL_ID,
-        "architecture": "centered-trunk-h4-splat",
+        "model_id": model_id,
+        "architecture": specification["architecture"],
         "training_updates": 300,
         "schedule": "50 complete epochs x 6 stereo pairs",
         "resolution": {"width": 1280, "height": 720},
@@ -245,15 +295,21 @@ def checkpoint_complete(path: Path, expected_epoch: int) -> bool:
 
 
 def run_training(
-    *, stage: str, root: Path, source: Path, dataset: Path, repo: Path
+    *,
+    stage: str,
+    root: Path,
+    source: Path,
+    dataset: Path,
+    repo: Path,
+    model_id: str = MODEL_ID,
 ) -> None:
     if stage not in {"smoke", "training"}:
         raise ValueError(stage)
     expected_epoch = 0 if stage == "smoke" else 49
-    destination = root / stage / MODEL_ID
+    destination = root / stage / model_id
     last = destination / "last.safetensors"
     if checkpoint_complete(last, expected_epoch):
-        print(f"SKIP {stage} {MODEL_ID}: complete", flush=True)
+        print(f"SKIP {stage} {model_id}: complete", flush=True)
         return
     wrapper = repo / "tools" / "train_stereo_oidn_canonical_warmstart.py"
     command = [
@@ -266,7 +322,7 @@ def run_training(
         "--output-root",
         str(root / stage / "{model_id}"),
         "--model-id",
-        MODEL_ID,
+        model_id,
         "--mono-checkpoint",
         str(source / "training" / "mono" / "best.safetensors"),
         "--initial-weights",
@@ -283,8 +339,8 @@ def run_training(
     ]
     if last.is_file():
         command.extend(("--resume", str(last)))
-    log_path = root / "run-logs" / f"{stage}-{MODEL_ID}.log"
-    print(f"START {stage} {MODEL_ID}", flush=True)
+    log_path = root / "run-logs" / f"{stage}-{model_id}.log"
+    print(f"START {stage} {model_id}", flush=True)
     with log_path.open("a", encoding="utf-8") as log:
         log.write("COMMAND " + subprocess.list2cmdline(command) + "\n")
         log.flush()
@@ -301,7 +357,7 @@ def run_training(
         )
     if not checkpoint_complete(last, expected_epoch):
         raise RuntimeError(f"{stage} returned without a complete checkpoint")
-    print(f"DONE {stage} {MODEL_ID}", flush=True)
+    print(f"DONE {stage} {model_id}", flush=True)
 
 
 def _finite_history(history: list[Mapping[str, Any]]) -> bool:
@@ -313,13 +369,20 @@ def _finite_history(history: list[Mapping[str, Any]]) -> bool:
     )
 
 
-def audit(*, stage: str, root: Path, source: Path) -> Path:
+def audit(
+    *,
+    stage: str,
+    root: Path,
+    source: Path,
+    model_id: str = MODEL_ID,
+) -> Path:
+    specification = MODEL_SPECS[model_id]
     expected_epoch = 0 if stage == "smoke" else 49
     expected_history = 1 if stage == "smoke" else 50
     mono_path = source / "training" / "mono" / "best.safetensors"
     mono_state, mono_metadata = load_checkpoint(mono_path)
-    best_path = root / stage / MODEL_ID / "best.safetensors"
-    last_path = root / stage / MODEL_ID / "last.safetensors"
+    best_path = root / stage / model_id / "best.safetensors"
+    last_path = root / stage / model_id / "last.safetensors"
     best_state, best_metadata = load_checkpoint(best_path)
     last_state, last_metadata = load_checkpoint(last_path)
     history = list(last_metadata.get("history", []))
@@ -334,23 +397,42 @@ def audit(*, stage: str, root: Path, source: Path) -> Path:
 
     warm = dict(best_metadata.get("model_config", {}).get("warm_start", {}))
     canonical = dict(warm.get("canonical_components", {}))
-    if set(canonical) != {"c1"}:
-        raise RuntimeError(f"unexpected C1 canonical record: {set(canonical)}")
-    record = dict(canonical["c1"])
+    canonical_component = str(specification["canonical_component"])
+    if set(canonical) != {canonical_component}:
+        raise RuntimeError(
+            f"unexpected {model_id} canonical record: {set(canonical)}"
+        )
+    record = dict(canonical[canonical_component])
     if record.get("strength_parameters") != []:
-        raise RuntimeError("C1 must not claim a path-C stereo_strength")
+        raise RuntimeError(f"{model_id} must not claim a path-C stereo_strength")
     initial_hash = str(record.get("sha256"))
-    final_hash = state_sha256(component_subset(last_state, C1_PREFIXES))
+    prefixes = tuple(specification["prefixes"])
+    final_hash = state_sha256(component_subset(last_state, prefixes))
     if stage == "training" and initial_hash == final_hash:
-        raise RuntimeError("C1 trainable state did not change after 300 updates")
+        raise RuntimeError(f"{model_id} trainable state did not change after 300 updates")
     initialization = validate_official_initialization_record(
-        best_metadata.get("initialization", {}), model_id=MODEL_ID
+        best_metadata.get("initialization", {}), model_id=model_id
+    )
+    component_fields = (
+        {
+            "canonical_c1": record,
+            "initial_c1_sha256": initial_hash,
+            "final_c1_sha256": final_hash,
+        }
+        if model_id == MODEL_ID
+        else {
+            "canonical_component": record,
+            "initial_component_sha256": initial_hash,
+            "final_component_sha256": final_hash,
+        }
     )
     report = {
-        "schema": "tauray.stereo-oidn.c1-overfit-audit.v1",
+        "schema": (
+            f"tauray.stereo-oidn.{specification['schema_slug']}-overfit-audit.v1"
+        ),
         "status": "pass",
         "stage": stage,
-        "model_id": MODEL_ID,
+        "model_id": model_id,
         "best_checkpoint": file_record(best_path),
         "best_epoch": int(best_metadata.get("epoch", -1)),
         "last_checkpoint": file_record(last_path),
@@ -363,9 +445,7 @@ def audit(*, stage: str, root: Path, source: Path) -> Path:
             "epoch": int(mono_metadata.get("epoch", -1)),
         },
         "frozen_mono_bitwise_equal": True,
-        "canonical_c1": record,
-        "initial_c1_sha256": initial_hash,
-        "final_c1_sha256": final_hash,
+        **component_fields,
         "trainable_state_changed": initial_hash != final_hash,
         "official_initialization": initialization,
         "exact_mono_fallback_claimed": False,
@@ -376,9 +456,12 @@ def audit(*, stage: str, root: Path, source: Path) -> Path:
     return destination
 
 
-def evaluate(root: Path, repo: Path) -> None:
+def evaluate(
+    root: Path, repo: Path, model_id: str = MODEL_ID
+) -> None:
+    slug = str(MODEL_SPECS[model_id]["slug"])
     config = root / "config" / "pipeline.json"
-    checkpoint = root / "training" / MODEL_ID / "best.safetensors"
+    checkpoint = root / "training" / model_id / "best.safetensors"
     command = [
         sys.executable,
         "-m",
@@ -387,17 +470,17 @@ def evaluate(root: Path, repo: Path) -> None:
         "--config",
         str(config),
         "--output-root",
-        str(root / "evaluation" / "c1-internal"),
+        str(root / "evaluation" / f"{slug}-internal"),
         "--checkpoint",
-        f"{MODEL_ID}={checkpoint}",
+        f"{model_id}={checkpoint}",
         "--model-id",
-        MODEL_ID,
+        model_id,
         "--device",
         "cuda",
         "--repo",
         str(repo),
     ]
-    log_path = root / "run-logs" / "evaluate-c1-internal.log"
+    log_path = root / "run-logs" / f"evaluate-{slug}-internal.log"
     with log_path.open("a", encoding="utf-8") as log:
         log.write("COMMAND " + subprocess.list2cmdline(command) + "\n")
         log.flush()
@@ -409,8 +492,8 @@ def evaluate(root: Path, repo: Path) -> None:
             text=True,
         )
     if result.returncode:
-        raise RuntimeError(f"C1 evaluation failed; see {log_path}")
-    print(root / "evaluation" / "c1-internal" / "summary.json", flush=True)
+        raise RuntimeError(f"{model_id} evaluation failed; see {log_path}")
+    print(root / "evaluation" / f"{slug}-internal" / "summary.json", flush=True)
 
 
 def parse_args() -> argparse.Namespace:
@@ -427,7 +510,10 @@ def parse_args() -> argparse.Namespace:
             "all",
         ),
     )
-    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
+    parser.add_argument(
+        "--model-id", choices=tuple(MODEL_SPECS), default=MODEL_ID
+    )
+    parser.add_argument("--root", type=Path)
     parser.add_argument("--reference", type=Path, default=DEFAULT_REFERENCE)
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
@@ -437,29 +523,47 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    root = args.root.resolve()
+    default_root = (
+        DEFAULT_H4_H2_COMPACT_ROOT
+        if args.model_id == H4_H2_COMPACT_MODEL_ID
+        else DEFAULT_ROOT
+    )
+    root = (args.root or default_root).resolve()
     reference = args.reference.resolve()
     source = args.source.resolve()
     dataset = args.dataset.resolve()
     repo = args.repo.resolve()
     if args.command in {"prepare", "all"}:
-        prepare(root, reference, source, dataset, repo)
+        prepare(root, reference, source, dataset, repo, args.model_id)
     if args.command in {"smoke", "all"}:
         run_training(
-            stage="smoke", root=root, source=source, dataset=dataset, repo=repo
+            stage="smoke",
+            root=root,
+            source=source,
+            dataset=dataset,
+            repo=repo,
+            model_id=args.model_id,
         )
     if args.command in {"audit-smoke", "all"}:
-        audit(stage="smoke", root=root, source=source)
+        audit(
+            stage="smoke", root=root, source=source, model_id=args.model_id
+        )
     if args.command in {"train", "all"}:
         run_training(
-            stage="training", root=root, source=source, dataset=dataset, repo=repo
+            stage="training",
+            root=root,
+            source=source,
+            dataset=dataset,
+            repo=repo,
+            model_id=args.model_id,
         )
     if args.command in {"audit-training", "all"}:
-        audit(stage="training", root=root, source=source)
+        audit(
+            stage="training", root=root, source=source, model_id=args.model_id
+        )
     if args.command in {"evaluate", "all"}:
-        evaluate(root, repo)
+        evaluate(root, repo, args.model_id)
 
 
 if __name__ == "__main__":
     main()
-
