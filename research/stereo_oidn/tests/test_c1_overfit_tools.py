@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+from stereo_oidn.train import build_model
+
+
+REPO = Path(__file__).resolve().parents[3]
+TOOLS = REPO / "tools"
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
+
+
+def _load(name: str, filename: str):
+    specification = importlib.util.spec_from_file_location(name, TOOLS / filename)
+    assert specification and specification.loader
+    module = importlib.util.module_from_spec(specification)
+    specification.loader.exec_module(module)
+    return module
+
+
+warmstart = _load(
+    "c1_canonical_warmstart", "train_stereo_oidn_canonical_warmstart.py"
+)
+runner = _load("c1_overfit_runner", "run_stereo_oidn_c1_overfit.py")
+reporter = _load(
+    "c1_overfit_reporter", "report_stereo_oidn_seven_overfit.py"
+)
+benchmark = _load("c1_benchmark", "benchmark_stereo_oidn_c1.py")
+
+
+def test_c1_has_a_distinct_deterministic_canonical_warmstart() -> None:
+    model, _ = build_model("c1")
+    records = warmstart.canonicalize_model_components(
+        model,
+        "c1",
+        base_seed=20260825,
+        stereo_strength=0.05,
+        build_model=build_model,
+    )
+    assert set(records) == {"c1"}
+    record = records["c1"]
+    assert record["standalone_model_id"] == "c1"
+    assert record["seed"] == 20261229
+    assert record["prefixes"] == ["center_fusion.", "eye_tail_fusion."]
+    assert record["tensor_count"] == 10
+    assert record["stereo_strength"] is None
+    assert record["strength_parameters"] == []
+
+
+def test_c1_overfit_profile_matches_the_sealed_300_update_schedule(
+    tmp_path: Path,
+) -> None:
+    profile = runner._profile(
+        root=tmp_path / "run",
+        source=tmp_path / "source",
+        dataset=tmp_path / "dataset.json",
+        smoke=False,
+    )
+    training = profile["training"]
+    assert training["model_id"] == "c1"
+    assert training["epochs"] == 50
+    assert training["max_steps"] == 0
+    assert training["learning_rate"] == pytest.approx(0.001)
+    assert training["freeze_mono"] is True
+    assert training["swap_training"] is False
+    assert training["loss_weights"] == {
+        "residual_consistency": 0.0,
+        "swap": 0.0,
+        "fallback": 0.0,
+        "gate": 0.0,
+    }
+
+
+def test_c1_report_extension_preserves_factorial_model_set() -> None:
+    reporter.configure_methods(include_c1=True)
+    try:
+        assert reporter.MODEL_METHODS == (
+            "mono",
+            *reporter.SEVEN_MODELS,
+            "c1",
+        )
+        assert reporter.METHODS[-2:] == ("c1", "reference")
+        assert "c1" not in reporter.SEVEN_MODELS
+    finally:
+        reporter.configure_methods(include_c1=False)
+
+
+def test_timing_statistics_are_finite_and_ordered() -> None:
+    result = benchmark._stats([4.0, 1.0, 3.0, 2.0, 5.0])
+    assert result["median_ms"] == pytest.approx(3.0)
+    assert result["min_ms"] <= result["p05_ms"]
+    assert result["p05_ms"] <= result["median_ms"]
+    assert result["median_ms"] <= result["p95_ms"]
+    assert result["p95_ms"] <= result["max_ms"]
