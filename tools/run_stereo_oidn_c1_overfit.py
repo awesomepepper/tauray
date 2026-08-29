@@ -29,9 +29,11 @@ from train_stereo_oidn_canonical_warmstart import (
 
 MODEL_ID = "centered-trunk-h4-splat"
 H2_MODEL_ID = "centered-trunk-h2-splat"
+H4_H2_MODEL_ID = "centered-trunk-h4-h2-splat"
 H4_H2_COMPACT_MODEL_ID = "centered-trunk-h4-h2-compact-splat"
 DEFAULT_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-c1-h4-overfit")
 DEFAULT_H2_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-h2-overfit")
+DEFAULT_H4_H2_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-h4-h2-overfit")
 DEFAULT_H4_H2_COMPACT_ROOT = Path(
     r"G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit"
 )
@@ -48,6 +50,11 @@ C1_PREFIXES = ("center_fusion.", "return_blend.")
 H4_H2_COMPACT_PREFIXES = (
     "center_fusion.",
     "transfer_compress.",
+    "transfer_gate.",
+    "eye_fusion.",
+)
+H4_H2_PREFIXES = (
+    "center_fusion.",
     "transfer_gate.",
     "eye_fusion.",
 )
@@ -72,6 +79,13 @@ MODEL_SPECS = {
         "canonical_component": "h4-h2-compact",
         "prefixes": H4_H2_COMPACT_PREFIXES,
         "schema_slug": "h4-h2-compact",
+    },
+    H4_H2_MODEL_ID: {
+        "slug": "h4-h2",
+        "architecture": "centered-trunk-h4-h2-v1",
+        "canonical_component": "h4-h2",
+        "prefixes": H4_H2_PREFIXES,
+        "schema_slug": "h4-h2",
     },
 }
 
@@ -535,6 +549,8 @@ def main() -> None:
     default_root = (
         DEFAULT_H4_H2_COMPACT_ROOT
         if args.model_id == H4_H2_COMPACT_MODEL_ID
+        else DEFAULT_H4_H2_ROOT
+        if args.model_id == H4_H2_MODEL_ID
         else DEFAULT_H2_ROOT
         if args.model_id == H2_MODEL_ID
         else DEFAULT_ROOT

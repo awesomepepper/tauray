@@ -224,6 +224,35 @@ def test_h4_h2_compact_config_binds_centering_branching_and_transfer() -> None:
     assert len(fusion["configuration_sha256"]) == 64
 
 
+def test_h4_h2_config_disables_transfer_compression() -> None:
+    model_id = "centered-trunk-h4-h2-splat"
+    model, config = build_model(model_id)
+    assert centered_trunk_split_scale(model_id) == 2
+    assert model.transfer_channels == 64
+    assert model.transfer_compressed is False
+    assert config == {
+        "model_id": model_id,
+        "route_mode": "splat",
+        "architecture": "centered-trunk-h4-h2-v1",
+        "split_scale": 2,
+        "centering_scale": 4,
+        "branching_scale": 2,
+        "routing_scales": [4],
+        "center_trunk_scales": [2, 4, 8, 16],
+        "local_skip_scales": [1, 2],
+        "transfer_scale": 2,
+        "transfer_channels": 64,
+        "transfer": "center-h2-full-feature",
+        "fallback": "shared-pool1-plus-center-1x1",
+        "gate": "h4-rezero-suppressor-nearest-h2-geometry-veto",
+        "transfer_compressed": False,
+    }
+    fusion = _fusion_contract(model_id, config)
+    assert fusion["transfer_channels"] == 64
+    assert fusion["transfer_compressed"] is False
+    assert fusion["configuration"] == config
+
+
 def test_training_loader_persists_only_real_worker_processes() -> None:
     single_process = _training_loader_options(
         batch_size=2, workers=0, pin_memory=False

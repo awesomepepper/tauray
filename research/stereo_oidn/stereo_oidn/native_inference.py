@@ -30,6 +30,7 @@ from .geometry import (
 from .models import (
     CenteredTrunkStereoOIDN,
     CompactH4H2CenteredTrunkStereoOIDN,
+    H4H2CenteredTrunkStereoOIDN,
     OIDNBalancedUNet,
     _stereo_allow_mask,
 )
@@ -849,22 +850,23 @@ class NativeCenteredH4OIDN(_ImmutableNativeModule):
         )
 
 
-class NativeCompactH4H2OIDN(NativeCenteredH4OIDN):
-    """Native executor for H/4 centering with an H/2 compact return.
+class NativeH4H2OIDN(NativeCenteredH4OIDN):
+    """Native executor for H/4 centering with an H/2 feature return.
 
     Geometry and the learned transfer gate stay at H/4.  The shared OIDN
-    center decoder continues to H/2, where only the compact latent is gathered
-    into the two eye branches.  The fixed graph uses fused cuDNN epilogues,
+    center decoder continues to H/2, where either its complete feature or an
+    explicitly compressed latent is gathered into the two eye branches. The
+    fixed graph uses fused cuDNN epilogues,
     removes the H/2 and full-resolution concatenation allocations, and keeps
     routing geometry in FP32 for both FP32 and FP16 activation modes.
     """
 
-    model_id = "centered-trunk-h4-h2-compact-splat"
+    model_id = "centered-trunk-h4-h2-splat"
     _REQUIRED_NATIVE_GATHERS = 2
 
     def __init__(
         self,
-        source: CompactH4H2CenteredTrunkStereoOIDN,
+        source: H4H2CenteredTrunkStereoOIDN,
         *,
         config: NativeExecutionConfig = NativeExecutionConfig(),
     ):
@@ -995,7 +997,7 @@ class NativeCompactH4H2OIDN(NativeCenteredH4OIDN):
         self._native_gather_calls += 1
         return returned, valid
 
-    def _run_center_to_compact(self, center: Tensor) -> Tensor:
+    def _run_center_to_transfer(self, center: Tensor) -> Tensor:
         mono = self.model.mono
         center_h4 = self._run_center_trunk(center)
         center_h2 = F.interpolate(center_h4, scale_factor=2, mode="nearest")
@@ -1005,7 +1007,12 @@ class NativeCompactH4H2OIDN(NativeCenteredH4OIDN):
             self._ops.concat_weights["dec_conv2a"][0],
         )
         center_h2 = self._ops.conv_relu(mono.dec_conv2b, center_h2)
-        return self._ops.conv_linear(self.model.transfer_compress, center_h2)
+        if not self.model.transfer_compressed:
+            return center_h2
+        compress = self.model.transfer_compress
+        if not isinstance(compress, nn.Conv2d):
+            raise TypeError("compressed H4-to-H2 transfer must be Conv2d")
+        return self._ops.conv_linear(compress, center_h2)
 
     def _transfer_gate(
         self,
@@ -1034,13 +1041,13 @@ class NativeCompactH4H2OIDN(NativeCenteredH4OIDN):
     def _fuse_eye_h2(
         self,
         pool1: Tensor,
-        returned_compact: Tensor,
+        returned_transfer: Tensor,
         gate_h2: Tensor,
     ) -> Tensor:
         return self._ops.split_conv_relu(
             self.model.eye_fusion,
             pool1,
-            returned_compact * gate_h2,
+            returned_transfer * gate_h2,
             *self._eye_fusion_weights,
         )
 
@@ -1085,7 +1092,7 @@ class NativeCompactH4H2OIDN(NativeCenteredH4OIDN):
         raw_input, pool1, pool2 = self._encode_front(flat)
         routed, support = self._route_eyes_to_center(pool2, geometry, batch)
         center, center_support = self._fuse_center(routed, support)
-        compact = self._run_center_to_compact(center)
+        transfer = self._run_center_to_transfer(center)
         del routed, support, center
 
         pool2_eyes = _unflatten_eyes(pool2, batch)
@@ -1110,23 +1117,23 @@ class NativeCompactH4H2OIDN(NativeCenteredH4OIDN):
         del pool2, pool2_eyes, returned_support, support_geometry_valid, h4_valid
 
         pool1_eyes = _unflatten_eyes(pool1, batch)
-        returned_compact, compact_geometry_valid = self._gather_field(
-            compact,
+        returned_transfer, transfer_geometry_valid = self._gather_field(
+            transfer,
             geometry,
             pool1_eyes,
             scale=2,
         )
-        del compact
+        del transfer
         h2_allow = _stereo_allow_mask(geometry, pool1_eyes, scale=2)
         gate_h2 = F.interpolate(
             gate_h4,
             size=pool1.shape[-2:],
             mode="nearest",
         )
-        gate_h2 = gate_h2 * _flatten_eyes(compact_geometry_valid * h2_allow)
+        gate_h2 = gate_h2 * _flatten_eyes(transfer_geometry_valid * h2_allow)
         fused_h2 = self._fuse_eye_h2(
             pool1,
-            _flatten_eyes(returned_compact),
+            _flatten_eyes(returned_transfer),
             gate_h2,
         )
         output = self._decode_compact_tail(fused_h2, raw_input)
@@ -1134,6 +1141,12 @@ class NativeCompactH4H2OIDN(NativeCenteredH4OIDN):
         if self.config.preserve_output_dtype and output.dtype != input_dtype:
             output = output.to(dtype=input_dtype)
         return output
+
+
+class NativeCompactH4H2OIDN(NativeH4H2OIDN):
+    """Compatibility identity for checkpoints with ``C_t < 64``."""
+
+    model_id = "centered-trunk-h4-h2-compact-splat"
 
 
 def prepare_native_inference(
@@ -1163,6 +1176,17 @@ def prepare_native_inference(
                 "centered native inference requires CenteredTrunkStereoOIDN"
             )
         return NativeCenteredH4OIDN(model, config=config)
+    if model_id == NativeH4H2OIDN.model_id:
+        if not isinstance(model, H4H2CenteredTrunkStereoOIDN):
+            raise TypeError(
+                "H4-to-H2 native inference requires "
+                "H4H2CenteredTrunkStereoOIDN"
+            )
+        if model.transfer_compressed:
+            raise TypeError(
+                "uncompressed H4-to-H2 identity requires C_t=64"
+            )
+        return NativeH4H2OIDN(model, config=config)
     if model_id == NativeCompactH4H2OIDN.model_id:
         if not isinstance(model, CompactH4H2CenteredTrunkStereoOIDN):
             raise TypeError(
@@ -1177,6 +1201,7 @@ __all__ = [
     "NativeExecutionConfig",
     "NativeCenteredH4OIDN",
     "NativeCompactH4H2OIDN",
+    "NativeH4H2OIDN",
     "NativeMonoOIDN",
     "NativePrecision",
     "cudnn_fused_inference_available",

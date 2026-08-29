@@ -23,15 +23,20 @@ the expensive 289-channel return suppressor with a five-statistic gate and a
 narrower 48→64→96 local projection. Its checkpoint identity and authenticated
 model configuration are intentionally incompatible with the formal H/4 model.
 
-`centered-trunk-h4-h2-compact-splat` is the nonformal **Centered Stereo-OIDN
-H4→H2-C** ablation. It performs all correspondence, depth-aware splatting,
-importance fusion, and learned suppression at H/4, keeps the center decoder
-shared through H/2, compresses its 64-channel output to a 16-channel latent,
-and only then gathers and branches into the two eyes. The H/2 eye path combines
-the compact latent with each eye's retained 32-channel `pool1` through a shared
-1×1 projection. The 16-channel transfer is one third smaller than warping the
-96-channel H/4 decoder feature and stays below the 24-channel equal-payload
-limit for an H/2 transfer.
+`centered-trunk-h4-h2-splat` is the nonformal **Centered Stereo-OIDN H4→H2**
+baseline. It performs correspondence, depth-aware splatting, importance
+fusion, and learned suppression at H/4, keeps the center decoder shared through
+H/2, and gathers its complete 64-channel H/2 feature into both eyes. It is the
+primary topology for measuring the value of delayed branching without adding
+an information bottleneck.
+
+`centered-trunk-h4-h2-compact-splat` is the optional **Centered Stereo-OIDN
+H4→H2-C** performance variant. It keeps the same topology but inserts a learned
+64→16 transfer projection before the H/2 gather. The shared H4→H2
+implementation accepts any `transfer_channels` value from 1 through 64: the
+uncompressed identity selects 64 and uses `Identity`, while compact variants
+select a value below 64 and explicitly opt into the transport bottleneck.
+Existing 16-channel checkpoints retain their model identity and state layout.
 
 The earlier `centered-h8-h16-splat` and `centered-h8-h16-exact` models remain
 implemented with their original checkpoint identities. The exact model is an
@@ -48,11 +53,13 @@ eye-space front and back stages around a single centered deep trunk:
 - H/2: each eye runs `enc_conv0..enc_conv1` through `pool1`; one centered
   trunk runs `enc_conv2..enc_conv5b` and `dec_conv4a..dec_conv2b`; each eye
   retains only its full-resolution input skip for `dec_conv1a..dec_conv0`.
-- H4→H2-C: the H/4 entry and center trunk match H/4, but the center decoder
-  additionally runs the 96→64→64 H/2 block without an eye-space skip. A
-  learned 64→16 compact latent returns to both eyes; an H/4 scalar gate is
+- H4→H2: the H/4 entry and center trunk match H/4, but the center decoder
+  additionally runs the 96→64→64 H/2 block without an eye-space skip. The full
+  64-channel feature returns to both eyes; an H/4 scalar gate is
   nearest-upsampled and intersected with H/2 renderer geometry before the
-  retained per-eye `pool1` and compact latent are projected to 64 channels.
+  retained per-eye `pool1` and center feature are projected to 64 channels.
+- H4→H2-C: optionally inserts a 64→`C_t` projection before the same H/2 return;
+  the registered compatibility checkpoint uses `C_t=16`.
 
 In normal stereo inference, the eye-space stages run with batch `2B` and the
 center trunk runs once with batch `B`. Target-only and source-only diagnostics
@@ -245,25 +252,29 @@ Markdown frame-time tables:
 python tools/benchmark_stereo_oidn_h4_fast.py --mono-checkpoint <mono.safetensors> --c1-checkpoint <c1.safetensors> --fast-checkpoint <fast.safetensors> --compact-checkpoint <h4-h2-compact.safetensors> --output <timing.json>
 ```
 
-The sealed Kitchen overfit schedule can train and report H4→H2-C as an
-independent extension without modifying the seven-model or C1 roots:
+The sealed Kitchen overfit schedule can train the uncompressed H4→H2 baseline
+or its H4→H2-C performance variant without modifying the seven-model or C1
+roots:
 
 ```powershell
+python tools/run_stereo_oidn_c1_overfit.py all --model-id centered-trunk-h4-h2-splat
 python tools/run_stereo_oidn_c1_overfit.py all --model-id centered-trunk-h4-h2-compact-splat
+python tools/report_stereo_oidn_seven_overfit.py all --root G:\stereo-oidn-kitchen-720p-h4-h2-overfit --include-c1 --include-h4-h2
 python tools/report_stereo_oidn_seven_overfit.py all --root G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit --include-c1 --include-h4-h2-compact
 ```
 
 The native-inference benchmark compares eager FP32, native FP32, and native
-FP16 H4→H2-C in three-way rotating rounds. Inputs are already resident on the
-GPU; CUDA-event latency covers geometry preparation, input precision and
-layout conversion, network execution, PU decoding, and cropping. Dataset PU
+FP16 for either H4→H2 transfer identity in three-way rotating rounds. Inputs
+are already resident on the GPU; CUDA-event latency covers geometry
+preparation, input precision and layout conversion, network execution, PU
+decoding, and cropping. Dataset PU
 encoding and auxiliary normalization stay outside the timed region. The JSON
 includes every timed round, per-pair and aggregate statistics, HDR and PU
 parity with a fail-closed quality gate, and the actual custom-kernel load
 status:
 
 ```powershell
-python tools/benchmark_stereo_oidn_native.py --dataset <dataset.json> --compact-checkpoint <h4-h2-compact.safetensors> --output <timing.json> --stereo-kernels required
+python tools/benchmark_stereo_oidn_native.py --dataset <dataset.json> --model-id centered-trunk-h4-h2-splat --checkpoint <h4-h2.safetensors> --output <timing.json> --stereo-kernels required
 ```
 
 Use `--stereo-kernels disabled` to isolate the fused cuDNN graph while retaining

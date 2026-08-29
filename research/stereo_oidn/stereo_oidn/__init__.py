@@ -12,6 +12,7 @@ FORMAL_MODEL_IDS = (
 CENTERED_TRUNK_MODEL_IDS = (
     "centered-trunk-h4-splat",
     "centered-trunk-h2-splat",
+    "centered-trunk-h4-h2-splat",
     "centered-trunk-h4-h2-compact-splat",
     "centered-trunk-h4-fast-splat",
 )
@@ -19,6 +20,7 @@ CENTERED_TRUNK_MODEL_IDS = (
 SINGLE_MODEL_IDS = (
     *FORMAL_MODEL_IDS,
     "centered-trunk-h2-splat",
+    "centered-trunk-h4-h2-splat",
     "centered-trunk-h4-h2-compact-splat",
     "centered-trunk-h4-fast-splat",
     "centered-h8-h16-splat",
@@ -86,6 +88,7 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
     if model_id in {
         "centered-trunk-h2-splat",
+        "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
     }:
         return 2
@@ -102,7 +105,10 @@ def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
 
     if model_id not in MODEL_IDS:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
-    if model_id == "centered-trunk-h4-h2-compact-splat":
+    if model_id in {
+        "centered-trunk-h4-h2-splat",
+        "centered-trunk-h4-h2-compact-splat",
+    }:
         return (2, 4)
     split_scale = centered_trunk_split_scale(model_id)
     return () if split_scale is None else (split_scale,)

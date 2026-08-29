@@ -21,6 +21,7 @@ from stereo_oidn.io import PipelineError, sha256_json
 from stereo_oidn.models import (
     CompactH4H2CenteredTrunkStereoOIDN,
     CenteredTrunkStereoOIDN,
+    H4H2CenteredTrunkStereoOIDN,
     OIDNBalancedUNet,
 )
 from stereo_oidn.oidn_weights import OFFICIAL_TENSOR_SPECS
@@ -541,6 +542,42 @@ def test_h4_h2_compact_topology_and_checkpoint_identity() -> None:
         )
 
 
+def test_h4_h2_uncompressed_topology_has_no_projection_bottleneck() -> None:
+    model_id = "centered-trunk-h4-h2-splat"
+    model, config = build_model(model_id)
+    assert isinstance(model, H4H2CenteredTrunkStereoOIDN)
+    assert not isinstance(model, CompactH4H2CenteredTrunkStereoOIDN)
+    assert isinstance(model.transfer_compress, torch.nn.Identity)
+    assert model.transfer_channels == 64
+    assert model.transfer_compressed is False
+    assert config["architecture"] == "centered-trunk-h4-h2-v1"
+    assert config["transfer_channels"] == 64
+    assert config["transfer_compressed"] is False
+
+    stereo_state = {
+        name: tensor
+        for name, tensor in model.state_dict().items()
+        if not name.startswith("mono.")
+    }
+    assert len(stereo_state) == 15
+    assert sum(tensor.numel() for tensor in stereo_state.values()) == 86_667
+    compact, _ = build_model("centered-trunk-h4-h2-compact-splat")
+    with pytest.raises(RuntimeError):
+        model.load_state_dict(compact.state_dict(), strict=True)
+
+    value = _stereo_input(batch=1, height=32, width=48)
+    with torch.no_grad():
+        output, debug = model(
+            value, _identity_geometry(value), return_debug=True
+        )
+    assert output.shape == (1, 2, 3, 32, 48)
+    assert debug["path"] == "centered-trunk-h4-h2"
+    assert debug["center_feature"].shape == (1, 64, 16, 24)
+    assert debug["center_transfer"].shape == (1, 64, 16, 24)
+    assert "compact_center_latent" not in debug
+    assert debug["returned_center"].shape == (1, 2, 64, 16, 24)
+
+
 def test_h4_h2_compact_routes_at_h4_and_branches_at_h2() -> None:
     batch = 2
     value = _stereo_input(batch=batch, height=32, width=48)
@@ -638,10 +675,19 @@ def test_h4_h2_compact_target_only_is_source_invariant_and_has_gradients() -> No
         assert all(torch.isfinite(gradient).all() for gradient in gradients)
 
 
-def test_h4_h2_compact_enforces_the_h2_bandwidth_channel_cap() -> None:
-    assert CompactH4H2CenteredTrunkStereoOIDN(transfer_channels=24)
-    with pytest.raises(ValueError, match=r"\[1,24\]"):
-        CompactH4H2CenteredTrunkStereoOIDN(transfer_channels=25)
+def test_h4_h2_transfer_width_is_an_optional_performance_parameter() -> None:
+    for channels in (64, 48, 32, 24, 16, 8):
+        model = H4H2CenteredTrunkStereoOIDN(transfer_channels=channels)
+        assert model.transfer_channels == channels
+        assert model.transfer_compressed is (channels < 64)
+        expected_type = torch.nn.Identity if channels == 64 else torch.nn.Conv2d
+        assert isinstance(model.transfer_compress, expected_type)
+    assert CompactH4H2CenteredTrunkStereoOIDN(transfer_channels=48)
+    assert CompactH4H2CenteredTrunkStereoOIDN(transfer_channels=63)
+    with pytest.raises(ValueError, match=r"\[1,63\]"):
+        CompactH4H2CenteredTrunkStereoOIDN(transfer_channels=64)
+    with pytest.raises(ValueError, match=r"\[1,64\]"):
+        H4H2CenteredTrunkStereoOIDN(transfer_channels=65)
 
 
 def test_fast_centered_trunk_is_nonformal_and_state_isolated() -> None:

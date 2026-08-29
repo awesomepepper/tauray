@@ -377,6 +377,7 @@ def validate_checkpoint_model_config(
 
     required = model_id in {
         "centered-trunk-h4-fast-splat",
+        "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
     }
     recorded = metadata.get("model_config")
@@ -524,6 +525,8 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         model = models.DecisionRoutingStereoOIDN()
     elif model_id == "adapter-h4":
         model = models.StereoAdapterOIDN()
+    elif model_id == "centered-trunk-h4-h2-splat":
+        model = models.H4H2CenteredTrunkStereoOIDN()
     elif model_id == "centered-trunk-h4-h2-compact-splat":
         model = models.CompactH4H2CenteredTrunkStereoOIDN(
             transfer_channels=16
@@ -546,10 +549,18 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         "route_mode": centered_route_mode(model_id),
     }
     split_scale = centered_trunk_split_scale(model_id)
-    if model_id == "centered-trunk-h4-h2-compact-splat":
+    if model_id in {
+        "centered-trunk-h4-h2-splat",
+        "centered-trunk-h4-h2-compact-splat",
+    }:
+        compressed = model_id == "centered-trunk-h4-h2-compact-splat"
         model_config.update(
             {
-                "architecture": "centered-trunk-h4-h2-compact-v1",
+                "architecture": (
+                    "centered-trunk-h4-h2-compact-v1"
+                    if compressed
+                    else "centered-trunk-h4-h2-v1"
+                ),
                 "split_scale": 2,
                 "centering_scale": 4,
                 "branching_scale": 2,
@@ -558,11 +569,21 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
                 "local_skip_scales": list(model.local_skip_scales),
                 "transfer_scale": 2,
                 "transfer_channels": model.transfer_channels,
-                "transfer": "center-h2-compact-latent",
-                "fallback": "shared-pool1-plus-compact-1x1",
+                "transfer": (
+                    "center-h2-compact-latent"
+                    if compressed
+                    else "center-h2-full-feature"
+                ),
+                "fallback": (
+                    "shared-pool1-plus-compact-1x1"
+                    if compressed
+                    else "shared-pool1-plus-center-1x1"
+                ),
                 "gate": "h4-rezero-suppressor-nearest-h2-geometry-veto",
             }
         )
+        if not compressed:
+            model_config["transfer_compressed"] = False
     elif split_scale is not None:
         fast_fusion = model_id == "centered-trunk-h4-fast-splat"
         model_config.update(
@@ -1028,6 +1049,7 @@ def _fusion_contract(model_id: str, model_config: Mapping[str, Any]) -> dict[str
             "branching_scale",
             "transfer_scale",
             "transfer_channels",
+            "transfer_compressed",
             "transfer",
             "gate",
         ):

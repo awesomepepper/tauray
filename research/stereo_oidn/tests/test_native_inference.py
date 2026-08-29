@@ -7,12 +7,14 @@ from stereo_oidn.geometry import GeometryBundle, materialize_geometry_pyramid
 from stereo_oidn.models import (
     CenteredTrunkStereoOIDN,
     CompactH4H2CenteredTrunkStereoOIDN,
+    H4H2CenteredTrunkStereoOIDN,
     OIDNBalancedUNet,
 )
 from stereo_oidn.native_inference import (
     NativeCenteredH4OIDN,
     NativeCompactH4H2OIDN,
     NativeExecutionConfig,
+    NativeH4H2OIDN,
     NativeMonoOIDN,
     cudnn_fused_inference_available,
     prepare_native_inference,
@@ -298,3 +300,39 @@ def test_native_compact_factory_rejects_wrong_model_type() -> None:
     model, _ = _model_and_input()
     with pytest.raises(TypeError, match="CompactH4H2CenteredTrunkStereoOIDN"):
         prepare_native_inference(model, NativeCompactH4H2OIDN.model_id)
+
+
+def test_native_fp32_uncompressed_h4_h2_matches_eager() -> None:
+    torch.manual_seed(1917)
+    model = H4H2CenteredTrunkStereoOIDN().eval().cuda()
+    value = torch.randn(1, 2, 9, 32, 48, device="cuda")
+    geometry = materialize_geometry_pyramid(
+        GeometryBundle.identity(
+            1,
+            value.shape[-2],
+            value.shape[-1],
+            device=value.device,
+            dtype=value.dtype,
+        ),
+        scales=(2, 4),
+    )
+    native = prepare_native_inference(
+        model,
+        NativeH4H2OIDN.model_id,
+        precision="fp32",
+        stereo_kernels="required",
+    )
+    assert isinstance(native, NativeH4H2OIDN)
+    assert not isinstance(native, NativeCompactH4H2OIDN)
+    with torch.inference_mode():
+        expected = model(value, geometry)
+        actual = native(value, geometry)
+    assert native.custom_stereo_active
+    assert actual.dtype == value.dtype
+    torch.testing.assert_close(actual, expected, atol=8.0e-5, rtol=3.0e-4)
+
+
+def test_native_uncompressed_identity_rejects_compressed_model() -> None:
+    model, _, _ = _compact_model_input_geometry()
+    with pytest.raises(TypeError, match="requires C_t=64"):
+        prepare_native_inference(model, NativeH4H2OIDN.model_id)

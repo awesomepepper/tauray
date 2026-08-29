@@ -1,4 +1,4 @@
-"""Interleaved 720p benchmark for native H4-to-H2-C inference.
+"""Interleaved 720p benchmark for native H4-to-H2 inference.
 
 Every timed round executes eager FP32, native FP32, and native FP16 on the same
 resident input and one CUDA stream. The first variant rotates so no backend
@@ -26,8 +26,8 @@ from stereo_oidn.evaluate import MODEL_GEOMETRY_FIELDS, _evaluation_model_tensor
 from stereo_oidn.io import load_checkpoint, sha256_json
 from stereo_oidn.losses import pu_encode
 from stereo_oidn.native_inference import (
-    NativeCompactH4H2OIDN,
-    NativeExecutionConfig,
+    NativeH4H2OIDN,
+    prepare_native_inference,
 )
 from stereo_oidn.train import (
     build_model,
@@ -36,32 +36,42 @@ from stereo_oidn.train import (
 )
 
 
+H4_H2_ID = "centered-trunk-h4-h2-splat"
 COMPACT_ID = "centered-trunk-h4-h2-compact-splat"
+H4_H2_MODEL_IDS = (H4_H2_ID, COMPACT_ID)
 
-COMPACT_EAGER = "centered-h4-h2-compact-eager-fp32"
-COMPACT_NATIVE_FP32 = "centered-h4-h2-compact-native-fp32"
-COMPACT_NATIVE_FP16 = "centered-h4-h2-compact-native-fp16"
+EAGER = "h4-h2-eager-fp32"
+NATIVE_FP32 = "h4-h2-native-fp32"
+NATIVE_FP16 = "h4-h2-native-fp16"
 VARIANT_ORDER = (
-    COMPACT_EAGER,
-    COMPACT_NATIVE_FP32,
-    COMPACT_NATIVE_FP16,
+    EAGER,
+    NATIVE_FP32,
+    NATIVE_FP16,
 )
 PARITY_RELATIVE_RMSE_LIMITS = {
-    COMPACT_NATIVE_FP32: 5.0e-3,
-    COMPACT_NATIVE_FP16: 1.0e-2,
+    NATIVE_FP32: 5.0e-3,
+    NATIVE_FP16: 1.0e-2,
 }
 
 DEFAULT_DATASET = Path(
     r"G:\stereo-oidn-kitchen-720p-overfit\dataset\dataset_manifest.json"
 )
-DEFAULT_COMPACT = Path(
-    r"G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit"
-    r"\training\centered-trunk-h4-h2-compact-splat\best.safetensors"
-)
-DEFAULT_OUTPUT = Path(
-    r"G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit\timing"
-    r"\native-eager-720p-interleaved.json"
-)
+DEFAULT_CHECKPOINTS = {
+    H4_H2_ID: Path(
+        r"G:\stereo-oidn-kitchen-720p-h4-h2-overfit"
+        r"\training\centered-trunk-h4-h2-splat\best.safetensors"
+    ),
+    COMPACT_ID: Path(
+        r"G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit"
+        r"\training\centered-trunk-h4-h2-compact-splat\best.safetensors"
+    ),
+}
+DEFAULT_OUTPUTS = {
+    model_id: checkpoint.parents[2]
+    / "timing"
+    / "native-eager-720p-interleaved.json"
+    for model_id, checkpoint in DEFAULT_CHECKPOINTS.items()
+}
 
 
 @dataclass(frozen=True)
@@ -194,10 +204,10 @@ def parity_record(
     return result
 
 
-def _loader(dataset_manifest: Path, split: str) -> DataLoader:
+def _loader(dataset_manifest: Path, split: str, model_id: str) -> DataLoader:
     fields = DatasetFields(
         static=frozenset({"target"}),
-        geometry=MODEL_GEOMETRY_FIELDS[COMPACT_ID],
+        geometry=MODEL_GEOMETRY_FIELDS[model_id],
         sample=frozenset({"color", "albedo", "normal"}),
     )
     dataset = StereoDataset(
@@ -249,7 +259,8 @@ def _load_eager_model(
 
 def _prepare_variants(
     *,
-    compact_checkpoint: Path,
+    model_id: str,
+    checkpoint: Path,
     device: torch.device,
     stereo_kernels: str,
 ) -> tuple[
@@ -257,50 +268,46 @@ def _prepare_variants(
     dict[str, Mapping[str, Any]],
     dict[str, Mapping[str, Any]],
 ]:
-    compact, compact_metadata, compact_config = _load_eager_model(
-        COMPACT_ID, compact_checkpoint, device
+    eager, metadata, model_config = _load_eager_model(
+        model_id, checkpoint, device
     )
-    native_compact_fp32 = NativeCompactH4H2OIDN(
-        compact,
-        config=NativeExecutionConfig(
-            precision="fp32",
-            stereo_kernels=stereo_kernels,
-        ),
+    native_fp32 = prepare_native_inference(
+        eager,
+        model_id,
+        precision="fp32",
+        stereo_kernels=stereo_kernels,
     )
-    native_compact_fp16 = NativeCompactH4H2OIDN(
-        compact,
-        config=NativeExecutionConfig(
-            precision="fp16",
-            stereo_kernels=stereo_kernels,
-        ),
+    native_fp16 = prepare_native_inference(
+        eager,
+        model_id,
+        precision="fp16",
+        stereo_kernels=stereo_kernels,
     )
 
     variants = {
-        COMPACT_EAGER: Variant(
-            COMPACT_EAGER,
-            COMPACT_ID,
+        EAGER: Variant(
+            EAGER,
+            model_id,
             "pytorch-eager",
             "fp32",
-            compact,
+            eager,
         ),
-        COMPACT_NATIVE_FP32: Variant(
-            COMPACT_NATIVE_FP32,
-            COMPACT_ID,
+        NATIVE_FP32: Variant(
+            NATIVE_FP32,
+            model_id,
             "cudnn-native",
             "fp32",
-            native_compact_fp32,
+            native_fp32,
         ),
-        COMPACT_NATIVE_FP16: Variant(
-            COMPACT_NATIVE_FP16,
-            COMPACT_ID,
+        NATIVE_FP16: Variant(
+            NATIVE_FP16,
+            model_id,
             "cudnn-native",
             "fp16",
-            native_compact_fp16,
+            native_fp16,
         ),
     }
-    metadata = {COMPACT_ID: compact_metadata}
-    configurations = {COMPACT_ID: compact_config}
-    return variants, metadata, configurations
+    return variants, {model_id: metadata}, {model_id: model_config}
 
 
 def _kernel_preflight(mode: str) -> dict[str, Any]:
@@ -357,19 +364,16 @@ def _comparisons(model_results: Mapping[str, Mapping[str, Any]]) -> dict[str, An
         }
 
     return {
-        "compact_native_fp32_vs_eager": compare(
-            COMPACT_EAGER, COMPACT_NATIVE_FP32
-        ),
-        "compact_native_fp16_vs_eager": compare(
-            COMPACT_EAGER, COMPACT_NATIVE_FP16
-        ),
+        "native_fp32_vs_eager": compare(EAGER, NATIVE_FP32),
+        "native_fp16_vs_eager": compare(EAGER, NATIVE_FP16),
     }
 
 
 def benchmark(
     *,
     dataset: Path,
-    compact_checkpoint: Path,
+    model_id: str,
+    checkpoint: Path,
     output: Path,
     split: str,
     warmup: int,
@@ -387,10 +391,12 @@ def benchmark(
         raise ValueError("pairs must be at least one")
     if stereo_kernels not in {"auto", "required", "disabled"}:
         raise ValueError(f"invalid stereo kernel mode {stereo_kernels!r}")
+    if model_id not in H4_H2_MODEL_IDS:
+        raise ValueError(f"unsupported H4-to-H2 model id {model_id!r}")
 
     missing = [
         str(path)
-        for path in (dataset, compact_checkpoint)
+        for path in (dataset, checkpoint)
         if not path.is_file()
     ]
     if missing:
@@ -405,11 +411,12 @@ def benchmark(
     torch.use_deterministic_algorithms(False)
     kernel_status = _kernel_preflight(stereo_kernels)
     variants, metadata, configurations = _prepare_variants(
-        compact_checkpoint=compact_checkpoint,
+        model_id=model_id,
+        checkpoint=checkpoint,
         device=device,
         stereo_kernels=stereo_kernels,
     )
-    loader = _loader(dataset, split)
+    loader = _loader(dataset, split, model_id)
     if pairs > len(loader.dataset):
         raise ValueError(
             f"pairs={pairs} exceeds the {split!r} split size {len(loader.dataset)}"
@@ -427,9 +434,9 @@ def benchmark(
                 break
             value, geometry, _ = _evaluation_model_tensors(
                 batch,
-                COMPACT_ID,
+                model_id,
                 device,
-                metadata[COMPACT_ID].get("input_contract"),
+                metadata[model_id].get("input_contract"),
             )
             height, width = (int(value.shape[-2]), int(value.shape[-1]))
             if (height, width) != (720, 1280):
@@ -489,25 +496,25 @@ def benchmark(
                 global_timed_round += 1
 
             peak_luminance = float(
-                metadata[COMPACT_ID]["input_contract"].get(
+                metadata[model_id]["input_contract"].get(
                     "peak_luminance", 100.0
                 )
             )
             parity = {
-                COMPACT_NATIVE_FP32: parity_record(
-                    last_outputs[COMPACT_EAGER],
-                    last_outputs[COMPACT_NATIVE_FP32],
+                NATIVE_FP32: parity_record(
+                    last_outputs[EAGER],
+                    last_outputs[NATIVE_FP32],
                     peak_luminance=peak_luminance,
                     relative_rmse_limit=PARITY_RELATIVE_RMSE_LIMITS[
-                        COMPACT_NATIVE_FP32
+                        NATIVE_FP32
                     ],
                 ),
-                COMPACT_NATIVE_FP16: parity_record(
-                    last_outputs[COMPACT_EAGER],
-                    last_outputs[COMPACT_NATIVE_FP16],
+                NATIVE_FP16: parity_record(
+                    last_outputs[EAGER],
+                    last_outputs[NATIVE_FP16],
                     peak_luminance=peak_luminance,
                     relative_rmse_limit=PARITY_RELATIVE_RMSE_LIMITS[
-                        COMPACT_NATIVE_FP16
+                        NATIVE_FP16
                     ],
                 ),
             }
@@ -527,7 +534,7 @@ def benchmark(
             del value, geometry, last_outputs
 
     model_results: dict[str, Any] = {}
-    checkpoint_records = {COMPACT_ID: file_record(compact_checkpoint)}
+    checkpoint_records = {model_id: file_record(checkpoint)}
     for name in VARIANT_ORDER:
         variant = variants[name]
         result: dict[str, Any] = {
@@ -538,7 +545,7 @@ def benchmark(
             "model_config": configurations[variant.model_id],
             "gpu_event": stats(samples[name]),
         }
-        if isinstance(variant.model, NativeCompactH4H2OIDN):
+        if isinstance(variant.model, NativeH4H2OIDN):
             result["custom_stereo_active"] = bool(
                 variant.model.custom_stereo_active
                 and kernel_status.get("extension_available", False)
@@ -615,9 +622,15 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument(
-        "--compact-checkpoint", type=Path, default=DEFAULT_COMPACT
+        "--model-id", choices=H4_H2_MODEL_IDS, default=COMPACT_ID
     )
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument(
+        "--checkpoint",
+        "--compact-checkpoint",
+        dest="checkpoint",
+        type=Path,
+    )
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--split", default="train")
     parser.add_argument("--warmup", type=int, default=8)
     parser.add_argument("--repeats", type=int, default=30)
@@ -636,10 +649,13 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    checkpoint = args.checkpoint or DEFAULT_CHECKPOINTS[args.model_id]
+    output = args.output or DEFAULT_OUTPUTS[args.model_id]
     benchmark(
         dataset=args.dataset.resolve(),
-        compact_checkpoint=args.compact_checkpoint.resolve(),
-        output=args.output.resolve(),
+        model_id=args.model_id,
+        checkpoint=checkpoint.resolve(),
+        output=output.resolve(),
         split=args.split,
         warmup=args.warmup,
         repeats=args.repeats,

@@ -1380,8 +1380,8 @@ class FastCenterReturnBlend(nn.Module):
         return blended, local, learned_open, gate
 
 
-class H4CompactTransferGate(nn.Module):
-    """Predict an H/4 suppressor for a compact H/2 center transfer.
+class H4H2TransferGate(nn.Module):
+    """Predict an H/4 suppressor for an H/2 center transfer.
 
     The learned work remains at H/4.  Only the resulting scalar gate is
     nearest-neighbour upsampled to H/2, where renderer geometry applies a final
@@ -1743,14 +1743,15 @@ class CenteredTrunkStereoOIDN(StereoModelBase):
         }
 
 
-class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
-    """H/4 centering with an H/2, 16-channel compact branch.
+class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+    """H/4 centering with an optionally compressed H/2 transfer.
 
     Correspondence, depth-aware splatting, learned eye importance, and the
     return suppressor all operate at H/4.  The single center trunk continues
-    through an H/2 decoder without using either eye's ``pool1`` skip.  A compact
-    latent is then gathered once into both eyes and fused with their retained
-    H/2 ``pool1`` features by one shared 1x1 projection.
+    through an H/2 decoder without using either eye's ``pool1`` skip.  By
+    default its complete 64-channel feature is gathered into both eyes.  A
+    narrower ``transfer_channels`` value enables an explicit 1x1 transport
+    bottleneck as an optional performance variant.
     """
 
     centering_scale = 4
@@ -1760,21 +1761,29 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
         self,
         mono: Optional[OIDNBalancedUNet] = None,
         *,
-        transfer_channels: int = 16,
+        transfer_channels: Optional[int] = None,
     ):
         # Initialize only the common mono wrapper. Calling the parent
         # CenteredTrunk constructor would register its incompatible H/4 return
         # blend and make the two checkpoint identities accidentally overlap.
         StereoModelBase.__init__(self, mono)
-        if not 1 <= int(transfer_channels) <= 24:
-            raise ValueError("compact transfer_channels must be in [1,24]")
+        resolved_transfer_channels = (
+            64 if transfer_channels is None else int(transfer_channels)
+        )
+        if not 1 <= resolved_transfer_channels <= 64:
+            raise ValueError("transfer_channels must be in [1,64]")
         self.split_scale = self.branching_scale
         self.route_scale = self.centering_scale
         self.split_key = "pool2"
-        self.transfer_channels = int(transfer_channels)
+        self.transfer_channels = resolved_transfer_channels
+        self.transfer_compressed = self.transfer_channels < 64
         self.center_fusion = SymmetricCenterFusion(48)
-        self.transfer_compress = nn.Conv2d(64, self.transfer_channels, 1)
-        self.transfer_gate = H4CompactTransferGate(48)
+        self.transfer_compress: nn.Module = (
+            nn.Conv2d(64, self.transfer_channels, 1)
+            if self.transfer_compressed
+            else nn.Identity()
+        )
+        self.transfer_gate = H4H2TransferGate(48)
         self.eye_fusion = nn.Conv2d(32 + self.transfer_channels, 64, 1)
 
     @property
@@ -1802,14 +1811,14 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
         flattened = _flatten_eyes(center_entry) if per_target else center_entry
         center_h4 = self.mono.run_pool2_to_h4_compact(flattened)
         center_h2 = self.mono.decode_h4_to_center_h2(center_h4)
-        compact = self.transfer_compress(center_h2)
+        transfer = self.transfer_compress(center_h2)
         if per_target:
             return (
                 _unflatten_eyes(center_h4, batch),
                 _unflatten_eyes(center_h2, batch),
-                _unflatten_eyes(compact, batch),
+                _unflatten_eyes(transfer, batch),
             )
-        return center_h4, center_h2, compact
+        return center_h4, center_h2, transfer
 
     @staticmethod
     def _gather_center_field_to_eyes(
@@ -1827,7 +1836,7 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
         )
         if return_grid is None or return_mask is None:
             raise KeyError(
-                "compact centered trunk requires center_to_eye_grid and "
+                "H4-to-H2 centered trunk requires center_to_eye_grid and "
                 "center_to_eye_mask"
             )
         size = reference.shape[-2:]
@@ -1880,7 +1889,7 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
     ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
         validate_stereo_tensor(value, channels=9)
         if route_mode != "splat":
-            raise ValueError("compact centered trunk supports only splat routing")
+            raise ValueError("H4-to-H2 centered trunk supports only splat routing")
         cross_eye_mode = normalize_cross_eye_modes(
             cross_eye_modes, ("centered",)
         )["centered"]
@@ -1890,7 +1899,7 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
         center_entry, center_support, fusion_debug = self._fuse_center(
             routed, support, cross_eye_mode
         )
-        center_h4, center_h2, compact = self._run_center_to_h2(center_entry)
+        center_h4, center_h2, transfer = self._run_center_to_h2(center_entry)
 
         returned_support, support_geometry_valid = self._gather_center_field_to_eyes(
             center_support,
@@ -1917,9 +1926,9 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
         gate_h4 = _unflatten_eyes(gate_h4_flat, batch)
 
         pool1 = front["pool1"]
-        returned_compact, compact_geometry_valid = (
+        returned_transfer, transfer_geometry_valid = (
             self._gather_center_field_to_eyes(
-                compact,
+                transfer,
                 geometry,
                 pool1,
                 scale=self.branching_scale,
@@ -1936,7 +1945,7 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
             ),
             batch,
         )
-        valid_h2 = upsampled_h4_valid * compact_geometry_valid * h2_allow
+        valid_h2 = upsampled_h4_valid * transfer_geometry_valid * h2_allow
         gate_h2 = _unflatten_eyes(
             F.interpolate(
                 _flatten_eyes(gate_h4),
@@ -1945,7 +1954,7 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
             ),
             batch,
         )
-        gate_h2 = gate_h2 * compact_geometry_valid * h2_allow
+        gate_h2 = gate_h2 * transfer_geometry_valid * h2_allow
 
         fused_h2 = _unflatten_eyes(
             F.relu(
@@ -1953,7 +1962,7 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
                     torch.cat(
                         (
                             _flatten_eyes(pool1),
-                            _flatten_eyes(returned_compact * gate_h2),
+                            _flatten_eyes(returned_transfer * gate_h2),
                         ),
                         dim=1,
                     )
@@ -1974,7 +1983,7 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
                     torch.cat(
                         (
                             _flatten_eyes(pool1),
-                            torch.zeros_like(_flatten_eyes(returned_compact)),
+                            torch.zeros_like(_flatten_eyes(returned_transfer)),
                         ),
                         dim=1,
                     )
@@ -1987,12 +1996,17 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
         output_gate = self._to_output_size(gate_h2, value.shape[-2:])
         output_valid = self._to_output_size(valid_h2, value.shape[-2:])
         return output, {
-            "path": "centered-trunk-h4-h2-compact",
+            "path": (
+                "centered-trunk-h4-h2-compact"
+                if self.transfer_compressed
+                else "centered-trunk-h4-h2"
+            ),
             "route_mode": route_mode,
             "cross_eye_mode": cross_eye_mode,
             "centering_scale": self.centering_scale,
             "branching_scale": self.branching_scale,
             "transfer_channels": self.transfer_channels,
+            "transfer_compressed": self.transfer_compressed,
             "local": local_output,
             "split_feature": pool2,
             "pool1": pool1,
@@ -2002,9 +2016,14 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
             "center_support": center_support,
             "center_h4": center_h4,
             "center_feature": center_h2,
-            "compact_center_latent": compact,
+            "center_transfer": transfer,
+            **(
+                {"compact_center_latent": transfer}
+                if self.transfer_compressed
+                else {}
+            ),
             "returned_support_h4": returned_support,
-            "returned_center": returned_compact,
+            "returned_center": returned_transfer,
             "local_feature": local_h2,
             "blended_feature": fused_h2,
             "gate_raw_h4": learned_open_h4,
@@ -2017,6 +2036,20 @@ class CompactH4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
             "route": route_debug,
             "fusion": fusion_debug,
         }
+
+
+class CompactH4H2CenteredTrunkStereoOIDN(H4H2CenteredTrunkStereoOIDN):
+    """Compressed H4-to-H2 transport variant with ``C_t < 64``."""
+
+    def __init__(
+        self,
+        mono: Optional[OIDNBalancedUNet] = None,
+        *,
+        transfer_channels: int = 16,
+    ):
+        if not 1 <= int(transfer_channels) < 64:
+            raise ValueError("compact transfer_channels must be in [1,63]")
+        super().__init__(mono, transfer_channels=int(transfer_channels))
 
 
 class ComposedStereoOIDN(StereoModelBase):
@@ -2480,6 +2513,7 @@ DecisionStereoOIDN = DecisionRoutingStereoOIDN
 AdapterStereoOIDN = StereoAdapterOIDN
 CenteredStereoOIDN = CenteredFeatureStereoOIDN
 CenteredTrunkOIDN = CenteredTrunkStereoOIDN
+H4H2CenteredTrunkOIDN = H4H2CenteredTrunkStereoOIDN
 CompactH4H2CenteredTrunkOIDN = CompactH4H2CenteredTrunkStereoOIDN
 CombinedStereoOIDN = ComposedStereoOIDN
 
@@ -2491,6 +2525,8 @@ __all__ = [
     "CenteredStereoOIDN",
     "CenteredTrunkOIDN",
     "CenteredTrunkStereoOIDN",
+    "H4H2CenteredTrunkOIDN",
+    "H4H2CenteredTrunkStereoOIDN",
     "CompactH4H2CenteredTrunkOIDN",
     "CompactH4H2CenteredTrunkStereoOIDN",
     "CombinedStereoOIDN",

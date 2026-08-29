@@ -49,8 +49,9 @@ SEVEN_MODELS = (
 )
 C1_MODEL = "centered-trunk-h4-splat"
 H2_MODEL = "centered-trunk-h2-splat"
+H4_H2_MODEL = "centered-trunk-h4-h2-splat"
 H4_H2_COMPACT_MODEL = "centered-trunk-h4-h2-compact-splat"
-EXTENSION_MODELS = (C1_MODEL, H2_MODEL, H4_H2_COMPACT_MODEL)
+EXTENSION_MODELS = (C1_MODEL, H2_MODEL, H4_H2_MODEL, H4_H2_COMPACT_MODEL)
 MODEL_METHODS = ("mono", *SEVEN_MODELS)
 METHODS = (
     "noisy",
@@ -71,6 +72,7 @@ LABELS = {
     "decision-adapter-h4-centered-h8-h16-splat": "ABC · All paths",
     "centered-trunk-h4-splat": "C1 · Center trunk H/4",
     "centered-trunk-h2-splat": "H2 · Center trunk H/2",
+    "centered-trunk-h4-h2-splat": "H4→H2 · Full center",
     "centered-trunk-h4-h2-compact-splat": "H4→H2-C · Compact center",
     "reference": "Reference",
 }
@@ -106,6 +108,7 @@ def configure_methods(
     *,
     include_c1: bool,
     include_h2: bool = False,
+    include_h4_h2: bool = False,
     include_h4_h2_compact: bool = False,
 ) -> None:
     """Select the sealed report and any independently trained extensions."""
@@ -114,6 +117,7 @@ def configure_methods(
     extensions = (
         *((C1_MODEL,) if include_c1 else ()),
         *((H2_MODEL,) if include_h2 else ()),
+        *((H4_H2_MODEL,) if include_h4_h2 else ()),
         *((H4_H2_COMPACT_MODEL,) if include_h4_h2_compact else ()),
     )
     MODEL_METHODS = ("mono", *SEVEN_MODELS, *extensions)
@@ -125,6 +129,7 @@ def _extension_title() -> str:
     labels = {
         C1_MODEL: "C1",
         H2_MODEL: "H2",
+        H4_H2_MODEL: "H4→H2",
         H4_H2_COMPACT_MODEL: "H4→H2-C",
     }
     return "seven-model" + "".join(f" + {labels[item]}" for item in extensions)
@@ -135,6 +140,7 @@ def _schema_suffix() -> str:
     slugs = {
         C1_MODEL: "c1",
         H2_MODEL: "h2",
+        H4_H2_MODEL: "h4-h2",
         H4_H2_COMPACT_MODEL: "h4-h2-compact",
     }
     return "seven" + "".join(f"-plus-{slugs[item]}" for item in extensions)
@@ -567,6 +573,7 @@ def _internal_aggregate_lookup(
             root / "evaluation" / "stereo-internal" / "summary.json",
             root / "evaluation" / "c1-internal" / "summary.json",
             root / "evaluation" / "h2-internal" / "summary.json",
+            root / "evaluation" / "h4-h2-internal" / "summary.json",
             root / "evaluation" / "h4-h2-compact-internal" / "summary.json",
         )
     )
@@ -1194,6 +1201,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--include-c1", action="store_true")
     parser.add_argument("--include-h2", action="store_true")
+    parser.add_argument("--include-h4-h2", action="store_true")
     parser.add_argument("--include-h4-h2-compact", action="store_true")
     parser.add_argument(
         "--reference-root", type=Path, default=DEFAULT_REFERENCE_ROOT
@@ -1210,9 +1218,15 @@ def main() -> None:
     configure_methods(
         include_c1=args.include_c1,
         include_h2=args.include_h2,
+        include_h4_h2=args.include_h4_h2,
         include_h4_h2_compact=args.include_h4_h2_compact,
     )
-    extended = args.include_c1 or args.include_h2 or args.include_h4_h2_compact
+    extended = (
+        args.include_c1
+        or args.include_h2
+        or args.include_h4_h2
+        or args.include_h4_h2_compact
+    )
     reference_root = args.reference_root.resolve() if extended else None
     c1_root = args.c1_root.resolve() if args.include_c1 else None
     if args.command in {"predict", "all"}:
