@@ -1,4 +1,4 @@
-"""Benchmark C1 against path C on the sealed Kitchen 720p inputs."""
+"""Benchmark legacy C, centered-trunk H/4, and H/2 on Kitchen 720p."""
 
 from __future__ import annotations
 
@@ -30,8 +30,11 @@ DEFAULT_C1 = Path(
 DEFAULT_C = Path(
     r"G:\stereo-oidn-kitchen-720p-seven-model-overfit\training\centered-h8-h16-splat\best.safetensors"
 )
+DEFAULT_H2 = Path(
+    r"G:\stereo-oidn-kitchen-720p-h2-overfit\training\centered-trunk-h2-splat\best.safetensors"
+)
 DEFAULT_OUTPUT = Path(
-    r"G:\stereo-oidn-kitchen-720p-c1-h4-overfit\timing\c1-vs-c.json"
+    r"G:\stereo-oidn-kitchen-720p-h2-overfit\timing\centered-trunks-vs-c.json"
 )
 
 
@@ -199,6 +202,7 @@ def benchmark(
     dataset: Path,
     c1_checkpoint: Path,
     c_checkpoint: Path,
+    h2_checkpoint: Path,
     output: Path,
     warmup: int,
     repeats: int,
@@ -213,6 +217,7 @@ def benchmark(
     specifications = (
         ("centered-h8-h16-splat", c_checkpoint),
         ("centered-trunk-h4-splat", c1_checkpoint),
+        ("centered-trunk-h2-splat", h2_checkpoint),
     )
     results: dict[str, dict[str, Any]] = {}
     rows: list[dict[str, Any]] = []
@@ -237,8 +242,11 @@ def benchmark(
     c1_median = float(
         results["centered-trunk-h4-splat"]["gpu_event"]["all"]["median_ms"]
     )
+    h2_median = float(
+        results["centered-trunk-h2-splat"]["gpu_event"]["all"]["median_ms"]
+    )
     report = {
-        "schema": "tauray.stereo-oidn.c1-frame-benchmark.v1",
+        "schema": "tauray.stereo-oidn.centered-trunks-frame-benchmark.v1",
         "definition": (
             "PyTorch CUDA inference_mode, batch one stereo pair, no debug "
             "outputs, data already resident on GPU. GPU-event time covers "
@@ -261,6 +269,14 @@ def benchmark(
             "median_speedup": c_median / c1_median,
             "median_time_reduction_fraction": 1.0 - c1_median / c_median,
         },
+        "h2_vs_c": {
+            "median_speedup": c_median / h2_median,
+            "median_time_reduction_fraction": 1.0 - h2_median / c_median,
+        },
+        "h2_vs_c1": {
+            "median_speedup": c1_median / h2_median,
+            "median_time_reduction_fraction": 1.0 - h2_median / c1_median,
+        },
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(
@@ -272,6 +288,52 @@ def benchmark(
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
+    labels = {
+        "centered-h8-h16-splat": "C · Centered H/8+H/16",
+        "centered-trunk-h4-splat": "C1 · Center trunk H/4",
+        "centered-trunk-h2-splat": "H2 · Center trunk H/2",
+    }
+    summary_rows = []
+    for model_id, _ in specifications:
+        model_result = results[model_id]
+        gpu = model_result["gpu_event"]["all"]
+        wall = model_result["synchronized_wall"]["all"]
+        summary_rows.append(
+            {
+                "model_id": model_id,
+                "model": labels[model_id],
+                "gpu_median_ms": gpu["median_ms"],
+                "gpu_p95_ms": gpu["p95_ms"],
+                "gpu_mean_ms": gpu["mean_ms"],
+                "wall_median_ms": wall["median_ms"],
+                "peak_vram_mb": model_result["peak_vram_mb"],
+                "speedup_vs_c": c_median / float(gpu["median_ms"]),
+            }
+        )
+    summary_csv = output.with_name(output.stem + "-summary.csv")
+    with summary_csv.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(summary_rows[0]))
+        writer.writeheader()
+        writer.writerows(summary_rows)
+    markdown = [
+        "# Kitchen 720p centered Stereo-OIDN frame timing",
+        "",
+        "One 1280×720 stereo pair; PyTorch CUDA inference mode; tensors already reside on the GPU.",
+        "",
+        "| Model | GPU median | GPU p95 | GPU mean | Wall median | Peak VRAM | Speedup vs C |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for row in summary_rows:
+        markdown.append(
+            f"| {row['model']} | {float(row['gpu_median_ms']):.3f} ms | "
+            f"{float(row['gpu_p95_ms']):.3f} ms | "
+            f"{float(row['gpu_mean_ms']):.3f} ms | "
+            f"{float(row['wall_median_ms']):.3f} ms | "
+            f"{float(row['peak_vram_mb']):.1f} MiB | "
+            f"{float(row['speedup_vs_c']):.3f}× |"
+        )
+    summary_md = output.with_name(output.stem + "-summary.md")
+    summary_md.write_text("\n".join(markdown) + "\n", encoding="utf-8")
     print(output, flush=True)
     return output
 
@@ -281,6 +343,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--c1-checkpoint", type=Path, default=DEFAULT_C1)
     parser.add_argument("--c-checkpoint", type=Path, default=DEFAULT_C)
+    parser.add_argument("--h2-checkpoint", type=Path, default=DEFAULT_H2)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--warmup", type=int, default=8)
     parser.add_argument("--repeats", type=int, default=30)
@@ -293,6 +356,7 @@ def main() -> None:
         dataset=args.dataset.resolve(),
         c1_checkpoint=args.c1_checkpoint.resolve(),
         c_checkpoint=args.c_checkpoint.resolve(),
+        h2_checkpoint=args.h2_checkpoint.resolve(),
         output=args.output.resolve(),
         warmup=args.warmup,
         repeats=args.repeats,

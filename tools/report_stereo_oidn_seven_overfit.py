@@ -48,8 +48,9 @@ SEVEN_MODELS = (
     "decision-adapter-h4-centered-h8-h16-splat",
 )
 C1_MODEL = "centered-trunk-h4-splat"
+H2_MODEL = "centered-trunk-h2-splat"
 H4_H2_COMPACT_MODEL = "centered-trunk-h4-h2-compact-splat"
-EXTENSION_MODELS = (C1_MODEL, H4_H2_COMPACT_MODEL)
+EXTENSION_MODELS = (C1_MODEL, H2_MODEL, H4_H2_COMPACT_MODEL)
 MODEL_METHODS = ("mono", *SEVEN_MODELS)
 METHODS = (
     "noisy",
@@ -69,6 +70,7 @@ LABELS = {
     "adapter-h4-centered-h8-h16-splat": "BC · Adapter+Centered",
     "decision-adapter-h4-centered-h8-h16-splat": "ABC · All paths",
     "centered-trunk-h4-splat": "C1 · Center trunk H/4",
+    "centered-trunk-h2-splat": "H2 · Center trunk H/2",
     "centered-trunk-h4-h2-compact-splat": "H4→H2-C · Compact center",
     "reference": "Reference",
 }
@@ -101,13 +103,17 @@ EXPOSURE = 1.0561335242076801
 
 
 def configure_methods(
-    *, include_c1: bool, include_h4_h2_compact: bool = False
+    *,
+    include_c1: bool,
+    include_h2: bool = False,
+    include_h4_h2_compact: bool = False,
 ) -> None:
     """Select the sealed report and any independently trained extensions."""
 
     global MODEL_METHODS, METHODS
     extensions = (
         *((C1_MODEL,) if include_c1 else ()),
+        *((H2_MODEL,) if include_h2 else ()),
         *((H4_H2_COMPACT_MODEL,) if include_h4_h2_compact else ()),
     )
     MODEL_METHODS = ("mono", *SEVEN_MODELS, *extensions)
@@ -116,24 +122,22 @@ def configure_methods(
 
 def _extension_title() -> str:
     extensions = [model_id for model_id in EXTENSION_MODELS if model_id in MODEL_METHODS]
-    if extensions == [C1_MODEL]:
-        return "seven-model + C1"
-    if extensions == [H4_H2_COMPACT_MODEL]:
-        return "seven-model + H4→H2-C"
-    if extensions:
-        return "seven-model + C1 + H4→H2-C"
-    return "seven-model"
+    labels = {
+        C1_MODEL: "C1",
+        H2_MODEL: "H2",
+        H4_H2_COMPACT_MODEL: "H4→H2-C",
+    }
+    return "seven-model" + "".join(f" + {labels[item]}" for item in extensions)
 
 
 def _schema_suffix() -> str:
     extensions = [model_id for model_id in EXTENSION_MODELS if model_id in MODEL_METHODS]
-    if extensions == [C1_MODEL]:
-        return "seven-plus-c1"
-    if extensions == [H4_H2_COMPACT_MODEL]:
-        return "seven-plus-h4-h2-compact"
-    if extensions:
-        return "seven-plus-c1-plus-h4-h2-compact"
-    return "seven"
+    slugs = {
+        C1_MODEL: "c1",
+        H2_MODEL: "h2",
+        H4_H2_COMPACT_MODEL: "h4-h2-compact",
+    }
+    return "seven" + "".join(f"-plus-{slugs[item]}" for item in extensions)
 
 
 def sha256(path: Path) -> str:
@@ -562,6 +566,7 @@ def _internal_aggregate_lookup(
         (
             root / "evaluation" / "stereo-internal" / "summary.json",
             root / "evaluation" / "c1-internal" / "summary.json",
+            root / "evaluation" / "h2-internal" / "summary.json",
             root / "evaluation" / "h4-h2-compact-internal" / "summary.json",
         )
     )
@@ -866,6 +871,10 @@ def _write_markdown_report(
             "| Display transform | Reinhard x/(1+x), linear-to-sRGB, Lanczos |",
         )
     )
+    if C1_MODEL in MODEL_METHODS:
+        lines.append("| C1 centered trunk | H/4 split, 48-channel centered latent; local H/2 and H/1 skips |")
+    if H2_MODEL in MODEL_METHODS:
+        lines.append("| H2 centered trunk | H/2 split, 32-channel centered latent; local H/1 skip |")
     if H4_H2_COMPACT_MODEL in MODEL_METHODS:
         lines.append("| H4→H2-C latent | H/2 × 16 channels (H/4 centering) |")
     lines.extend(("", "## Factorial PSNR effects", ""))
@@ -960,6 +969,7 @@ def visualize(root: Path) -> Path:
         "single": (45, 116, 218),
         "combo": (227, 126, 34),
         "c1": (132, 78, 190),
+        "h2": (13, 148, 136),
         "hybrid": (0, 132, 122),
         "reference": (30, 37, 47),
     }
@@ -1012,6 +1022,8 @@ def visualize(root: Path) -> Path:
                 if method_id in {"noisy", "official-oidn", "mono"}
                 else "hybrid"
                 if method_id == H4_H2_COMPACT_MODEL
+                else "h2"
+                if method_id == H2_MODEL
                 else "c1"
                 if method_id == C1_MODEL
                 else "single"
@@ -1181,6 +1193,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     parser.add_argument("--include-c1", action="store_true")
+    parser.add_argument("--include-h2", action="store_true")
     parser.add_argument("--include-h4-h2-compact", action="store_true")
     parser.add_argument(
         "--reference-root", type=Path, default=DEFAULT_REFERENCE_ROOT
@@ -1196,9 +1209,10 @@ def main() -> None:
     dataset = args.dataset.resolve()
     configure_methods(
         include_c1=args.include_c1,
+        include_h2=args.include_h2,
         include_h4_h2_compact=args.include_h4_h2_compact,
     )
-    extended = args.include_c1 or args.include_h4_h2_compact
+    extended = args.include_c1 or args.include_h2 or args.include_h4_h2_compact
     reference_root = args.reference_root.resolve() if extended else None
     c1_root = args.c1_root.resolve() if args.include_c1 else None
     if args.command in {"predict", "all"}:

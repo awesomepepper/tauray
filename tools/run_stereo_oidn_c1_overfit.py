@@ -28,8 +28,10 @@ from train_stereo_oidn_canonical_warmstart import (
 
 
 MODEL_ID = "centered-trunk-h4-splat"
+H2_MODEL_ID = "centered-trunk-h2-splat"
 H4_H2_COMPACT_MODEL_ID = "centered-trunk-h4-h2-compact-splat"
 DEFAULT_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-c1-h4-overfit")
+DEFAULT_H2_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-h2-overfit")
 DEFAULT_H4_H2_COMPACT_ROOT = Path(
     r"G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit"
 )
@@ -56,6 +58,13 @@ MODEL_SPECS = {
         "canonical_component": "c1",
         "prefixes": C1_PREFIXES,
         "schema_slug": "c1",
+    },
+    H2_MODEL_ID: {
+        "slug": "h2",
+        "architecture": "centered-trunk-v1",
+        "canonical_component": "h2",
+        "prefixes": C1_PREFIXES,
+        "schema_slug": "h2",
     },
     H4_H2_COMPACT_MODEL_ID: {
         "slug": "h4-h2-compact",
@@ -526,6 +535,8 @@ def main() -> None:
     default_root = (
         DEFAULT_H4_H2_COMPACT_ROOT
         if args.model_id == H4_H2_COMPACT_MODEL_ID
+        else DEFAULT_H2_ROOT
+        if args.model_id == H2_MODEL_ID
         else DEFAULT_ROOT
     )
     root = (args.root or default_root).resolve()

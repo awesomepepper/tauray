@@ -66,6 +66,12 @@ COMPONENT_SPECS = {
         ),
         "requires_stereo_strength": False,
     },
+    "h2": {
+        "model_id": "centered-trunk-h2-splat",
+        "seed_offset": 707,
+        "prefixes": ("center_fusion.", "return_blend."),
+        "requires_stereo_strength": False,
+    },
 }
 
 
@@ -148,6 +154,8 @@ def canonicalize_model_components(
         components = ["c1-fast"]
     elif model_id == "centered-trunk-h4-h2-compact-splat":
         components = ["h4-h2-compact"]
+    elif model_id == "centered-trunk-h2-splat":
+        components = ["h2"]
     else:
         components = sorted(model_components(model_id))
     if not components:
