@@ -249,7 +249,7 @@ GPU boost or allocator warm state. It writes authenticated JSON plus CSV and
 Markdown frame-time tables:
 
 ```powershell
-python tools/benchmark_stereo_oidn_h4_fast.py --mono-checkpoint <mono.safetensors> --c1-checkpoint <c1.safetensors> --fast-checkpoint <fast.safetensors> --compact-checkpoint <h4-h2-compact.safetensors> --output <timing.json>
+python tools/benchmark_stereo_oidn_h4_fast.py --mono-checkpoint <mono.safetensors> --c1-checkpoint <c1.safetensors> --fast-checkpoint <fast.safetensors> --h4-h2-checkpoint <h4-h2.safetensors> --compact-checkpoint <h4-h2-compact.safetensors> --output <timing.json>
 ```
 
 The sealed Kitchen overfit schedule can train the uncompressed H4→H2 baseline
@@ -261,6 +261,7 @@ python tools/run_stereo_oidn_c1_overfit.py all --model-id centered-trunk-h4-h2-s
 python tools/run_stereo_oidn_c1_overfit.py all --model-id centered-trunk-h4-h2-compact-splat
 python tools/report_stereo_oidn_seven_overfit.py all --root G:\stereo-oidn-kitchen-720p-h4-h2-overfit --include-c1 --include-h4-h2
 python tools/report_stereo_oidn_seven_overfit.py all --root G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit --include-c1 --include-h4-h2-compact
+python tools/report_stereo_oidn_seven_overfit.py all --root G:\stereo-oidn-kitchen-720p-h4-h2-overfit --include-c1 --include-h4-h2 --include-h4-h2-compact
 ```
 
 The native-inference benchmark compares eager FP32, native FP32, and native

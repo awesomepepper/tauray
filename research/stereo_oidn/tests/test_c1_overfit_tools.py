@@ -286,6 +286,55 @@ def test_uncompressed_h4_h2_report_extension_is_distinct() -> None:
         reporter.configure_methods(include_c1=False)
 
 
+def test_h4_h2_report_combines_independent_full_and_compact_roots(
+    tmp_path: Path,
+) -> None:
+    full_root = tmp_path / "full"
+    compact_root = tmp_path / "compact"
+    source = tmp_path / "source"
+    report_root = tmp_path / "report"
+    assert reporter.checkpoint_path(
+        report_root,
+        source,
+        reporter.H4_H2_MODEL,
+        h4_h2_root=full_root,
+        h4_h2_compact_root=compact_root,
+    ) == (
+        full_root
+        / "training"
+        / reporter.H4_H2_MODEL
+        / "best.safetensors"
+    )
+    assert reporter.checkpoint_path(
+        report_root,
+        source,
+        reporter.H4_H2_COMPACT_MODEL,
+        h4_h2_root=full_root,
+        h4_h2_compact_root=compact_root,
+    ) == (
+        compact_root
+        / "training"
+        / reporter.H4_H2_COMPACT_MODEL
+        / "best.safetensors"
+    )
+    reporter.configure_methods(
+        include_c1=True,
+        include_h4_h2=True,
+        include_h4_h2_compact=True,
+    )
+    try:
+        assert reporter.MODEL_METHODS[-3:] == (
+            reporter.C1_MODEL,
+            reporter.H4_H2_MODEL,
+            reporter.H4_H2_COMPACT_MODEL,
+        )
+        assert reporter._schema_suffix() == (
+            "seven-plus-c1-plus-h4-h2-plus-h4-h2-compact"
+        )
+    finally:
+        reporter.configure_methods(include_c1=False)
+
+
 def test_h2_report_extension_keeps_c1_and_factorial_models() -> None:
     reporter.configure_methods(include_c1=True, include_h2=True)
     try:
@@ -323,3 +372,5 @@ def test_fast_benchmark_rotates_order_and_reports_stable_statistics() -> None:
     assert result["samples"] == 5
     assert result["median_ms"] == pytest.approx(3.0)
     assert result["min_ms"] <= result["median_ms"] <= result["max_ms"]
+    assert fast_benchmark.H4_H2_ID in fast_benchmark.MODEL_LABELS
+    assert "C_t=64" in fast_benchmark.MODEL_LABELS[fast_benchmark.H4_H2_ID]

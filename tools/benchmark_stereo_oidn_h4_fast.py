@@ -32,6 +32,7 @@ from stereo_oidn.train import (
 MONO_ID = "mono"
 C1_ID = "centered-trunk-h4-splat"
 FAST_ID = "centered-trunk-h4-fast-splat"
+H4_H2_ID = "centered-trunk-h4-h2-splat"
 COMPACT_ID = "centered-trunk-h4-h2-compact-splat"
 MODEL_ORDER = (MONO_ID, C1_ID, FAST_ID)
 
@@ -51,8 +52,12 @@ DEFAULT_FAST = Path(
     r"\training\centered-trunk-h4-fast-splat\best.safetensors"
 )
 DEFAULT_OUTPUT = Path(
-    r"G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit"
+    r"G:\stereo-oidn-kitchen-720p-h4-h2-overfit"
     r"\timing\centered-variants-interleaved.json"
+)
+DEFAULT_H4_H2 = Path(
+    r"G:\stereo-oidn-kitchen-720p-h4-h2-overfit"
+    r"\training\centered-trunk-h4-h2-splat\best.safetensors"
 )
 DEFAULT_COMPACT = Path(
     r"G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit"
@@ -62,6 +67,7 @@ MODEL_LABELS = {
     MONO_ID: "Mono fine-tuned",
     C1_ID: "C1 · Center trunk H/4",
     FAST_ID: "C1 Fast-B64 · Center trunk H/4",
+    H4_H2_ID: "H4→H2 · Full center (C_t=64)",
     COMPACT_ID: "H4→H2-C · Compact center",
 }
 
@@ -220,6 +226,7 @@ def benchmark(
     mono_checkpoint: Path,
     c1_checkpoint: Path,
     fast_checkpoint: Path | None,
+    h4_h2_checkpoint: Path | None,
     compact_checkpoint: Path | None,
     output: Path,
     warmup: int,
@@ -241,6 +248,8 @@ def benchmark(
     }
     if fast_checkpoint is not None:
         checkpoints[FAST_ID] = fast_checkpoint
+    if h4_h2_checkpoint is not None:
+        checkpoints[H4_H2_ID] = h4_h2_checkpoint
     if compact_checkpoint is not None:
         checkpoints[COMPACT_ID] = compact_checkpoint
     model_order = tuple(checkpoints)
@@ -409,7 +418,7 @@ def benchmark(
     report = {
         "schema": (
             "tauray.stereo-oidn.centered-variants-interleaved-benchmark.v1"
-            if COMPACT_ID in model_order
+            if H4_H2_ID in model_order or COMPACT_ID in model_order
             else "tauray.stereo-oidn.h4-fast-interleaved-benchmark.v1"
         ),
         "definition": (
@@ -535,10 +544,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--mono-checkpoint", type=Path, default=DEFAULT_MONO)
     parser.add_argument("--c1-checkpoint", type=Path, default=DEFAULT_C1)
     parser.add_argument("--fast-checkpoint", type=Path, default=DEFAULT_FAST)
+    parser.add_argument("--h4-h2-checkpoint", type=Path, default=DEFAULT_H4_H2)
     parser.add_argument(
         "--compact-checkpoint", type=Path, default=DEFAULT_COMPACT
     )
     parser.add_argument("--skip-fast", action="store_true")
+    parser.add_argument("--skip-h4-h2", action="store_true")
     parser.add_argument("--skip-compact", action="store_true")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--warmup", type=int, default=8)
@@ -555,6 +566,9 @@ def main() -> None:
         c1_checkpoint=args.c1_checkpoint.resolve(),
         fast_checkpoint=(
             None if args.skip_fast else args.fast_checkpoint.resolve()
+        ),
+        h4_h2_checkpoint=(
+            None if args.skip_h4_h2 else args.h4_h2_checkpoint.resolve()
         ),
         compact_checkpoint=(
             None if args.skip_compact else args.compact_checkpoint.resolve()

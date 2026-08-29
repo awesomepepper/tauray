@@ -87,6 +87,10 @@ DEFAULT_REFERENCE_ROOT = Path(
     r"G:\stereo-oidn-kitchen-720p-seven-model-overfit"
 )
 DEFAULT_C1_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-c1-h4-overfit")
+DEFAULT_H4_H2_ROOT = Path(r"G:\stereo-oidn-kitchen-720p-h4-h2-overfit")
+DEFAULT_H4_H2_COMPACT_ROOT = Path(
+    r"G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit"
+)
 NUMERIC_METRICS = (
     "mse",
     "mae",
@@ -180,11 +184,17 @@ def checkpoint_path(
     model_id: str,
     reference_root: Path | None = None,
     c1_root: Path | None = None,
+    h4_h2_root: Path | None = None,
+    h4_h2_compact_root: Path | None = None,
 ) -> Path:
     if model_id == "mono":
         return source / "training" / "mono" / "best.safetensors"
     if model_id == C1_MODEL and c1_root is not None:
         return c1_root / "training" / model_id / "best.safetensors"
+    if model_id == H4_H2_MODEL and h4_h2_root is not None:
+        return h4_h2_root / "training" / model_id / "best.safetensors"
+    if model_id == H4_H2_COMPACT_MODEL and h4_h2_compact_root is not None:
+        return h4_h2_compact_root / "training" / model_id / "best.safetensors"
     if reference_root is not None and model_id not in EXTENSION_MODELS:
         return reference_root / "training" / model_id / "best.safetensors"
     return root / "training" / model_id / "best.safetensors"
@@ -196,6 +206,8 @@ def predict(
     dataset_manifest: Path,
     reference_root: Path | None = None,
     c1_root: Path | None = None,
+    h4_h2_root: Path | None = None,
+    h4_h2_compact_root: Path | None = None,
 ) -> None:
     prediction_root = root / "predictions"
     prediction_root.mkdir(parents=True, exist_ok=True)
@@ -213,16 +225,28 @@ def predict(
     reference_ids: list[str] | None = None
     for model_id in MODEL_METHODS:
         checkpoint = checkpoint_path(
-            root, source, model_id, reference_root, c1_root
+            root,
+            source,
+            model_id,
+            reference_root,
+            c1_root,
+            h4_h2_root,
+            h4_h2_compact_root,
         )
         destination = prediction_root / f"{model_id}.npz"
         reusable_root = (
             c1_root
             if model_id == C1_MODEL and c1_root is not None
+            else h4_h2_root
+            if model_id == H4_H2_MODEL and h4_h2_root is not None
+            else h4_h2_compact_root
+            if model_id == H4_H2_COMPACT_MODEL and h4_h2_compact_root is not None
             else reference_root
             if reference_root is not None and model_id not in EXTENSION_MODELS
             else None
         )
+        if reusable_root is not None and reusable_root.resolve() == root.resolve():
+            reusable_root = None
         if (
             reusable_root is not None
             and not destination.is_file()
@@ -337,6 +361,8 @@ def diagnose_source_intervention(
     dataset_manifest: Path,
     reference_root: Path | None = None,
     c1_root: Path | None = None,
+    h4_h2_root: Path | None = None,
+    h4_h2_compact_root: Path | None = None,
 ) -> Path:
     """Measure true cross-eye dependence while holding the target eye fixed."""
 
@@ -349,7 +375,13 @@ def diagnose_source_intervention(
     )
     for model_id in diagnostic_models:
         checkpoint = checkpoint_path(
-            root, source, model_id, reference_root, c1_root
+            root,
+            source,
+            model_id,
+            reference_root,
+            c1_root,
+            h4_h2_root,
+            h4_h2_compact_root,
         )
         state, metadata = load_checkpoint(checkpoint)
         model, _ = build_model(model_id)
@@ -558,6 +590,8 @@ def _internal_aggregate_lookup(
     root: Path,
     reference_root: Path | None = None,
     c1_root: Path | None = None,
+    h4_h2_root: Path | None = None,
+    h4_h2_compact_root: Path | None = None,
 ) -> dict[tuple[str, str], dict[str, Any]]:
     paths = []
     if reference_root is not None:
@@ -567,6 +601,17 @@ def _internal_aggregate_lookup(
     if c1_root is not None:
         paths.append(
             c1_root / "evaluation" / "c1-internal" / "summary.json"
+        )
+    if h4_h2_root is not None:
+        paths.append(
+            h4_h2_root / "evaluation" / "h4-h2-internal" / "summary.json"
+        )
+    if h4_h2_compact_root is not None:
+        paths.append(
+            h4_h2_compact_root
+            / "evaluation"
+            / "h4-h2-compact-internal"
+            / "summary.json"
         )
     paths.extend(
         (
@@ -661,6 +706,8 @@ def summarize(
     dataset_manifest: Path,
     reference_root: Path | None = None,
     c1_root: Path | None = None,
+    h4_h2_root: Path | None = None,
+    h4_h2_compact_root: Path | None = None,
 ) -> None:
     inputs_path = root / "predictions" / "inputs.npz"
     with np.load(inputs_path, allow_pickle=False) as inputs:
@@ -728,7 +775,13 @@ def summarize(
         print(f"METRICS {method_id}", flush=True)
         del predictions
 
-    internal = _internal_aggregate_lookup(root, reference_root, c1_root)
+    internal = _internal_aggregate_lookup(
+        root,
+        reference_root,
+        c1_root,
+        h4_h2_root,
+        h4_h2_compact_root,
+    )
     aggregates: list[dict[str, Any]] = []
     for method_id in METHODS:
         method_rows = [row for row in per_pair if row["method_id"] == method_id]
@@ -882,6 +935,8 @@ def _write_markdown_report(
         lines.append("| C1 centered trunk | H/4 split, 48-channel centered latent; local H/2 and H/1 skips |")
     if H2_MODEL in MODEL_METHODS:
         lines.append("| H2 centered trunk | H/2 split, 32-channel centered latent; local H/1 skip |")
+    if H4_H2_MODEL in MODEL_METHODS:
+        lines.append("| H4→H2 transfer | H/2 × 64 channels, uncompressed (H/4 centering) |")
     if H4_H2_COMPACT_MODEL in MODEL_METHODS:
         lines.append("| H4→H2-C latent | H/2 × 16 channels (H/4 centering) |")
     lines.extend(("", "## Factorial PSNR effects", ""))
@@ -1207,6 +1262,12 @@ def parse_args() -> argparse.Namespace:
         "--reference-root", type=Path, default=DEFAULT_REFERENCE_ROOT
     )
     parser.add_argument("--c1-root", type=Path, default=DEFAULT_C1_ROOT)
+    parser.add_argument("--h4-h2-root", type=Path, default=DEFAULT_H4_H2_ROOT)
+    parser.add_argument(
+        "--h4-h2-compact-root",
+        type=Path,
+        default=DEFAULT_H4_H2_COMPACT_ROOT,
+    )
     return parser.parse_args()
 
 
@@ -1229,14 +1290,41 @@ def main() -> None:
     )
     reference_root = args.reference_root.resolve() if extended else None
     c1_root = args.c1_root.resolve() if args.include_c1 else None
+    h4_h2_root = args.h4_h2_root.resolve() if args.include_h4_h2 else None
+    h4_h2_compact_root = (
+        args.h4_h2_compact_root.resolve()
+        if args.include_h4_h2_compact
+        else None
+    )
     if args.command in {"predict", "all"}:
-        predict(root, source, dataset, reference_root, c1_root)
+        predict(
+            root,
+            source,
+            dataset,
+            reference_root,
+            c1_root,
+            h4_h2_root,
+            h4_h2_compact_root,
+        )
     if args.command in {"diagnose", "all"}:
         diagnose_source_intervention(
-            root, source, dataset, reference_root, c1_root
+            root,
+            source,
+            dataset,
+            reference_root,
+            c1_root,
+            h4_h2_root,
+            h4_h2_compact_root,
         )
     if args.command in {"summarize", "all"}:
-        summarize(root, dataset, reference_root, c1_root)
+        summarize(
+            root,
+            dataset,
+            reference_root,
+            c1_root,
+            h4_h2_root,
+            h4_h2_compact_root,
+        )
     if args.command in {"visualize", "all"}:
         visualize(root)
 
