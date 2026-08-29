@@ -118,7 +118,21 @@ def split_scenes(
     return assignment
 
 
-def validate_sample_records(samples: Sequence[Mapping[str, Any]]) -> None:
+def validate_sample_records(
+    samples: Sequence[Mapping[str, Any]],
+    *,
+    required_reuse_modes: Sequence[str] = REUSE_MODES,
+) -> None:
+    required = tuple(str(mode) for mode in required_reuse_modes)
+    if (
+        not required
+        or len(set(required)) != len(required)
+        or any(mode not in REUSE_MODES for mode in required)
+    ):
+        raise PipelineError(
+            "required reuse modes must be a non-empty unique subset of "
+            f"{REUSE_MODES}"
+        )
     ids: set[str] = set()
     scene_splits: dict[str, str] = {}
     reuse_by_key: dict[tuple[str, int, int], set[str]] = {}
@@ -141,11 +155,12 @@ def validate_sample_records(samples: Sequence[Mapping[str, Any]]) -> None:
             raise PipelineError(f"invalid reuse mode for {sample_id}: {reuse!r}")
         key = (scene, int(sample.get("seed", -1)), int(sample.get("frame", -1)))
         reuse_by_key.setdefault(key, set()).add(reuse)
-    incomplete = [key for key, modes in reuse_by_key.items() if modes != set(REUSE_MODES)]
+    incomplete = [key for key, modes in reuse_by_key.items() if modes != set(required)]
     if incomplete:
         preview = ", ".join(map(str, incomplete[:3]))
         raise PipelineError(
-            "reuse on/off samples must be paired for every scene/seed/frame; "
+            f"reuse {list(required)} samples must be complete for every "
+            "scene/seed/frame; "
             f"incomplete keys: {preview}"
         )
 
@@ -162,7 +177,10 @@ def verify_dataset_archives(
     samples = manifest.get("samples")
     if not isinstance(samples, list):
         raise PipelineError("dataset manifest has no sample list")
-    validate_sample_records(samples)
+    validate_sample_records(
+        samples,
+        required_reuse_modes=manifest.get("reuse_modes", REUSE_MODES),
+    )
     selected_splits = set(splits) if splits is not None else set(SPLIT_NAMES)
     unknown = selected_splits - set(SPLIT_NAMES)
     if unknown:
@@ -245,7 +263,10 @@ class StereoDataset:
         all_samples = self.manifest.get("samples")
         if not isinstance(all_samples, list):
             raise PipelineError("dataset manifest has no sample list")
-        validate_sample_records(all_samples)
+        validate_sample_records(
+            all_samples,
+            required_reuse_modes=self.manifest.get("reuse_modes", REUSE_MODES),
+        )
         self.samples = [
             dict(sample)
             for sample in all_samples

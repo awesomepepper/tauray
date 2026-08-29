@@ -290,3 +290,118 @@ def test_preprocess_binds_dynamic_target_to_matching_frame(
         assert len(paths) == 1
         with np.load(output / next(iter(paths))) as archive:
             assert np.all(archive["target"] == frame)
+
+
+def test_preprocess_on_only_poses_share_geometry_without_split_leakage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    height, width = 3, 4
+
+    def record(name: str) -> dict[str, object]:
+        return {"path": name, "bytes": 1, "sha256": "0" * 64}
+
+    scenes = []
+    samples = []
+    for pose_index in range(2):
+        capture_scene = f"room-d1-p{pose_index:02d}"
+        scenes.append(
+            {
+                "name": capture_scene,
+                "scene_family": "room",
+                "split": "train",
+                "references": [],
+                "references_by_frame": {
+                    "1": [
+                        [record(f"{capture_scene}-reference-{seed}-eye-{eye}.raw")
+                         for eye in range(2)]
+                        for seed in range(2)
+                    ]
+                },
+                "offline_center": None,
+                "offline_center_by_frame": {},
+            }
+        )
+        for seed in (17, 19):
+            samples.append(
+                {
+                    "id": f"{capture_scene}__s{seed}__f000001__reuse-on",
+                    "scene": capture_scene,
+                    "scene_family": "room",
+                    "split": "train",
+                    "pose_id": f"p{pose_index:02d}",
+                    "pose_index": pose_index,
+                    "seed": seed,
+                    "frame": 1,
+                    "reuse": "on",
+                    "synchronous": True,
+                }
+            )
+    capture_path = tmp_path / "capture.json"
+    write_manifest(
+        capture_path,
+        {
+            "schema": CAPTURE_SCHEMA,
+            "dimensions": {"width": width, "height": height},
+            "reference_spp": 8,
+            "reuse_modes": ["on"],
+            "synchronous_stage": True,
+            "scenes": scenes,
+            "samples": samples,
+        },
+    )
+
+    monkeypatch.setattr(
+        preprocess_module,
+        "_load_pair",
+        lambda *_args, **_kwargs: np.ones(
+            (2, 4, height, width), dtype=np.float32
+        ),
+    )
+
+    def load_sample(
+        sample: dict[str, object], *_args: object, **_kwargs: object
+    ) -> dict[str, object]:
+        normal = np.zeros((2, 3, height, width), np.float32)
+        normal[:, 2] = 1
+        material = np.zeros((2, 4, height, width), np.float32)
+        material[:, 1] = 0.5
+        identity = np.eye(4, dtype=np.float64)
+        return {
+            "beauty": np.full(
+                (2, 3, height, width), int(sample["seed"]), np.float32
+            ),
+            "albedo": np.ones((2, 3, height, width), np.float32),
+            "shading_normal": normal,
+            "flat_normal": normal,
+            "depth": np.full((2, 1, height, width), 0.5, np.float32),
+            "material": material,
+            "confidence": np.ones((2, 1, height, width), np.float32),
+            "surface_key": np.ones((2, 2, height, width), np.uint32),
+            "cameras": [
+                {
+                    "projection": identity,
+                    "inverse_projection": identity,
+                    "view": identity,
+                    "inverse_view": identity,
+                }
+                for _ in range(2)
+            ],
+        }
+
+    monkeypatch.setattr(preprocess_module, "_load_synchronous_sample", load_sample)
+    output = tmp_path / "dataset"
+    dataset_path = preprocess_module.preprocess_capture(
+        capture_path, output, verify_hashes=False
+    )
+    dataset = read_manifest(dataset_path, DATASET_SCHEMA)
+
+    assert dataset["reuse_modes"] == ["on"]
+    assert dataset["split_policy"]["scene_assignment"] == {"room": "train"}
+    assert len(dataset["samples"]) == 4
+    assert {sample["scene"] for sample in dataset["samples"]} == {"room"}
+    assert {sample["split"] for sample in dataset["samples"]} == {"train"}
+    assert {sample["frame"] for sample in dataset["samples"]} == {0, 1}
+    geometry_paths = {
+        sample["geometry_archive"]["path"] for sample in dataset["samples"]
+    }
+    assert len(geometry_paths) == 2

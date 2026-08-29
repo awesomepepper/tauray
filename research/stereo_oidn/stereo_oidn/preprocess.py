@@ -10,7 +10,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from .dataset import split_scenes, validate_sample_records
+from .dataset import REUSE_MODES, SPLIT_NAMES, split_scenes, validate_sample_records
 from .io import (
     CAPTURE_SCHEMA,
     DATASET_SCHEMA,
@@ -997,9 +997,52 @@ def preprocess_capture(
     geometry_root = destination / "geometry"
     sample_root = destination / "samples"
     scenes_by_name = {str(scene["name"]): scene for scene in capture["scenes"]}
-    assignment = split_scenes(
-        scenes_by_name, seed=split_seed, ratios=split_ratios
-    )
+    reuse_modes = tuple(str(mode) for mode in capture.get("reuse_modes", REUSE_MODES))
+    if (
+        not reuse_modes
+        or len(set(reuse_modes)) != len(reuse_modes)
+        or any(mode not in REUSE_MODES for mode in reuse_modes)
+    ):
+        raise PipelineError(
+            "capture reuse_modes must be a non-empty unique subset of "
+            f"{REUSE_MODES}"
+        )
+    family_by_scene = {
+        name: str(scene.get("scene_family") or name)
+        for name, scene in scenes_by_name.items()
+    }
+    explicit_values = {
+        name: scene.get("split") for name, scene in scenes_by_name.items()
+    }
+    has_explicit = [value is not None for value in explicit_values.values()]
+    if any(has_explicit) and not all(has_explicit):
+        raise PipelineError(
+            "explicit scene splits must be supplied for every capture scene"
+        )
+    if all(has_explicit):
+        family_assignment: dict[str, str] = {}
+        for name, raw_split in explicit_values.items():
+            split = str(raw_split)
+            if split not in SPLIT_NAMES:
+                raise PipelineError(
+                    f"invalid explicit split for {name}: {split!r}"
+                )
+            family = family_by_scene[name]
+            previous = family_assignment.setdefault(family, split)
+            if previous != split:
+                raise PipelineError(
+                    f"scene family leakage: {family!r} is assigned to both "
+                    f"{previous!r} and {split!r}"
+                )
+        split_unit = "scene_family_explicit"
+    else:
+        family_assignment = split_scenes(
+            family_by_scene.values(), seed=split_seed, ratios=split_ratios
+        )
+        split_unit = "scene_family"
+    assignment = {
+        name: family_assignment[family] for name, family in family_by_scene.items()
+    }
     static_records: dict[tuple[str, int | None], dict[str, Any]] = {}
     geometry_coverage: dict[str, dict[str, float]] = {}
     synchronous = bool(capture.get("synchronous_stage"))
@@ -1076,36 +1119,59 @@ def preprocess_capture(
                 )
                 if center is not None:
                     centers_by_scene_frame[(scene_name, int(frame_text))] = center
-        grouped: dict[tuple[str, int, int], dict[str, Mapping[str, Any]]] = {}
+        grouped: dict[
+            tuple[str, int], dict[tuple[int, str], Mapping[str, Any]]
+        ] = {}
         for sample in capture["samples"]:
             if not sample.get("synchronous"):
                 raise PipelineError(
                     "capture mixes synchronous and legacy samples; recapture the full grid"
                 )
-            key = (str(sample["scene"]), int(sample["seed"]), int(sample["frame"]))
-            grouped.setdefault(key, {})[str(sample["reuse"])] = sample
-        for (scene_name, seed, frame), pair in sorted(grouped.items()):
-            if set(pair) != {"off", "on"}:
+            scene_name = str(sample["scene"])
+            frame = int(sample["frame"])
+            sample_key = (int(sample["seed"]), str(sample["reuse"]))
+            state = grouped.setdefault((scene_name, frame), {})
+            if sample_key in state:
                 raise PipelineError(
-                    f"incomplete synchronous reuse pair: {scene_name}/{seed}/{frame}"
+                    f"duplicate synchronous sample: {scene_name}/{frame}/"
+                    f"{sample_key[0]}/{sample_key[1]}"
                 )
-            off_values = _load_synchronous_sample(
-                pair["off"], capture_path, width, height, verify_hashes
+            state[sample_key] = sample
+        for (scene_name, frame), state_samples in sorted(grouped.items()):
+            seeds = sorted({seed for seed, _reuse in state_samples})
+            for seed in seeds:
+                present = {
+                    reuse for candidate_seed, reuse in state_samples
+                    if candidate_seed == seed
+                }
+                if present != set(reuse_modes):
+                    raise PipelineError(
+                        f"incomplete synchronous reuse set: "
+                        f"{scene_name}/{seed}/{frame}; expected={reuse_modes}, "
+                        f"actual={sorted(present)}"
+                    )
+            ordered = [
+                state_samples[(seed, reuse)]
+                for seed in seeds
+                for reuse in reuse_modes
+            ]
+            first_sample = ordered[0]
+            first_values = _load_synchronous_sample(
+                first_sample, capture_path, width, height, verify_hashes
             )
-            on_values = _load_synchronous_sample(
-                pair["on"], capture_path, width, height, verify_hashes
-            )
-            context = f"{scene_name}/{seed}/{frame}"
-            _assert_geometry_independent(off_values, on_values, context)
             geometry = _synchronous_geometry(
-                off_values,
+                first_values,
                 centers_by_scene_frame.get(
                     (scene_name, frame), centers_by_scene[scene_name]
                 ),
             )
-            geometry_path = geometry_root / f"{scene_name}__s{seed}__f{frame:06d}.npz"
+            geometry_path = geometry_root / f"{scene_name}__f{frame:06d}.npz"
             _atomic_npz(geometry_path, geometry)
             geometry_record = file_record(geometry_path, relative_to=destination)
+            family = family_by_scene[scene_name]
+            pose_id = first_sample.get("pose_id")
+            dataset_frame = int(first_sample.get("pose_index", frame))
+            context = f"{family}/{pose_id or scene_name}/{dataset_frame}"
             geometry_coverage[context] = {
                 "hard_mask": float(np.mean(geometry["target_to_source_mask"])),
                 "partial_coverage": float(
@@ -1115,16 +1181,31 @@ def preprocess_capture(
                     np.mean(geometry["target_to_source_confidence"])
                 ),
             }
-            for reuse, values in (("off", off_values), ("on", on_values)):
-                sample = pair[reuse]
+            for sample_index, sample in enumerate(ordered):
+                values = (
+                    first_values
+                    if sample_index == 0
+                    else _load_synchronous_sample(
+                        sample, capture_path, width, height, verify_hashes
+                    )
+                )
+                if sample_index:
+                    _assert_geometry_independent(
+                        first_values,
+                        values,
+                        f"{scene_name}/{sample['seed']}/{frame}/"
+                        f"reuse-{sample['reuse']}",
+                    )
                 sample_path = sample_root / f"{sample['id']}.npz"
                 _atomic_npz(sample_path, _synchronous_model_arrays(values, geometry))
                 record = {
                     "id": str(sample["id"]),
-                    "scene": scene_name,
-                    "seed": seed,
-                    "frame": frame,
-                    "reuse": reuse,
+                    "scene": family,
+                    "capture_scene": scene_name,
+                    "seed": int(sample["seed"]),
+                    "frame": int(sample.get("pose_index", frame)),
+                    "source_frame": frame,
+                    "reuse": str(sample["reuse"]),
                     "split": assignment[scene_name],
                     "sample_archive": file_record(
                         sample_path, relative_to=destination
@@ -1139,6 +1220,9 @@ def preprocess_capture(
                     "camera_sequence_index",
                     "camera_sequence_id",
                     "scene_time_seconds",
+                    "pose_id",
+                    "data_tier",
+                    "rig_profile_id",
                 ):
                     if field in sample:
                         record[field] = sample[field]
@@ -1171,25 +1255,32 @@ def preprocess_capture(
     if any(record.get("static_archive") is None for record in records):
         raise PipelineError("a sample has no matching per-frame reference target")
     if synchronous:
-        frames_by_scene: dict[str, set[int]] = {}
+        frames_by_capture_scene: dict[str, set[int]] = {}
         for record in records:
-            frames_by_scene.setdefault(str(record["scene"]), set()).add(
-                int(record["frame"])
+            frames_by_capture_scene.setdefault(
+                str(record.get("capture_scene", record["scene"])), set()
+            ).add(
+                int(record.get("source_frame", record["frame"]))
             )
-        exact_by_scene = {
+        exact_by_capture_scene = {
             scene_name: bool(frames) and all(
                 centers_by_scene[scene_name] is not None
                 or (scene_name, frame) in centers_by_scene_frame
                 for frame in frames
             )
-            for scene_name, frames in frames_by_scene.items()
+            for scene_name, frames in frames_by_capture_scene.items()
         }
-    validate_sample_records(records)
+        exact_by_scene = {}
+        for scene_name, available in exact_by_capture_scene.items():
+            family = family_by_scene[scene_name]
+            exact_by_scene[family] = exact_by_scene.get(family, True) and available
+    validate_sample_records(records, required_reuse_modes=reuse_modes)
     manifest = {
         "schema": DATASET_SCHEMA,
         "capture_manifest": file_record(capture_path),
         "dimensions": {"width": width, "height": height},
         "reference_spp": int(capture["reference_spp"]),
+        "reuse_modes": list(reuse_modes),
         "capture_mode": "synchronous_stage" if synchronous else "legacy_prepared_aov",
         "geometry_contract": {
             "reuse_independent": synchronous,
@@ -1204,13 +1295,14 @@ def preprocess_capture(
             },
         },
         "split_policy": {
-            "unit": "scene",
+            "unit": split_unit,
             "seed": split_seed,
             "ratios": dict(
                 split_ratios
                 or {"train": 0.70, "validation": 0.15, "test": 0.15}
             ),
-            "scene_assignment": assignment,
+            "scene_assignment": family_assignment,
+            "capture_scene_assignment": assignment,
         },
         "geometry_coverage": geometry_coverage,
         "samples": records,

@@ -380,6 +380,14 @@ def discover_capture(
         scenes.append(
             {
                 "name": scene_name,
+                "scene_family": str(
+                    scene_config.get("scene_family", scene_name)
+                ),
+                "split": scene_config.get("split"),
+                "pose_id": scene_config.get("pose_id"),
+                "pose_index": scene_config.get("pose_index"),
+                "data_tier": scene_config.get("data_tier"),
+                "rig_profile_id": scene_config.get("rig_profile_id"),
                 "zero_disparity_distance": (
                     float(scene_config["zero_disparity_distance"])
                     if "zero_disparity_distance" in scene_config
@@ -418,13 +426,21 @@ def discover_capture(
                         f"{scene_name}__s{seed}__f{frame:06d}__reuse-{reuse}"
                     )
                     sample: dict[str, Any] = {
-                            "id": sample_id,
-                            "scene": scene_name,
-                            "seed": seed,
-                            "frame": frame,
-                            "reuse": reuse,
-                            "algorithm": str(algorithm),
-                        }
+                        "id": sample_id,
+                        "scene": scene_name,
+                        "scene_family": str(
+                            scene.get("scene_family", scene_name)
+                        ),
+                        "split": scene.get("split"),
+                        "pose_id": scene.get("pose_id"),
+                        "pose_index": scene.get("pose_index"),
+                        "data_tier": scene.get("data_tier"),
+                        "rig_profile_id": scene.get("rig_profile_id"),
+                        "seed": seed,
+                        "frame": frame,
+                        "reuse": reuse,
+                        "algorithm": str(algorithm),
+                    }
                     dynamic_references = references_by_scene_frame.get(
                         (scene_name, frame)
                     )
@@ -499,6 +515,9 @@ def discover_capture(
         "experiment_root": str(root),
         "dimensions": {"width": width, "height": height},
         "reference_spp": int(profile["reference_spp"]),
+        "reuse_modes": [
+            CAPTURE_ALGORITHMS[str(algorithm)] for algorithm in algorithms
+        ],
         "synchronous_stage": bool(synchronous_manifests),
         "scenes": scenes,
         "samples": samples,

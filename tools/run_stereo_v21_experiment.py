@@ -557,6 +557,7 @@ class Experiment:
         camera_count: int = 2,
         replay_frame: int | None = None,
         replay_center: bool = False,
+        filetype: str = "raw",
     ) -> list[str]:
         ipd = float(self.config.get("ipd", 0.064))
         result = [
@@ -568,7 +569,7 @@ class Experiment:
             "--force-double-sided=on",
             "--tonemap=linear",
             "--exposure=1",
-            "--filetype=raw",
+            f"--filetype={filetype}",
             "--accumulation=off",
             "--denoiser=none",
             "--taa.sequence-length=1",
@@ -1124,13 +1125,19 @@ class Experiment:
     ) -> bool:
         directory = self.run_dir(scene, seed, algorithm)
         raw = sequence_files(directory, "eye_", range(self.total_frames))
-        if not (directory / "complete.json").is_file() or not all(
-            expected_raw(path, self.width, self.height) for path in raw
+        capture_headless = bool(
+            self.config.get("capture_headless_outputs", True)
+        )
+        if not (directory / "complete.json").is_file() or (
+            capture_headless
+            and not all(expected_raw(path, self.width, self.height) for path in raw)
         ):
             return False
         if algorithm in ("B", "C") and not (directory / "stats.jsonl").is_file():
             return False
-        if algorithm == "C":
+        if algorithm == "C" and bool(
+            self.config.get("capture_status_outputs", True)
+        ):
             return all(
                 expected_status(
                     status_file(directory / "status", eye, frame),
@@ -1170,7 +1177,9 @@ class Experiment:
             command.append(
                 f"--stereo-restir-v21.stats-output={directory / 'stats.jsonl'}"
             )
-        if algorithm == "C":
+        if algorithm == "C" and bool(
+            self.config.get("capture_status_outputs", True)
+        ):
             status = directory / "status"
             status.mkdir(parents=True)
             command.append(f"--stereo-restir-v21.status-output={status}")
@@ -1190,11 +1199,20 @@ class Experiment:
                 # actual third view is rendered by the separate one-camera
                 # offline center job above, never in the stereo runtime pass.
                 command.append("--stereo-oidn.capture-center=on")
-        command += self.common_args(scene, self.total_frames)
+        command += self.common_args(
+            scene,
+            self.total_frames,
+            filetype=(
+                "raw"
+                if not synchronous_capture
+                or bool(self.config.get("capture_headless_outputs", True))
+                else "none"
+            ),
+        )
         self.execute(command, directory / "render.log")
         if self.dry_run:
             return
-        if not all(
+        if bool(self.config.get("capture_headless_outputs", True)) and not all(
             expected_raw(path, self.width, self.height)
             for path in sequence_files(directory, "eye_", range(self.total_frames))
         ):
@@ -1336,7 +1354,7 @@ class Experiment:
             self.run_one(scene, seed, algorithm)
 
     def capture(self) -> str:
-        """Capture synchronized pre-denoiser AOVs for reuse-off/on cells."""
+        """Capture synchronized pre-denoiser AOVs for configured reuse cells."""
         self.prepare_references()
         if bool(self.config.get("request_exact_center", False)):
             for scene in self.config["scenes"]:
@@ -1346,9 +1364,14 @@ class Experiment:
                 )
                 self.prepare_center_job(scene)
         algorithms = tuple(self.config.get("capture_algorithms", ("B", "C")))
-        if set(algorithms) != {"B", "C"}:
+        if (
+            not algorithms
+            or len(set(algorithms)) != len(algorithms)
+            or any(algorithm not in ("B", "C") for algorithm in algorithms)
+        ):
             raise ExperimentError(
-                "stereo OIDN capture requires exactly B/C reuse-off/on algorithms"
+                "stereo OIDN capture algorithms must be a non-empty unique "
+                "subset of B/C"
             )
         jobs = [
             (scene, int(seed), algorithm)
