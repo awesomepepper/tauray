@@ -221,6 +221,22 @@ stereo-oidn evaluate --config split-ablation --dataset-manifest <dataset.json>
 stereo-oidn export --config split-ablation --model-id centered-trunk-h2-splat
 ```
 
+For the low-latency native Mono path, export the checkpoint's authenticated
+32-tensor OIDN backbone as a float16 TZA archive and pass it to Tauray's
+existing zero-copy OIDN stage:
+
+```powershell
+stereo-oidn export-tza --checkpoint <mono.safetensors> --model-id mono --output <mono.tza>
+tauray --renderer=restir --denoiser=oidn --oidn.device=cuda --oidn.quality=balanced --oidn.weights=<mono.tza> <scene.gltf>
+```
+
+The exporter writes a SHA-256 sidecar, rejects incompatible checkpoint
+identity/configuration, and exports only the unchanged official Mono tensor
+names. Tauray loads the archive once per shared OIDN device, keeps it alive for
+both eye filters, fixes `inputScale=1`, and fails closed if loading or filter
+commit fails. Stereo-only parameters are intentionally not flattened into this
+public OIDN RT-filter path.
+
 The CUDA benchmark for the compatible H/4, fast H/4, and Mono checkpoints uses
 interleaved, rotating execution order so no model systematically benefits from
 GPU boost or allocator warm state:
@@ -228,6 +244,27 @@ GPU boost or allocator warm state:
 ```powershell
 python tools/benchmark_stereo_oidn_h4_fast.py --mono-checkpoint <mono.safetensors> --c1-checkpoint <c1.safetensors> --fast-checkpoint <fast.safetensors> --output <timing.json>
 ```
+
+The native-inference benchmark measures the two-eye eager Mono baseline,
+native FP32/FP16 Mono, eager fast H/4 centered model, and native FP32/FP16
+centered model in the same six-way rotating rounds. Inputs are already resident
+on the GPU; CUDA-event latency covers geometry preparation, input precision and
+layout conversion, network execution, PU decoding, and cropping. Dataset PU
+encoding and auxiliary normalization stay outside the timed region. The JSON
+includes every timed round, per-pair and aggregate statistics, HDR and PU
+parity with a fail-closed quality gate, and the actual custom-kernel load
+status:
+
+```powershell
+python tools/benchmark_stereo_oidn_native.py --dataset <dataset.json> --mono-checkpoint <mono.safetensors> --centered-checkpoint <centered-h4-fast.safetensors> --output <timing.json> --stereo-kernels required
+```
+
+Use `--stereo-kernels disabled` to isolate the fused cuDNN graph while retaining
+the reference PyTorch splat/gather implementation. `auto` falls back when the
+extension cannot be loaded, whereas `required` fails closed so a custom-kernel
+result cannot be mislabeled. The benchmark is intentionally locked to one
+1280x720 stereo pair per call. FP16 activations retain FP32 grids, depths,
+masks, z-buffer accumulation, and small-support center normalization.
 
 Composition checkpoints use the same command and data manifest, for example:
 

@@ -22,6 +22,9 @@ stereo-oidn = "stereo_oidn.cli:main"
 [tool.setuptools]
 packages = ["stereo_oidn"]
 
+[tool.setuptools.package-data]
+stereo_oidn = ["native/*.cpp", "native/*.cu"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
