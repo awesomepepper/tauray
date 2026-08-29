@@ -13,7 +13,7 @@ import pytest
 import torch
 
 from stereo_oidn import MODEL_IDS, centered_trunk_split_scale
-from stereo_oidn.io import PipelineError
+from stereo_oidn.io import PipelineError, save_checkpoint, sha256_json
 from stereo_oidn.models import (
     CenteredFeatureStereoOIDN,
     DecisionRoutingStereoOIDN,
@@ -33,6 +33,8 @@ from stereo_oidn.oidn_weights import (
     TensorSpec,
     WEIGHT_PATH_ENV,
     apply_official_mono_weights,
+    export_checkpoint_mono_tza,
+    export_mono_state_tza,
     official_initialization_identity,
     resolve_official_weight_path,
     validate_official_initialization_record,
@@ -52,6 +54,73 @@ _DTYPES = {
     "b": np.dtype("i1"),
     "B": np.dtype("u1"),
 }
+
+
+def test_checkpoint_state_exports_as_loadable_official_tza(tmp_path: Path) -> None:
+    torch.manual_seed(1879)
+    source = OIDNBalancedUNet()
+    destination = tmp_path / "fine-tuned-mono.tza"
+    record = export_mono_state_tza(
+        source.state_dict(), destination, model_id="mono"
+    )
+    assert record["archive"]["tensor_count"] == 32
+    assert destination.stat().st_size == OFFICIAL_WEIGHT_SIZE_BYTES
+    digest = hashlib.sha256(destination.read_bytes()).hexdigest()
+    validate_official_weight_archive(
+        destination,
+        expected_sha256=digest,
+        expected_size=destination.stat().st_size,
+    )
+
+    restored = OIDNBalancedUNet()
+    apply_official_mono_weights(
+        restored,
+        destination,
+        expected_sha256=digest,
+        expected_size=destination.stat().st_size,
+    )
+    for name, tensor in source.state_dict().items():
+        expected = tensor.to(dtype=torch.float16).to(dtype=torch.float32)
+        assert torch.equal(restored.state_dict()[name], expected), name
+
+
+def test_stereo_tza_export_uses_only_prefixed_mono_state(tmp_path: Path) -> None:
+    model, _ = build_model("centered-trunk-h4-fast-splat")
+    destination = tmp_path / "centered-backbone.tza"
+    record = export_mono_state_tza(
+        model.state_dict(),
+        destination,
+        model_id="centered-trunk-h4-fast-splat",
+    )
+    assert record["mono_prefix"] == "mono."
+    assert destination.stat().st_size == OFFICIAL_WEIGHT_SIZE_BYTES
+
+
+def test_checkpoint_tza_export_authenticates_fast_architecture(
+    tmp_path: Path,
+) -> None:
+    model_id = "centered-trunk-h4-fast-splat"
+    model, model_config = build_model(model_id)
+    checkpoint = tmp_path / "centered.safetensors"
+    metadata = {
+        "model_id": model_id,
+        "model_config": model_config,
+        "model_config_sha256": sha256_json(model_config),
+    }
+    save_checkpoint(checkpoint, model.state_dict(), metadata)
+    destination = tmp_path / "centered.tza"
+    assert export_checkpoint_mono_tza(checkpoint, destination) == destination.resolve()
+    assert destination.stat().st_size == OFFICIAL_WEIGHT_SIZE_BYTES
+    assert destination.with_suffix(".tza.json").is_file()
+
+    bad_checkpoint = tmp_path / "bad-centered.safetensors"
+    save_checkpoint(
+        bad_checkpoint,
+        model.state_dict(),
+        {**metadata, "model_config_sha256": "0" * 64},
+    )
+    with pytest.raises(PipelineError, match="model_config_sha256 is invalid"):
+        export_checkpoint_mono_tza(bad_checkpoint, tmp_path / "bad.tza")
 
 
 def _pad(payload: bytearray, alignment: int = 64) -> None:

@@ -11,6 +11,7 @@ from .capture import run_capture
 from .evaluate import evaluate_models
 from .export import export_onnx
 from .io import PipelineError
+from .oidn_weights import export_checkpoint_mono_tza
 from .preprocess import preprocess_capture
 from .train import train_model
 
@@ -99,6 +100,14 @@ def make_parser() -> argparse.ArgumentParser:
     export.add_argument("--model-id", choices=MODEL_IDS)
     export.add_argument("--skip-parity", action="store_true")
     export.add_argument("--repo", default=str(DEFAULT_REPO))
+
+    native_weights = subparsers.add_parser(
+        "export-tza",
+        help="export a checkpoint mono backbone for native OIDN CUDA",
+    )
+    native_weights.add_argument("--checkpoint", required=True)
+    native_weights.add_argument("--output", required=True)
+    native_weights.add_argument("--model-id", choices=MODEL_IDS)
     return parser
 
 
@@ -159,6 +168,12 @@ def dispatch(args: argparse.Namespace) -> Path:
             model_id=args.model_id,
             skip_parity=args.skip_parity,
             repo=args.repo,
+        )
+    if args.command == "export-tza":
+        return export_checkpoint_mono_tza(
+            args.checkpoint,
+            args.output,
+            model_id=args.model_id,
         )
     raise AssertionError(f"unhandled command: {args.command}")
 

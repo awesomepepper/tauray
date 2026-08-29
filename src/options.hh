@@ -773,6 +773,7 @@ struct options
     {
         oidn_device_type device = oidn_device_type::AUTO;
         oidn_quality quality = oidn_quality::BALANCED;
+        std::string weights;
     } oidn;
 
     struct

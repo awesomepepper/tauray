@@ -1,6 +1,9 @@
 #define SDL_MAIN_HANDLED
 #include "options.hh"
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <initializer_list>
 #include <iostream>
 #include <stdexcept>
@@ -347,7 +350,8 @@ int main()
             "renderer restir\n"
             "denoiser oidn\n"
             "oidn.device cuda\n"
-            "oidn.quality high\n",
+            "oidn.quality high\n"
+            "oidn.weights fine-tuned.tza\n",
             oidn_options
         ),
         "failed to parse OIDN options"
@@ -355,8 +359,19 @@ int main()
     if(!require(
         oidn_options.denoiser == tr::options::denoiser_type::OIDN &&
         oidn_options.oidn.device == tr::options::oidn_device_type::CUDA &&
-        oidn_options.oidn.quality == tr::options::oidn_quality::HIGH,
+        oidn_options.oidn.quality == tr::options::oidn_quality::HIGH &&
+        oidn_options.oidn.weights == "fine-tuned.tza",
         "OIDN options have incorrect values"
+    )) return 1;
+
+    tr::options oidn_cli_options;
+    if(!require(
+        parse_cli(
+            {"--oidn.weights=command-line.tza", "scene.gltf"},
+            oidn_cli_options
+        ) &&
+            oidn_cli_options.oidn.weights == "command-line.tza",
+        "failed to parse command-line OIDN custom weights"
     )) return 1;
 
     tr::options oidn_defaults;
@@ -371,7 +386,8 @@ int main()
     if(!require(
         oidn_defaults.oidn.device == tr::options::oidn_device_type::AUTO &&
         oidn_defaults.oidn.quality ==
-            tr::options::oidn_quality::BALANCED,
+            tr::options::oidn_quality::BALANCED &&
+        oidn_defaults.oidn.weights.empty(),
         "OIDN defaults have incorrect values"
     )) return 1;
 
@@ -417,6 +433,52 @@ int main()
                   << error.what() << '\n';
         return 1;
     }
+
+    tr::options oidn_wrong_weights_suffix = oidn_defaults;
+    oidn_wrong_weights_suffix.oidn.weights = "custom-weights.bin";
+    if(!require(
+        oidn_rejected(oidn_wrong_weights_suffix, ".tza suffix"),
+        "OIDN accepted custom weights without a .tza suffix"
+    )) return 1;
+
+    const auto weights_nonce =
+        std::chrono::steady_clock::now().time_since_epoch().count();
+    const std::filesystem::path missing_weights =
+        std::filesystem::temp_directory_path() /
+        ("tauray-options-missing-" + std::to_string(weights_nonce) + ".tza");
+    tr::options oidn_missing_weights = oidn_defaults;
+    oidn_missing_weights.oidn.weights = missing_weights.string();
+    if(!require(
+        oidn_rejected(oidn_missing_weights, "does not exist"),
+        "OIDN accepted a missing custom weights file"
+    )) return 1;
+
+    const std::filesystem::path present_weights =
+        std::filesystem::temp_directory_path() /
+        ("tauray-options-present-" + std::to_string(weights_nonce) + ".tza");
+    {
+        std::ofstream output(present_weights, std::ios::binary);
+        output << "placeholder";
+    }
+    tr::options oidn_present_weights = oidn_defaults;
+    oidn_present_weights.oidn.weights = present_weights.string();
+    bool present_weights_accepted = true;
+    try
+    {
+        tr::validate_oidn_options(oidn_present_weights);
+    }
+    catch(const std::runtime_error& error)
+    {
+        present_weights_accepted = false;
+        std::cerr << "existing OIDN custom weights were rejected: "
+                  << error.what() << '\n';
+    }
+    std::error_code remove_error;
+    std::filesystem::remove(present_weights, remove_error);
+    if(!require(
+        present_weights_accepted,
+        "OIDN rejected an existing .tza custom weights file"
+    )) return 1;
 
     tr::options oidn_wrong_renderer = oidn_defaults;
     oidn_wrong_renderer.renderer = tr::options::PATH_TRACER;

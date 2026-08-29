@@ -268,6 +268,8 @@ void parse_command_line_options(char** argv, options& opt)
                         {"balanced", options::oidn_quality::BALANCED},
                         {"high", options::oidn_quality::HIGH}
                     });
+                ELSEIF(prefix(arg, "oidn.weights="))
+                    opt.oidn.weights = arg;
                 ELSEIF(prefix(arg, "stereo-oidn.capture-directory="))
                     opt.stereo_oidn.capture_directory = arg;
                 ELSEIF(prefix(arg, "stereo-oidn.capture-frames="))
@@ -568,6 +570,15 @@ bool parse_config_options(const char* config_str, fs::path relative_path, option
                 {"balanced", options::oidn_quality::BALANCED},
                 {"high", options::oidn_quality::HIGH}
             });
+            got_any = true;
+            continue;
+        }
+        if(identifier == "oidn.weights")
+        {
+            fs::path weights_path(arg);
+            if(weights_path.is_relative() && !relative_path.empty())
+                weights_path = relative_path / weights_path;
+            opt.oidn.weights = weights_path.lexically_normal().string();
             got_any = true;
             continue;
         }
@@ -933,6 +944,15 @@ void print_command_help(const std::string& command)
         );
         return;
     }
+    if(command == "oidn.weights")
+    {
+        std::cout << build_option_string(
+            "oidn.weights", "path.tza", '\0',
+            "Load a strict 32-tensor balanced U-Net checkpoint through the "
+            "native OIDN CUDA/CPU filter.", "", false
+        );
+        return;
+    }
 #define opt(name, ...) \
     if(command == dashify_string(name)) \
     { \
@@ -1087,6 +1107,11 @@ Options:
     lopt(
         "oidn.quality", "fast|balanced|high", '\0',
         "Select the OIDN RT filter quality mode.", "balanced"
+    );
+    lopt(
+        "oidn.weights", "path.tza", '\0',
+        "Load a strict 32-tensor balanced U-Net checkpoint through the "
+        "native OIDN CUDA/CPU filter.", ""
     );
     lopt(
         "stereo-oidn.capture-directory", "string", '\0',
@@ -1273,6 +1298,8 @@ void print_options(options& opt, bool full)
             "high" : "balanced";
         dump("oidn.quality", value);
     }
+    if(full || !opt.oidn.weights.empty())
+        dump("oidn.weights", "\"" + opt.oidn.weights + "\"");
     if(full || !opt.stereo_oidn.capture_directory.empty())
     {
         dump(
@@ -1375,6 +1402,20 @@ void validate_oidn_options(const options& opt)
             "OIDN requires full linear HDR beauty; use "
             "--restir.demodulated-output=off (or auto)."
         );
+    }
+
+    if(!opt.oidn.weights.empty())
+    {
+        const fs::path weights_path(opt.oidn.weights);
+        if(weights_path.extension() != ".tza")
+            throw std::runtime_error(
+                "OIDN custom weights must use the .tza suffix."
+            );
+        if(!fs::is_regular_file(weights_path))
+            throw std::runtime_error(
+                "OIDN custom weights file does not exist: " +
+                weights_path.string()
+            );
     }
 #endif
 }

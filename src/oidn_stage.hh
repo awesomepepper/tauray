@@ -5,6 +5,7 @@
 #include "gbuffer.hh"
 
 #include <memory>
+#include <string>
 
 namespace tr
 {
@@ -34,6 +35,7 @@ public:
     {
         device_type device = device_type::AUTO;
         quality filter_quality = quality::BALANCED;
+        std::string weights_path;
     };
 
     class shared_device;

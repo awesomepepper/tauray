@@ -21,7 +21,7 @@ from typing import Any, Mapping
 import numpy as np
 
 from . import MODEL_IDS, centered_trunk_split_scale, model_components
-from .io import PipelineError
+from .io import PipelineError, sha256_file, utc_now, write_json
 
 
 INITIALIZATION_SCHEMA = "tauray.stereo-oidn.oidn-initialization.v1"
@@ -63,6 +63,8 @@ _DTYPES: Mapping[str, np.dtype[Any]] = MappingProxyType(
     }
 )
 
+NATIVE_WEIGHT_EXPORT_SCHEMA = "tauray.stereo-oidn.native-weights.v1"
+
 
 @dataclass(frozen=True)
 class TensorSpec:
@@ -80,6 +82,149 @@ class _TensorEntry:
     dtype_code: str
     offset: int
     size_bytes: int
+
+
+def _pad_tza(payload: bytearray) -> None:
+    payload.extend(b"\0" * (-len(payload) % _TZA_ALIGNMENT))
+
+
+def export_mono_state_tza(
+    state: Mapping[str, Any],
+    destination: str | Path,
+    *,
+    model_id: str,
+) -> dict[str, Any]:
+    """Export a checkpoint's immutable mono backbone as OIDN TZA v2.0.
+
+    Mono checkpoints use the official names directly; stereo checkpoints keep
+    exactly the same 32 tensors below ``mono.``.  Stereo-only tensors are
+    intentionally excluded from the public OIDN RT filter blob.
+    """
+
+    try:
+        import torch
+    except ImportError as error:  # pragma: no cover - train extra is required
+        raise PipelineError(
+            "native OIDN weight export requires torch (install the train extra)"
+        ) from error
+
+    prefix = "" if model_id == "mono" else "mono."
+    selected_names = {prefix + name for name in OFFICIAL_TENSOR_SPECS}
+    missing = sorted(selected_names - set(state))
+    if missing:
+        raise PipelineError(
+            f"checkpoint {model_id!r} is missing mono tensors: {missing}"
+        )
+    if model_id == "mono":
+        unexpected = sorted(set(state) - selected_names)
+        if unexpected:
+            raise PipelineError(
+                "mono checkpoint contains unexpected tensors: "
+                f"{unexpected}"
+            )
+
+    payload = bytearray(struct.pack("<HBBQ", _TZA_MAGIC, *_TZA_VERSION, 0))
+    table: list[tuple[str, TensorSpec, int]] = []
+    for name, spec in OFFICIAL_TENSOR_SPECS.items():
+        tensor = state[prefix + name]
+        shape = tuple(int(value) for value in tensor.shape)
+        if shape != spec.shape:
+            raise PipelineError(
+                f"checkpoint tensor {prefix + name} shape mismatch: "
+                f"got {shape}, expected {spec.shape}"
+            )
+        array = tensor.detach().cpu().to(dtype=torch.float32).numpy()
+        if not np.isfinite(array).all():
+            raise PipelineError(f"checkpoint tensor {prefix + name} is non-finite")
+        encoded = np.asarray(array, dtype=_DTYPES[spec.dtype_code], order="C")
+        _pad_tza(payload)
+        offset = len(payload)
+        payload.extend(encoded.tobytes(order="C"))
+        table.append((name, spec, offset))
+
+    _pad_tza(payload)
+    table_offset = len(payload)
+    payload.extend(struct.pack("<I", len(table)))
+    for name, spec, offset in table:
+        encoded_name = name.encode("utf-8")
+        payload.extend(struct.pack("<H", len(encoded_name)))
+        payload.extend(encoded_name)
+        payload.extend(struct.pack("<B", len(spec.shape)))
+        for dimension in spec.shape:
+            payload.extend(struct.pack("<I", dimension))
+        payload.extend(spec.layout.encode("ascii"))
+        payload.extend(spec.dtype_code.encode("ascii"))
+        payload.extend(struct.pack("<Q", offset))
+    struct.pack_into("<Q", payload, 4, table_offset)
+
+    target = Path(destination).resolve()
+    if target.suffix.lower() != ".tza":
+        raise PipelineError("native OIDN weight output must use the .tza suffix")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + ".tmp")
+    temporary.write_bytes(payload)
+    os.replace(temporary, target)
+    return {
+        "schema": NATIVE_WEIGHT_EXPORT_SCHEMA,
+        "generated_at": utc_now(),
+        "model_id": model_id,
+        "mono_prefix": prefix,
+        "output": {
+            "path": str(target),
+            "bytes": target.stat().st_size,
+            "sha256": sha256_file(target),
+        },
+        "archive": {
+            "format": "TZA",
+            "version": list(_TZA_VERSION),
+            "tensor_count": len(table),
+            "dtype": "float16",
+            "weight_layout": "oihw",
+            "bias_layout": "x",
+        },
+    }
+
+
+def export_checkpoint_mono_tza(
+    checkpoint: str | Path,
+    destination: str | Path,
+    *,
+    model_id: str | None = None,
+) -> Path:
+    """Strict checkpoint-to-TZA adapter used by the native Tauray runtime."""
+
+    # Local imports avoid making safe checkpoint support a base dependency.
+    from .io import load_checkpoint
+    from .train import build_model, validate_checkpoint_model_config
+
+    source = Path(checkpoint).resolve()
+    state, metadata = load_checkpoint(source)
+    tagged = metadata.get("model_id")
+    selected = model_id or tagged
+    if not isinstance(selected, str) or selected not in MODEL_IDS:
+        raise PipelineError(
+            "checkpoint must declare a registered model_id or receive one explicitly"
+        )
+    if tagged is not None and tagged != selected:
+        raise PipelineError(
+            f"checkpoint is tagged {tagged!r}, not requested {selected!r}"
+        )
+    _, model_config = build_model(selected)
+    validate_checkpoint_model_config(
+        selected,
+        metadata,
+        model_config,
+        operation="native TZA export",
+    )
+    record = export_mono_state_tza(state, destination, model_id=selected)
+    record["checkpoint"] = {
+        "path": str(source),
+        "bytes": source.stat().st_size,
+        "sha256": sha256_file(source),
+    }
+    target = Path(destination).resolve()
+    write_json(target.with_suffix(target.suffix + ".json"), record)
+    return target
 
 
 def _official_specs() -> "OrderedDict[str, TensorSpec]":
@@ -741,6 +886,7 @@ def apply_official_mono_weights(
 __all__ = [
     "DEFAULT_LOCAL_PATH",
     "INITIALIZATION_SCHEMA",
+    "NATIVE_WEIGHT_EXPORT_SCHEMA",
     "OFFICIAL_TENSOR_SPECS",
     "OFFICIAL_LICENSE_URL",
     "OFFICIAL_WEIGHT_FILENAME",
@@ -754,6 +900,8 @@ __all__ = [
     "TensorSpec",
     "WEIGHT_PATH_ENV",
     "apply_official_mono_weights",
+    "export_checkpoint_mono_tza",
+    "export_mono_state_tza",
     "official_initialization_identity",
     "resolve_official_weight_path",
     "validate_official_weight_archive",

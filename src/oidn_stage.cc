@@ -21,11 +21,14 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <functional>
+#include <limits>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -39,6 +42,8 @@ using namespace tr;
 
 constexpr size_t OIDN_AOV_COUNT = 3;
 constexpr size_t OIDN_PIXEL_STRIDE = sizeof(vec4);
+constexpr size_t OIDN_TZA_HEADER_SIZE = 12;
+constexpr size_t OIDN_MAX_CUSTOM_WEIGHTS_SIZE = 64 * 1024 * 1024;
 
 struct oidn_push_constants
 {
@@ -107,6 +112,42 @@ const char* quality_name(oidn_stage::quality value)
     case oidn_stage::quality::HIGH: return "high";
     }
     return "balanced";
+}
+
+std::vector<char> load_oidn_weights(const std::string& path)
+{
+    if(path.empty()) return {};
+
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    if(!input)
+        throw std::runtime_error(
+            "Unable to open OIDN custom weights: " + path
+        );
+
+    const std::streampos end = input.tellg();
+    if(end < 0)
+        throw std::runtime_error(
+            "Unable to determine OIDN custom weights size: " + path
+        );
+    const auto byte_size = static_cast<unsigned long long>(end);
+    if(byte_size < OIDN_TZA_HEADER_SIZE)
+        throw std::runtime_error(
+            "OIDN custom weights are shorter than the TZA header: " + path
+        );
+    if(byte_size > OIDN_MAX_CUSTOM_WEIGHTS_SIZE ||
+       byte_size > std::numeric_limits<size_t>::max())
+        throw std::runtime_error(
+            "OIDN custom weights exceed the 64 MiB safety limit: " + path
+        );
+
+    std::vector<char> result(static_cast<size_t>(byte_size));
+    input.seekg(0, std::ios::beg);
+    if(!input.read(result.data(), std::streamsize(result.size())))
+        throw std::runtime_error(
+            "Unable to read all OIDN custom weights: " + path
+        );
+
+    return result;
 }
 
 bool cuda_interop_disabled_by_environment()
@@ -466,8 +507,19 @@ class oidn_stage::shared_device
 public:
     shared_device(device& vulkan_device, const options& opt):
         vulkan_device(&vulkan_device),
-        requested_type(opt.device)
+        requested_type(opt.device),
+        weights_path(opt.weights_path),
+        weights_blob(load_oidn_weights(opt.weights_path))
     {
+        if(!weights_blob.empty())
+            TR_LOG(
+                "Loaded OIDN custom weights once for shared device: ",
+                weights_path,
+                " (",
+                weights_blob.size(),
+                " bytes)"
+            );
+
         if(requested_type == device_type::CPU)
         {
             initialize_cpu();
@@ -680,6 +732,8 @@ private:
     bool cuda_backend = false;
     bool execution_started = false;
     size_t device_generation = 0;
+    std::string weights_path;
+    std::vector<char> weights_blob;
     std::mutex error_mutex;
     std::string callback_error;
 };
@@ -717,6 +771,10 @@ struct oidn_stage::impl
     {
         if(!this->shared)
             throw std::runtime_error("OIDN stage received no shared device.");
+        if(opt.weights_path != this->shared->weights_path)
+            throw std::runtime_error(
+                "OIDN stage custom weights do not match its shared device."
+            );
         if(!features.color || !features.albedo || !features.normal ||
            !features.depth)
             throw std::runtime_error(
@@ -897,6 +955,16 @@ struct oidn_stage::impl
         filter.set("hdr", true);
         filter.set("cleanAux", true);
         filter.set("quality", to_oidn_quality(opt.filter_quality));
+        if(!shared->weights_blob.empty())
+        {
+            filter.setData(
+                "weights",
+                shared->weights_blob.data(),
+                shared->weights_blob.size()
+            );
+            filter.set("inputScale", 1.0f);
+            shared->require_success("OIDN custom weights assignment");
+        }
         filter.commit();
         shared->require_success("OIDN RT filter commit");
     }

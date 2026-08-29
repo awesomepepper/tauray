@@ -1117,6 +1117,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                         oidn_opt.filter_quality = oidn_stage::quality::HIGH;
                         break;
                     }
+                    oidn_opt.weights_path = opt.oidn.weights;
                     re_opt.oidn_options = oidn_opt;
 #else
                     throw std::runtime_error(
