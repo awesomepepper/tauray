@@ -253,6 +253,26 @@ python tools/run_stereo_oidn_c1_overfit.py all --model-id centered-trunk-h4-h2-c
 python tools/report_stereo_oidn_seven_overfit.py all --root G:\stereo-oidn-kitchen-720p-h4-h2-compact-overfit --include-c1 --include-h4-h2-compact
 ```
 
+The native-inference benchmark compares eager FP32, native FP32, and native
+FP16 H4→H2-C in three-way rotating rounds. Inputs are already resident on the
+GPU; CUDA-event latency covers geometry preparation, input precision and
+layout conversion, network execution, PU decoding, and cropping. Dataset PU
+encoding and auxiliary normalization stay outside the timed region. The JSON
+includes every timed round, per-pair and aggregate statistics, HDR and PU
+parity with a fail-closed quality gate, and the actual custom-kernel load
+status:
+
+```powershell
+python tools/benchmark_stereo_oidn_native.py --dataset <dataset.json> --compact-checkpoint <h4-h2-compact.safetensors> --output <timing.json> --stereo-kernels required
+```
+
+Use `--stereo-kernels disabled` to isolate the fused cuDNN graph while retaining
+the reference PyTorch splat/gather implementation. `auto` falls back when the
+extension cannot be loaded, whereas `required` fails closed so a custom-kernel
+result cannot be mislabeled. The benchmark is intentionally locked to one
+1280x720 stereo pair per call. FP16 activations retain FP32 grids, depths,
+masks, z-buffer accumulation, and small-support center normalization.
+
 Composition checkpoints use the same command and data manifest, for example:
 
 ```powershell
