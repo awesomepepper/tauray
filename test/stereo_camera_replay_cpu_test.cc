@@ -1,6 +1,7 @@
 #define SDL_MAIN_HANDLED
 #include "camera.hh"
 #include "json.hpp"
+#include "math.hh"
 #include "stereo_camera_replay.hh"
 
 #include <cmath>
@@ -109,6 +110,31 @@ void test_raw_projection()
           close(fov_projection[2][0], (right+left)/(right-left)) &&
           close(fov_projection[2][1], (up+down)/(up-down)),
         "four-angle/OpenXR FOV was approximated instead of preserved");
+}
+
+void test_matrix_orientation_is_unit()
+{
+    // Representative converter/replay camera basis with small serialization
+    // and orthogonality error.  Reconstructing a transform from its extracted
+    // orientation must not turn that error into camera scale.
+    tr::mat4 transform(1.0f);
+    transform[0] = tr::vec4(
+        -0.26420921f, 0.07176297f, 0.96179175f, 0.0f
+    );
+    transform[1] = tr::vec4(
+        0.00000003f, 0.99722791f, -0.07440700f, 0.0f
+    );
+    transform[2] = tr::vec4(
+        -0.96446484f, -0.01965898f, -0.26347641f, 0.0f
+    );
+    const tr::quat orientation = tr::get_matrix_orientation(transform);
+    check(close(tr::length(orientation), 1.0f, 1e-6f),
+        "matrix orientation quaternion was not normalized");
+    const tr::mat4 reconstructed = tr::mat4_cast(orientation);
+    check(close(tr::length(tr::vec3(reconstructed[0])), 1.0f, 1e-6f) &&
+          close(tr::length(tr::vec3(reconstructed[1])), 1.0f, 1e-6f) &&
+          close(tr::length(tr::vec3(reconstructed[2])), 1.0f, 1e-6f),
+        "matrix orientation reconstruction introduced camera scale");
 }
 
 void test_replay_parser()
@@ -273,6 +299,7 @@ void test_camera_log_records_per_frame_projection()
 int main()
 {
     test_raw_projection();
+    test_matrix_orientation_is_unit();
     test_replay_parser();
     test_camera_log_records_per_frame_projection();
     if(failures == 0)

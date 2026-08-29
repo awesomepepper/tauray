@@ -211,18 +211,19 @@ def write_prepared_complete(
     command: Sequence[str],
     input_fingerprint: str,
     outputs: Sequence[Path],
+    metadata: Mapping[str, Any] | None = None,
 ) -> None:
-    write_json(
-        complete,
-        {
-            "schema": PREPARED_CACHE_SCHEMA,
-            "kind": kind,
-            "completed_utc": utc_now(),
-            "command_sha256": sha256_json(list(command)),
-            "input_fingerprint": input_fingerprint,
-            "outputs": output_file_records(outputs, directory),
-        },
-    )
+    value = {
+        "schema": PREPARED_CACHE_SCHEMA,
+        "kind": kind,
+        "completed_utc": utc_now(),
+        "command_sha256": sha256_json(list(command)),
+        "input_fingerprint": input_fingerprint,
+        "outputs": output_file_records(outputs, directory),
+    }
+    if metadata:
+        value["metadata"] = dict(metadata)
+    write_json(complete, value)
 
 
 def sequence_files(
@@ -289,6 +290,26 @@ class Experiment:
             raise ExperimentError(
                 "reference_chunk_spp must be a positive divisor of reference_spp"
             )
+        adaptive = self.config.get("adaptive_reference", {})
+        if bool(adaptive.get("enabled", False)):
+            levels = tuple(int(value) for value in adaptive.get("levels", ()))
+            if (
+                not levels
+                or levels[0] != reference_spp
+                or tuple(sorted(set(levels))) != levels
+                or any(value % reference_chunk_spp for value in levels)
+            ):
+                raise ExperimentError(
+                    "adaptive reference levels must be unique, increasing, start "
+                    "at reference_spp, and be divisible by reference_chunk_spp"
+                )
+            minimum_psnr = float(adaptive.get("minimum_psnr_asinh", 50.0))
+            maximum_p99 = float(
+                adaptive.get("maximum_p99_relative_error", 0.02)
+            )
+            pixel_stride = int(adaptive.get("pixel_stride", 16))
+            if minimum_psnr <= 0.0 or maximum_p99 <= 0.0 or pixel_stride < 1:
+                raise ExperimentError("invalid adaptive reference thresholds")
         if not self.exe.is_file():
             raise ExperimentError(f"Tauray executable not found: {self.exe}")
         if not self.metrics_exe.is_file():
@@ -396,7 +417,10 @@ class Experiment:
     def _json_uris(value: object) -> Iterable[str]:
         if isinstance(value, Mapping):
             for key, item in value.items():
-                if key == "uri" and isinstance(item, str):
+                # Converted PBRT glTFs keep infinite-light images in
+                # extras.pbrt.light_sources[].source rather than a glTF URI.
+                # Hash any resolvable source path as part of the scene tree.
+                if key in ("uri", "source") and isinstance(item, str):
                     yield item
                 yield from Experiment._json_uris(item)
         elif isinstance(value, list):
@@ -740,42 +764,23 @@ class Experiment:
         scene: Mapping[str, Any],
         split: int,
         frame: int | None = None,
+        *,
+        reference_spp: int | None = None,
     ) -> None:
         if self.scene_replay_path(scene) is not None and frame is None:
             for replay_frame in range(self.warmup, self.total_frames):
-                self.prepare_reference(scene, split, replay_frame)
+                self.prepare_reference(
+                    scene,
+                    split,
+                    replay_frame,
+                    reference_spp=reference_spp,
+                )
             return
-        directory = self.prepared_dir(scene) / f"reference-{split}"
-        if frame is not None:
-            directory /= f"frame_{frame:06d}"
-        outputs = self.reference_pair(scene, split, frame)
-        complete = directory / "complete.json"
-        prefix = directory / "eye_"
-        seeds = self.config.get("reference_seeds", [900001, 900002])
-        reference_spp = int(self.config["reference_spp"])
-        chunk_spp = int(self.config.get("reference_chunk_spp", reference_spp))
-        chunk_count = reference_spp // chunk_spp
-        common = (
-            self.common_args(scene, 1)
-            if frame is None
-            else self.common_args(scene, 1, replay_frame=frame)
+        spp = int(reference_spp or self.config["reference_spp"])
+        directory, outputs, command = self._reference_job(
+            scene, split, frame, spp
         )
-        command = [
-            str(self.exe),
-            "--preset=reference",
-            f"--samples-per-pixel={chunk_spp}",
-            "--film=point",
-            f"--rng-seed={int(seeds[split])}",
-            f"--headless={prefix}",
-        ] + common
-        if chunk_count > 1:
-            # Accumulate all but the final chunk without presenting or saving
-            # them. Tauray's static headless path preserves this explicitly
-            # requested warmup accumulation and emits only the final total.
-            command[-1:-1] = [
-                f"--warmup-frames={chunk_count - 1}",
-                "--accumulation=on",
-            ]
+        complete = directory / "complete.json"
         input_fingerprint = self.prepared_input_fingerprint(scene)
         if prepared_cache_valid(
             complete,
@@ -804,7 +809,580 @@ class Experiment:
             command=command,
             input_fingerprint=input_fingerprint,
             outputs=outputs,
+            metadata={
+                "reference_spp": spp,
+                "reference_seed_index": split,
+                "construction": "direct",
+                "reference_streams": [
+                    {
+                        "seed": int(
+                            self.config.get(
+                                "reference_seeds", [900001, 900002]
+                            )[split]
+                        ),
+                        "spp": spp,
+                    }
+                ],
+            },
         )
+
+    def _reference_job(
+        self,
+        scene: Mapping[str, Any],
+        split: int,
+        frame: int | None,
+        reference_spp: int,
+    ) -> tuple[Path, list[Path], list[str]]:
+        directory = self.prepared_dir(scene) / f"reference-{split}"
+        if frame is not None:
+            directory /= f"frame_{frame:06d}"
+        outputs = self.reference_pair(scene, split, frame)
+        prefix = directory / "eye_"
+        seeds = self.config.get("reference_seeds", [900001, 900002])
+        if split < 0 or split >= len(seeds):
+            raise ExperimentError(f"missing reference seed index {split}")
+        command = self._reference_command(
+            scene,
+            frame,
+            reference_spp,
+            int(seeds[split]),
+            prefix,
+        )
+        return directory, outputs, command
+
+    def _reference_command(
+        self,
+        scene: Mapping[str, Any],
+        frame: int | None,
+        reference_spp: int,
+        seed: int,
+        prefix: Path,
+    ) -> list[str]:
+        chunk_spp = int(self.config.get("reference_chunk_spp", reference_spp))
+        if reference_spp < 1 or reference_spp % chunk_spp:
+            raise ExperimentError(
+                f"reference SPP {reference_spp} is not divisible by {chunk_spp}"
+            )
+        chunk_count = reference_spp // chunk_spp
+        common = (
+            self.common_args(scene, 1)
+            if frame is None
+            else self.common_args(scene, 1, replay_frame=frame)
+        )
+        command = [
+            str(self.exe),
+            "--preset=reference",
+            f"--samples-per-pixel={chunk_spp}",
+            "--film=point",
+            f"--rng-seed={seed}",
+            f"--headless={prefix}",
+        ] + common
+        if chunk_count > 1:
+            # Accumulate all but the final chunk without presenting or saving
+            # them. Tauray's static headless path preserves this explicitly
+            # requested warmup accumulation and emits only the final total.
+            command[-1:-1] = [
+                f"--warmup-frames={chunk_count - 1}",
+                "--accumulation=on",
+            ]
+        return command
+
+    def _cached_reference_spp(
+        self,
+        scene: Mapping[str, Any],
+        split: int,
+        frame: int | None,
+        levels: Sequence[int],
+    ) -> int | None:
+        directory = self.prepared_dir(scene) / f"reference-{split}"
+        if frame is not None:
+            directory /= f"frame_{frame:06d}"
+        complete = directory / "complete.json"
+        outputs = self.reference_pair(scene, split, frame)
+        input_fingerprint = self.prepared_input_fingerprint(scene)
+        if not complete.is_file():
+            return None
+        try:
+            marker = load_json(complete)
+            spp = int(marker.get("metadata", {}).get("reference_spp", 0))
+            if (
+                marker.get("schema") != PREPARED_CACHE_SCHEMA
+                or marker.get("input_fingerprint") != input_fingerprint
+                or spp not in levels
+            ):
+                return None
+            expected = {
+                path.resolve().relative_to(directory.resolve()).as_posix(): path
+                for path in outputs
+            }
+            records = marker.get("outputs")
+            if not isinstance(records, list):
+                return None
+            indexed = {
+                str(record.get("path")): record
+                for record in records
+                if isinstance(record, Mapping)
+            }
+            if set(indexed) != set(expected):
+                return None
+            for relative, path in expected.items():
+                record = indexed[relative]
+                if (
+                    not path.is_file()
+                    or path.stat().st_size != int(record["size"])
+                    or sha256_file(path) != str(record["sha256"])
+                    or not finite_raw(path, self.width, self.height)
+                ):
+                    return None
+            return spp
+        except (ExperimentError, KeyError, OSError, TypeError, ValueError):
+            return None
+
+    def _supplemental_reference_seed(
+        self,
+        scene: Mapping[str, Any],
+        split: int,
+        frame: int | None,
+        current_spp: int,
+        target_spp: int,
+    ) -> int:
+        base_seed = int(
+            self.config.get("reference_seeds", [900001, 900002])[split]
+        )
+        identity = (
+            f"{self.master_seed}:{scene['name']}:{split}:{frame}:"
+            f"{base_seed}:{current_spp}:{target_spp}"
+        ).encode("utf-8")
+        seed = int.from_bytes(hashlib.sha256(identity).digest()[:4], "little")
+        return seed or 1
+
+    def _prepare_reference_supplement(
+        self,
+        scene: Mapping[str, Any],
+        split: int,
+        frame: int | None,
+        current_spp: int,
+        target_spp: int,
+    ) -> tuple[list[Path], int]:
+        delta_spp = target_spp - current_spp
+        if delta_spp <= 0:
+            raise ExperimentError("reference supplement must add positive SPP")
+        main_directory = self.prepared_dir(scene) / f"reference-{split}"
+        if frame is not None:
+            main_directory /= f"frame_{frame:06d}"
+        directory = (
+            main_directory / "supplements"
+            / f"spp-{current_spp}-to-{target_spp}"
+        )
+        outputs = [directory / f"eye_{eye}_0.raw" for eye in range(2)]
+        seed = self._supplemental_reference_seed(
+            scene, split, frame, current_spp, target_spp
+        )
+        command = self._reference_command(
+            scene, frame, delta_spp, seed, directory / "eye_"
+        )
+        complete = directory / "complete.json"
+        input_fingerprint = self.prepared_input_fingerprint(scene)
+        if prepared_cache_valid(
+            complete,
+            directory=directory,
+            command=command,
+            input_fingerprint=input_fingerprint,
+            outputs=outputs,
+        ) and all(finite_raw(path, self.width, self.height) for path in outputs):
+            return outputs, seed
+        safe_remove_tree(directory, self.root)
+        directory.mkdir(parents=True)
+        self.execute(command, directory / "render.log")
+        if not all(expected_raw(path, self.width, self.height) for path in outputs):
+            raise ExperimentError(
+                f"reference supplement is incomplete: {directory}"
+            )
+        if not all(finite_raw(path, self.width, self.height) for path in outputs):
+            raise ExperimentError(
+                f"reference supplement contains non-finite values: {directory}"
+            )
+        write_prepared_complete(
+            complete,
+            kind="reference-supplement",
+            directory=directory,
+            command=command,
+            input_fingerprint=input_fingerprint,
+            outputs=outputs,
+            metadata={
+                "seed": seed,
+                "spp": delta_spp,
+                "from_spp": current_spp,
+                "to_spp": target_spp,
+            },
+        )
+        return outputs, seed
+
+    @staticmethod
+    def _merge_reference_file(
+        current: Path,
+        supplement: Path,
+        output: Path,
+        current_spp: int,
+        supplement_spp: int,
+    ) -> None:
+        if current.stat().st_size != supplement.stat().st_size:
+            raise ExperimentError(
+                f"reference merge size mismatch: {current}, {supplement}"
+            )
+        total_spp = current_spp + supplement_spp
+        temporary = output.with_name(output.name + ".merge.tmp")
+        with (
+            current.open("rb") as old_source,
+            supplement.open("rb") as new_source,
+            temporary.open("wb") as destination,
+        ):
+            while True:
+                old_bytes = old_source.read(1024 * 1024)
+                new_bytes = new_source.read(1024 * 1024)
+                if not old_bytes and not new_bytes:
+                    break
+                if len(old_bytes) != len(new_bytes) or len(old_bytes) % 4:
+                    raise ExperimentError(
+                        f"reference merge block mismatch: {current}, {supplement}"
+                    )
+                old_values = array.array("f")
+                new_values = array.array("f")
+                old_values.frombytes(old_bytes)
+                new_values.frombytes(new_bytes)
+                if sys.byteorder != "little":
+                    old_values.byteswap()
+                    new_values.byteswap()
+                for index in range(len(old_values)):
+                    old_values[index] = (
+                        old_values[index] * current_spp
+                        + new_values[index] * supplement_spp
+                    ) / total_spp
+                if sys.byteorder != "little":
+                    old_values.byteswap()
+                destination.write(old_values.tobytes())
+        os.replace(temporary, output)
+
+    def _ensure_adaptive_reference_spp(
+        self,
+        scene: Mapping[str, Any],
+        split: int,
+        frame: int | None,
+        target_spp: int,
+        levels: Sequence[int],
+    ) -> None:
+        current_spp = self._cached_reference_spp(
+            scene, split, frame, levels
+        )
+        if current_spp is None:
+            self.prepare_reference(
+                scene, split, frame, reference_spp=int(levels[0])
+            )
+            current_spp = int(levels[0])
+        if current_spp > target_spp:
+            return
+        while current_spp < target_spp:
+            level_index = levels.index(current_spp)
+            next_spp = int(levels[level_index + 1])
+            if next_spp > target_spp:
+                raise ExperimentError(
+                    f"target reference SPP is not an adaptive level: {target_spp}"
+                )
+            main_directory = self.prepared_dir(scene) / f"reference-{split}"
+            if frame is not None:
+                main_directory /= f"frame_{frame:06d}"
+            main_outputs = self.reference_pair(scene, split, frame)
+            old_marker = load_json(main_directory / "complete.json")
+            old_streams = list(
+                old_marker.get("metadata", {}).get("reference_streams", [])
+            )
+            supplement_outputs, supplement_seed = (
+                self._prepare_reference_supplement(
+                    scene, split, frame, current_spp, next_spp
+                )
+            )
+            supplement_spp = next_spp - current_spp
+            temporary_outputs = [
+                path.with_name(path.name + ".next") for path in main_outputs
+            ]
+            for current, supplement, temporary in zip(
+                main_outputs, supplement_outputs, temporary_outputs
+            ):
+                self._merge_reference_file(
+                    current,
+                    supplement,
+                    temporary,
+                    current_spp,
+                    supplement_spp,
+                )
+            for temporary, output in zip(temporary_outputs, main_outputs):
+                os.replace(temporary, output)
+            composition = [
+                "weighted-independent-reference-merge",
+                str(scene["name"]),
+                str(split),
+                str(frame),
+                str(current_spp),
+                str(next_spp),
+                str(supplement_seed),
+            ]
+            write_prepared_complete(
+                main_directory / "complete.json",
+                kind=f"reference-{split}" +
+                    (f"-frame-{frame}" if frame is not None else ""),
+                directory=main_directory,
+                command=composition,
+                input_fingerprint=self.prepared_input_fingerprint(scene),
+                outputs=main_outputs,
+                metadata={
+                    "reference_spp": next_spp,
+                    "reference_seed_index": split,
+                    "construction": "weighted_independent_chunks",
+                    "reference_streams": [
+                        *old_streams,
+                        {"seed": supplement_seed, "spp": supplement_spp},
+                    ],
+                },
+            )
+            supplement_root = main_directory / "supplements"
+            safe_remove_tree(supplement_root, self.root)
+            current_spp = next_spp
+
+    @staticmethod
+    def _load_raw_floats(path: Path) -> array.array:
+        values = array.array("f")
+        try:
+            with path.open("rb") as source:
+                values.frombytes(source.read())
+        except (OSError, ValueError) as error:
+            raise ExperimentError(f"cannot read reference RAW {path}: {error}") from error
+        if sys.byteorder != "little":
+            values.byteswap()
+        return values
+
+    @staticmethod
+    def _percentile(sorted_values: Sequence[float], fraction: float) -> float:
+        if not sorted_values:
+            raise ExperimentError("cannot compute a percentile of no values")
+        position = min(max(fraction, 0.0), 1.0) * (len(sorted_values) - 1)
+        lower = int(math.floor(position))
+        upper = int(math.ceil(position))
+        if lower == upper:
+            return float(sorted_values[lower])
+        weight = position - lower
+        return (
+            float(sorted_values[lower]) * (1.0 - weight)
+            + float(sorted_values[upper]) * weight
+        )
+
+    def _reference_disagreement(
+        self,
+        scene: Mapping[str, Any],
+        frame: int | None,
+        reference_spp: int,
+    ) -> dict[str, Any]:
+        adaptive = self.config["adaptive_reference"]
+        stride = int(adaptive.get("pixel_stride", 16))
+        mean_luminance: list[float] = []
+        seed_luminance: list[tuple[float, float]] = []
+        expected_values = self.width * self.height * 4
+        for eye in range(2):
+            first = self._load_raw_floats(
+                self.reference_pair(scene, 0, frame)[eye]
+            )
+            second = self._load_raw_floats(
+                self.reference_pair(scene, 1, frame)[eye]
+            )
+            if len(first) != expected_values or len(second) != expected_values:
+                raise ExperimentError(
+                    f"reference RAW size changed during audit: {scene['name']}"
+                )
+            for pixel in range(0, self.width * self.height, stride):
+                offset = pixel * 4
+                y0 = (
+                    0.2126 * float(first[offset])
+                    + 0.7152 * float(first[offset + 1])
+                    + 0.0722 * float(first[offset + 2])
+                )
+                y1 = (
+                    0.2126 * float(second[offset])
+                    + 0.7152 * float(second[offset + 1])
+                    + 0.0722 * float(second[offset + 2])
+                )
+                if not math.isfinite(y0) or not math.isfinite(y1):
+                    raise ExperimentError(
+                        f"non-finite reference luminance: {scene['name']}"
+                    )
+                seed_luminance.append((y0, y1))
+                mean_luminance.append(0.5 * (y0 + y1))
+        positive = sorted(value for value in mean_luminance if value > 0.0)
+        scale = (
+            max(self._percentile(positive, 0.5), 1.0e-6)
+            if positive else 1.0e-6
+        )
+        transformed_mean: list[float] = []
+        absolute_half_error: list[float] = []
+        squared_error = 0.0
+        for y0, y1 in seed_luminance:
+            t0 = math.asinh(y0 / scale)
+            t1 = math.asinh(y1 / scale)
+            transformed_mean.append(0.5 * (t0 + t1))
+            error = 0.5 * (t0 - t1)
+            absolute_half_error.append(abs(error))
+            squared_error += error * error
+        transformed_mean.sort()
+        absolute_half_error.sort()
+        robust_range = max(
+            self._percentile(transformed_mean, 0.999)
+            - self._percentile(transformed_mean, 0.001),
+            1.0e-6,
+        )
+        rmse = math.sqrt(squared_error / len(seed_luminance))
+        psnr = (
+            20.0 * math.log10(robust_range / rmse)
+            if rmse > 0.0 else 300.0
+        )
+        p99 = self._percentile(absolute_half_error, 0.99)
+        relative_p99 = p99 / robust_range
+        minimum_psnr = float(adaptive.get("minimum_psnr_asinh", 50.0))
+        maximum_p99 = float(
+            adaptive.get("maximum_p99_relative_error", 0.02)
+        )
+        return {
+            "reference_spp_per_seed": reference_spp,
+            "sampled_pixel_count": len(seed_luminance),
+            "asinh_scale": scale,
+            "asinh_robust_range_p001_p999": robust_range,
+            "estimated_mean_rmse_asinh": rmse,
+            "estimated_mean_psnr_asinh": psnr,
+            "p99_absolute_half_difference_asinh": p99,
+            "p99_relative_half_difference": relative_p99,
+            "thresholds": {
+                "minimum_psnr_asinh": minimum_psnr,
+                "maximum_p99_relative_error": maximum_p99,
+            },
+            "passed": psnr >= minimum_psnr and relative_p99 <= maximum_p99,
+        }
+
+    def _adaptive_reference_frames(
+        self, scene: Mapping[str, Any]
+    ) -> list[int | None]:
+        if self.scene_replay_path(scene) is None:
+            return [None]
+        return list(range(self.warmup, self.total_frames))
+
+    def prepare_adaptive_references(self) -> None:
+        adaptive = self.config["adaptive_reference"]
+        levels = tuple(int(value) for value in adaptive["levels"])
+        if self.dry_run:
+            for scene in self.config["scenes"]:
+                print(
+                    f"Planning base references for {scene['name']} ...",
+                    flush=True,
+                )
+                for frame in self._adaptive_reference_frames(scene):
+                    for split in range(2):
+                        self.prepare_reference(
+                            scene, split, frame, reference_spp=levels[0]
+                        )
+            return
+        report_path = self.root / "adaptive_reference_report.json"
+        report: dict[str, Any] = {
+            "schema": "tauray.stereo-oidn.adaptive-reference.v1",
+            "profile": {
+                "path": str(self.profile_path),
+                "sha256": sha256_file(self.profile_path),
+            },
+            "tauray": {"path": str(self.exe), "sha256": sha256_file(self.exe)},
+            "policy": {
+                "levels": list(levels),
+                "minimum_psnr_asinh": float(
+                    adaptive.get("minimum_psnr_asinh", 50.0)
+                ),
+                "maximum_p99_relative_error": float(
+                    adaptive.get("maximum_p99_relative_error", 0.02)
+                ),
+                "pixel_stride": int(adaptive.get("pixel_stride", 16)),
+                "decision_source": "independent_reference_seed_disagreement",
+                "model_outputs_used": False,
+                "refinement": "weighted_independent_supplemental_chunks",
+                "lower_spp_samples_reused": True,
+            },
+            "states": [],
+        }
+        for scene in self.config["scenes"]:
+            print(f"Preparing adaptive references for {scene['name']} ...", flush=True)
+            for frame in self._adaptive_reference_frames(scene):
+                cached = [
+                    self._cached_reference_spp(scene, split, frame, levels)
+                    for split in range(2)
+                ]
+                current_spp = max(
+                    [levels[0], *(value for value in cached if value is not None)]
+                )
+                for split in range(2):
+                    self._ensure_adaptive_reference_spp(
+                        scene, split, frame, current_spp, levels
+                    )
+                audits = [
+                    self._reference_disagreement(scene, frame, current_spp)
+                ]
+                while not audits[-1]["passed"] and current_spp != levels[-1]:
+                    current_spp = levels[levels.index(current_spp) + 1]
+                    for split in range(2):
+                        self._ensure_adaptive_reference_spp(
+                            scene, split, frame, current_spp, levels
+                        )
+                    audits.append(
+                        self._reference_disagreement(scene, frame, current_spp)
+                    )
+                branches = []
+                for split in range(2):
+                    branch_directory = (
+                        self.prepared_dir(scene) / f"reference-{split}"
+                    )
+                    if frame is not None:
+                        branch_directory /= f"frame_{frame:06d}"
+                    metadata = load_json(
+                        branch_directory / "complete.json"
+                    ).get("metadata", {})
+                    branches.append(
+                        {
+                            "reference_seed_index": split,
+                            "construction": metadata.get("construction"),
+                            "streams": metadata.get("reference_streams", []),
+                        }
+                    )
+                report["states"].append(
+                    {
+                        "scene": str(scene["name"]),
+                        "scene_family": str(
+                            scene.get("scene_family", scene["name"])
+                        ),
+                        "pose_id": scene.get("pose_id"),
+                        "frame": frame,
+                        "final_spp_per_seed": current_spp,
+                        "passed": bool(audits[-1]["passed"]),
+                        "exhausted_maximum": (
+                            current_spp == levels[-1] and not audits[-1]["passed"]
+                        ),
+                        "reference_branches": branches,
+                        "audits": audits,
+                    }
+                )
+                report["updated_utc"] = utc_now()
+                write_json(report_path, report)
+        report["complete"] = True
+        report["completed_utc"] = utc_now()
+        report["state_count"] = len(report["states"])
+        report["counts_by_final_spp"] = {
+            str(level): sum(
+                int(state["final_spp_per_seed"]) == level
+                for state in report["states"]
+            )
+            for level in levels
+        }
+        write_json(report_path, report)
 
     def aov_pair(self, scene: Mapping[str, Any], name: str) -> list[Path]:
         directory = self.prepared_dir(scene) / "aov" / name
@@ -920,6 +1498,9 @@ class Experiment:
     def prepare_references(self) -> None:
         """Prepare only high-SPP targets needed by synchronous OIDN capture."""
         self.initialize_manifest()
+        if bool(self.config.get("adaptive_reference", {}).get("enabled", False)):
+            self.prepare_adaptive_references()
+            return
         for scene in self.config["scenes"]:
             print(f"Preparing references for {scene['name']} ...", flush=True)
             for split in range(2):

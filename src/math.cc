@@ -43,12 +43,16 @@ glm::vec3 get_matrix_scaling(const glm::mat4& transform)
 
 glm::quat get_matrix_orientation(const glm::mat4& transform)
 {
-    return glm::quat(glm::mat4(
+    // A quaternion represents rotation only and must be unit length.  Even an
+    // otherwise rigid replay matrix acquires small float error when serialized
+    // to JSON; normalizing here prevents that error from reappearing as camera
+    // scale when the transform is composed again.
+    return glm::normalize(glm::quat(glm::mat4(
         glm::normalize(transform[0]),
         glm::normalize(transform[1]),
         glm::normalize(transform[2]),
         glm::vec4(0,0,0,1)
-    ));
+    )));
 }
 
 glm::quat rotate_towards(

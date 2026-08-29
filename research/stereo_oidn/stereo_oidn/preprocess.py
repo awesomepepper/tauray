@@ -1223,6 +1223,7 @@ def preprocess_capture(
                     "pose_id",
                     "data_tier",
                     "rig_profile_id",
+                    "reference_spp",
                 ):
                     if field in sample:
                         record[field] = sample[field]
@@ -1280,6 +1281,17 @@ def preprocess_capture(
         "capture_manifest": file_record(capture_path),
         "dimensions": {"width": width, "height": height},
         "reference_spp": int(capture["reference_spp"]),
+        "reference_policy": capture.get(
+            "reference_policy",
+            {
+                "levels": [int(capture["reference_spp"])],
+                "decision_source": "fixed",
+                "model_outputs_used": False,
+            },
+        ),
+        "adaptive_reference_report": capture.get(
+            "adaptive_reference_report"
+        ),
         "reuse_modes": list(reuse_modes),
         "capture_mode": "synchronous_stage" if synchronous else "legacy_prepared_aov",
         "geometry_contract": {

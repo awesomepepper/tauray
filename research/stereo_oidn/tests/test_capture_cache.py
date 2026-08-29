@@ -127,6 +127,111 @@ def test_reference_chunking_accumulates_and_rejects_nonfinite_cache(
     assert all(runner.finite_raw(path, 2, 2) for path in outputs)
 
 
+def test_adaptive_reference_audit_uses_only_independent_seed_disagreement(
+    tmp_path: Path,
+) -> None:
+    experiment = runner.Experiment.__new__(runner.Experiment)
+    experiment.root = tmp_path / "experiment"
+    experiment.width = 2
+    experiment.height = 2
+    experiment.config = {
+        "adaptive_reference": {
+            "minimum_psnr_asinh": 40.0,
+            "maximum_p99_relative_error": 0.05,
+            "pixel_stride": 1,
+        }
+    }
+    scene = {"name": "scene"}
+
+    def write_split(split: int, multiplier: float) -> None:
+        luminance = [0.5, 1.0, 2.0, 4.0]
+        for eye, output in enumerate(experiment.reference_pair(scene, split)):
+            output.parent.mkdir(parents=True, exist_ok=True)
+            values = []
+            for value in luminance:
+                channel = value * multiplier * (1.0 + eye * 0.1)
+                values.extend((channel, channel, channel, 1.0))
+            output.write_bytes(struct.pack("<16f", *values))
+
+    write_split(0, 1.0)
+    write_split(1, 1.0001)
+    quiet = experiment._reference_disagreement(scene, None, 4096)
+    assert quiet["passed"] is True
+    assert quiet["reference_spp_per_seed"] == 4096
+
+    write_split(1, 2.0)
+    noisy = experiment._reference_disagreement(scene, None, 4096)
+    assert noisy["passed"] is False
+    assert noisy["estimated_mean_psnr_asinh"] < quiet[
+        "estimated_mean_psnr_asinh"
+    ]
+
+
+def test_adaptive_reference_refinement_reuses_lower_spp_samples(
+    tmp_path: Path,
+) -> None:
+    experiment = runner.Experiment.__new__(runner.Experiment)
+    experiment.root = tmp_path / "experiment"
+    experiment.width = 2
+    experiment.height = 2
+    experiment.exe = tmp_path / "tauray.exe"
+    experiment.dry_run = False
+    experiment.master_seed = 31
+    experiment.config = {
+        "reference_spp": 4,
+        "reference_chunk_spp": 2,
+        "reference_seeds": [11, 13],
+    }
+    experiment.common_args = lambda scene, frames: [
+        "--accumulation=off",
+        "scene.gltf",
+    ]
+    experiment.prepared_input_fingerprint = lambda scene: "reference-inputs"
+    commands: list[list[str]] = []
+
+    def simulate_reference(command: list[str], log: Path) -> None:
+        commands.append(command)
+        prefix = Path(
+            next(
+                value.split("=", 1)[1]
+                for value in command
+                if value.startswith("--headless=")
+            )
+        )
+        if "spp-4-to-8" in str(prefix):
+            value = 3.0
+        elif "spp-8-to-16" in str(prefix):
+            value = 5.0
+        else:
+            value = 1.0
+        for eye in range(2):
+            output = Path(f"{prefix}{eye}_0.raw")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(struct.pack("<16f", *([value] * 16)))
+
+    experiment.execute = simulate_reference
+    scene = {"name": "scene"}
+    levels = (4, 8, 16)
+
+    experiment._ensure_adaptive_reference_spp(scene, 0, None, 8, levels)
+    outputs = experiment.reference_pair(scene, 0)
+    assert struct.unpack("<f", outputs[0].read_bytes()[:4])[0] == pytest.approx(2.0)
+    assert experiment._cached_reference_spp(scene, 0, None, levels) == 8
+    marker = runner.load_json(outputs[0].parent / "complete.json")
+    assert [stream["spp"] for stream in marker["metadata"]["reference_streams"]] == [
+        4,
+        4,
+    ]
+
+    experiment._ensure_adaptive_reference_spp(scene, 0, None, 16, levels)
+    assert struct.unpack("<f", outputs[0].read_bytes()[:4])[0] == pytest.approx(3.5)
+    assert experiment._cached_reference_spp(scene, 0, None, levels) == 16
+    assert len(commands) == 3
+
+    experiment._ensure_adaptive_reference_spp(scene, 0, None, 16, levels)
+    assert len(commands) == 3
+
+
 def test_center_aov_single_camera_prefix_matches_manifest_output(tmp_path: Path) -> None:
     experiment = runner.Experiment.__new__(runner.Experiment)
     experiment.root = tmp_path / "experiment"
@@ -181,9 +286,11 @@ def test_root_fingerprint_tracks_gltf_tree_and_explicit_resources(
     buffer = assets / "mesh.bin"
     texture = assets / "base.png"
     environment = assets / "light.hdr"
+    metadata_environment = assets / "metadata-light.pfm"
     buffer.write_bytes(b"mesh-a")
     texture.write_bytes(b"image-a")
     environment.write_bytes(b"light-a")
+    metadata_environment.write_bytes(b"metadata-light-a")
     scene = assets / "scene.gltf"
     scene.write_text(
         json.dumps(
@@ -191,6 +298,16 @@ def test_root_fingerprint_tracks_gltf_tree_and_explicit_resources(
                 "asset": {"version": "2.0"},
                 "buffers": [{"uri": "mesh.bin", "byteLength": 6}],
                 "images": [{"uri": "base.png"}],
+                "extras": {
+                    "pbrt": {
+                        "light_sources": [
+                            {
+                                "pbrt": "infinite",
+                                "source": "metadata-light.pfm",
+                            }
+                        ]
+                    }
+                },
             }
         ),
         encoding="utf-8",
@@ -238,6 +355,7 @@ def test_root_fingerprint_tracks_gltf_tree_and_explicit_resources(
     }
     assert str(buffer.resolve()) in tree_paths
     assert str(texture.resolve()) in tree_paths
+    assert str(metadata_environment.resolve()) in tree_paths
     assert str(environment.resolve()) in explicit_paths
 
     buffer.write_bytes(b"mesh-b")  # same size must still invalidate the run root

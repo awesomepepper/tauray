@@ -25,15 +25,30 @@ Matrix = list[list[float]]
 
 SCENES: tuple[dict[str, Any], ...] = (
     {"name": "bathroom", "split": "train", "focus_world": 2.5},
-    {"name": "breakfast-room", "split": "train", "focus_world": 9.0},
-    {"name": "classroom", "split": "train", "focus_world": 6.0},
+    {
+        "name": "breakfast-room",
+        "split": "train",
+        "focus_world": 9.0,
+        "pbrt_metadata_lights": True,
+    },
+    {
+        "name": "classroom",
+        "split": "train",
+        "focus_world": 6.0,
+        "pbrt_metadata_lights": True,
+    },
     {"name": "living-room-2", "split": "train", "focus_world": 4.8},
     {"name": "modern-hall", "split": "train", "focus_world": 5.8},
     {"name": "staircase", "split": "train", "focus_world": 4.5},
     {"name": "veach-ajar", "split": "validation", "focus_world": 7.1},
     {"name": "coffee-maker", "split": "validation", "focus_world": 1.1},
     {"name": "bathroom2", "split": "test", "focus_world": 48.5},
-    {"name": "living-room", "split": "test", "focus_world": 5.0},
+    {
+        "name": "living-room",
+        "split": "test",
+        "focus_world": 5.0,
+        "pbrt_metadata_lights": True,
+    },
     {"name": "kitchen", "split": "test", "focus_world": 5.8},
 )
 
@@ -65,12 +80,18 @@ class PoseSpec:
 
 POSES: tuple[PoseSpec, ...] = (
     PoseSpec(),
-    PoseSpec(x_m=-0.060, yaw=-2.0),
+    # Keep the negative lateral probe conservative.  The authored
+    # living-room camera is close to a thin lighting/geometry boundary and a
+    # 6 cm shift can place only the left eye across it.
+    PoseSpec(x_m=-0.025, yaw=-2.0),
     PoseSpec(x_m=0.060, yaw=2.0),
     PoseSpec(y_m=0.040, pitch=-1.5),
     PoseSpec(y_m=-0.040, pitch=1.5),
     PoseSpec(z_m=-0.080),
-    PoseSpec(z_m=0.060),
+    # Do not move behind the source camera: several research scenes place the
+    # authored camera directly against a wall.  A second forward offset keeps
+    # the pose physical while still varying depth from p05.
+    PoseSpec(z_m=-0.040),
     PoseSpec(yaw=-8.0),
     PoseSpec(yaw=8.0),
     PoseSpec(pitch=-5.0),
@@ -192,6 +213,53 @@ def rigid_inverse(value: Matrix) -> Matrix:
     return result
 
 
+def rigidize_camera_world(value: Matrix) -> Matrix:
+    """Strip exporter scale/shear noise while preserving camera pose.
+
+    Several PBRT-to-glTF camera matrices are only approximately orthonormal.
+    Tauray correctly requires unit-scale stereo cameras, so replays must carry
+    a genuine rigid transform rather than the converter's numerical residue.
+    """
+
+    def column(index: int) -> list[float]:
+        return [float(value[row][index]) for row in range(3)]
+
+    def dot(first: Sequence[float], second: Sequence[float]) -> float:
+        return sum(a * b for a, b in zip(first, second))
+
+    def normalize(vector: Sequence[float]) -> list[float]:
+        length = math.sqrt(dot(vector, vector))
+        if not math.isfinite(length) or length <= 1.0e-12:
+            raise ValueError("camera basis contains a zero or non-finite axis")
+        return [component / length for component in vector]
+
+    x_axis = normalize(column(0))
+    source_y = column(1)
+    y_axis = normalize(
+        [
+            source_y[index] - dot(source_y, x_axis) * x_axis[index]
+            for index in range(3)
+        ]
+    )
+    z_axis = normalize(
+        [
+            x_axis[1] * y_axis[2] - x_axis[2] * y_axis[1],
+            x_axis[2] * y_axis[0] - x_axis[0] * y_axis[2],
+            x_axis[0] * y_axis[1] - x_axis[1] * y_axis[0],
+        ]
+    )
+    if dot(z_axis, column(2)) <= 0.0:
+        raise ValueError("camera basis is reflected or left-handed")
+
+    result = identity()
+    for axis, basis in enumerate((x_axis, y_axis, z_axis)):
+        for row in range(3):
+            result[row][axis] = basis[row]
+    for row in range(3):
+        result[row][3] = float(value[row][3])
+    return result
+
+
 def node_matrix(node: dict[str, Any]) -> Matrix:
     if "matrix" in node:
         return from_column_major(node["matrix"])
@@ -234,7 +302,7 @@ def camera_world_matrix(document: dict[str, Any]) -> tuple[int, Matrix]:
     world = identity()
     for index in reversed(chain):
         world = multiply(world, node_matrix(document["nodes"][index]))
-    return camera_index, world
+    return camera_index, rigidize_camera_world(world)
 
 
 def projection(
@@ -387,7 +455,12 @@ def profile(
     reference_spp: int,
     reference_chunk_spp: int,
     seeds: list[int],
+    adaptive_reference: bool,
 ) -> dict[str, Any]:
+    adaptive_levels = [
+        reference_spp,
+        *(value for value in (8192, 16384) if value > reference_spp),
+    ]
     return {
         "name": name,
         "scene_root": str(scene_root),
@@ -403,6 +476,13 @@ def profile(
         "reference_spp": reference_spp,
         "reference_chunk_spp": reference_chunk_spp,
         "reference_seeds": [940001, 940002],
+        "adaptive_reference": {
+            "enabled": adaptive_reference,
+            "levels": adaptive_levels,
+            "minimum_psnr_asinh": 50.0,
+            "maximum_p99_relative_error": 0.02,
+            "pixel_stride": 16,
+        },
         "capture_algorithms": ["C"],
         "capture_headless_outputs": False,
         "capture_status_outputs": False,
@@ -476,6 +556,9 @@ def main() -> None:
                 "base_camera_world": to_column_major(base_world),
                 "focus_distance_world": scene["focus_world"],
                 "units_per_meter": float(scene["focus_world"]) / 4.5,
+                "pbrt_metadata_lights_restored": bool(
+                    scene.get("pbrt_metadata_lights", False)
+                ),
             }
         )
         for pose_index in range(len(POSES)):
@@ -513,7 +596,10 @@ def main() -> None:
                     "path": str(source),
                     "stereo_camera_replay": str(replay_path),
                     "reference_distance_world": scene["focus_world"],
-                    "arguments": [],
+                    "arguments": (
+                        ["--gltf-pbrt-metadata-lights=on"]
+                        if scene.get("pbrt_metadata_lights") else []
+                    ),
                 }
             )
 
@@ -529,6 +615,7 @@ def main() -> None:
         reference_spp=args.reference_spp,
         reference_chunk_spp=args.reference_chunk_spp,
         seeds=[330001, 330002],
+        adaptive_reference=True,
     )
     renderer_path = root / "config" / "renderer.json"
     write_json(renderer_path, renderer)
@@ -546,6 +633,7 @@ def main() -> None:
         reference_spp=1,
         reference_chunk_spp=1,
         seeds=[339999],
+        adaptive_reference=False,
     )
     preflight_path = root / "config" / "renderer-preflight.json"
     write_json(preflight_path, preflight)
@@ -562,6 +650,12 @@ def main() -> None:
             "initial_spp_per_seed": args.reference_spp,
             "escalation_spp": [8192, 16384],
             "decision_source": "reference-seed disagreement only",
+            "minimum_psnr_asinh": 50.0,
+            "maximum_p99_relative_error": 0.02,
+            "pixel_stride": 16,
+            "model_outputs_used": False,
+            "refinement": "weighted independent supplemental chunks",
+            "lower_spp_samples_reused": True,
         },
         "scenes": scene_records,
         "poses_meters": [pose.__dict__ for pose in POSES],

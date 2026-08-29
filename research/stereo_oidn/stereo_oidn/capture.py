@@ -191,6 +191,43 @@ def discover_capture(
     unsupported = [name for name in algorithms if name not in CAPTURE_ALGORITHMS]
     if unsupported:
         raise PipelineError(f"unsupported stereo OIDN capture algorithms: {unsupported}")
+    adaptive_enabled = bool(
+        profile.get("adaptive_reference", {}).get("enabled", False)
+    )
+    adaptive_report_path = root / "adaptive_reference_report.json"
+    adaptive_report: dict[str, Any] | None = None
+    reference_spp_by_state: dict[tuple[str, int | None], int] = {}
+    if adaptive_enabled and not planned:
+        adaptive_report = read_json(adaptive_report_path)
+        if (
+            adaptive_report.get("schema")
+            != "tauray.stereo-oidn.adaptive-reference.v1"
+            or not adaptive_report.get("complete")
+        ):
+            raise PipelineError(
+                f"adaptive reference report is incomplete: {adaptive_report_path}"
+            )
+        for state in adaptive_report.get("states", []):
+            key = (
+                str(state["scene"]),
+                int(state["frame"]) if state.get("frame") is not None else None,
+            )
+            if key in reference_spp_by_state:
+                raise PipelineError(f"duplicate adaptive reference state: {key}")
+            reference_spp_by_state[key] = int(state["final_spp_per_seed"])
+        expected_reference_states = {
+            (str(scene["name"]), frame)
+            for scene in profile["scenes"]
+            for frame in (
+                range(warmup, total)
+                if scene.get("stereo_camera_replay") is not None
+                else (None,)
+            )
+        }
+        if set(reference_spp_by_state) != expected_reference_states:
+            raise PipelineError(
+                "adaptive reference report does not cover every captured state"
+            )
 
     synchronous_manifests: dict[tuple[str, int, str], tuple[Path, dict[str, Any]]] = {}
     if not planned:
@@ -399,6 +436,21 @@ def discover_capture(
                     for frame in range(warmup, total)
                     if (scene_name, frame) in references_by_scene_frame
                 },
+                "reference_spp": (
+                    reference_spp_by_state.get(
+                        (scene_name, None), int(profile["reference_spp"])
+                    )
+                    if not replay_dataset else None
+                ),
+                "reference_spp_by_frame": (
+                    {
+                        str(frame): reference_spp_by_state.get(
+                            (scene_name, frame), int(profile["reference_spp"])
+                        )
+                        for frame in range(warmup, total)
+                    }
+                    if replay_dataset else {}
+                ),
                 "aovs": aovs,
                 "cameras": cameras,
                 "center_aovs": center_aovs,
@@ -446,6 +498,15 @@ def discover_capture(
                     )
                     if dynamic_references is not None:
                         sample["references"] = dynamic_references
+                    reference_frame = (
+                        frame
+                        if scene.get("stereo_camera_replay") is not None
+                        else None
+                    )
+                    sample["reference_spp"] = reference_spp_by_state.get(
+                        (scene_name, reference_frame),
+                        int(profile["reference_spp"]),
+                    )
                     stage_entry = synchronous_manifests.get(
                         (scene_name, seed, str(algorithm))
                     )
@@ -515,6 +576,19 @@ def discover_capture(
         "experiment_root": str(root),
         "dimensions": {"width": width, "height": height},
         "reference_spp": int(profile["reference_spp"]),
+        "reference_policy": (
+            adaptive_report.get("policy")
+            if adaptive_report is not None
+            else {
+                "levels": [int(profile["reference_spp"])],
+                "decision_source": "fixed",
+                "model_outputs_used": False,
+            }
+        ),
+        "adaptive_reference_report": (
+            file_record(adaptive_report_path)
+            if adaptive_report is not None else None
+        ),
         "reuse_modes": [
             CAPTURE_ALGORITHMS[str(algorithm)] for algorithm in algorithms
         ],
