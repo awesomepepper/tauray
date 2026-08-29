@@ -148,6 +148,13 @@ def test_planned_capture_uses_per_frame_replay_targets(tmp_path: Path) -> None:
                 "warmup_frames": 1,
                 "measurement_frames": 2,
                 "reference_spp": 8,
+                "adaptive_reference": {
+                    "enabled": True,
+                    "levels": [8, 16],
+                    "minimum_psnr_asinh": 47.0,
+                    "maximum_p99_relative_error": 0.03,
+                    "pixel_stride": 4,
+                },
                 "seeds": [23],
                 "capture_algorithms": ["B", "C"],
                 "request_exact_center": True,
@@ -169,6 +176,17 @@ def test_planned_capture_uses_per_frame_replay_targets(tmp_path: Path) -> None:
         planned=True,
     )
     scene = manifest["scenes"][0]
+    assert manifest["reference_policy"] == {
+        "levels": [8, 16],
+        "minimum_psnr_asinh": 47.0,
+        "maximum_p99_relative_error": 0.03,
+        "pixel_stride": 4,
+        "decision_source": "independent_reference_seed_disagreement",
+        "model_outputs_used": False,
+        "refinement": "weighted_independent_supplemental_chunks",
+        "lower_spp_samples_reused": True,
+    }
+    assert manifest["adaptive_reference_report"]["planned"] is True
     assert scene["references"] == []
     assert set(scene["references_by_frame"]) == {"1", "2"}
     assert scene["camera_sequence"]["sha256"]

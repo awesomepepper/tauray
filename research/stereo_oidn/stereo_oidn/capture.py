@@ -196,7 +196,24 @@ def discover_capture(
     )
     adaptive_report_path = root / "adaptive_reference_report.json"
     adaptive_report: dict[str, Any] | None = None
+    planned_adaptive_policy: dict[str, Any] | None = None
     reference_spp_by_state: dict[tuple[str, int | None], int] = {}
+    if adaptive_enabled:
+        adaptive_profile = profile["adaptive_reference"]
+        planned_adaptive_policy = {
+            "levels": [int(value) for value in adaptive_profile["levels"]],
+            "minimum_psnr_asinh": float(
+                adaptive_profile.get("minimum_psnr_asinh", 50.0)
+            ),
+            "maximum_p99_relative_error": float(
+                adaptive_profile.get("maximum_p99_relative_error", 0.02)
+            ),
+            "pixel_stride": int(adaptive_profile.get("pixel_stride", 16)),
+            "decision_source": "independent_reference_seed_disagreement",
+            "model_outputs_used": False,
+            "refinement": "weighted_independent_supplemental_chunks",
+            "lower_spp_samples_reused": True,
+        }
     if adaptive_enabled and not planned:
         adaptive_report = read_json(adaptive_report_path)
         if (
@@ -579,6 +596,8 @@ def discover_capture(
         "reference_policy": (
             adaptive_report.get("policy")
             if adaptive_report is not None
+            else planned_adaptive_policy
+            if planned_adaptive_policy is not None
             else {
                 "levels": [int(profile["reference_spp"])],
                 "decision_source": "fixed",
@@ -587,7 +606,10 @@ def discover_capture(
         ),
         "adaptive_reference_report": (
             file_record(adaptive_report_path)
-            if adaptive_report is not None else None
+            if adaptive_report is not None
+            else _planned_file(adaptive_report_path, True, cache)
+            if planned_adaptive_policy is not None and planned
+            else None
         ),
         "reuse_modes": [
             CAPTURE_ALGORITHMS[str(algorithm)] for algorithm in algorithms
