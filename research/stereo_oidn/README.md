@@ -276,6 +276,7 @@ status:
 
 ```powershell
 python tools/benchmark_stereo_oidn_native.py --dataset <dataset.json> --model-id centered-trunk-h4-h2-splat --checkpoint <h4-h2.safetensors> --output <timing.json> --stereo-kernels required
+python tools/report_stereo_oidn_native_timing.py --ct64 <h4-h2-native-timing.json> --ct16 <h4-h2-compact-native-timing.json> --output <comparison.json>
 ```
 
 Use `--stereo-kernels disabled` to isolate the fused cuDNN graph while retaining

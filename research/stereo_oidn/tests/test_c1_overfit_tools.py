@@ -34,6 +34,9 @@ benchmark = _load("c1_benchmark", "benchmark_stereo_oidn_c1.py")
 fast_benchmark = _load(
     "c1_fast_benchmark", "benchmark_stereo_oidn_h4_fast.py"
 )
+native_timing_report = _load(
+    "native_timing_report", "report_stereo_oidn_native_timing.py"
+)
 
 
 def test_c1_has_a_distinct_deterministic_canonical_warmstart() -> None:
@@ -374,3 +377,52 @@ def test_fast_benchmark_rotates_order_and_reports_stable_statistics() -> None:
     assert result["min_ms"] <= result["median_ms"] <= result["max_ms"]
     assert fast_benchmark.H4_H2_ID in fast_benchmark.MODEL_LABELS
     assert "C_t=64" in fast_benchmark.MODEL_LABELS[fast_benchmark.H4_H2_ID]
+
+
+def _native_timing_fixture(model_id: str, transfer_channels: int) -> dict:
+    variants = {}
+    for index, variant_id in enumerate(native_timing_report.VARIANTS):
+        variants[variant_id] = {
+            "model_id": model_id,
+            "model_config": {"transfer_channels": transfer_channels},
+            "custom_stereo_active": variant_id != native_timing_report.EAGER,
+            "gpu_event": {
+                "median_ms": 30.0 - index * 10.0,
+                "mean_ms": 31.0 - index * 10.0,
+                "p95_ms": 32.0 - index * 10.0,
+                "samples": 12,
+            },
+        }
+    return {
+        "schema": "tauray.stereo-oidn.native-interleaved-benchmark.v1",
+        "custom_stereo_kernels": {
+            "mode": "required",
+            "extension_available": True,
+        },
+        "quality_gate": {"all_pairs_passed": True},
+        "settings": {
+            "warmup_rounds_per_pair": 2,
+            "timed_rounds_per_pair": 6,
+            "stereo_pairs": 2,
+            "samples_per_variant": 12,
+        },
+        "variants": variants,
+    }
+
+
+def test_native_timing_report_requires_active_kernels_and_complete_samples() -> None:
+    report = _native_timing_fixture(
+        "centered-trunk-h4-h2-splat", 64
+    )
+    native_timing_report._validate_report(
+        report,
+        model_id="centered-trunk-h4-h2-splat",
+        transfer_channels=64,
+    )
+    report["custom_stereo_kernels"]["extension_available"] = False
+    with pytest.raises(RuntimeError, match="not required and active"):
+        native_timing_report._validate_report(
+            report,
+            model_id="centered-trunk-h4-h2-splat",
+            transfer_channels=64,
+        )
