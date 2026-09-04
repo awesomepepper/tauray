@@ -406,6 +406,11 @@ _STEREO_STATE_COUNTS = {
 
 def _model_application(model_id: str) -> tuple[str, str, int]:
     components = model_components(model_id)
+    if model_id == "residual-experts-oidn":
+        # Three two-layer residual heads (12 tensors) plus the two-layer
+        # router (4 tensors). The official 32-tensor OIDN backbone lives under
+        # ``mono.`` and all 16 new tensors must remain bitwise untouched.
+        return "ResidualExpertsOIDN", "mono.", 16
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:

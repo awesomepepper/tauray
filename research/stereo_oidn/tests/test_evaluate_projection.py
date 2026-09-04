@@ -65,6 +65,8 @@ torch.set_num_threads(1)
 
 def _initializer_application(model_id: str) -> tuple[str, str, int]:
     components = model_components(model_id)
+    if model_id == "residual-experts-oidn":
+        return "ResidualExpertsOIDN", "mono.", 16
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:

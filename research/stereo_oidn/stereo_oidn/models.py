@@ -1,4 +1,4 @@
-"""PyTorch cores for the stereo OIDN paths and their compositions.
+"""PyTorch cores for mono/stereo OIDN experiments and their compositions.
 
 Every stereo model consumes ``[B,2,9,H,W]`` and shares all learned weights
 between eyes.  Channels 0:3 and the three-channel network output use OIDN
@@ -483,6 +483,64 @@ class DecisionExpertBank(nn.Module):
             align_corners=False,
         )
         return torch.stack((zero, full, half, quarter), dim=1)
+
+
+class ResidualExpertsOIDN(nn.Module):
+    """Conventional single-view OIDN augmented by residual experts.
+
+    The official balanced OIDN U-Net produces ``base`` once. Three zero-
+    initialized self-only heads read its full-, half-, and quarter-resolution
+    decoder features; a fourth candidate is an explicit no-op. A
+    full-resolution router forms a per-pixel soft mixture of those residuals.
+
+    Unlike :class:`DecisionRoutingStereoOIDN`, this network has no eye
+    dimension, geometry bundle, transferred route, or stereo gate. Its native
+    contract is exactly ``[B,9,H,W] -> [B,3,H,W]`` in normalized OIDN PU2
+    space.
+    """
+
+    display_name = "Residual Experts OIDN"
+    expert_count = 4
+    alignment = OIDNBalancedUNet.alignment
+    input_layout = OIDNBalancedUNet.input_layout
+    output_layout = OIDNBalancedUNet.output_layout
+
+    def __init__(self, mono: Optional[OIDNBalancedUNet] = None):
+        super().__init__()
+        self.mono = mono or OIDNBalancedUNet()
+        self.experts = DecisionExpertBank()
+        self.router = nn.Sequential(
+            nn.Conv2d(32, 32, 3, padding=1),
+            nn.ReLU(inplace=False),
+            nn.Conv2d(32, self.expert_count, 1),
+        )
+
+    def forward(
+        self, value: Tensor, *, return_debug: bool = False
+    ) -> Tensor | Tuple[Tensor, Mapping[str, Any]]:
+        if value.ndim != 4 or value.shape[1] != 9:
+            raise ValueError(
+                "Residual Experts OIDN input must be [B,9,H,W], got "
+                f"{tuple(value.shape)}"
+            )
+        height, width = value.shape[-2:]
+        encoded = self.mono.encode(value)
+        base, decoded = self.mono.decode(encoded)
+        residuals = self.experts(decoded, (height, width))
+        route_logits = self.router(decoded["h1"])
+        route = F.softmax(route_logits, dim=1)
+        output = base + (route.unsqueeze(2) * residuals).sum(dim=1)
+        if not return_debug:
+            return output
+        return output, {
+            "path": "residual-experts-oidn",
+            "display_name": self.display_name,
+            "base": base,
+            "residuals": residuals,
+            "expert_candidates": base.unsqueeze(1) + residuals,
+            "route_logits": route_logits,
+            "route": route,
+        }
 
 
 class ConservativeRouteGate(nn.Module):
@@ -2509,6 +2567,7 @@ class ComposedStereoOIDN(StereoModelBase):
 
 # Compact aliases used by experiment configuration and notebooks.
 MonoOIDN = OIDNBalancedUNet
+ResidualExpertsDenoiser = ResidualExpertsOIDN
 DecisionStereoOIDN = DecisionRoutingStereoOIDN
 AdapterStereoOIDN = StereoAdapterOIDN
 CenteredStereoOIDN = CenteredFeatureStereoOIDN
@@ -2535,6 +2594,8 @@ __all__ = [
     "DecisionStereoOIDN",
     "MonoOIDN",
     "OIDNBalancedUNet",
+    "ResidualExpertsDenoiser",
+    "ResidualExpertsOIDN",
     "StereoAdapterOIDN",
     "compose_target_only",
     "normalize_cross_eye_modes",

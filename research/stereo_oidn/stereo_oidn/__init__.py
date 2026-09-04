@@ -9,6 +9,13 @@ FORMAL_MODEL_IDS = (
     "centered-trunk-h4-splat",
 )
 
+# Models whose native/public network contract is one conventional rendered
+# view rather than a stereo pair. They remain outside the formal stereo study
+# so adding one cannot silently change its four-model promotion gate.
+SINGLE_VIEW_MODEL_IDS = (
+    "residual-experts-oidn",
+)
+
 CENTERED_TRUNK_MODEL_IDS = (
     "centered-trunk-h4-splat",
     "centered-trunk-h2-splat",
@@ -50,7 +57,16 @@ MODEL_IDS = (
     *SINGLE_MODEL_IDS,
     *COMBINATION_MODEL_IDS,
     *EXACT_COMBINATION_MODEL_IDS,
+    *SINGLE_VIEW_MODEL_IDS,
 )
+
+
+def is_single_view_model(model_id: str) -> bool:
+    """Return whether ``model_id`` natively consumes ``[B,C,H,W]``."""
+
+    if model_id not in MODEL_IDS:
+        raise ValueError(f"unknown OIDN model id: {model_id!r}")
+    return model_id in SINGLE_VIEW_MODEL_IDS
 
 
 def model_components(model_id: str) -> frozenset[str]:
@@ -121,10 +137,12 @@ __all__ = [
     "FORMAL_MODEL_IDS",
     "MODEL_IDS",
     "SINGLE_MODEL_IDS",
+    "SINGLE_VIEW_MODEL_IDS",
     "__version__",
     "centered_route_mode",
     "centered_trunk_geometry_scales",
     "centered_trunk_split_scale",
+    "is_single_view_model",
     "model_components",
 ]
 __version__ = "0.1.0"

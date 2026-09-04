@@ -18,6 +18,7 @@ from stereo_oidn.models import (
     CenteredFeatureStereoOIDN,
     DecisionRoutingStereoOIDN,
     OIDNBalancedUNet,
+    ResidualExpertsOIDN,
     StereoAdapterOIDN,
 )
 from stereo_oidn.oidn_weights import (
@@ -277,7 +278,8 @@ def test_official_bare_state_maps_strictly_to_all_registered_models(
         tuple(
             item
             for item in _factories().items()
-            if item[0] != "mono" and centered_trunk_split_scale(item[0]) is None
+            if item[0] not in {"mono", "residual-experts-oidn"}
+            and centered_trunk_split_scale(item[0]) is None
         ),
 )
 def test_imported_stereo_wrapper_still_has_exact_mono_bypass(
@@ -304,6 +306,23 @@ def test_imported_stereo_wrapper_still_has_exact_mono_bypass(
     ]
     assert strengths
     assert all(torch.count_nonzero(value) == 0 for value in strengths)
+
+
+def test_imported_residual_experts_starts_as_exact_mono_oidn(tmp_path: Path) -> None:
+    path, digest, size = _synthetic_archive(tmp_path)
+    model = ResidualExpertsOIDN().eval()
+    record = apply_official_mono_weights(
+        model, path, expected_sha256=digest, expected_size=size
+    )
+    value = torch.rand(2, 9, 16, 16, generator=torch.Generator().manual_seed(19))
+    with torch.no_grad():
+        expected = model.mono(value)
+        actual, debug = model(value, return_debug=True)
+    assert torch.equal(actual, expected)
+    assert torch.count_nonzero(debug["residuals"]) == 0
+    assert record["application"]["target_class"] == "ResidualExpertsOIDN"
+    assert record["application"]["target_prefix"] == "mono."
+    assert record["application"]["stereo_tensor_count"] == 16
 
 
 def test_metadata_gate_rejects_tampering_and_wrong_model_prefix(tmp_path: Path) -> None:

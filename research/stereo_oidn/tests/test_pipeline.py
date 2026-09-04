@@ -13,6 +13,7 @@ from stereo_oidn import (
     FORMAL_MODEL_IDS,
     MODEL_IDS,
     SINGLE_MODEL_IDS,
+    SINGLE_VIEW_MODEL_IDS,
     model_components,
 )
 from stereo_oidn.cli import make_parser
@@ -338,7 +339,9 @@ def test_model_ids_and_onnx_geometry_inputs_are_canonical() -> None:
         *SINGLE_MODEL_IDS,
         *COMBINATION_MODEL_IDS,
         *EXACT_COMBINATION_MODEL_IDS,
+        *SINGLE_VIEW_MODEL_IDS,
     )
+    assert SINGLE_VIEW_MODEL_IDS == ("residual-experts-oidn",)
     assert len(COMBINATION_MODEL_IDS) == 4
     assert [model_components(model_id) for model_id in COMBINATION_MODEL_IDS] == [
         frozenset({"decision", "adapter"}),

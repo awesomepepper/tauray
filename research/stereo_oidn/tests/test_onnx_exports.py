@@ -41,7 +41,7 @@ def test_all_models_export_active_odd_graph_with_ort_parity(
         for name, parameter in model.named_parameters():
             if name.endswith("stereo_strength"):
                 parameter.fill_(0.75)
-        if "decision" in model_components(model_id):
+        if "decision" in model_components(model_id) or model_id == "residual-experts-oidn":
             for head in (
                 model.experts.full_head,
                 model.experts.half_head,
@@ -90,6 +90,13 @@ def test_all_models_export_active_odd_graph_with_ort_parity(
     names = {item["name"] for item in manifest["tensor_inputs"]}
     assert set(MODEL_GEOMETRY_INPUTS[model_id]) <= names
     assert manifest["geometry_is_explicit"] is True
+    if model_id == "residual-experts-oidn":
+        assert names == {"color", "albedo", "normal"}
+        assert all(len(item["shape"]) == 4 for item in manifest["tensor_inputs"])
+        assert manifest["view_contract"] == "single-view"
+    else:
+        assert all(len(item["shape"]) == 5 for item in manifest["tensor_inputs"][:3])
+        assert manifest["view_contract"] == "stereo-pair"
     assert manifest["checkpoint_contract"]["initialization"] == {
         "validated": True,
         "model_id": model_id,

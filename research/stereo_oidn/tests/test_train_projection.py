@@ -11,6 +11,7 @@ from stereo_oidn import (
     MODEL_IDS,
     centered_route_mode,
     centered_trunk_split_scale,
+    is_single_view_model,
     model_components,
 )
 from stereo_oidn.dataset import DatasetFields, stereo_collate, stereo_collate_torch
@@ -46,6 +47,8 @@ from stereo_oidn.train import (
 
 
 def _expected_geometry_fields(model_id: str) -> set[str]:
+    if is_single_view_model(model_id):
+        return set()
     fields = {
         "target_to_source_grid",
         "target_to_source_mask",
@@ -94,6 +97,7 @@ def test_training_geometry_field_closure_rejects_unknown_model() -> None:
 
 
 def test_training_cross_eye_modes_are_explicit_and_source_only_is_rejected() -> None:
+    assert training_cross_eye_modes("residual-experts-oidn", None) == {}
     assert training_cross_eye_modes("decision", None) == {
         "decision": "stereo"
     }

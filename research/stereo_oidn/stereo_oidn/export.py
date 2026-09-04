@@ -10,7 +10,12 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from . import MODEL_IDS, centered_route_mode, model_components
+from . import (
+    MODEL_IDS,
+    centered_route_mode,
+    is_single_view_model,
+    model_components,
+)
 from .io import (
     EXPORT_SCHEMA,
     PipelineError,
@@ -73,7 +78,12 @@ def export_input_names(model_id: str) -> tuple[str, ...]:
 
 
 def _dummy_inputs(model_id: str, height: int, width: int, torch: Any) -> tuple[Any, ...]:
-    color = torch.rand(1, 2, 3, height, width, dtype=torch.float32)
+    image_shape = (
+        (1, 3, height, width)
+        if is_single_view_model(model_id)
+        else (1, 2, 3, height, width)
+    )
+    color = torch.rand(*image_shape, dtype=torch.float32)
     albedo = torch.rand_like(color)
     normal = torch.rand_like(color) * 2.0 - 1.0
     y = (torch.arange(height, dtype=torch.float32) + 0.5) * (2.0 / height) - 1.0
@@ -359,6 +369,9 @@ def export_onnx(
             "inputs": tensor_input_specs,
             "geometry_is_explicit": all(
                 name in graph_inputs for name in MODEL_GEOMETRY_INPUTS[selected_model]
+            ),
+            "view_contract": (
+                "single-view" if is_single_view_model(selected_model) else "stereo-pair"
             ),
             "ort_parity": parity,
             "performance": performance,

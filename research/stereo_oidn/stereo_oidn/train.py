@@ -15,6 +15,7 @@ from . import (
     centered_route_mode,
     centered_trunk_geometry_scales,
     centered_trunk_split_scale,
+    is_single_view_model,
     model_components,
 )
 from .dataset import (
@@ -162,9 +163,13 @@ _CENTER_RETURN_FIELDS = frozenset(
 _STEREO_VETO_FIELDS = frozenset({"stereo_safe_mask", "risk_mask"})
 TRAIN_GEOMETRY_FIELDS: dict[str, frozenset[str]] = {}
 for _model_id in MODEL_IDS:
-    # Mono still needs correspondence and the safe mask for the residual
-    # binocular-consistency loss used by the formal training profile.
-    _fields = _TARGET_ROUTE_FIELDS | {"stereo_safe_mask"}
+    # Residual Experts OIDN treats every view as an independent conventional
+    # render and must not receive correspondence or stereo veto signals.
+    _fields = (
+        frozenset()
+        if is_single_view_model(_model_id)
+        else _TARGET_ROUTE_FIELDS | {"stereo_safe_mask"}
+    )
     _components = model_components(_model_id)
     if _components:
         _fields = _fields | _STEREO_VETO_FIELDS
@@ -376,6 +381,7 @@ def validate_checkpoint_model_config(
     """
 
     required = model_id in {
+        "residual-experts-oidn",
         "centered-trunk-h4-fast-splat",
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
@@ -521,6 +527,8 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
     components = model_components(model_id)
     if model_id == "mono":
         model = models.OIDNBalancedUNet()
+    elif model_id == "residual-experts-oidn":
+        model = models.ResidualExpertsOIDN()
     elif model_id == "decision":
         model = models.DecisionRoutingStereoOIDN()
     elif model_id == "adapter-h4":
@@ -548,6 +556,21 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         "model_id": model_id,
         "route_mode": centered_route_mode(model_id),
     }
+    if model_id == "residual-experts-oidn":
+        model_config.update(
+            {
+                "display_name": "Residual Experts OIDN",
+                "architecture": "oidn-balanced-residual-experts-v1",
+                "view_contract": "single-view",
+                "native_input": "[B,9,H,W]",
+                "native_output": "[B,3,H,W]",
+                "expert_count": model.expert_count,
+                "expert_scales": [1, 2, 4],
+                "expert_zero": "explicit-no-op",
+                "routing": "full-resolution-per-pixel-softmax",
+                "cross_view_inputs": False,
+            }
+        )
     split_scale = centered_trunk_split_scale(model_id)
     if model_id in {
         "centered-trunk-h4-h2-splat",
@@ -626,6 +649,19 @@ def normalize_model_features(
     import torch
     from .losses import pu_encode
 
+    if any(value.ndim != color.ndim for value in (albedo, normal)):
+        raise PipelineError("color, albedo, and normal ranks must match")
+    if color.ndim == 4:
+        channel_dim = 1
+    elif color.ndim == 5 and color.shape[1] == 2:
+        channel_dim = 2
+    else:
+        raise PipelineError(
+            "model features must be [B,3,H,W] or [B,2,3,H,W]"
+        )
+    if any(value.shape[channel_dim] != 3 for value in (color, albedo, normal)):
+        raise PipelineError("color, albedo, and normal must each have 3 channels")
+
     color = torch.nan_to_num(color)
     if contract.get("color_transfer") != "oidn-pu2-v2.5.1":
         raise PipelineError(
@@ -637,14 +673,14 @@ def normalize_model_features(
     ).clamp_max(1.0)
     albedo = torch.nan_to_num(albedo).clamp(0.0, 1.0)
     normal = torch.nan_to_num(normal)
-    length = torch.linalg.vector_norm(normal, dim=2, keepdim=True)
+    length = torch.linalg.vector_norm(normal, dim=channel_dim, keepdim=True)
     unit = torch.where(
         length > 1.0e-8,
         normal / length.clamp_min(1.0e-8),
         torch.zeros_like(normal),
     )
     normal = unit.clamp(-1.0, 1.0) * 0.5 + 0.5
-    return torch.cat((color, albedo, normal), dim=2)
+    return torch.cat((color, albedo, normal), dim=channel_dim)
 
 
 def batch_to_torch(
@@ -707,6 +743,37 @@ def _forward_network(
 ) -> Any:
     """Run the core in its native normalized-PU domain."""
 
+    if is_single_view_model(model_id):
+        if network_kwargs:
+            raise PipelineError(
+                "Residual Experts OIDN does not accept stereo interventions"
+            )
+        if value.ndim == 4:
+            return model(value, return_debug=return_debug)
+        if value.ndim != 5 or value.shape[1:3] != (2, 9):
+            raise PipelineError(
+                "Residual Experts OIDN expects [B,9,H,W] or independent "
+                "training views [B,2,9,H,W]"
+            )
+        batch = value.shape[0]
+        result = model(
+            value.reshape(batch * 2, *value.shape[2:]),
+            return_debug=return_debug,
+        )
+        if not return_debug:
+            return result.reshape(batch, 2, *result.shape[1:])
+        output, debug = result
+        restored_debug = {
+            name: (
+                item.reshape(batch, 2, *item.shape[1:])
+                if hasattr(item, "shape")
+                and item.ndim > 0
+                and item.shape[0] == batch * 2
+                else item
+            )
+            for name, item in debug.items()
+        }
+        return output.reshape(batch, 2, *output.shape[1:]), restored_debug
     if model_id == "mono":
         if network_kwargs:
             raise PipelineError("mono forward does not accept stereo interventions")
@@ -756,10 +823,21 @@ def _forward_network_aligned(
     # public padding helper's copy semantics, but take the same zero-copy fast
     # path here when no padding is actually required.
     size = (int(value.shape[-2]), int(value.shape[-1]))
+    single_view_input = is_single_view_model(model_id) and value.ndim == 4
     if size[0] % 16 == 0 and size[1] % 16 == 0:
         padded_value = value
         padded_geometry = geometry
         pad = StereoPadInfo(size, size)
+    elif single_view_input:
+        import torch.nn.functional as F
+
+        padded_size = tuple(((extent + 15) // 16) * 16 for extent in size)
+        padded_value = F.pad(
+            value,
+            (0, padded_size[1] - size[1], 0, padded_size[0] - size[0]),
+        )
+        padded_geometry = None
+        pad = StereoPadInfo(size, padded_size)
     else:
         padded_value, padded_geometry, pad = pad_stereo_to_alignment(
             value, geometry
@@ -1022,6 +1100,8 @@ def _restore_training_state(
 def _fusion_contract(model_id: str, model_config: Mapping[str, Any]) -> dict[str, Any]:
     components = model_components(model_id)
     scales = []
+    if is_single_view_model(model_id):
+        scales.extend(model_config["expert_scales"])
     if "adapter" in components:
         scales.append(4)
     split_scale = centered_trunk_split_scale(model_id)
@@ -1035,6 +1115,13 @@ def _fusion_contract(model_id: str, model_config: Mapping[str, Any]) -> dict[str
         "configuration": dict(model_config),
         "configuration_sha256": sha256_json(dict(model_config)),
     }
+    if is_single_view_model(model_id):
+        result.update(
+            {
+                "kind": "single-view-residual-expert-mixture",
+                "cross_view_inputs": False,
+            }
+        )
     if split_scale is not None:
         result.update(
             {
@@ -1146,7 +1233,7 @@ def _loss_components(
     )
     prediction = decode_model_output(prediction_pu, input_contract)
     swapped = None
-    if swap_training and model_id != "mono":
+    if swap_training and model_id != "mono" and not is_single_view_model(model_id):
         swapped_pu = _forward_network_aligned(
             model,
             model_id,
@@ -1205,14 +1292,20 @@ def _loss_components(
             mode="nearest",
         ).reshape(batch, eyes, 1, *prediction.shape[-2:])
     target_pu = pu_encode(target, peak_luminance=peak_luminance).clamp_max(1.0)
-    prediction_flat = prediction_pu.flatten(0, 1)
-    target_flat = target_pu.flatten(0, 1)
+    prediction_flat = (
+        prediction_pu.flatten(0, 1) if prediction_pu.ndim == 5 else prediction_pu
+    )
+    target_flat = target_pu.flatten(0, 1) if target_pu.ndim == 5 else target_pu
     reconstruction = (
         0.16 * F.l1_loss(prediction_flat, target_flat)
         + 0.84 * (1.0 - ms_ssim(prediction_flat, target_flat))
     )
-    residual = residual_binocular_consistency_loss(
-        prediction, target, geometry, safe_mask
+    residual = (
+        prediction.new_zeros(())
+        if is_single_view_model(model_id)
+        else residual_binocular_consistency_loss(
+            prediction, target, geometry, safe_mask
+        )
     )
     swap = (
         prediction.new_zeros(()) if swapped is None

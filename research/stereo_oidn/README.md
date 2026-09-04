@@ -12,6 +12,16 @@ The four formal model IDs are:
 - `adapter-h4`
 - `centered-trunk-h4-splat`
 
+`residual-experts-oidn` is the separate, nonformal **Residual Experts OIDN**
+model for conventional single-view rendering. Its native network interface is
+`[B,9,H,W] -> [B,3,H,W]` (`PU2 color + albedo + normal` to denoised PU2
+color). It runs one official balanced OIDN U-Net, then mixes an explicit no-op
+with full-, half-, and quarter-resolution zero-initialized residual heads using
+a full-resolution per-pixel router. It has no stereo geometry, cross-view
+feature, route transfer, or stereo loss. Stereo captures can still train and
+evaluate it by treating their two views as independent samples; its ONNX
+export is genuinely single-view.
+
 `centered-trunk-h2-splat` is a registered split-depth ablation. It uses the
 same data split as the H/4 model but is only trained or evaluated when selected
 explicitly or through `configs/split_ablation.json`; it never satisfies or
@@ -214,6 +224,15 @@ stereo-oidn preprocess --capture-manifest <capture.json> --output-root <dataset>
 stereo-oidn train --config smoke --dataset-manifest <dataset.json> --model-id mono --initial-weights <rt_hdr_calb_cnrm.tza>
 stereo-oidn evaluate --config smoke --dataset-manifest <dataset.json> --checkpoint <weights.safetensors> --model-id mono
 stereo-oidn export --config smoke --checkpoint <weights.safetensors> --model-id mono --output <model.onnx>
+```
+
+Residual Experts OIDN uses the same safe checkpoint and official initializer
+flow, but exports only three single-view inputs and no geometry maps:
+
+```powershell
+stereo-oidn train --config smoke --dataset-manifest <dataset.json> --model-id residual-experts-oidn --initial-weights <rt_hdr_calb_cnrm.tza>
+stereo-oidn evaluate --config smoke --dataset-manifest <dataset.json> --checkpoint residual-experts-oidn=<weights.safetensors>
+stereo-oidn export --config smoke --checkpoint <weights.safetensors> --model-id residual-experts-oidn --output <residual-experts-oidn.onnx>
 ```
 
 Training output roots contain the safe `{model_id}` placeholder, so changing
