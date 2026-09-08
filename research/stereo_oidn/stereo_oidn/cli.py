@@ -44,9 +44,12 @@ def make_parser() -> argparse.ArgumentParser:
     capture.add_argument("--dry-run", action="store_true")
 
     preprocess = subparsers.add_parser(
-        "preprocess", help="seal RAW captures into an NPZ dataset"
+        "preprocess", help="seal captures or single-view images into an NPZ dataset"
     )
-    preprocess.add_argument("--capture-manifest", required=True)
+    preprocess_source = preprocess.add_mutually_exclusive_group(required=True)
+    preprocess_source.add_argument("--capture-manifest")
+    preprocess_source.add_argument("--single-view-manifest", help="four aligned EXR/NPY images per sample")
+    preprocess.add_argument("--patch-size", type=int, help="optional single-view square patch size")
     preprocess.add_argument("--output-root", required=True)
     preprocess.add_argument("--repo", default=str(DEFAULT_REPO))
     preprocess.add_argument("--split-seed", type=int, default=20260824)
@@ -118,6 +121,19 @@ def dispatch(args: argparse.Namespace) -> Path:
             dry_run=args.dry_run,
         )
     if args.command == "preprocess":
+        if args.single_view_manifest:
+            from .single_view import preprocess_single_view
+
+            return preprocess_single_view(
+                args.single_view_manifest,
+                args.output_root,
+                split_seed=args.split_seed,
+                split_ratios={"train": args.train_ratio, "validation": args.validation_ratio, "test": args.test_ratio},
+                patch_size=args.patch_size,
+                repo=args.repo,
+            )
+        if args.patch_size is not None:
+            raise PipelineError("--patch-size requires --single-view-manifest")
         return preprocess_capture(
             args.capture_manifest,
             args.output_root,

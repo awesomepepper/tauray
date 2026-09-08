@@ -122,7 +122,27 @@ def validate_sample_records(
     samples: Sequence[Mapping[str, Any]],
     *,
     required_reuse_modes: Sequence[str] = REUSE_MODES,
+    view_contract: str = "stereo-pair",
 ) -> None:
+    if view_contract == "single-view":
+        ids: set[str] = set()
+        scene_splits: dict[str, str] = {}
+        for sample in samples:
+            sample_id = str(sample.get("id", ""))
+            scene = str(sample.get("scene", ""))
+            split = sample.get("split")
+            if not sample_id or sample_id in ids or not scene or split not in SPLIT_NAMES:
+                raise PipelineError("single-view samples require unique IDs, scenes and valid splits")
+            ids.add(sample_id)
+            if scene_splits.setdefault(scene, split) != split:
+                raise PipelineError(f"scene leakage: {scene!r} occurs in multiple splits")
+            if "reuse" in sample:
+                raise PipelineError("single-view samples must not declare stereo reuse")
+            if not isinstance(sample.get("sample_archive"), Mapping):
+                raise PipelineError(f"single-view sample {sample_id!r} needs a sample_archive")
+        return
+    if view_contract != "stereo-pair":
+        raise PipelineError(f"unsupported dataset view_contract: {view_contract!r}")
     required = tuple(str(mode) for mode in required_reuse_modes)
     if (
         not required
@@ -180,6 +200,7 @@ def verify_dataset_archives(
     validate_sample_records(
         samples,
         required_reuse_modes=manifest.get("reuse_modes", REUSE_MODES),
+        view_contract=manifest.get("view_contract", "stereo-pair"),
     )
     selected_splits = set(splits) if splits is not None else set(SPLIT_NAMES)
     unknown = selected_splits - set(SPLIT_NAMES)
@@ -266,7 +287,13 @@ class StereoDataset:
         validate_sample_records(
             all_samples,
             required_reuse_modes=self.manifest.get("reuse_modes", REUSE_MODES),
+            view_contract=self.manifest.get("view_contract", "stereo-pair"),
         )
+        single_view = self.manifest.get("view_contract") == "single-view"
+        if single_view and reuse is not None:
+            raise PipelineError("single-view datasets have no stereo reuse filter")
+        if single_view and fields is None:
+            fields = DatasetFields(sample=frozenset({"color", "albedo", "normal", "target"}))
         self.samples = [
             dict(sample)
             for sample in all_samples
@@ -386,7 +413,7 @@ class StereoDataset:
                 "scene": str(record["scene"]),
                 "seed": int(record["seed"]),
                 "frame": int(record["frame"]),
-                "reuse": str(record["reuse"]),
+                "reuse": str(record.get("reuse", "none")),
             }
         )
         return arrays
@@ -433,7 +460,7 @@ class StereoDataset:
                 "scene": str(record["scene"]),
                 "seed": int(record["seed"]),
                 "frame": int(record["frame"]),
-                "reuse": str(record["reuse"]),
+                "reuse": str(record.get("reuse", "none")),
             }
         )
         return arrays
@@ -451,7 +478,7 @@ class StereoDataset:
         return record
 
     def reuse_counts(self) -> dict[str, int]:
-        return dict(Counter(str(sample["reuse"]) for sample in self.samples))
+        return dict(Counter(str(sample.get("reuse", "none")) for sample in self.samples))
 
 
 def stereo_collate(samples: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

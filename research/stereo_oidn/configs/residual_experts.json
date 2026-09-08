@@ -1,0 +1,51 @@
+{
+  "name": "residual-experts-single-view",
+  "training": {
+    "model_id": "residual-experts-oidn",
+    "dataset_manifest": "result/residual-experts-oidn/dataset/dataset_manifest.json",
+    "output_root": "result/residual-experts-oidn/training/{model_id}",
+    "seed": 20260824,
+    "epochs": 20,
+    "batch_size": 1,
+    "workers": 0,
+    "verify_hashes": true,
+    "official_initializer": {
+      "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+      "required": true
+    },
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "swap_training": false,
+    "cross_eye_dropout_probability": 0.0,
+    "mask_erosion_radius": 0,
+    "loss_weights": {"residual_consistency": 0.0, "swap": 0.0, "fallback": 0.0, "gate": 0.0}
+  },
+  "evaluation": {
+    "dataset_manifest": "result/residual-experts-oidn/dataset/dataset_manifest.json",
+    "output_root": "result/residual-experts-oidn/evaluation",
+    "split": "test",
+    "batch_size": 1,
+    "workers": 0,
+    "verify_hashes": true,
+    "require_four_grid": false,
+    "min_paired_scenes": 0,
+    "bootstrap_replicates": 2000,
+    "include_no_denoise": true,
+    "checkpoints": [
+      {"model_id": "mono", "path": "result/residual-experts-oidn/training/mono/best.safetensors"},
+      {"model_id": "residual-experts-oidn", "path": "result/residual-experts-oidn/training/residual-experts-oidn/best.safetensors"}
+    ]
+  },
+  "export": {
+    "model_id": "residual-experts-oidn",
+    "checkpoint": "result/residual-experts-oidn/training/residual-experts-oidn/best.safetensors",
+    "output": "result/residual-experts-oidn/export/residual-experts-oidn.onnx",
+    "require_official_initializer": true,
+    "height": 256,
+    "width": 256,
+    "opset": 18,
+    "parity_atol": 0.0001,
+    "parity_rtol": 0.001
+  }
+}

@@ -16,6 +16,7 @@ from . import (
     FORMAL_MODEL_IDS,
     MODEL_IDS,
     centered_route_mode,
+    is_single_view_model,
     model_components,
 )
 from .dataset import (
@@ -512,6 +513,19 @@ def sample_metrics(
     target: np.ndarray,
     geometry: Mapping[str, np.ndarray],
 ) -> dict[str, float]:
+    if prediction.ndim == 3:
+        if prediction.shape != target.shape or prediction.shape[0] != 3:
+            raise PipelineError("single-view prediction/reference must both be [3,H,W]")
+        error = prediction.astype(np.float64) - target.astype(np.float64)
+        mse = float(np.mean(error * error))
+        peak = max(1.0, float(np.max(np.abs(target))))
+        return {
+            **{name: float("nan") for name in METRICS},
+            "mse": mse,
+            "mae": float(np.mean(np.abs(error))),
+            "psnr": float("inf") if mse == 0 else 10.0 * math.log10(peak * peak / mse),
+            "ms_ssim": ms_ssim_numpy(prediction, target),
+        }
     if prediction.shape != target.shape or prediction.shape[0:2] != (2, 3):
         raise PipelineError("prediction/reference must both be [2,3,H,W]")
     error = prediction.astype(np.float64) - target.astype(np.float64)
@@ -1029,7 +1043,7 @@ def write_reports(
         for candidate in (
             name for name in model_ids if name not in {"mono", "no-denoise"}
         ):
-            for reuse in ("off", "on"):
+            for reuse in sorted({str(row["reuse"]) for row in rows}):
                 for metric in BOOTSTRAP_METRICS:
                     try:
                         comparisons.append(
@@ -1050,10 +1064,12 @@ def write_reports(
         model_ids,
         minimum=min_paired_scenes,
     )
-    promotions = promotion_decisions(aggregates, comparisons)
+    single_view = (inputs or {}).get("view_contract") == "single-view"
+    promotions = [] if single_view else promotion_decisions(aggregates, comparisons)
     report_path = destination / "report.md"
     report_path.write_text(
-        _markdown(aggregates, comparisons, promotions), encoding="utf-8"
+        _single_view_markdown(aggregates, comparisons) if single_view else _markdown(aggregates, comparisons, promotions),
+        encoding="utf-8",
     )
     summary_path = destination / "summary.json"
     write_manifest(
@@ -1083,6 +1099,29 @@ def write_reports(
         },
     )
     return summary_path
+
+
+def _single_view_markdown(aggregates, comparisons) -> str:
+    lines = [
+        "# Residual Experts OIDN single-view evaluation", "",
+        "PSNR uses linear HDR reference peak max(1, max(abs(reference))); MS-SSIM is the existing PU2-domain global multiscale diagnostic (not the windowed training loss).",
+        "Timing is measured per image with debug output enabled. These diagnostics are not a deployment benchmark.", "",
+        "| Model | Samples | MSE | PSNR | MS-SSIM | ms/image | VRAM MiB |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for row in aggregates:
+        lines.append(
+            "| {model_id} | {samples} | {mse:.6g} | {psnr:.3f} | {ms_ssim:.5f} | {inference_ms:.3f} | {peak_vram_mb:.1f} |".format(**row)
+        )
+    lines.extend(["", "## Paired scene bootstrap against mono", "",
+                  "| Candidate | Metric | Delta | 95% CI | Scene units |",
+                  "|---|---|---:|---|---:|"])
+    for item in comparisons:
+        lines.append(
+            f"| {item['candidate']} | {item['metric']} | {item['mean_delta_candidate_minus_baseline']:.6g} | {item['ci95']} | {item['scene_units']} |"
+        )
+    lines.extend(["", "No stereo promotion decision applies. Smoke/overfit metrics do not establish held-out quality gains.", ""])
+    return "\n".join(lines)
 
 
 def evaluate_models(
@@ -1137,6 +1176,9 @@ def evaluate_models(
     )
     dataset_record = file_record(dataset_path)
     dataset_manifest_value = read_manifest(dataset_path, DATASET_SCHEMA)
+    single_view_data = dataset_manifest_value.get("view_contract") == "single-view"
+    if single_view_data and (require_four_grid or min_paired_scenes > 0):
+        raise PipelineError("single-view evaluation requires require_four_grid=false and min_paired_scenes=0")
     archive_layout = _evaluation_archive_layout(
         dataset_path, dataset_manifest_value, split=split
     )
@@ -1320,14 +1362,16 @@ def evaluate_models(
                 if selected_device.type == "cuda":
                     torch.cuda.synchronize(selected_device)
                 elapsed_ms = (time.perf_counter() - started) * 1000.0
-                swapped_prediction = forward_model(
-                    model,
-                    selected_model,
-                    value.flip(1),
-                    geometry.swapped(),
-                    return_debug=False,
-                    input_contract=input_contract,
-                )
+                swapped_prediction = None
+                if value.ndim == 5:
+                    swapped_prediction = forward_model(
+                        model,
+                        selected_model,
+                        value.flip(1),
+                        geometry.swapped(),
+                        return_debug=False,
+                        input_contract=input_contract,
+                    )
                 if selected_device.type == "cuda":
                     torch.cuda.synchronize(selected_device)
                 predictions = prediction.detach().cpu().numpy()
@@ -1343,8 +1387,11 @@ def evaluate_models(
                     if hard_route is not None else np.full(predictions.shape[0], np.nan)
                 )
                 swap_errors = (
-                    swapped_prediction - prediction.flip(1)
-                ).abs().mean(dim=(1, 2, 3, 4)).detach().cpu().numpy()
+                    (swapped_prediction - prediction.flip(1)).abs()
+                    .mean(dim=(1, 2, 3, 4)).detach().cpu().numpy()
+                    if swapped_prediction is not None
+                    else np.full(predictions.shape[0], np.nan)
+                )
                 targets = np.asarray(batch["target"], dtype=np.float32)
                 per_pair_ms = elapsed_ms / predictions.shape[0]
                 gate = gate_statistics(debug)
@@ -1366,7 +1413,7 @@ def evaluate_models(
                             "seed": batch["seed"][index],
                             "frame": batch["frame"][index],
                             "reuse": batch["reuse"][index],
-                            "denoiser": "mono" if selected_model == "mono" else "stereo",
+                            "denoiser": "mono" if selected_model == "mono" or is_single_view_model(selected_model) else "stereo",
                             "model_id": selected_model,
                             **metrics,
                             "swap_error": float(swap_errors[index]),
@@ -1395,6 +1442,7 @@ def evaluate_models(
             "device": str(selected_device),
             "checkpoints": checkpoint_records,
             "official_initialization": official_initialization,
+            "view_contract": "single-view" if single_view_data else "stereo-pair",
         },
         repo=repo,
         require_four_grid=require_four_grid,

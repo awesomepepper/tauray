@@ -247,6 +247,8 @@ def training_dataset_fields(
     """
 
     source = Path(dataset_path).resolve()
+    if manifest.get("view_contract") == "single-view":
+        return DatasetFields(sample=_TRAIN_STATIC_FIELDS | _TRAIN_SAMPLE_FIELDS)
     selected_splits = frozenset(str(split) for split in splits)
     samples = [
         sample
@@ -437,6 +439,13 @@ def validate_dataset_for_model(
 
     manifest_path = Path(dataset_path).resolve()
     manifest = read_manifest(manifest_path, DATASET_SCHEMA)
+    if manifest.get("view_contract") == "single-view":
+        if model_id != "mono" and not is_single_view_model(model_id):
+            raise PipelineError(f"{model_id} requires stereo data; received single-view data")
+        from .single_view import validate_single_view_dataset
+
+        validate_single_view_dataset(manifest_path, manifest, splits=splits)
+        return manifest
     route_mode = centered_route_mode(model_id)
     if route_mode is None:
         return manifest
@@ -777,6 +786,8 @@ def _forward_network(
     if model_id == "mono":
         if network_kwargs:
             raise PipelineError("mono forward does not accept stereo interventions")
+        if value.ndim == 4:
+            return model(value, return_debug=return_debug)
         batch = value.shape[0]
         result = model(
             value.reshape(batch * 2, *value.shape[2:]),
@@ -823,7 +834,7 @@ def _forward_network_aligned(
     # public padding helper's copy semantics, but take the same zero-copy fast
     # path here when no padding is actually required.
     size = (int(value.shape[-2]), int(value.shape[-1]))
-    single_view_input = is_single_view_model(model_id) and value.ndim == 4
+    single_view_input = (model_id == "mono" or is_single_view_model(model_id)) and value.ndim == 4
     if size[0] % 16 == 0 and size[1] % 16 == 0:
         padded_value = value
         padded_geometry = geometry
@@ -1302,7 +1313,7 @@ def _loss_components(
     )
     residual = (
         prediction.new_zeros(())
-        if is_single_view_model(model_id)
+        if is_single_view_model(model_id) or prediction.ndim == 4
         else residual_binocular_consistency_loss(
             prediction, target, geometry, safe_mask
         )

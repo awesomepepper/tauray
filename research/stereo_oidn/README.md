@@ -22,6 +22,10 @@ feature, route transfer, or stereo loss. Stereo captures can still train and
 evaluate it by treating their two views as independent samples; its ONNX
 export is genuinely single-view.
 
+For the geometry-free image-list format, data quality requirements, preparation,
+training, mono control, resume and evaluation commands, see
+[Residual Experts OIDN data guide](docs/residual_experts_data.md).
+
 `centered-trunk-h2-splat` is a registered split-depth ablation. It uses the
 same data split as the H/4 model but is only trained or evaluated when selected
 explicitly or through `configs/split_ablation.json`; it never satisfies or
