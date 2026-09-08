@@ -31,6 +31,7 @@ from .models import (
     CenteredTrunkStereoOIDN,
     CompactH4H2CenteredTrunkStereoOIDN,
     H4H2CenteredTrunkStereoOIDN,
+    PreActivationH4H2CenteredTrunkStereoOIDN,
     OIDNBalancedUNet,
     _stereo_allow_mask,
 )
@@ -904,7 +905,10 @@ class NativeH4H2OIDN(NativeCenteredH4OIDN):
         self._gate_weights = split_weight(
             self.model.transfer_gate.suppression[0], 48
         )
-        self._eye_fusion_weights = split_weight(self.model.eye_fusion, 32)
+        self._eye_fusion_weights = (
+            split_weight(self.model.eye_fusion, 32)
+            if hasattr(self.model, "eye_fusion") else None
+        )
         self._native_splat_active = False
         self._native_gather_calls = 0
         self._native_gather_failed = False
@@ -1143,6 +1147,31 @@ class NativeH4H2OIDN(NativeCenteredH4OIDN):
         return output
 
 
+class NativePreActivationH4H2OIDN(NativeH4H2OIDN):
+    """Fixed-weight CUDA executor for signed preactivation transport."""
+
+    model_id = "centered-trunk-h4-h2-pa-splat"
+
+    def _run_center_to_transfer(self, center: Tensor) -> Tensor:
+        center_h4 = self._run_center_trunk(center)
+        return F.conv2d(
+            F.interpolate(center_h4, scale_factor=2, mode="nearest"),
+            self._ops.concat_weights["dec_conv2a"][0],
+            bias=None, padding=1,
+        )
+
+    def _fuse_eye_h2(
+        self, pool1: Tensor, returned_transfer: Tensor, gate_h2: Tensor
+    ) -> Tensor:
+        mono = self.model.mono
+        local = F.conv2d(
+            pool1, self._ops.concat_weights["dec_conv2a"][1],
+            bias=mono.dec_conv2a.bias, padding=1,
+        )
+        activated = F.relu(local + returned_transfer * gate_h2)
+        return self._ops.conv_relu(mono.dec_conv2b, activated)
+
+
 class NativeCompactH4H2OIDN(NativeH4H2OIDN):
     """Compatibility identity for checkpoints with ``C_t < 64``."""
 
@@ -1176,8 +1205,14 @@ def prepare_native_inference(
                 "centered native inference requires CenteredTrunkStereoOIDN"
             )
         return NativeCenteredH4OIDN(model, config=config)
+    if model_id == NativePreActivationH4H2OIDN.model_id:
+        if not isinstance(model, PreActivationH4H2CenteredTrunkStereoOIDN):
+            raise TypeError("PA native inference requires PreActivationH4H2CenteredTrunkStereoOIDN")
+        return NativePreActivationH4H2OIDN(model, config=config)
     if model_id == NativeH4H2OIDN.model_id:
-        if not isinstance(model, H4H2CenteredTrunkStereoOIDN):
+        if not isinstance(model, H4H2CenteredTrunkStereoOIDN) or isinstance(
+            model, PreActivationH4H2CenteredTrunkStereoOIDN
+        ):
             raise TypeError(
                 "H4-to-H2 native inference requires "
                 "H4H2CenteredTrunkStereoOIDN"
@@ -1202,6 +1237,7 @@ __all__ = [
     "NativeCenteredH4OIDN",
     "NativeCompactH4H2OIDN",
     "NativeH4H2OIDN",
+    "NativePreActivationH4H2OIDN",
     "NativeMonoOIDN",
     "NativePrecision",
     "cudnn_fused_inference_available",

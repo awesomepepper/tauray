@@ -15,6 +15,7 @@ CENTERED_TRUNK_MODEL_IDS = (
     "centered-trunk-h4-h2-splat",
     "centered-trunk-h4-h2-compact-splat",
     "centered-trunk-h4-fast-splat",
+    "centered-trunk-h4-h2-pa-splat",
 )
 
 SINGLE_MODEL_IDS = (
@@ -25,6 +26,7 @@ SINGLE_MODEL_IDS = (
     "centered-trunk-h4-fast-splat",
     "centered-h8-h16-splat",
     "centered-h8-h16-exact",
+    "centered-trunk-h4-h2-pa-splat",
 )
 
 # The four additional architecture families requested by combining A/B/C.
@@ -88,6 +90,7 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
     if model_id in {
         "centered-trunk-h2-splat",
+        "centered-trunk-h4-h2-pa-splat",
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
     }:
@@ -107,6 +110,7 @@ def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
     if model_id in {
         "centered-trunk-h4-h2-splat",
+        "centered-trunk-h4-h2-pa-splat",
         "centered-trunk-h4-h2-compact-splat",
     }:
         return (2, 4)

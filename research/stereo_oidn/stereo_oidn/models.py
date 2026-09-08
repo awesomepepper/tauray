@@ -1786,6 +1786,14 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
         self.transfer_gate = H4H2TransferGate(48)
         self.eye_fusion = nn.Conv2d(32 + self.transfer_channels, 64, 1)
 
+    def _fuse_eye_h2(
+        self, pool1: Tensor, returned_transfer: Tensor, gate_h2: Tensor
+    ) -> Tensor:
+        return F.relu(
+            self.eye_fusion(torch.cat((pool1, returned_transfer * gate_h2), dim=1)),
+            inplace=True,
+        )
+
     @property
     def center_trunk_scales(self) -> Tuple[int, ...]:
         return (2, 4, 8, 16)
@@ -1957,17 +1965,10 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
         gate_h2 = gate_h2 * transfer_geometry_valid * h2_allow
 
         fused_h2 = _unflatten_eyes(
-            F.relu(
-                self.eye_fusion(
-                    torch.cat(
-                        (
-                            _flatten_eyes(pool1),
-                            _flatten_eyes(returned_transfer * gate_h2),
-                        ),
-                        dim=1,
-                    )
-                ),
-                inplace=True,
+            self._fuse_eye_h2(
+                _flatten_eyes(pool1),
+                _flatten_eyes(returned_transfer),
+                _flatten_eyes(gate_h2),
             ),
             batch,
         )
@@ -1978,17 +1979,10 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
             return output
 
         local_h2 = _unflatten_eyes(
-            F.relu(
-                self.eye_fusion(
-                    torch.cat(
-                        (
-                            _flatten_eyes(pool1),
-                            torch.zeros_like(_flatten_eyes(returned_transfer)),
-                        ),
-                        dim=1,
-                    )
-                ),
-                inplace=True,
+            self._fuse_eye_h2(
+                _flatten_eyes(pool1),
+                torch.zeros_like(_flatten_eyes(returned_transfer)),
+                _flatten_eyes(gate_h2),
             ),
             batch,
         )
@@ -2036,6 +2030,67 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
             "route": route_debug,
             "fusion": fusion_debug,
         }
+
+
+class PreActivationH4H2CenteredTrunkStereoOIDN(H4H2CenteredTrunkStereoOIDN):
+    """H4→H2-PA: gather signed center preactivations before the H2 ReLU.
+
+    Reuses both slices of official dec_conv2a and all of dec_conv2b. Only
+    the center-input linear term is shared; bias, pool1, and both nonlinear
+    stages stay in eye coordinates. This is NOT an exact mono fallback:
+    convolution and spatial warping do not generally commute.
+    """
+
+    def __init__(self, mono: Optional[OIDNBalancedUNet] = None):
+        StereoModelBase.__init__(self, mono)
+        self.split_scale = self.branching_scale
+        self.route_scale = self.centering_scale
+        self.split_key = "pool2"
+        self.transfer_channels = 64
+        self.transfer_compressed = False
+        self.center_fusion = SymmetricCenterFusion(48)
+        self.transfer_compress = nn.Identity()
+        # Keep routing/gating unchanged to isolate the preactivation design.
+        self.transfer_gate = H4H2TransferGate(48)
+
+    def _run_center_to_h2(
+        self, center_entry: Tensor
+    ) -> Tuple[Tensor, Tensor, Tensor]:
+        per_target = center_entry.ndim == 5
+        batch = center_entry.shape[0]
+        flattened = _flatten_eyes(center_entry) if per_target else center_entry
+        center_h4 = self.mono.run_pool2_to_h4_compact(flattened)
+        # Do not apply bias, ReLU, or dec_conv2b before transport.
+        preactivation = F.conv2d(
+            self.mono._upsample(center_h4),
+            self.mono.dec_conv2a.weight[:, :96],
+            bias=None,
+            padding=1,
+        )
+        if per_target:
+            center_h4 = _unflatten_eyes(center_h4, batch)
+            preactivation = _unflatten_eyes(preactivation, batch)
+        return center_h4, preactivation, preactivation
+
+    def _fuse_eye_h2(
+        self, pool1: Tensor, returned_transfer: Tensor, gate_h2: Tensor
+    ) -> Tensor:
+        local = F.conv2d(
+            pool1, self.mono.dec_conv2a.weight[:, 96:],
+            bias=self.mono.dec_conv2a.bias, padding=1,
+        )
+        activated = F.relu(local + returned_transfer * gate_h2)
+        return F.relu(self.mono.dec_conv2b(activated), inplace=True)
+
+    def forward(self, *args: Any, **kwargs: Any) -> Any:
+        result = super().forward(*args, **kwargs)
+        if isinstance(result, tuple):
+            output, debug = result
+            debug = dict(debug)
+            debug["path"] = "centered-trunk-h4-h2-pa"
+            debug["transfer_semantics"] = "signed-preactivation-without-bias"
+            return output, debug
+        return result
 
 
 class CompactH4H2CenteredTrunkStereoOIDN(H4H2CenteredTrunkStereoOIDN):
@@ -2527,6 +2582,7 @@ __all__ = [
     "CenteredTrunkStereoOIDN",
     "H4H2CenteredTrunkOIDN",
     "H4H2CenteredTrunkStereoOIDN",
+    "PreActivationH4H2CenteredTrunkStereoOIDN",
     "CompactH4H2CenteredTrunkOIDN",
     "CompactH4H2CenteredTrunkStereoOIDN",
     "CombinedStereoOIDN",

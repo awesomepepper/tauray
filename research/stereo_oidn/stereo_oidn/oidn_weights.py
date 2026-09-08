@@ -400,6 +400,7 @@ _STEREO_STATE_COUNTS = {
     "centered_trunk": 17,
     "centered_trunk_fast": 17,
     "centered_trunk_h4_h2": 15,
+    "centered_trunk_h4_h2_pa": 13,
     "centered_trunk_h4_h2_compact": 17,
 }
 
@@ -409,7 +410,10 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:
-        if model_id == "centered-trunk-h4-h2-splat":
+        if model_id == "centered-trunk-h4-h2-pa-splat":
+            target_class = "PreActivationH4H2CenteredTrunkStereoOIDN"
+            state_key = "centered_trunk_h4_h2_pa"
+        elif model_id == "centered-trunk-h4-h2-splat":
             target_class = "H4H2CenteredTrunkStereoOIDN"
             state_key = "centered_trunk_h4_h2"
         elif model_id == "centered-trunk-h4-h2-compact-splat":

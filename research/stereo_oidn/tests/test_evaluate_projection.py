@@ -68,6 +68,8 @@ def _initializer_application(model_id: str) -> tuple[str, str, int]:
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:
+        if model_id == "centered-trunk-h4-h2-pa-splat":
+            return "PreActivationH4H2CenteredTrunkStereoOIDN", "mono.", 13
         if model_id == "centered-trunk-h4-h2-splat":
             return "H4H2CenteredTrunkStereoOIDN", "mono.", 15
         if model_id == "centered-trunk-h4-h2-compact-splat":

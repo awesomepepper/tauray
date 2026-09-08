@@ -379,6 +379,7 @@ def validate_checkpoint_model_config(
         "centered-trunk-h4-fast-splat",
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
+        "centered-trunk-h4-h2-pa-splat",
     }
     recorded = metadata.get("model_config")
     recorded_hash = metadata.get("model_config_sha256")
@@ -527,6 +528,8 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         model = models.StereoAdapterOIDN()
     elif model_id == "centered-trunk-h4-h2-splat":
         model = models.H4H2CenteredTrunkStereoOIDN()
+    elif model_id == "centered-trunk-h4-h2-pa-splat":
+        model = models.PreActivationH4H2CenteredTrunkStereoOIDN()
     elif model_id == "centered-trunk-h4-h2-compact-splat":
         model = models.CompactH4H2CenteredTrunkStereoOIDN(
             transfer_channels=16
@@ -549,7 +552,24 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         "route_mode": centered_route_mode(model_id),
     }
     split_scale = centered_trunk_split_scale(model_id)
-    if model_id in {
+    if model_id == "centered-trunk-h4-h2-pa-splat":
+        model_config.update({
+            "architecture": "centered-trunk-h4-h2-pa-v1",
+            "split_scale": 2,
+            "centering_scale": 4,
+            "branching_scale": 2,
+            "routing_scales": [4],
+            "center_trunk_scales": list(model.center_trunk_scales),
+            "local_skip_scales": list(model.local_skip_scales),
+            "transfer_scale": 2,
+            "transfer_channels": 64,
+            "transfer_compressed": False,
+            "transfer": "signed-preactivation-without-bias",
+            "eye_decoder": "pool1-conv-plus-bias-before-relu-then-dec-conv2b",
+            "fallback": "local-pool1-h2-decoder-not-mono",
+            "gate": "h4-rezero-suppressor-nearest-h2-geometry-veto",
+        })
+    elif model_id in {
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
     }:
