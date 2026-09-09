@@ -630,18 +630,39 @@ bool resolve_reconnection_vertex(
         to.dist = TR_RESTIR.max_ray_dist;
         to.normal = vec3(0);
 
-#if defined(RESTIR_TEMPORAL) && !defined(ASSUME_UNCHANGED_RECONNECTION_RADIANCE)
-        to.emission = vec3(0);
-        for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
+        if((rs.vertex.primitive_id & 0x80000000u) != 0u)
         {
-            directional_light dl = directional_lights.lights[i];
-            float visible = step(dl.dir_cutoff, dot(to.dir, -dl.dir));
-            to.emission += visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
-        }
+            // A delta sample belongs to one light, even if directions overlap.
+            uint light_index = rs.vertex.primitive_id & 0x7fffffffu;
+            if(light_index >= scene_metadata.directional_light_count)
+                return false;
+            directional_light dl = directional_lights.lights[light_index];
+            if(dl.dir_cutoff < 1.0f || dot(to.dir, -dl.dir) < 1.0f - 1e-6f)
+                return false;
+#if defined(RESTIR_TEMPORAL) && !defined(ASSUME_UNCHANGED_RECONNECTION_RADIANCE)
+            to.emission = dl.color;
 #else
-        to.emission = rs.vertex.radiance_estimate;
+            to.emission = rs.vertex.radiance_estimate;
 #endif
-        to.nee_pdf = uintBitsToFloat(rs.vertex.primitive_id);
+            to.nee_pdf = dir_prob / scene_metadata.directional_light_count;
+        }
+        else
+        {
+#if defined(RESTIR_TEMPORAL) && !defined(ASSUME_UNCHANGED_RECONNECTION_RADIANCE)
+            to.emission = vec3(0);
+            for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
+            {
+                directional_light dl = directional_lights.lights[i];
+                if(dl.dir_cutoff >= 1.0f)
+                    continue;
+                float visible = step(dl.dir_cutoff, dot(to.dir, -dl.dir));
+                to.emission += visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
+            }
+#else
+            to.emission = rs.vertex.radiance_estimate;
+#endif
+            to.nee_pdf = uintBitsToFloat(rs.vertex.primitive_id);
+        }
     }
 #ifndef SHADE_ALL_EXPLICIT_LIGHTS
     else if(rs.vertex.instance_id == MISS_INSTANCE_ID)
@@ -663,6 +684,8 @@ bool resolve_reconnection_vertex(
         for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
         {
             directional_light dl = directional_lights.lights[i];
+            if(dl.dir_cutoff >= 1.0f)
+                continue;
             float visible = step(dl.dir_cutoff, dot(to.dir, -dl.dir));
             to.emission += visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
         }
@@ -1137,7 +1160,11 @@ light_sample sample_light(
 
         sample_directional_light(dl, u.zw, ls.dir, ls.color, local_pdf);
         ls.instance_id = DIRECTIONAL_LIGHT_INSTANCE_ID;
-        ls.primitive_id = floatBitsToUint(local_pdf * dir_prob);
+        // The sign bit tags a delta light index; finite lights store a PDF.
+        // Do not serialize the negative solid-angle PDF sentinel as a PDF.
+        ls.primitive_id = local_pdf <= 0.0f ?
+            (0x80000000u | uint(selected_index)) :
+            floatBitsToUint(local_pdf * dir_prob);
         ls.hit_info = octahedral_pack(ls.dir) * 0.5f + 0.5f;
 
         ls.pdf = dir_prob / scene_metadata.directional_light_count;
