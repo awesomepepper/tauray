@@ -22,7 +22,7 @@ float latlong_texel_solid_angle(ivec2 p, ivec2 size)
 int latlong_direction_to_pixel_id(vec3 dir, ivec2 size)
 {
     vec2 uv = vec2(atan(dir.z, dir.x) * 0.5f, asin(-dir.y)) / M_PI + 0.5f;
-    ivec2 p = ivec2(uv * size + 0.5f);
+    ivec2 p = clamp(ivec2(uv * size), ivec2(0), size-1);
     return p.x + p.y * size.x;
 }
 

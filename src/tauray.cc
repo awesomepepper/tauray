@@ -685,6 +685,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.sm_filter = sm_filter;
                 re_opt.restir_options.sampling_weights = sampling_weights;
                 re_opt.restir_options.rng_seed = static_cast<uint32_t>(opt.rng_seed);
+                re_opt.restir_options.accumulate = opt.accumulation;
                 re_opt.restir_options.max_bounces = opt.max_ray_depth-1;
                 re_opt.restir_options.regularization_gamma = opt.regularization;
                 re_opt.restir_options.max_confidence = opt.restir.max_confidence;
@@ -1483,6 +1484,9 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
 
     size_t frame_count = opt.frames ? opt.frames : -1;
     bool is_animated = is_playing(s);
+    const auto* pipeline = std::get_if<options::basic_pipeline_type>(&opt.renderer);
+    const bool native_restir = pipeline &&
+        (*pipeline == options::RESTIR || *pipeline == options::RESTIR_HYBRID);
     if(!opt.frames && !is_animated) frame_count = 1;
 
     if(opt.progress && frame_count != size_t(-1))
@@ -1528,7 +1532,10 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
         {
             if(!opt.skip_render && (int)i >= opt.skip_frames)
             {
-                rr->reset_accumulation();
+                // Preserve explicitly requested native ReSTIR frame averages
+                // for a static headless render; animated frames stay separate.
+                if(!opt.accumulation || is_animated || !native_restir)
+                    rr->reset_accumulation();
                 rr->render();
                 if(opt.timing) ctx.get_timing().print_last_trace(opt.trace);
             }

@@ -272,6 +272,7 @@ vec3 sample_environment_map(
         ivec2 p = ivec2(i % size.x, i / size.x);
         vec2 off = vec2(uvec2(rand.xy*pixel_count)) * INV_UINT32_MAX;
         vec2 uv = (vec2(p) + off)/vec2(size);
+        pdf = environment_alias_pdf(pdf, uv);
 
         shadow_ray_direction = uv_to_latlong_direction(uv);
 
@@ -286,17 +287,54 @@ vec3 sample_environment_map(
     return color;
 }
 
-float sample_environment_map_pdf(vec3 dir)
+// Call only for a texture-backed environment, reusing its radiance lookup UV.
+float sample_environment_map_pdf(vec2 uv)
 {
-    if(scene_metadata.environment_proj >= 0)
+    uvec2 size = textureSize(environment_map_tex, 0).xy;
+    ivec2 p = clamp(ivec2(uv * vec2(size)), ivec2(0), ivec2(size)-1);
+    uint i = uint(p.x) + uint(p.y) * size.x;
+    alias_table_entry at = environment_map_alias_table.entries[i];
+    return environment_alias_pdf(at.pdf, uv);
+}
+
+// Continuous infinite emitters share the same path endpoint. NEE must return
+// the same summed radiance and mixture density as a BSDF miss. Reuse the
+// selected emitter's evaluation (in particular its environment texture fetch).
+// Delta lights are separate discrete endpoints and never enter this mixture.
+void merge_infinite_light_sample(
+    vec3 dir, int selected_directional, float dir_prob, float envmap_prob,
+    inout vec3 color, inout float pdf
+){
+#ifndef SHADE_ALL_EXPLICIT_LIGHTS
+    uint count = scene_metadata.directional_light_count;
+    if(count > (selected_directional >= 0 ? 1u : 0u))
     {
-        uvec2 size = textureSize(environment_map_tex, 0).xy;
-        const uint pixel_count = size.x * size.y;
-        uint i = latlong_direction_to_pixel_id(dir, ivec2(size));
-        alias_table_entry at = environment_map_alias_table.entries[i];
-        return at.pdf;
+        float selection_pdf = dir_prob / float(count);
+        for(uint i = 0u; i < count; ++i)
+        {
+            if(int(i) == selected_directional) continue;
+            directional_light dl = directional_lights.lights[i];
+            if(dl.dir_cutoff >= 1.0f || dot(dir, -dl.dir) < dl.dir_cutoff)
+                continue;
+            float local_pdf = sample_directional_light_pdf(dl);
+            color += dl.color * local_pdf;
+            pdf += local_pdf * selection_pdf;
+        }
     }
-    else return 1.0f / (4.0f * M_PI);
+#endif
+    if(selected_directional >= 0)
+    {
+        vec3 environment = scene_metadata.environment_factor.rgb;
+        if(scene_metadata.environment_proj >= 0)
+        {
+            vec2 uv = vec2(atan(dir.z, dir.x)/(2*M_PI)+0.5f,
+                asin(-dir.y)/M_PI+0.5f);
+            environment *= texture(environment_map_tex, uv).rgb;
+            if(envmap_prob > 0.0f)
+                pdf += envmap_prob * sample_environment_map_pdf(uv);
+        }
+        color += environment;
+    }
 }
 
 void get_nee_sampling_probabilities(out float point, out float triangle, out float directional, out float envmap)

@@ -169,6 +169,12 @@ layout(binding = 9, set = SCENE_SET, scalar) uniform scene_metadata_buffer
     int environment_proj;
 } scene_metadata;
 
+float environment_alias_pdf(float table_pdf, vec2 uv)
+{
+    // This branch's texture-backed environment uses latitude-longitude UVs.
+    return table_pdf / max(sin(M_PI * uv.y), 1e-7f);
+}
+
 #define POINT_LIGHT_FOR_BEGIN(world_pos) \
     for(uint item_index = 0; item_index < scene_metadata.point_light_count; ++item_index) {
 #define POINT_LIGHT_FOR_END }

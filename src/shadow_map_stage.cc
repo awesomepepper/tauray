@@ -167,6 +167,16 @@ void shadow_map_stage::update(uint32_t frame_index)
 
             shadow_timer.begin(cb, dev->id, i);
             camera_data.upload(dev->id, i, cb);
+            if(camera_data)
+                cb.pipelineBarrier(
+                    vk::PipelineStageFlagBits::eTransfer,
+                    vk::PipelineStageFlagBits::eVertexShader,
+                    {}, {}, vk::BufferMemoryBarrier{
+                        vk::AccessFlagBits::eTransferWrite, vk::AccessFlagBits::eShaderRead,
+                        VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED,
+                        camera_data[dev->id], 0, VK_WHOLE_SIZE
+                    }, {}
+                );
 
             unsigned cam_index = 0;
             auto render_cam = [&](

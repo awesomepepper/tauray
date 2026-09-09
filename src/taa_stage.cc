@@ -54,8 +54,9 @@ taa_stage::taa_stage(
     init();
 
     src.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
-    motion.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
-    depth.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
+    // Match the layouts restored by update() for subsequent stages.
+    motion.layout = vk::ImageLayout::eGeneral;
+    depth.layout = vk::ImageLayout::eGeneral;
     dst.layout = vk::ImageLayout::eGeneral;
 }
 
@@ -89,8 +90,8 @@ taa_stage::taa_stage(
     init();
 
     src.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
-    motion.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
-    depth.layout = vk::ImageLayout::eShaderReadOnlyOptimal;
+    motion.layout = vk::ImageLayout::eGeneral;
+    depth.layout = vk::ImageLayout::eGeneral;
     for(render_target& tgt: swapchain_dst)
         tgt.layout = dev.ctx->get_expected_display_layout();
 }
@@ -136,12 +137,12 @@ void taa_stage::update(uint32_t frame_index)
     render_target color_history_input_target = color_history[parity]->get_array_render_target(dev->id);
     render_target color_history_output_target = color_history[1-parity]->get_array_render_target(dev->id);
 
-    src.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal, true, true);
-    motion.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal, true, true);
-    depth.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal, true, true);
-    color_history_input_target.transition_layout(cb, vk::ImageLayout::eGeneral, vk::ImageLayout::eShaderReadOnlyOptimal, true, true);
-    color_history_output_target.transition_layout(cb, vk::ImageLayout::eUndefined, vk::ImageLayout::eGeneral, true, true);
-    dst[dst_index].transition_layout(cb, vk::ImageLayout::eUndefined, vk::ImageLayout::eGeneral, true, true);
+    src.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal);
+    motion.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal);
+    depth.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal);
+    color_history_input_target.transition_layout(cb, vk::ImageLayout::eGeneral, vk::ImageLayout::eShaderReadOnlyOptimal);
+    color_history_output_target.transition_layout(cb, vk::ImageLayout::eUndefined, vk::ImageLayout::eGeneral);
+    dst[dst_index].transition_layout(cb, vk::ImageLayout::eUndefined, vk::ImageLayout::eGeneral);
 
     pipeline.bind(cb);
     descriptors.set_image(dev->id, "src_tex", {{target_sampler.get_sampler(dev->id), src.view, vk::ImageLayout::eShaderReadOnlyOptimal}});
@@ -167,8 +168,8 @@ void taa_stage::update(uint32_t frame_index)
 
     // frame_delay stage (if enabled) expects these to be in vk::ImageLayout::eGeneral.
     // Currently we have no way of communicating image layout changes between different stages, so this is done here.
-    motion.transition_layout(cb, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral, true, true);
-    depth.transition_layout(cb, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral, true, true);
+    motion.transition_layout(cb, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral);
+    depth.transition_layout(cb, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral);
 
     if(dst.size() > 1)
     {
@@ -176,7 +177,7 @@ void taa_stage::update(uint32_t frame_index)
             cb,
             vk::ImageLayout::eGeneral,
             dev->ctx->get_expected_display_layout(),
-            true, true
+            false, false
         );
     }
 

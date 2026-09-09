@@ -411,7 +411,8 @@ void deduce_layout_access_stage(
         break;
     case vk::ImageLayout::eShaderReadOnlyOptimal:
         access = vk::AccessFlagBits::eShaderRead;
-        stage = vk::PipelineStageFlagBits::eFragmentShader;
+        // Also used by compute/ray-tracing consumers and compute-only queues.
+        stage = vk::PipelineStageFlagBits::eAllCommands;
         break;
     case vk::ImageLayout::eColorAttachmentOptimal:
         access =

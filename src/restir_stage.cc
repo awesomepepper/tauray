@@ -205,6 +205,15 @@ restir_stage::restir_stage(
     assert(this->opt.demodulated_output || (c.emission && p.emission));
 
     uvec2 size = current_buffers.color.size;
+    if(opt.accumulate)
+    {
+        accumulation_history.emplace(
+            dev, size, opt.demodulated_output ? 2 : 1,
+            vk::Format::eR32G32B32A32Sfloat, 0, nullptr,
+            vk::ImageTiling::eOptimal, vk::ImageUsageFlagBits::eStorage,
+            vk::ImageLayout::eGeneral, vk::SampleCountFlagBits::e1
+        );
+    }
     cached_sample_color.emplace(
         dev,
         size,
@@ -283,6 +292,7 @@ restir_stage::restir_stage(
     defines["RAY_MASK"] = std::to_string(ray_mask);
     defines["MAX_BOUNCES"] = std::to_string(opt.max_bounces);
     defines["CANONICAL_SAMPLES"] = std::to_string(opt.canonical_samples);
+    if(opt.accumulate) defines["ACCUMULATE_OUTPUT"];
     defines["TEMPORAL_REUSE_ATTEMPTS"] = std::to_string(opt.temporal_reuse_search_attempts);
     defines["MAX_SPATIAL_SAMPLES"] = std::to_string(opt.spatial_samples);
     if(opt.spatial_samples > 0)
@@ -473,10 +483,10 @@ restir_stage::restir_stage(
     c.screen_motion.layout = vk::ImageLayout::eGeneral;
 }
 
-void restir_stage::reset_accumulation()
+void restir_stage::reset_accumulation(bool reset_history)
 {
     accumulated_samples = 0;
-    valid_history_frame = UINT64_MAX;
+    if(reset_history) valid_history_frame = UINT64_MAX;
 }
 
 void restir_stage::update(uint32_t frame_index)
@@ -536,7 +546,7 @@ void restir_stage::update(uint32_t frame_index)
     { \
         vk::ImageMemoryBarrier barriers[3]; \
         uint32_t barrier_count = 0; \
-        if(!opt.demodulated_output) \
+        /* Canonical/temporal always write the sample cache, including SVGF. */ \
         { \
             barriers[barrier_count++] = vk::ImageMemoryBarrier{ \
                 happens_before, \
@@ -553,7 +563,7 @@ void restir_stage::update(uint32_t frame_index)
                 } \
             }; \
         } \
-        else \
+        if(opt.demodulated_output) \
         { \
             barriers[barrier_count++] = vk::ImageMemoryBarrier{ \
                 happens_before, \
@@ -695,6 +705,11 @@ void restir_stage::update(uint32_t frame_index)
             barrier \
         ); \
     }
+
+    if(accumulation_history)
+        image_barrier(cmd, accumulation_history,
+            vk::AccessFlagBits::eShaderWrite,
+            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite);
 
 
     for(uint32_t i = 0; i < opt.passes; ++i)
@@ -839,7 +854,7 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
     reservoir_data_parity = 1-reservoir_data_parity;
 }
 
-void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool /*final_pass*/, int pass_index)
+void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool final_pass, int pass_index)
 {
     restir_config config = get_restir_config(opt, current_buffers, *scene_data);
     reservoir_textures& in_reservoir_data = reservoir_data[reservoir_data_parity];
@@ -896,6 +911,8 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
 
     gather_timer.begin(cmd, dev->id, frame_index);
     {
+        if(accumulation_history)
+            spatial_gather_set.set_image_array("accumulation_history", *accumulation_history);
         if(opt.spatial_samples > 0)
         {
             spatial_gather_set.set_image("spatial_selection", *selection_data);
@@ -944,6 +961,9 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
     gather_timer.end(cmd, dev->id, frame_index);
 
     reservoir_data_parity = 1-reservoir_data_parity;
+
+    // Later passes still sample these attachments in read-only layout.
+    if(!final_pass) return;
 
 #undef X
 
