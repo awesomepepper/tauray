@@ -191,12 +191,12 @@ void environment_map::generate_alias_table()
         }
         else
         {
-            float sin_theta_i = sin((i/size.x+0.5f) / float(size.y) * M_PI);
-            float sin_theta_j = sin((j/size.x+0.5f) / float(size.y) * M_PI);
+            // The shader samples uniformly in UV within the chosen texel.
+            // Apply 1/sin(theta) at the actual direction, not the texel center.
             alias_table[i].pdf = normalized_importance[i] /
-                (2.0f * M_PI * M_PI * sin_theta_i);
+                (2.0f * M_PI * M_PI);
             alias_table[i].alias_pdf = normalized_importance[j] /
-                (2.0f * M_PI * M_PI * sin_theta_j);
+                (2.0f * M_PI * M_PI);
         }
     }
 

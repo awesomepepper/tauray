@@ -904,7 +904,7 @@ void stereo_restir_v2_native_stage::record_canonical_pass(vk::CommandBuffer cmd,
     reservoir_data_parity = 1-reservoir_data_parity;
 }
 
-void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool /*final_pass*/, int pass_index)
+void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool final_pass, int pass_index)
 {
     restir_config config = get_restir_config(opt, current_buffers, *scene_data);
     reservoir_textures& in_reservoir_data = reservoir_data[reservoir_data_parity];
@@ -1028,6 +1028,9 @@ void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, u
     );
 
     reservoir_data_parity = 1-reservoir_data_parity;
+
+    // Later passes still sample these attachments in read-only layout.
+    if(!final_pass) return;
 
 #undef X
 

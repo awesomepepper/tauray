@@ -189,6 +189,13 @@ vec2 environment_world_direction_to_uv(vec3 direction)
     return environment_local_direction_to_uv(local_dir,scene_metadata.environment_proj);
 }
 
+float environment_alias_pdf(float table_pdf, vec2 uv)
+{
+    // UV-to-solid-angle Jacobian. Equal-area tables already store dP/dw.
+    return scene_metadata.environment_proj == 0 ?
+        table_pdf / max(sin(M_PI * uv.y), 1e-7f) : table_pdf;
+}
+
 int environment_world_direction_to_pixel_id(vec3 direction,ivec2 size)
 {
     vec3 local_dir=normalize(mat3(scene_metadata.world_to_environment)*direction);
