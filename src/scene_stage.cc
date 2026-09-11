@@ -1525,6 +1525,15 @@ void scene_stage::record_command_buffers(size_t light_aabb_count, bool rebuild_a
 
             instance_data.upload(dev.id, i, cb);
             directional_light_data.upload(dev.id, i, cb);
+            if(prev_point_light_count != 0)
+            {
+                // Finish reading current lights into the history buffer
+                // before the upload overwrites them (transfer WAR hazard).
+                cb.pipelineBarrier(
+                    vk::PipelineStageFlagBits::eTransfer,
+                    vk::PipelineStageFlagBits::eTransfer, {}, {}, {}, {}
+                );
+            }
             point_light_data.upload(dev.id, i, cb);
             sh_grid_data.upload(dev.id, i, cb);
             shadow_map_data.upload(dev.id, i, cb);

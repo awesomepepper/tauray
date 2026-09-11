@@ -84,7 +84,9 @@ headless::headless(const options& opt)
     // Create the directory if it doesn't exist
     std::filesystem::path output_dir(opt.output_prefix);
     output_dir.remove_filename();
-    if(!std::filesystem::exists(output_dir))
+    // A filename-only prefix writes to the current directory; it has no
+    // parent directory to create (create_directories("") throws).
+    if(!output_dir.empty() && !std::filesystem::exists(output_dir))
         std::filesystem::create_directories(output_dir);
 
     if(opt.viewer) init_sdl();

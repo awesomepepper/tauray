@@ -108,6 +108,14 @@ def main():
 
     def close(actual, reference, tolerance=.025):
         np.testing.assert_allclose(surface(actual), surface(reference), rtol=tolerance, atol=1e-4)
+        # Check the spatial distribution too: central-patch agreement alone
+        # can hide dark regions elsewhere. Average 8x8 tiles and frames to
+        # avoid treating individual Monte Carlo outliers as deterministic bias.
+        def tiles(rgb):
+            return rgb.mean(axis=0).reshape(-1, 8, 8, 12, 8, 3).mean(axis=(2, 4))
+        a, b = tiles(actual), tiles(reference)
+        relative_rmse = np.sqrt(np.mean((a-b)**2) / max(np.mean(b*b), 1e-12))
+        assert relative_rmse < .1, ('whole-image tile RMSE', relative_rmse)
 
     single = fixture(root, 'single')
     split = fixture(root, 'split', count=8)

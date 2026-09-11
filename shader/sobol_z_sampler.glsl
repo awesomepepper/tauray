@@ -29,11 +29,14 @@ sobol_z_sampler init_sobol_z_sampler(uvec4 coord)
     // The seed for the Owen scrambling is that because the morton curve is
     // limited to 1024 in depth (= in paths sampled). So, every 1024 samples,
     // we scramble differently.
-    ssampler.sobol_index = owen_scramble_8d(morton_3d(coord.xyw), coord.w>>10u);
+    // coord.z includes the viewport and hashed user seed. Keep it out of
+    // the Morton index so sample stratification and seed-zero view 0 stay
+    // unchanged, but give each stream its own scrambling permutation.
+    ssampler.sobol_index = owen_scramble_8d(morton_3d(coord.xyw), (coord.w>>10u) ^ coord.z);
 #else
     // Better blue noise, worse accumulation
     // The path index is used to scramble differently.
-    ssampler.sobol_index = owen_scramble_4d(morton_2d(coord.xy), coord.w);
+    ssampler.sobol_index = owen_scramble_4d(morton_2d(coord.xy), coord.w ^ coord.z);
 #endif
     return ssampler;
 }
