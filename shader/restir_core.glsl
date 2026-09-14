@@ -1324,7 +1324,8 @@ light_sample sample_light(
                 tl.pos[1] - tl.pos[0]
             ));
 
-            ls.color = r9g9b9e5_to_rgb(tl.emission_factor);
+            ls.color = r9g9b9e5_to_rgb(tl.emission_factor) *
+                triangle_light_mask_coverage(tl, bary);
             valid_triangle =
                 restir_finite_float(local_pdf) && local_pdf > 0.0f &&
                 restir_finite_vec3(ls.dir) &&

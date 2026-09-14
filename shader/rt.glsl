@@ -170,7 +170,7 @@ bool is_material_skippable(int instance_id, vec2 uv, float alpha_cutoff)
     if(mat.albedo_tex_id >= 0)
         albedo *= texture(textures[nonuniformEXT(mat.albedo_tex_id)], uv);
 
-    return (albedo.a <= alpha_cutoff);
+    return (material_coverage(mat, albedo.a) <= alpha_cutoff);
 }
 
 // Ray-query and any-hit candidate traversal order is implementation-defined.

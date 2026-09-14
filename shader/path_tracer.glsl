@@ -255,6 +255,10 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
             color *= texture(textures[nonuniformEXT(tl.emission_tex_id)], uv).rgb;
         }
 
+        color *= triangle_light_mask_coverage(
+            tl, get_barycentric_coords(out_dir*out_length, A, B, C)
+        );
+
         // Prevent shadow ray from intersecting with the target triangle
         out_length -= control.min_ray_dist;
 

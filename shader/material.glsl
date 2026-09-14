@@ -5,10 +5,12 @@
 // If set object or its material will not have any temporal consistency and may
 // require different handling in temporal algorithms.
 #define MATERIAL_FLAG_TRANSIENT (1<<1)
+#define MATERIAL_FLAG_ALPHA_MASK (1<<2)
 
 struct material
 {
     vec4 albedo_factor;
+    // xy: metallic/roughness, z: MASK cutoff, w: reserved. CPU stride stays 80.
     vec4 metallic_roughness_factor;
     vec4 emission_factor;
     float transmittance;
@@ -20,6 +22,19 @@ struct material
     int normal_tex_id;
     int emission_tex_id;
 };
+
+bool material_is_alpha_mask(material mat)
+{
+    return (mat.flags & MATERIAL_FLAG_ALPHA_MASK) != 0;
+}
+
+// raw_alpha already includes the base-color factor and texture alpha.
+// Preserve legacy non-MASK behavior, including stochastic BLEND coverage.
+float material_coverage(material mat, float raw_alpha)
+{
+    return material_is_alpha_mask(mat) ?
+        (raw_alpha >= mat.metallic_roughness_factor.z ? 1.0f : 0.0f) : raw_alpha;
+}
 
 struct sampled_material
 {

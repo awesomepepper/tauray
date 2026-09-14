@@ -1,6 +1,11 @@
 find_program(PYTHON_PROG NAMES python3 python OPTIONAL)
 find_program(COMPARE_PROG compare OPTIONAL)
 
+add_executable(material_mask_cpu_test material_mask_cpu_test.cc)
+target_link_libraries(material_mask_cpu_test PUBLIC tauray-core)
+target_include_directories(material_mask_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
+add_test(NAME material_mask_cpu_test COMMAND material_mask_cpu_test)
+
 add_executable(pbrt_cpu_test pbrt_cpu_test.cc)
 target_link_libraries(pbrt_cpu_test PUBLIC tauray-core ZLIB::ZLIB)
 target_include_directories(pbrt_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
