@@ -112,7 +112,11 @@ def main():
                '--filetype=raw', '--format=rgba32', f'--headless={dest / "image"}',
                f'--validation={"off" if args.no_validation else "on"}']
         if renderer == 'restir':
-            cmd += ['--restir.capture-oidn=on', f'--restir.capture-directory={dest / "guides"}',
+            # Rig's native capture exports effective (WSKP) albedo, not the
+            # residual-experts branch's optional true-reflectance capture.
+            # Guide fixtures use positive RGB above the demodulation epsilon,
+            # so effective and source albedo agree at the checked surface.
+            cmd += [f'--restir.capture-directory={dest / "guides"}',
                     '--restir.capture-frames=0', '--restir.canonical-samples=16', '--restir.spatial-samples=2',
                     '--restir.temporal-reuse=on', '--restir.shift-mapping-type=hybrid-shift']
         if renderer == 'raster':

@@ -35,6 +35,19 @@ non-MASK sampling estimator.
 
 ## Tests and commands
 
+### Rig branch integration
+
+The renderer repair is also integrated into `codex/stereo-oidn-rig-replay-data`
+from residual-experts commit `4cb5d61`. Rig does not have the single-camera
+branch's `--restir.capture-oidn` option: its regression script uses the existing
+ReSTIR capture interface and therefore exports **effective WSKP albedo**.
+The synthetic guide fixtures keep all checked RGB components above the
+demodulation epsilon, where effective and source albedo agree. Real-scene
+guide repeatability here does not certify true-reflectance OIDN input semantics
+or replace stereo/paired dataset admission. Renderer/shader changes are the
+same repair; no residual-experts network or single-camera capture features
+are imported into Rig.
+
 After rebuilding, run CTest and the Python suite as usual. Set `PYTHONPATH`
 to this checkout's `research/stereo_oidn` when borrowing another worktree's
 Python environment; do not accidentally import the sibling's package.
@@ -98,7 +111,7 @@ prove general pixelwise PT/raster equality or clean auxiliaries for every
 scene. Dynamic materials, animated cutouts, transparent coverage and temporal
 denoising are not certified by these static tests.
 
-## Local verification record
+## Local verification record (original residual-experts branch)
 
 Release build and 11/11 CTest tests passed on Windows / RTX 4070 Ti.
 The Python regression suite passed 523 tests, with the opt-in real capture
@@ -125,3 +138,26 @@ Final acceptance on the corrected source:
 
 The GPU reports above are local functionality/regression evidence, not a
 server paired-dataset admission certificate or a denoising-quality result.
+
+## Rig integration verification (2026-09-14)
+
+The renderer repair was cherry-picked as `c234cec` on top of `89c2127`.
+All 15 changed renderer source/shader files match `4cb5d61`. The absent
+residual-experts-only data guide was not imported. A follow-up adjusts only
+the GPU regression's capture command and this documentation for Rig.
+
+- Release build passed; CTest 11/11 passed, including MASK classification,
+  stereo camera replay, capture CPU/structure and stereo isolation tests.
+- Python capture contract/cache tests: 14/14 passed.
+- MASK GPU suite: 81/81 render jobs passed with validation and synchronization
+  validation enabled, using Rig's existing effective-albedo capture interface.
+- PT/ReSTIR `--skip-lights` suite: 11/11 jobs passed (accumulation, camera
+  movement/reset, and five validation-enabled synchronization jobs, including
+  `stereo-restir-v2.1`). This was not another full light-splitting regression.
+
+Local GPU artifacts are in `C:/code/mask-rig-integration-20260914/semantics`
+and `C:/code/mask-rig-integration-20260914/sync-accum`. The tested executable
+was built at `c234cec`; subsequent test/documentation edits do not change its
+renderer sources. Reconfigure and rebuild after syncing the final branch to
+record its final commit in newly captured datasets. The existing untracked
+tools remain untouched; server code/data were not changed by this integration.
