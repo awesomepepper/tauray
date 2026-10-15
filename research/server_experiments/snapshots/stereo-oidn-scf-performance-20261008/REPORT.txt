@@ -1,0 +1,40 @@
+五模型同卡性能复测（2026-10-08）
+
+训练已暂停在第1616轮，完整状态备份及哈希见 pause.json。不会自动恢复。
+SCF使用第1500轮checkpoint；PA/C/Mono-FT使用原正式第2000轮checkpoint；Official-Weights为官方Balanced TZA。
+
+统一条件：RTX A6000，UUID GPU-9b007ef7-fb93-d395-3913-b87617b626b3；另一GPU空闲。
+每眼1680x1760，一次处理一对双目图；reuse-on kitchen p00/p08/p15，seed330001。
+FP16权重及卷积，FP32几何。模型源代码未修改，原PA/C的FP32 transfer包装保持不变。
+每姿态预热12次、计时30次；每项90次样本，CUDA Event计时。
+全部测量顺序执行，统一300W功耗上限，未锁定驱动自动调节的GPU频率。
+NCHW和channels-last均测试；CUDA Graph只重放相同算子，不做torch.compile或算子融合。
+
+单位：ms/双目帧。除P95外均为中位数。
+
+模型                 NCHW eager前向  NCHW Graph前向  CL Graph前向  NCHW Graph流程  流程P95
+Official-Weights          75.273          75.036          68.558          83.198          83.444
+Mono-FT                   75.357          75.206          68.482          83.404          83.695
+C                         85.431          84.742          85.528          92.795          93.194
+PA                        94.020          93.335          93.472         101.212         101.577
+SCF-OIDN (epoch1500)      109.181         108.602         111.421         117.085         117.493
+
+“前向”：GPU上的已准备PU输入、几何 -> PU输出，包括模型内部投射、融合、返回本眼。
+“流程”：GPU上的颜色/反照率/法线 + 已提供曝光/几何 -> HDR输出，包括PU输入打包与逆PU/曝光还原。
+两者均不含文件读取、CPU曝光估计、CPU/GPU传输、几何生成或评测指标；不是渲染器端到端帧耗时。
+PA/C几何金字塔原本每次前向构造；本次主比较统一预计算，该成本另存于原始JSON。
+原生OIDN RT API未参与本次比较。
+
+检查：10组配置全部成功，每组3个姿态；布局变化最大PSNR差异0.000152dB以内；
+Graph与eager最大PSNR差异0.000016dB以内，HDR RMSE绝对差异0.00000202以内。
+最初失败试验保留在 main/ 和 graph-diagnostic.json；其HDR相对误差阈值未区分逆PU放大效应。
+最终全部模型由同一版本脚本重新测量，正式数据位于 controlled/；不是混用初次试验结果。
+
+结论范围：当前未编译FP16 PyTorch实现中，Official-Weights≈Mono-FT < C < PA < SCF，
+排序在两种布局和eager/Graph之间稳定。可排除跨GPU、部分准备开销、主要Python调度差异。
+不能将此等同于最终原生优化部署排序：Graph并未融合卷积bias/ReLU、内存搬运或重写几何内核。
+独立剖析的SCF grid_sampler_2d约23.38ms，说明专用采样内核仍可能显著改变相对差距。
+要证明最终部署排序，需在同一目标后端完成各模型算子融合/几何实现并再次验证质量与计时。
+
+完整原始测量：results.json；逐姿态时序和协议：controlled/；诊断性算子剖析：profile.json。
+最终核验：正式训练latest.training.pth哈希与暂停备份一致；全部approved源代码哈希未变；两张GPU已释放。

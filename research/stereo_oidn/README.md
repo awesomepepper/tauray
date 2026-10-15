@@ -403,3 +403,10 @@ Before treating a formal run as usable, verify:
 9. every checkpoint proves the same pinned official clean-aux initialization
    lineage; and
 10. p95 deployment latency meets the configured device gate, when one is set.
+
+## Server source integration (2026-10-15)
+
+See [server integration](docs/server_integration.md) for model APIs and tests,
+and [versioned experiments](../server_experiments/README.md) for the original
+training/evaluation entry points, configurations and frozen source inventories.
+Historical jobs require relocation and fresh preflight; they are not auto-started.

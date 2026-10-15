@@ -1,0 +1,143 @@
+--- a/research/stereo_oidn/stereo_oidn/train.py
++++ b/research/stereo_oidn/stereo_oidn/train.py
+@@ -2,6 +2,7 @@
+ 
+ from __future__ import annotations
+ 
++from contextlib import nullcontext
+ import json
+ import os
+ import random
+@@ -364,18 +365,23 @@
+     *,
+     batch_size: int,
+     backend: str | None,
++    gradient_accumulation_steps: int = 1,
+ ) -> dict[str, Any]:
+     """Return the checkpointed data/gradient semantics of this launch."""
+ 
+     enabled = bool(launch["enabled"])
+     world_size = int(launch["world_size"])
++    accumulation_steps = int(gradient_accumulation_steps)
++    if accumulation_steps < 1:
++        raise PipelineError("gradient accumulation steps must be at least one")
+     return {
+         "enabled": enabled,
+         "backend": backend if enabled else None,
+         "world_size": world_size,
+         "local_world_size": int(launch["local_world_size"]),
+         "per_rank_batch_size": int(batch_size),
+-        "global_batch_size": int(batch_size) * world_size,
++        "gradient_accumulation_steps": accumulation_steps,
++        "global_batch_size": int(batch_size) * world_size * accumulation_steps,
+         "sampler": (
+             "torch.utils.data.DistributedSampler" if enabled else "single-process"
+         ),
+@@ -403,13 +409,21 @@
+         "backend",
+         "world_size",
+         "per_rank_batch_size",
++        "gradient_accumulation_steps",
+         "global_batch_size",
+         "sampler",
+         "gradient_reduction",
+         "epoch_seed_formula",
+     )
++
++    def recorded_value(name: str) -> Any:
++        # Contracts written before accumulation support implicitly used one step.
++        if name == "gradient_accumulation_steps":
++            return recorded.get(name, 1)
++        return recorded.get(name)
++
+     mismatches = [
+-        name for name in compared if recorded.get(name) != current.get(name)
++        name for name in compared if recorded_value(name) != current.get(name)
+     ]
+     if mismatches:
+         raise PipelineError(
+@@ -1700,10 +1714,14 @@
+     batch_size = int(training.get("batch_size", 1))
+     if batch_size < 1:
+         raise PipelineError("training.batch_size must be at least one")
++    gradient_accumulation_steps = int(training.get("gradient_accumulation_steps", 1))
++    if gradient_accumulation_steps < 1:
++        raise PipelineError("training.gradient_accumulation_steps must be at least one")
+     distributed_contract = _distributed_training_contract(
+         distributed_launch,
+         batch_size=batch_size,
+         backend=distributed_backend,
++        gradient_accumulation_steps=gradient_accumulation_steps,
+     )
+     if resume_metadata is not None:
+         _require_resume_distributed_contract(
+@@ -1882,8 +1900,13 @@
+         model.train(optimize)
+         logs: list[dict[str, float]] = []
+         context = torch.enable_grad() if optimize else torch.no_grad()
++        total_steps = len(loader)
++        if max_steps > 0:
++            total_steps = min(total_steps, max_steps)
+         with context:
+             for step, batch in enumerate(loader):
++                if step >= total_steps:
++                    break
+                 value, target, geometry = batch_to_torch(
+                     batch,
+                     selected_device,
+@@ -1898,21 +1921,33 @@
+                         erosion_radius=erosion_radius,
+                         torch=torch,
+                     )
++                accumulation_steps = gradient_accumulation_steps if optimize else 1
++                group_start = (step // accumulation_steps) * accumulation_steps
++                group_size = min(accumulation_steps, total_steps - group_start)
++                should_step = step + 1 == group_start + group_size
+                 if optimize:
+-                    optimizer.zero_grad(set_to_none=True)
+-                _, components = _loss_components(
+-                    objective,
+-                    model,
+-                    selected_model,
+-                    value,
+-                    target,
+-                    geometry,
+-                    swap_training=swap_training and optimize,
+-                    input_contract=input_contract,
+-                    cross_eye_modes=cross_eye_modes,
++                    if step == group_start:
++                        optimizer.zero_grad(set_to_none=True)
++                synchronize = (
++                    model.no_sync()
++                    if optimize and distributed_enabled and not should_step
++                    else nullcontext()
+                 )
+-                if optimize:
+-                    components["total"].backward()
++                with synchronize:
++                    _, components = _loss_components(
++                        objective,
++                        model,
++                        selected_model,
++                        value,
++                        target,
++                        geometry,
++                        swap_training=swap_training and optimize,
++                        input_contract=input_contract,
++                        cross_eye_modes=cross_eye_modes,
++                    )
++                    if optimize:
++                        (components["total"] / group_size).backward()
++                if optimize and should_step:
+                     torch.nn.utils.clip_grad_norm_(
+                         parameters, float(training.get("gradient_clip", 1.0))
+                     )
+@@ -1920,8 +1955,6 @@
+                 logs.append(
+                     {name: float(component.detach().cpu()) for name, component in components.items()}
+                 )
+-                if max_steps > 0 and step + 1 >= max_steps:
+-                    break
+         return _distributed_mean_logs(
+             logs,
+             torch=torch,

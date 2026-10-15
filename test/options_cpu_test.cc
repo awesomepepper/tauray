@@ -84,6 +84,12 @@ bool capture_frames_rejected(const std::string& specification)
 
 int main()
 {
+    tr::options device_options;
+    device_options.devices = {0, 2};
+    if(!require(parse_cli({"--devices=1", "scene.gltf"}, device_options)
+        && device_options.devices.size() == 1 && device_options.devices.count(1),
+        "explicit CLI devices did not replace existing device selection")) return 1;
+
     tr::options config_options;
     if(!require(
         tr::parse_command(

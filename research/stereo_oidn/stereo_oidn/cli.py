@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -166,7 +167,8 @@ def dispatch(args: argparse.Namespace) -> Path:
 def main(argv: list[str] | None = None) -> int:
     try:
         result = dispatch(make_parser().parse_args(argv))
-        print(result)
+        if os.environ.get("RANK", "0") == "0":
+            print(result)
         return 0
     except (PipelineError, OSError, ValueError, KeyError) as error:
         print(f"stereo-oidn failed: {error}", file=sys.stderr)

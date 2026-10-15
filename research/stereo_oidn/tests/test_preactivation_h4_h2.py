@@ -1,5 +1,6 @@
 """Contracts for H4→H2-PA, independent of a trained quality claim."""
 import pytest
+import os
 import importlib.util
 from pathlib import Path
 import torch
@@ -17,7 +18,10 @@ torch.set_num_threads(1)
 
 
 def test_pinned_official_weights_and_training_smoke():
-    archive = Path(r"F:\stereo-oidn-formal\official\oidn-2.5.1\rt_hdr_calb_cnrm.tza")
+    configured = os.environ.get('TAURAY_STEREO_OIDN_WEIGHTS')
+    archive = Path(configured) if configured else Path(r"F:\stereo-oidn-formal\official\oidn-2.5.1\rt_hdr_calb_cnrm.tza")
+    if configured:
+        assert archive.is_file(), 'Explicit official archive path must exist'
     if not archive.is_file():
         pytest.skip("local pinned official archive unavailable")
     model, _ = build_model(MODEL_ID)

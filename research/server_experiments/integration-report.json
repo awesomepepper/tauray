@@ -1,0 +1,29 @@
+{
+  "schema": "server-integration-v1",
+  "baseline_commit": "401683459c6abec3fb34bf8f6c2ea1f4fb8f9345",
+  "preintegration_snapshot": "5bf62bf92263c37eded1b6f2d32294b281665dbb",
+  "source_only": true,
+  "live_experiments_modified": false,
+  "cron_modified": false,
+  "archive_files": 857,
+  "validation": {
+    "stereo_pytest_passed": 218,
+    "stereo_cuda_tests_skipped": 4,
+    "official_weight_initialization": "actual registered TZA, not Windows-path skip",
+    "frozen_model_parity": "9 families, CPU FP32; exact initial state, output and one Adam update",
+    "residual_parity": "joint/frozen; exact output and one Adam update; frozen backbone unchanged",
+    "archive_safety_tests": "3 per repository",
+    "note": "One initial optional CUDA/native run failed for absent ninja; final acceptance is CPU only. No long training or native deployment certification."
+  },
+  "portability": {
+    "models": "repository-local constructors tested",
+    "historical_jobs": "archived; export remaps explicit path prefixes but is NOT runnable certification",
+    "required_before_local_training": [
+      "external data and weights",
+      "path/UUID adaptation",
+      "new preflight",
+      "new source/data approvals"
+    ],
+    "preserved_original_snapshots": true
+  }
+}

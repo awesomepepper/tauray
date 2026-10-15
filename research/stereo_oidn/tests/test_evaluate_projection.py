@@ -68,6 +68,8 @@ def _initializer_application(model_id: str) -> tuple[str, str, int]:
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:
+        if model_id == 'centered-trunk-h4-h2-scf-splat':
+            return 'StereoCenterFusionOIDN', 'mono.', 8
         if model_id == "centered-trunk-h4-h2-pa-splat":
             return "PreActivationH4H2CenteredTrunkStereoOIDN", "mono.", 13
         if model_id == "centered-trunk-h4-h2-splat":
@@ -360,6 +362,13 @@ def test_projected_model_output_and_metrics_match_legacy_full_batch(
     torch.manual_seed(73)
     model, _ = build_model(model_id)
     model.eval()
+    if model_id == 'centered-trunk-h4-h2-scf-splat':
+        # SCF must reject a legacy PA GeometryBundle; its own physical-camera
+        # geometry/output tests live in test_scf_oidn.py.
+        with pytest.raises(ValueError, match='SCFGeometry'):
+            forward_model(model, model_id, legacy_value, legacy_geometry,
+                          input_contract=DEFAULT_INPUT_CONTRACT)
+        return
     with torch.no_grad():
         legacy_output, legacy_debug = forward_model(
             model,

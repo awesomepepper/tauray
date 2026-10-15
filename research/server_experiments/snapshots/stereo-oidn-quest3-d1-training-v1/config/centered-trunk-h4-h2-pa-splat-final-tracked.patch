@@ -1,0 +1,1496 @@
+diff --git a/research/stereo_oidn/README.md b/research/stereo_oidn/README.md
+index 136d601f2beedfc938f4dba01ec94399e727d235..dfe1a97046af63b7f191b3e1e6c0d751c9eb40c9 100644
+--- a/research/stereo_oidn/README.md
++++ b/research/stereo_oidn/README.md
+@@ -38,6 +38,51 @@ uncompressed identity selects 64 and uses `Identity`, while compact variants
+ select a value below 64 and explicitly opt into the transport bottleneck.
+ Existing 16-channel checkpoints retain their model identity and state layout.
+ 
++### Centered Stereo-OIDN H4→H2-PA (Pre-Activation)
++
++`centered-trunk-h4-h2-pa-splat` is a separate, uncompressed architecture.
++It centers at H/4 and shares only the **linear center-input term** of
++`dec_conv2a` at H/2. Its 64-channel transfer contains signed preactivations,
++not post-ReLU features. Each eye adds its own 3×3 `pool1` term and the bias
++before the first ReLU, then executes `dec_conv2b` and the full-resolution tail.
++There is no random 1×1 `eye_fusion` layer or compression projection.
++
++For center feature Z, eye skip P, return gather G, and geometry-gated g:
++
++```text
++A_center = conv(upsample(Z), W2a[:, :96], bias=None)
++A_eye    = conv(P, W2a[:, 96:], bias=b2a) + g * G(A_center)
++H2_eye   = ReLU(conv(ReLU(A_eye), W2b, bias=b2b))
++```
++
++Both slices remain views of the original `mono.dec_conv2a.weight` parameter;
++all 32 official OIDN tensors load through the existing strict initializer.
++The 13 stereo-only tensors contain 80,459 parameters. Center fusion and the
++H/4 suppressor are unchanged from H4→H2 to isolate the architectural change
++(including the existing clamped suppression-strength parameterization).
++The model has a distinct architecture hash, strict checkpoint identity, and
++canonical warm-start component. Existing H4→H2 / H4→H2-C weights are unchanged
++and cannot be resumed directly as PA checkpoints.
++
++Training/evaluation/export select `--model-id centered-trunk-h4-h2-pa-splat`.
++For a fresh training run, use the existing dataset configuration and
++`--initial-weights <official rt_hdr_calb_cnrm.tza>`; the standard training path
++requires authenticated official initialization. Backbone parameters train
++unless the selected configuration explicitly freezes them. The canonical
++warm-start tool remains a separately configured frozen-backbone experiment.
++The native executor supports FP32/FP16, channels-last, and the existing fused
++splat/gather kernels, with signed transport and bias applied exactly once.
++
++At identical coordinates with g=1, the split H2 block is numerically equivalent
++to OIDN's original H2 block. This does **not** imply full-model mono equivalence:
++centering changes features, convolution does not generally commute with a warp,
++and g=0 removes the deep center term instead of restoring a mono trunk.
++The H2 convolution MAC reduction versus two independent OIDN H2 blocks is 25%
++(38.221 vs 50.961 GMAC for two 1280×720 eyes), excluding routing and the rest
++of the network. It does more H2 work than the old late-1×1 design. Actual frame
++time and quality require new training and a matched benchmark; PA has not yet
++been promoted or demonstrated to preserve denoising quality.
++
+ The earlier `centered-h8-h16-splat` and `centered-h8-h16-exact` models remain
+ implemented with their original checkpoint identities. The exact model is an
+ offline exact-center quality diagnostic. Neither legacy centered model is
+diff --git a/research/stereo_oidn/stereo_oidn/__init__.py b/research/stereo_oidn/stereo_oidn/__init__.py
+index 0ed36a75f3656ec6ee519a8683707ce6894b58bc..fdbd286661846c1652e1f2ecca3239bf01ca4613 100644
+--- a/research/stereo_oidn/stereo_oidn/__init__.py
++++ b/research/stereo_oidn/stereo_oidn/__init__.py
+@@ -15,6 +15,7 @@ CENTERED_TRUNK_MODEL_IDS = (
+     "centered-trunk-h4-h2-splat",
+     "centered-trunk-h4-h2-compact-splat",
+     "centered-trunk-h4-fast-splat",
++    "centered-trunk-h4-h2-pa-splat",
+ )
+ 
+ SINGLE_MODEL_IDS = (
+@@ -25,6 +26,7 @@ SINGLE_MODEL_IDS = (
+     "centered-trunk-h4-fast-splat",
+     "centered-h8-h16-splat",
+     "centered-h8-h16-exact",
++    "centered-trunk-h4-h2-pa-splat",
+ )
+ 
+ # The four additional architecture families requested by combining A/B/C.
+@@ -88,6 +90,7 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
+         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
+     if model_id in {
+         "centered-trunk-h2-splat",
++        "centered-trunk-h4-h2-pa-splat",
+         "centered-trunk-h4-h2-splat",
+         "centered-trunk-h4-h2-compact-splat",
+     }:
+@@ -107,6 +110,7 @@ def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
+         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
+     if model_id in {
+         "centered-trunk-h4-h2-splat",
++        "centered-trunk-h4-h2-pa-splat",
+         "centered-trunk-h4-h2-compact-splat",
+     }:
+         return (2, 4)
+diff --git a/research/stereo_oidn/stereo_oidn/cli.py b/research/stereo_oidn/stereo_oidn/cli.py
+index f0a4e83aa87084d20a574c222916ccabd9e17b87..5f0a1ffd1ee3f7aaa388a606e02c02ddecf1f7df 100644
+--- a/research/stereo_oidn/stereo_oidn/cli.py
++++ b/research/stereo_oidn/stereo_oidn/cli.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import argparse
++import os
+ import sys
+ from pathlib import Path
+ 
+@@ -166,7 +167,8 @@ def dispatch(args: argparse.Namespace) -> Path:
+ def main(argv: list[str] | None = None) -> int:
+     try:
+         result = dispatch(make_parser().parse_args(argv))
+-        print(result)
++        if os.environ.get("RANK", "0") == "0":
++            print(result)
+         return 0
+     except (PipelineError, OSError, ValueError, KeyError) as error:
+         print(f"stereo-oidn failed: {error}", file=sys.stderr)
+diff --git a/research/stereo_oidn/stereo_oidn/models.py b/research/stereo_oidn/stereo_oidn/models.py
+index 9c8b7dfa518534dff51399c0e7f4f3191e4e4a34..315fd69bcc90f8c4584b7e4b12e3f7fff6f6a962 100644
+--- a/research/stereo_oidn/stereo_oidn/models.py
++++ b/research/stereo_oidn/stereo_oidn/models.py
+@@ -1786,6 +1786,14 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+         self.transfer_gate = H4H2TransferGate(48)
+         self.eye_fusion = nn.Conv2d(32 + self.transfer_channels, 64, 1)
+ 
++    def _fuse_eye_h2(
++        self, pool1: Tensor, returned_transfer: Tensor, gate_h2: Tensor
++    ) -> Tensor:
++        return F.relu(
++            self.eye_fusion(torch.cat((pool1, returned_transfer * gate_h2), dim=1)),
++            inplace=True,
++        )
++
+     @property
+     def center_trunk_scales(self) -> Tuple[int, ...]:
+         return (2, 4, 8, 16)
+@@ -1957,17 +1965,10 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+         gate_h2 = gate_h2 * transfer_geometry_valid * h2_allow
+ 
+         fused_h2 = _unflatten_eyes(
+-            F.relu(
+-                self.eye_fusion(
+-                    torch.cat(
+-                        (
+-                            _flatten_eyes(pool1),
+-                            _flatten_eyes(returned_transfer * gate_h2),
+-                        ),
+-                        dim=1,
+-                    )
+-                ),
+-                inplace=True,
++            self._fuse_eye_h2(
++                _flatten_eyes(pool1),
++                _flatten_eyes(returned_transfer),
++                _flatten_eyes(gate_h2),
+             ),
+             batch,
+         )
+@@ -1978,17 +1979,10 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+             return output
+ 
+         local_h2 = _unflatten_eyes(
+-            F.relu(
+-                self.eye_fusion(
+-                    torch.cat(
+-                        (
+-                            _flatten_eyes(pool1),
+-                            torch.zeros_like(_flatten_eyes(returned_transfer)),
+-                        ),
+-                        dim=1,
+-                    )
+-                ),
+-                inplace=True,
++            self._fuse_eye_h2(
++                _flatten_eyes(pool1),
++                torch.zeros_like(_flatten_eyes(returned_transfer)),
++                _flatten_eyes(gate_h2),
+             ),
+             batch,
+         )
+@@ -2038,6 +2032,67 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+         }
+ 
+ 
++class PreActivationH4H2CenteredTrunkStereoOIDN(H4H2CenteredTrunkStereoOIDN):
++    """H4→H2-PA: gather signed center preactivations before the H2 ReLU.
++
++    Reuses both slices of official dec_conv2a and all of dec_conv2b. Only
++    the center-input linear term is shared; bias, pool1, and both nonlinear
++    stages stay in eye coordinates. This is NOT an exact mono fallback:
++    convolution and spatial warping do not generally commute.
++    """
++
++    def __init__(self, mono: Optional[OIDNBalancedUNet] = None):
++        StereoModelBase.__init__(self, mono)
++        self.split_scale = self.branching_scale
++        self.route_scale = self.centering_scale
++        self.split_key = "pool2"
++        self.transfer_channels = 64
++        self.transfer_compressed = False
++        self.center_fusion = SymmetricCenterFusion(48)
++        self.transfer_compress = nn.Identity()
++        # Keep routing/gating unchanged to isolate the preactivation design.
++        self.transfer_gate = H4H2TransferGate(48)
++
++    def _run_center_to_h2(
++        self, center_entry: Tensor
++    ) -> Tuple[Tensor, Tensor, Tensor]:
++        per_target = center_entry.ndim == 5
++        batch = center_entry.shape[0]
++        flattened = _flatten_eyes(center_entry) if per_target else center_entry
++        center_h4 = self.mono.run_pool2_to_h4_compact(flattened)
++        # Do not apply bias, ReLU, or dec_conv2b before transport.
++        preactivation = F.conv2d(
++            self.mono._upsample(center_h4),
++            self.mono.dec_conv2a.weight[:, :96],
++            bias=None,
++            padding=1,
++        )
++        if per_target:
++            center_h4 = _unflatten_eyes(center_h4, batch)
++            preactivation = _unflatten_eyes(preactivation, batch)
++        return center_h4, preactivation, preactivation
++
++    def _fuse_eye_h2(
++        self, pool1: Tensor, returned_transfer: Tensor, gate_h2: Tensor
++    ) -> Tensor:
++        local = F.conv2d(
++            pool1, self.mono.dec_conv2a.weight[:, 96:],
++            bias=self.mono.dec_conv2a.bias, padding=1,
++        )
++        activated = F.relu(local + returned_transfer * gate_h2)
++        return F.relu(self.mono.dec_conv2b(activated), inplace=True)
++
++    def forward(self, *args: Any, **kwargs: Any) -> Any:
++        result = super().forward(*args, **kwargs)
++        if isinstance(result, tuple):
++            output, debug = result
++            debug = dict(debug)
++            debug["path"] = "centered-trunk-h4-h2-pa"
++            debug["transfer_semantics"] = "signed-preactivation-without-bias"
++            return output, debug
++        return result
++
++
+ class CompactH4H2CenteredTrunkStereoOIDN(H4H2CenteredTrunkStereoOIDN):
+     """Compressed H4-to-H2 transport variant with ``C_t < 64``."""
+ 
+@@ -2527,6 +2582,7 @@ __all__ = [
+     "CenteredTrunkStereoOIDN",
+     "H4H2CenteredTrunkOIDN",
+     "H4H2CenteredTrunkStereoOIDN",
++    "PreActivationH4H2CenteredTrunkStereoOIDN",
+     "CompactH4H2CenteredTrunkOIDN",
+     "CompactH4H2CenteredTrunkStereoOIDN",
+     "CombinedStereoOIDN",
+diff --git a/research/stereo_oidn/stereo_oidn/native_inference.py b/research/stereo_oidn/stereo_oidn/native_inference.py
+index e58e22596abe05225420ea737b23670385797b78..38d0a5fa8ebe773f1f7be05433b3606d40df4918 100644
+--- a/research/stereo_oidn/stereo_oidn/native_inference.py
++++ b/research/stereo_oidn/stereo_oidn/native_inference.py
+@@ -31,6 +31,7 @@ from .models import (
+     CenteredTrunkStereoOIDN,
+     CompactH4H2CenteredTrunkStereoOIDN,
+     H4H2CenteredTrunkStereoOIDN,
++    PreActivationH4H2CenteredTrunkStereoOIDN,
+     OIDNBalancedUNet,
+     _stereo_allow_mask,
+ )
+@@ -904,7 +905,10 @@ class NativeH4H2OIDN(NativeCenteredH4OIDN):
+         self._gate_weights = split_weight(
+             self.model.transfer_gate.suppression[0], 48
+         )
+-        self._eye_fusion_weights = split_weight(self.model.eye_fusion, 32)
++        self._eye_fusion_weights = (
++            split_weight(self.model.eye_fusion, 32)
++            if hasattr(self.model, "eye_fusion") else None
++        )
+         self._native_splat_active = False
+         self._native_gather_calls = 0
+         self._native_gather_failed = False
+@@ -1143,6 +1147,31 @@ class NativeH4H2OIDN(NativeCenteredH4OIDN):
+         return output
+ 
+ 
++class NativePreActivationH4H2OIDN(NativeH4H2OIDN):
++    """Fixed-weight CUDA executor for signed preactivation transport."""
++
++    model_id = "centered-trunk-h4-h2-pa-splat"
++
++    def _run_center_to_transfer(self, center: Tensor) -> Tensor:
++        center_h4 = self._run_center_trunk(center)
++        return F.conv2d(
++            F.interpolate(center_h4, scale_factor=2, mode="nearest"),
++            self._ops.concat_weights["dec_conv2a"][0],
++            bias=None, padding=1,
++        )
++
++    def _fuse_eye_h2(
++        self, pool1: Tensor, returned_transfer: Tensor, gate_h2: Tensor
++    ) -> Tensor:
++        mono = self.model.mono
++        local = F.conv2d(
++            pool1, self._ops.concat_weights["dec_conv2a"][1],
++            bias=mono.dec_conv2a.bias, padding=1,
++        )
++        activated = F.relu(local + returned_transfer * gate_h2)
++        return self._ops.conv_relu(mono.dec_conv2b, activated)
++
++
+ class NativeCompactH4H2OIDN(NativeH4H2OIDN):
+     """Compatibility identity for checkpoints with ``C_t < 64``."""
+ 
+@@ -1176,8 +1205,14 @@ def prepare_native_inference(
+                 "centered native inference requires CenteredTrunkStereoOIDN"
+             )
+         return NativeCenteredH4OIDN(model, config=config)
++    if model_id == NativePreActivationH4H2OIDN.model_id:
++        if not isinstance(model, PreActivationH4H2CenteredTrunkStereoOIDN):
++            raise TypeError("PA native inference requires PreActivationH4H2CenteredTrunkStereoOIDN")
++        return NativePreActivationH4H2OIDN(model, config=config)
+     if model_id == NativeH4H2OIDN.model_id:
+-        if not isinstance(model, H4H2CenteredTrunkStereoOIDN):
++        if not isinstance(model, H4H2CenteredTrunkStereoOIDN) or isinstance(
++            model, PreActivationH4H2CenteredTrunkStereoOIDN
++        ):
+             raise TypeError(
+                 "H4-to-H2 native inference requires "
+                 "H4H2CenteredTrunkStereoOIDN"
+@@ -1202,6 +1237,7 @@ __all__ = [
+     "NativeCenteredH4OIDN",
+     "NativeCompactH4H2OIDN",
+     "NativeH4H2OIDN",
++    "NativePreActivationH4H2OIDN",
+     "NativeMonoOIDN",
+     "NativePrecision",
+     "cudnn_fused_inference_available",
+diff --git a/research/stereo_oidn/stereo_oidn/oidn_weights.py b/research/stereo_oidn/stereo_oidn/oidn_weights.py
+index 8e270af9b07ec7bb70d9010d4cf0aee499a63f22..400880a61494cec1c3164c649b3f9cac09a2c44c 100644
+--- a/research/stereo_oidn/stereo_oidn/oidn_weights.py
++++ b/research/stereo_oidn/stereo_oidn/oidn_weights.py
+@@ -400,6 +400,7 @@ _STEREO_STATE_COUNTS = {
+     "centered_trunk": 17,
+     "centered_trunk_fast": 17,
+     "centered_trunk_h4_h2": 15,
++    "centered_trunk_h4_h2_pa": 13,
+     "centered_trunk_h4_h2_compact": 17,
+ }
+ 
+@@ -409,7 +410,10 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
+     if not components:
+         return "OIDNBalancedUNet", "", 0
+     if centered_trunk_split_scale(model_id) is not None:
+-        if model_id == "centered-trunk-h4-h2-splat":
++        if model_id == "centered-trunk-h4-h2-pa-splat":
++            target_class = "PreActivationH4H2CenteredTrunkStereoOIDN"
++            state_key = "centered_trunk_h4_h2_pa"
++        elif model_id == "centered-trunk-h4-h2-splat":
+             target_class = "H4H2CenteredTrunkStereoOIDN"
+             state_key = "centered_trunk_h4_h2"
+         elif model_id == "centered-trunk-h4-h2-compact-splat":
+diff --git a/research/stereo_oidn/stereo_oidn/train.py b/research/stereo_oidn/stereo_oidn/train.py
+index d9910292e49343319a2233d4b259b49648d8f694..8e86e8925799d41da77a580ffc960a88e084947a 100644
+--- a/research/stereo_oidn/stereo_oidn/train.py
++++ b/research/stereo_oidn/stereo_oidn/train.py
+@@ -2,7 +2,9 @@
+ 
+ from __future__ import annotations
+ 
++from contextlib import nullcontext
+ import json
++import os
+ import random
+ from dataclasses import asdict
+ from pathlib import Path
+@@ -314,6 +316,122 @@ def _training_loader_options(
+     return options
+ 
+ 
++def _distributed_environment(
++    environ: Mapping[str, str] | None = None,
++) -> dict[str, Any]:
++    """Parse the standard torchrun environment without importing torch."""
++
++    source = os.environ if environ is None else environ
++
++    def integer(name: str, default: int) -> int:
++        raw = source.get(name)
++        if raw is None:
++            return default
++        try:
++            return int(raw)
++        except ValueError as error:
++            raise PipelineError(
++                f"distributed environment {name} must be an integer, got {raw!r}"
++            ) from error
++
++    world_size = integer("WORLD_SIZE", 1)
++    rank = integer("RANK", 0)
++    local_rank = integer("LOCAL_RANK", 0)
++    local_world_size = integer("LOCAL_WORLD_SIZE", world_size)
++    if world_size < 1:
++        raise PipelineError("distributed WORLD_SIZE must be at least one")
++    if not 0 <= rank < world_size:
++        raise PipelineError(
++            f"distributed RANK {rank} is outside WORLD_SIZE {world_size}"
++        )
++    if local_world_size < 1:
++        raise PipelineError("distributed LOCAL_WORLD_SIZE must be at least one")
++    if not 0 <= local_rank < local_world_size:
++        raise PipelineError(
++            "distributed LOCAL_RANK is outside LOCAL_WORLD_SIZE: "
++            f"{local_rank} vs {local_world_size}"
++        )
++    return {
++        "enabled": world_size > 1,
++        "world_size": world_size,
++        "rank": rank,
++        "local_rank": local_rank,
++        "local_world_size": local_world_size,
++    }
++
++
++def _distributed_training_contract(
++    launch: Mapping[str, Any],
++    *,
++    batch_size: int,
++    backend: str | None,
++    gradient_accumulation_steps: int = 1,
++) -> dict[str, Any]:
++    """Return the checkpointed data/gradient semantics of this launch."""
++
++    enabled = bool(launch["enabled"])
++    world_size = int(launch["world_size"])
++    accumulation_steps = int(gradient_accumulation_steps)
++    if accumulation_steps < 1:
++        raise PipelineError("gradient accumulation steps must be at least one")
++    return {
++        "enabled": enabled,
++        "backend": backend if enabled else None,
++        "world_size": world_size,
++        "local_world_size": int(launch["local_world_size"]),
++        "per_rank_batch_size": int(batch_size),
++        "gradient_accumulation_steps": accumulation_steps,
++        "global_batch_size": int(batch_size) * world_size * accumulation_steps,
++        "sampler": (
++            "torch.utils.data.DistributedSampler" if enabled else "single-process"
++        ),
++        "gradient_reduction": "mean" if enabled else None,
++        "checkpoint_writer_rank": 0,
++        "epoch_seed_formula": (
++            "training_seed + epoch * world_size + rank" if enabled else None
++        ),
++    }
++
++
++def _require_resume_distributed_contract(
++    metadata: Mapping[str, Any], current: Mapping[str, Any]
++) -> None:
++    """Reject accidental world-size or effective-batch changes on DDP resume."""
++
++    recorded = metadata.get("distributed")
++    if recorded is None:
++        # Legacy single-process checkpoints predate this authenticated field.
++        return
++    if not isinstance(recorded, Mapping):
++        raise PipelineError("resume checkpoint distributed contract is invalid")
++    compared = (
++        "enabled",
++        "backend",
++        "world_size",
++        "per_rank_batch_size",
++        "gradient_accumulation_steps",
++        "global_batch_size",
++        "sampler",
++        "gradient_reduction",
++        "epoch_seed_formula",
++    )
++
++    def recorded_value(name: str) -> Any:
++        # Contracts written before accumulation support implicitly used one step.
++        if name == "gradient_accumulation_steps":
++            return recorded.get(name, 1)
++        return recorded.get(name)
++
++    mismatches = [
++        name for name in compared if recorded_value(name) != current.get(name)
++    ]
++    if mismatches:
++        raise PipelineError(
++            "resume checkpoint distributed contract does not match: "
++            + ", ".join(mismatches)
++        )
++
++
+ def _require_resume_dataset_projection(
+     metadata: Mapping[str, Any], dataset_projection: Mapping[str, Any]
+ ) -> None:
+@@ -379,6 +497,7 @@ def validate_checkpoint_model_config(
+         "centered-trunk-h4-fast-splat",
+         "centered-trunk-h4-h2-splat",
+         "centered-trunk-h4-h2-compact-splat",
++        "centered-trunk-h4-h2-pa-splat",
+     }
+     recorded = metadata.get("model_config")
+     recorded_hash = metadata.get("model_config_sha256")
+@@ -527,6 +646,8 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
+         model = models.StereoAdapterOIDN()
+     elif model_id == "centered-trunk-h4-h2-splat":
+         model = models.H4H2CenteredTrunkStereoOIDN()
++    elif model_id == "centered-trunk-h4-h2-pa-splat":
++        model = models.PreActivationH4H2CenteredTrunkStereoOIDN()
+     elif model_id == "centered-trunk-h4-h2-compact-splat":
+         model = models.CompactH4H2CenteredTrunkStereoOIDN(
+             transfer_channels=16
+@@ -549,7 +670,24 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
+         "route_mode": centered_route_mode(model_id),
+     }
+     split_scale = centered_trunk_split_scale(model_id)
+-    if model_id in {
++    if model_id == "centered-trunk-h4-h2-pa-splat":
++        model_config.update({
++            "architecture": "centered-trunk-h4-h2-pa-v1",
++            "split_scale": 2,
++            "centering_scale": 4,
++            "branching_scale": 2,
++            "routing_scales": [4],
++            "center_trunk_scales": list(model.center_trunk_scales),
++            "local_skip_scales": list(model.local_skip_scales),
++            "transfer_scale": 2,
++            "transfer_channels": 64,
++            "transfer_compressed": False,
++            "transfer": "signed-preactivation-without-bias",
++            "eye_decoder": "pool1-conv-plus-bias-before-relu-then-dec-conv2b",
++            "fallback": "local-pool1-h2-decoder-not-mono",
++            "gate": "h4-rezero-suppressor-nearest-h2-geometry-veto",
++        })
++    elif model_id in {
+         "centered-trunk-h4-h2-splat",
+         "centered-trunk-h4-h2-compact-splat",
+     }:
+@@ -1254,6 +1392,43 @@ def _mean_logs(logs: list[Mapping[str, float]]) -> dict[str, float]:
+     }
+ 
+ 
++def _distributed_mean_logs(
++    logs: list[Mapping[str, float]],
++    *,
++    torch: Any,
++    device: Any,
++    enabled: bool,
++) -> dict[str, float]:
++    """Average scalar batch logs across all ranks with one NCCL reduction."""
++
++    if not enabled:
++        return _mean_logs(logs)
++    names = sorted(logs[0]) if logs else []
++    totals = [sum(float(entry[name]) for entry in logs) for name in names]
++    payload = torch.tensor(
++        [*totals, float(len(logs))],
++        dtype=torch.float64,
++        device=device,
++    )
++    torch.distributed.all_reduce(payload)
++    count = float(payload[-1].item())
++    if count == 0:
++        return {}
++    return {
++        name: float(payload[index].item() / count)
++        for index, name in enumerate(names)
++    }
++
++
++def _write_manifest_on_primary(
++    is_primary: bool,
++    path: str | Path,
++    payload: Mapping[str, Any],
++) -> None:
++    if is_primary:
++        write_manifest(path, payload)
++
++
+ def train_model(
+     config_path: str | Path,
+     *,
+@@ -1268,6 +1443,10 @@ def train_model(
+     config_source = Path(config_path).resolve()
+     config = read_json(config_source)
+     training = dict(config.get("training", config))
++    distributed_launch = _distributed_environment()
++    distributed_enabled = bool(distributed_launch["enabled"])
++    rank = int(distributed_launch["rank"])
++    is_primary = rank == 0
+     selected_model = str(model_id or training.get("model_id", "mono"))
+     configured_cross_eye_modes = training.get("cross_eye_modes")
+     if configured_cross_eye_modes is not None and not isinstance(
+@@ -1395,15 +1574,55 @@ def train_model(
+     try:
+         import torch
+         from torch.utils.data import DataLoader
++        from torch.utils.data.distributed import DistributedSampler
+     except ImportError as error:
+         raise PipelineError(
+             "PyTorch is required for training. Install with: "
+             "pip install -e '.[train]'"
+         ) from error
++    distributed_backend: str | None = None
++    requested_device = device or training.get("device")
++    if distributed_enabled:
++        if requested_device not in (None, "cuda"):
++            raise PipelineError(
++                "torchrun assigns one CUDA device per rank; omit --device or use "
++                "--device cuda instead of an indexed device"
++            )
++        if not torch.distributed.is_available():
++            raise PipelineError("this PyTorch build has no distributed support")
++        if not torch.cuda.is_available():
++            raise PipelineError("multi-process distributed training requires CUDA")
++        local_rank = int(distributed_launch["local_rank"])
++        if local_rank >= torch.cuda.device_count():
++            raise PipelineError(
++                f"LOCAL_RANK {local_rank} has no visible CUDA device; "
++                f"device_count={torch.cuda.device_count()}"
++            )
++        torch.cuda.set_device(local_rank)
++        selected_device = torch.device("cuda", local_rank)
++        distributed_backend = str(training.get("distributed_backend", "nccl"))
++        try:
++            if not torch.distributed.is_initialized():
++                torch.distributed.init_process_group(
++                    backend=distributed_backend,
++                    init_method="env://",
++                )
++        except (RuntimeError, ValueError) as error:
++            raise PipelineError(
++                f"cannot initialize distributed process group: {error}"
++            ) from error
++        if (
++            torch.distributed.get_world_size()
++            != int(distributed_launch["world_size"])
++            or torch.distributed.get_rank() != rank
++        ):
++            raise PipelineError("initialized process group does not match torchrun")
++    else:
++        selected_device = torch.device(
++            requested_device
++            or ("cuda" if torch.cuda.is_available() else "cpu")
++        )
+     _set_seed(seed, torch)
+-    selected_device = torch.device(
+-        device or training.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
+-    )
+     model, model_config = build_model(selected_model)
+     if resume_metadata is not None:
+         validate_checkpoint_model_config(
+@@ -1439,10 +1658,18 @@ def train_model(
+             raise AssertionError("resume preflight did not produce model lineage")
+         model.load_state_dict(resume_state, strict=True)
+     model.to(selected_device)
++    checkpoint_model = model
+ 
+-    if bool(training.get("freeze_mono", False)) and hasattr(model, "mono"):
+-        for parameter in model.mono.parameters():
++    if bool(training.get("freeze_mono", False)) and hasattr(checkpoint_model, "mono"):
++        for parameter in checkpoint_model.mono.parameters():
+             parameter.requires_grad_(False)
++    if distributed_enabled:
++        local_rank = int(distributed_launch["local_rank"])
++        model = torch.nn.parallel.DistributedDataParallel(
++            checkpoint_model,
++            device_ids=[local_rank],
++            output_device=local_rank,
++        )
+     parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
+     if not parameters:
+         raise PipelineError("training configuration froze every model parameter")
+@@ -1470,8 +1697,8 @@ def train_model(
+     }
+     if resume_metadata is not None:
+         _require_resume_dataset_projection(resume_metadata, dataset_projection)
+-    # Hashes were verified once above in the parent process. Rehashing from
+-    # every DataLoader worker and once per epoch would be redundant and costly.
++    # Hashes were verified once above during process startup. Rehashing from
++    # DataLoader workers and once per epoch would be redundant and costly.
+     train_dataset = StereoDataset(
+         dataset_path,
+         split="train",
+@@ -1485,17 +1712,63 @@ def train_model(
+         fields=dataset_fields,
+     )
+     batch_size = int(training.get("batch_size", 1))
++    if batch_size < 1:
++        raise PipelineError("training.batch_size must be at least one")
++    gradient_accumulation_steps = int(training.get("gradient_accumulation_steps", 1))
++    if gradient_accumulation_steps < 1:
++        raise PipelineError("training.gradient_accumulation_steps must be at least one")
++    distributed_contract = _distributed_training_contract(
++        distributed_launch,
++        batch_size=batch_size,
++        backend=distributed_backend,
++        gradient_accumulation_steps=gradient_accumulation_steps,
++    )
++    if resume_metadata is not None:
++        _require_resume_distributed_contract(
++            resume_metadata, distributed_contract
++        )
+     loader_options = _training_loader_options(
+         batch_size=batch_size,
+         workers=int(training.get("workers", 0)),
+         pin_memory=selected_device.type == "cuda",
+     )
+-    generator = torch.Generator().manual_seed(seed)
++    generator = torch.Generator().manual_seed(seed + rank)
++    train_sampler = (
++        DistributedSampler(
++            train_dataset,
++            num_replicas=int(distributed_launch["world_size"]),
++            rank=rank,
++            shuffle=True,
++            seed=seed,
++            drop_last=False,
++        )
++        if distributed_enabled
++        else None
++    )
++    validation_sampler = (
++        DistributedSampler(
++            validation_dataset,
++            num_replicas=int(distributed_launch["world_size"]),
++            rank=rank,
++            shuffle=False,
++            seed=seed,
++            drop_last=False,
++        )
++        if distributed_enabled
++        else None
++    )
+     train_loader = DataLoader(
+-        train_dataset, shuffle=True, generator=generator, **loader_options
++        train_dataset,
++        shuffle=train_sampler is None,
++        sampler=train_sampler,
++        generator=generator,
++        **loader_options,
+     )
+     validation_loader = DataLoader(
+-        validation_dataset, shuffle=False, **loader_options
++        validation_dataset,
++        shuffle=False,
++        sampler=validation_sampler,
++        **loader_options,
+     )
+     if len(train_dataset) == 0:
+         raise PipelineError("the scene split produced no training samples")
+@@ -1528,6 +1801,9 @@ def train_model(
+             raise PipelineError("resume training-state seed does not match")
+         if training_metadata.get("dataset_projection") != dataset_projection:
+             raise PipelineError("resume training-state dataset projection does not match")
++        _require_resume_distributed_contract(
++            training_metadata, distributed_contract
++        )
+         companion_initialization = training_metadata.get("initialization")
+         if not isinstance(companion_initialization, Mapping):
+             raise PipelineError(
+@@ -1561,6 +1837,8 @@ def train_model(
+     fusion = _fusion_contract(selected_model, model_config)
+ 
+     def save_epoch_checkpoint(label: str, epoch: int) -> None:
++        if not is_primary:
++            return
+         training_tensors, training_metadata = _pack_training_state(
+             optimizer,
+             generator,
+@@ -1579,6 +1857,7 @@ def train_model(
+                 "dataset_verification": dataset_verification,
+                 "dataset_projection": dataset_projection,
+                 "initialization": initialization,
++                "distributed": distributed_contract,
+             }
+         )
+         state_path = destination / f"{label}.training.safetensors"
+@@ -1600,6 +1879,7 @@ def train_model(
+             "input_contract_sha256": sha256_json(input_contract),
+             "cross_eye_modes": cross_eye_modes,
+             "training_seed": seed,
++            "distributed": distributed_contract,
+             "geometry_regularization": {
+                 "cross_eye_dropout_probability": dropout_probability,
+                 "mask_erosion_radius": erosion_radius,
+@@ -1610,14 +1890,23 @@ def train_model(
+             "tauray_provenance": run_provenance,
+             "training_state": file_record(state_path, relative_to=destination),
+         }
+-        save_checkpoint(destination / f"{label}.safetensors", model.state_dict(), metadata)
++        save_checkpoint(
++            destination / f"{label}.safetensors",
++            checkpoint_model.state_dict(),
++            metadata,
++        )
+ 
+     def run_epoch(loader: Any, optimize: bool) -> dict[str, float]:
+         model.train(optimize)
+         logs: list[dict[str, float]] = []
+         context = torch.enable_grad() if optimize else torch.no_grad()
++        total_steps = len(loader)
++        if max_steps > 0:
++            total_steps = min(total_steps, max_steps)
+         with context:
+             for step, batch in enumerate(loader):
++                if step >= total_steps:
++                    break
+                 value, target, geometry = batch_to_torch(
+                     batch,
+                     selected_device,
+@@ -1632,21 +1921,33 @@ def train_model(
+                         erosion_radius=erosion_radius,
+                         torch=torch,
+                     )
++                accumulation_steps = gradient_accumulation_steps if optimize else 1
++                group_start = (step // accumulation_steps) * accumulation_steps
++                group_size = min(accumulation_steps, total_steps - group_start)
++                should_step = step + 1 == group_start + group_size
+                 if optimize:
+-                    optimizer.zero_grad(set_to_none=True)
+-                _, components = _loss_components(
+-                    objective,
+-                    model,
+-                    selected_model,
+-                    value,
+-                    target,
+-                    geometry,
+-                    swap_training=swap_training and optimize,
+-                    input_contract=input_contract,
+-                    cross_eye_modes=cross_eye_modes,
++                    if step == group_start:
++                        optimizer.zero_grad(set_to_none=True)
++                synchronize = (
++                    model.no_sync()
++                    if optimize and distributed_enabled and not should_step
++                    else nullcontext()
+                 )
+-                if optimize:
+-                    components["total"].backward()
++                with synchronize:
++                    _, components = _loss_components(
++                        objective,
++                        model,
++                        selected_model,
++                        value,
++                        target,
++                        geometry,
++                        swap_training=swap_training and optimize,
++                        input_contract=input_contract,
++                        cross_eye_modes=cross_eye_modes,
++                    )
++                    if optimize:
++                        (components["total"] / group_size).backward()
++                if optimize and should_step:
+                     torch.nn.utils.clip_grad_norm_(
+                         parameters, float(training.get("gradient_clip", 1.0))
+                     )
+@@ -1654,11 +1955,21 @@ def train_model(
+                 logs.append(
+                     {name: float(component.detach().cpu()) for name, component in components.items()}
+                 )
+-                if max_steps > 0 and step + 1 >= max_steps:
+-                    break
+-        return _mean_logs(logs)
++        return _distributed_mean_logs(
++            logs,
++            torch=torch,
++            device=selected_device,
++            enabled=distributed_enabled,
++        )
+ 
+     for epoch in range(start_epoch, epochs):
++        if train_sampler is not None:
++            train_sampler.set_epoch(epoch)
++        if validation_sampler is not None:
++            validation_sampler.set_epoch(epoch)
++        if distributed_enabled:
++            epoch_seed = seed + epoch * int(distributed_launch["world_size"]) + rank
++            _set_seed(epoch_seed, torch)
+         train_log = run_epoch(train_loader, True)
+         validation_log = (
+             run_epoch(validation_loader, False) if len(validation_dataset) else {}
+@@ -1672,7 +1983,8 @@ def train_model(
+         save_epoch_checkpoint("last", epoch)
+         if improved:
+             save_epoch_checkpoint("best", epoch)
+-        write_manifest(
++        _write_manifest_on_primary(
++            is_primary,
+             destination / "train_manifest.json",
+             {
+                 "schema": TRAIN_SCHEMA,
+@@ -1681,6 +1993,7 @@ def train_model(
+                 "input_contract": input_contract,
+                 "cross_eye_modes": cross_eye_modes,
+                 "training_seed": seed,
++                "distributed": distributed_contract,
+                 "output_contract": {
+                     "domain": "linear_hdr",
+                     "training_loss": input_contract["loss_domain"],
+@@ -1697,7 +2010,12 @@ def train_model(
+                 "provenance": run_provenance,
+             },
+         )
+-    return destination / "best.safetensors"
++        if distributed_enabled:
++            torch.distributed.barrier()
++    result = destination / "best.safetensors"
++    if distributed_enabled and torch.distributed.is_initialized():
++        torch.distributed.destroy_process_group()
++    return result
+ 
+ 
+ __all__ = [
+diff --git a/research/stereo_oidn/tests/test_evaluate_projection.py b/research/stereo_oidn/tests/test_evaluate_projection.py
+index 323302a5fb6dbbb1ad03845e7340d56a46b62532..468f0a7e6943c66ce8424f4436554db2a4e8cfd7 100644
+--- a/research/stereo_oidn/tests/test_evaluate_projection.py
++++ b/research/stereo_oidn/tests/test_evaluate_projection.py
+@@ -68,6 +68,8 @@ def _initializer_application(model_id: str) -> tuple[str, str, int]:
+     if not components:
+         return "OIDNBalancedUNet", "", 0
+     if centered_trunk_split_scale(model_id) is not None:
++        if model_id == "centered-trunk-h4-h2-pa-splat":
++            return "PreActivationH4H2CenteredTrunkStereoOIDN", "mono.", 13
+         if model_id == "centered-trunk-h4-h2-splat":
+             return "H4H2CenteredTrunkStereoOIDN", "mono.", 15
+         if model_id == "centered-trunk-h4-h2-compact-splat":
+diff --git a/research/stereo_oidn/tests/test_train_projection.py b/research/stereo_oidn/tests/test_train_projection.py
+index 9d7ab18d1e7de893fe2ee429338a3266ce7540c2..84ccc94ec3fc149cf57e529835cc67e7717c2ce2 100644
+--- a/research/stereo_oidn/tests/test_train_projection.py
++++ b/research/stereo_oidn/tests/test_train_projection.py
+@@ -29,9 +29,13 @@ from stereo_oidn.train import (
+     BUNDLE_GEOMETRY_FIELDS,
+     DEFAULT_INPUT_CONTRACT,
+     TRAIN_GEOMETRY_FIELDS,
++    _distributed_environment,
++    _distributed_mean_logs,
++    _distributed_training_contract,
+     _fusion_contract,
+     _loss_components,
+     _objective,
++    _require_resume_distributed_contract,
+     _require_resume_dataset_projection,
+     _training_loader_options,
+     batch_to_torch,
+@@ -264,6 +268,122 @@ def test_training_loader_persists_only_real_worker_processes() -> None:
+     assert workers["pin_memory"] is True
+ 
+ 
++def test_distributed_environment_parses_torchrun_contract() -> None:
++    assert _distributed_environment({}) == {
++        "enabled": False,
++        "world_size": 1,
++        "rank": 0,
++        "local_rank": 0,
++        "local_world_size": 1,
++    }
++    assert _distributed_environment(
++        {
++            "WORLD_SIZE": "2",
++            "RANK": "1",
++            "LOCAL_RANK": "1",
++            "LOCAL_WORLD_SIZE": "2",
++        }
++    ) == {
++        "enabled": True,
++        "world_size": 2,
++        "rank": 1,
++        "local_rank": 1,
++        "local_world_size": 2,
++    }
++    with pytest.raises(PipelineError, match="WORLD_SIZE must be an integer"):
++        _distributed_environment({"WORLD_SIZE": "two"})
++    with pytest.raises(PipelineError, match="outside WORLD_SIZE"):
++        _distributed_environment({"WORLD_SIZE": "2", "RANK": "2"})
++
++
++def test_distributed_training_contract_records_effective_batch() -> None:
++    contract = _distributed_training_contract(
++        {
++            "enabled": True,
++            "world_size": 2,
++            "rank": 0,
++            "local_rank": 0,
++            "local_world_size": 2,
++        },
++        batch_size=1,
++        backend="nccl",
++    )
++    assert contract == {
++        "enabled": True,
++        "backend": "nccl",
++        "world_size": 2,
++        "local_world_size": 2,
++        "per_rank_batch_size": 1,
++        "gradient_accumulation_steps": 1,
++        "global_batch_size": 2,
++        "sampler": "torch.utils.data.DistributedSampler",
++        "gradient_reduction": "mean",
++        "checkpoint_writer_rank": 0,
++        "epoch_seed_formula": "training_seed + epoch * world_size + rank",
++    }
++    _require_resume_distributed_contract(
++        {"distributed": copy.deepcopy(contract)}, contract
++    )
++    _require_resume_distributed_contract({}, contract)
++    changed = copy.deepcopy(contract)
++    changed["world_size"] = 4
++    with pytest.raises(PipelineError, match="world_size"):
++        _require_resume_distributed_contract(
++            {"distributed": changed}, contract
++        )
++
++    single_accumulated = _distributed_training_contract(
++        {
++            "enabled": False,
++            "world_size": 1,
++            "rank": 0,
++            "local_rank": 0,
++            "local_world_size": 1,
++        },
++        batch_size=1,
++        backend=None,
++        gradient_accumulation_steps=2,
++    )
++    assert single_accumulated["per_rank_batch_size"] == 1
++    assert single_accumulated["gradient_accumulation_steps"] == 2
++    assert single_accumulated["global_batch_size"] == 2
++    assert single_accumulated["sampler"] == "single-process"
++
++    legacy = copy.deepcopy(contract)
++    legacy.pop("gradient_accumulation_steps")
++    _require_resume_distributed_contract(
++        {"distributed": legacy}, contract
++    )
++    changed_accumulation = copy.deepcopy(contract)
++    changed_accumulation["gradient_accumulation_steps"] = 2
++    changed_accumulation["global_batch_size"] = 4
++    with pytest.raises(PipelineError, match="gradient_accumulation_steps"):
++        _require_resume_distributed_contract(
++            {"distributed": changed_accumulation}, contract
++        )
++
++
++def test_distributed_mean_logs_reduces_sums_and_count(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    torch = pytest.importorskip("torch")
++
++    def add_remote_rank(payload):
++        # Sorted metric order is fallback, total; final slot is the batch count.
++        payload.add_(
++            torch.tensor([5.0, 7.0, 1.0], dtype=torch.float64)
++        )
++
++    monkeypatch.setattr(torch.distributed, "all_reduce", add_remote_rank)
++    result = _distributed_mean_logs(
++        [{"total": 1.0, "fallback": 3.0}],
++        torch=torch,
++        device=torch.device("cpu"),
++        enabled=True,
++    )
++    assert result == {"fallback": 4.0, "total": 4.0}
++
++
+ def test_resume_requires_an_exact_recorded_dataset_projection() -> None:
+     projection = {
+         "static": ["target"],
+diff --git a/src/options.cc b/src/options.cc
+index f4c660bbac8921d4382d78bdac282d73affa6722..46b2e0b94c106bbb29040697eb7a45c38700655d 100644
+--- a/src/options.cc
++++ b/src/options.cc
+@@ -349,6 +349,8 @@ void parse_command_line_options(char** argv, options& opt)
+ #define TR_SETINT_OPT(name, description) \
+                 ELSEIF(prefix(arg, DASHIFY(name)+"=")) \
+                 {\
++                    /* Explicit CLI values override preset/config defaults. */\
++                    opt.name.clear();\
+                     while(true) \
+                     {\
+                         opt.name.insert(parse_int(DASHIFY(name), arg, INT_MIN, INT_MAX, ','));\
+diff --git a/tools/make_quest3_d1_small_dataset.py b/tools/make_quest3_d1_small_dataset.py
+index 18428e969f753cd00d23afd94f16861f53151b3c..c1213c13f700b348adac88559a167e7599d2448e 100644
+--- a/tools/make_quest3_d1_small_dataset.py
++++ b/tools/make_quest3_d1_small_dataset.py
+@@ -31,12 +31,6 @@ SCENES: tuple[dict[str, Any], ...] = (
+         "focus_world": 9.0,
+         "pbrt_metadata_lights": True,
+     },
+-    {
+-        "name": "classroom",
+-        "split": "train",
+-        "focus_world": 6.0,
+-        "pbrt_metadata_lights": True,
+-    },
+     {"name": "living-room-2", "split": "train", "focus_world": 4.8},
+     {"name": "modern-hall", "split": "train", "focus_world": 5.8},
+     {"name": "staircase", "split": "train", "focus_world": 4.5},
+@@ -56,7 +50,6 @@ SCENES: tuple[dict[str, Any], ...] = (
+ FILE_STEMS = {
+     "bathroom": "bathroom",
+     "breakfast-room": "breakfast_room",
+-    "classroom": "classroom",
+     "living-room-2": "living_room_2",
+     "modern-hall": "modern_hall",
+     "staircase": "staircase",
+@@ -68,6 +61,14 @@ FILE_STEMS = {
+ }
+ 
+ 
++CAPTURE_ALGORITHMS = {"B": "off", "C": "on"}
++NOISY_SEEDS: tuple[int, ...] = (330001, 330002)
++EXPECTED_SCENE_SPLIT_COUNTS = {"train": 5, "validation": 2, "test": 3}
++CAPACITY_PILOT_SCENE = "bathroom"
++CAPACITY_PILOT_POSE_IDS: tuple[str, ...] = ("p00", "p01")
++VULKAN_DEVICE_INDICES: tuple[int, ...] = (0, 2)
++
++
+ @dataclass(frozen=True)
+ class PoseSpec:
+     x_m: float = 0.0
+@@ -468,6 +469,7 @@ def profile(
+         "metrics_executable": str(metrics_executable),
+         "width": width,
+         "height": height,
++        "devices": list(VULKAN_DEVICE_INDICES),
+         "warmup_frames": warmup_frames,
+         "measurement_frames": 1,
+         "seeds": seeds,
+@@ -483,7 +485,7 @@ def profile(
+             "maximum_p99_relative_error": 0.02,
+             "pixel_stride": 16,
+         },
+-        "capture_algorithms": ["C"],
++        "capture_algorithms": list(CAPTURE_ALGORITHMS),
+         "capture_headless_outputs": False,
+         "capture_status_outputs": False,
+         "request_exact_center": False,
+@@ -526,6 +528,20 @@ def main() -> None:
+     args = parse_args()
+     if len(POSES) != 16:
+         raise RuntimeError("the D1-small contract requires exactly sixteen poses")
++    scene_names = [str(scene["name"]) for scene in SCENES]
++    if len(scene_names) != 10 or len(set(scene_names)) != len(scene_names):
++        raise RuntimeError("the D1-small contract requires ten unique scenes")
++    if "classroom" in scene_names:
++        raise RuntimeError("classroom must be excluded from the D1-small corpus")
++    scene_split_counts = {
++        split: sum(scene["split"] == split for scene in SCENES)
++        for split in EXPECTED_SCENE_SPLIT_COUNTS
++    }
++    if scene_split_counts != EXPECTED_SCENE_SPLIT_COUNTS:
++        raise RuntimeError(
++            "unexpected D1-small scene split counts: "
++            f"{scene_split_counts!r}"
++        )
+     if args.reference_spp < 1 or args.reference_chunk_spp < 1:
+         raise ValueError("reference SPP values must be positive")
+     if args.reference_spp % args.reference_chunk_spp:
+@@ -614,7 +630,7 @@ def main() -> None:
+         warmup_frames=args.warmup_frames,
+         reference_spp=args.reference_spp,
+         reference_chunk_spp=args.reference_chunk_spp,
+-        seeds=[330001, 330002],
++        seeds=list(NOISY_SEEDS),
+         adaptive_reference=True,
+     )
+     renderer_path = root / "config" / "renderer.json"
+@@ -638,12 +654,66 @@ def main() -> None:
+     preflight_path = root / "config" / "renderer-preflight.json"
+     write_json(preflight_path, preflight)
+ 
++    capacity_pilot_entries = [
++        dict(entry)
++        for entry in entries
++        if entry["scene_family"] == CAPACITY_PILOT_SCENE
++        and entry["pose_id"] in CAPACITY_PILOT_POSE_IDS
++    ]
++    if len(capacity_pilot_entries) != len(CAPACITY_PILOT_POSE_IDS):
++        raise RuntimeError("capacity pilot did not select every requested state")
++    capacity_pilot = profile(
++        name="stereo_oidn_quest3_d1_small_v1_capacity_pilot",
++        scene_root=scene_root,
++        executable=executable,
++        metrics_executable=metrics_executable,
++        entries=capacity_pilot_entries,
++        width=1680,
++        height=1760,
++        warmup_frames=1,
++        reference_spp=1,
++        reference_chunk_spp=1,
++        seeds=list(NOISY_SEEDS),
++        adaptive_reference=False,
++    )
++    capacity_pilot_path = root / "config" / "renderer-capacity-pilot.json"
++    write_json(capacity_pilot_path, capacity_pilot)
++
++    samples_per_state = len(NOISY_SEEDS) * len(CAPTURE_ALGORITHMS)
++    state_split_counts = {
++        split: count * len(POSES) for split, count in scene_split_counts.items()
++    }
++    sample_split_counts = {
++        split: count * samples_per_state
++        for split, count in state_split_counts.items()
++    }
+     generation = {
+         "schema": "tauray.stereo-oidn.quest3-d1-small-config.v1",
+         "created_for": "Quest3-resolution D1-small Stereo OIDN training corpus",
+         "dimensions_per_eye": [1680, 1760],
+         "state_count": len(entries),
+-        "noisy_seed_count": 2,
++        "capture_algorithms": list(CAPTURE_ALGORITHMS),
++        "reuse_modes": list(CAPTURE_ALGORITHMS.values()),
++        "noisy_seeds": list(NOISY_SEEDS),
++        "noisy_seed_count": len(NOISY_SEEDS),
++        "samples_per_state": samples_per_state,
++        "sample_count": len(entries) * samples_per_state,
++        "scene_split_counts": scene_split_counts,
++        "state_split_counts": state_split_counts,
++        "sample_split_counts": sample_split_counts,
++        "capacity_pilot": {
++            "scene": CAPACITY_PILOT_SCENE,
++            "pose_ids": list(CAPACITY_PILOT_POSE_IDS),
++            "state_count": len(capacity_pilot_entries),
++            "sample_count": len(capacity_pilot_entries) * samples_per_state,
++            "reference_spp": 1,
++        },
++        "device_execution": {
++            "vulkan_physical_device_indices": list(VULKAN_DEVICE_INDICES),
++            "reference_strategy": "single multi-device Tauray process",
++            "stereo_v21_strategy": "one concurrent single-device queue per GPU",
++            "state_affinity": "all seeds and reuse modes for one state use one GPU",
++        },
+         "reference_seed_count": 2,
+         "reference_spp": args.reference_spp,
+         "reference_policy": {
+@@ -658,6 +728,14 @@ def main() -> None:
+             "lower_spp_samples_reused": True,
+         },
+         "scenes": scene_records,
++        "excluded_scenes": [
++            {
++                "name": "classroom",
++                "reason": (
++                    "explicitly excluded from the complete D1-small corpus"
++                ),
++            }
++        ],
+         "poses_meters": [pose.__dict__ for pose in POSES],
+         "replays": replay_records,
+         "profiles": {
+@@ -669,12 +747,17 @@ def main() -> None:
+                 "path": str(preflight_path),
+                 "sha256": sha256(preflight_path),
+             },
++            "capacity_pilot": {
++                "path": str(capacity_pilot_path),
++                "sha256": sha256(capacity_pilot_path),
++            },
+         },
+         "limitations": [
+             "No physical Meta Quest 3/OpenXR trace was available.",
+             "Only the requested 1680x1760 eye-texture resolution is Quest-3 matched.",
+             "Projection, IPD and head poses are deterministic synthetic values.",
+             "All selected glTF assets are static; this is D1 only.",
++            "Classroom is intentionally excluded from every dataset split.",
+             "Kitchen was used by prior overfit experiments and is not a pristine test scene.",
+         ],
+     }
+@@ -682,6 +765,7 @@ def main() -> None:
+     write_json(generation_path, generation)
+     print(renderer_path)
+     print(preflight_path)
++    print(capacity_pilot_path)
+     print(generation_path)
+ 
+ 
+diff --git a/tools/run_stereo_v21_experiment.py b/tools/run_stereo_v21_experiment.py
+index fd128d0f1ce49144292f249eb4eb89feb205beb5..63c1a6a1b3f53977b80d93dd15f6502454d2ca05 100644
+--- a/tools/run_stereo_v21_experiment.py
++++ b/tools/run_stereo_v21_experiment.py
+@@ -16,6 +16,8 @@ import shutil
+ import statistics
+ import subprocess
+ import sys
++import threading
++from concurrent.futures import ThreadPoolExecutor
+ from datetime import datetime, timezone
+ from pathlib import Path
+ from typing import Any, Iterable, Mapping, Sequence
+@@ -269,6 +271,22 @@ class Experiment:
+         self.measurement = int(self.config["measurement_frames"])
+         self.total_frames = self.warmup + self.measurement
+         self.master_seed = int(self.config.get("master_seed", 20260724))
++        raw_device_indices = self.config.get("devices", [0])
++        if (
++            not isinstance(raw_device_indices, list)
++            or not raw_device_indices
++            or any(
++                not isinstance(value, int) or isinstance(value, bool) or value < 0
++                for value in raw_device_indices
++            )
++            or len(set(raw_device_indices)) != len(raw_device_indices)
++        ):
++            raise ExperimentError(
++                "devices must be a non-empty list of unique non-negative "
++                "Vulkan physical-device indices"
++            )
++        self.device_indices = tuple(raw_device_indices)
++        self._manifest_lock = threading.Lock()
+         self._scene_input_cache: dict[str, dict[str, Any]] = {}
+         self._validate_config()
+ 
+@@ -320,6 +338,7 @@ class Experiment:
+         reserved_options = {
+             "--renderer", "--preset", "--rng-seed", "--samples-per-pixel",
+             "--headless", "--display", "--width", "--height", "--frames",
++            "--devices",
+             "--camera-grid", "--camera-grid-roll",
+             "--camera-recentering-distance", "--accumulation", "--denoiser",
+             "--stereo-camera-replay", "--stereo-camera-replay-frame",
+@@ -582,11 +601,15 @@ class Experiment:
+         replay_frame: int | None = None,
+         replay_center: bool = False,
+         filetype: str = "raw",
++        devices: Sequence[int] | None = None,
+     ) -> list[str]:
+         ipd = float(self.config.get("ipd", 0.064))
++        selected_devices = self.device_indices if devices is None else tuple(devices)
++        if not selected_devices:
++            raise ExperimentError("a render command must select at least one GPU")
+         result = [
+             "--display=headless",
+-            "--devices=0",
++            "--devices=" + ",".join(str(index) for index in selected_devices),
+             f"--width={self.width}",
+             f"--height={self.height}",
+             f"--frames={frames}",
+@@ -705,17 +728,18 @@ class Experiment:
+         started: str,
+         returncode: int,
+     ) -> None:
+-        manifest = load_json(self.manifest_path())
+-        manifest["commands"].append(
+-            {
+-                "started_utc": started,
+-                "finished_utc": utc_now(),
+-                "command": list(command),
+-                "log": str(log),
+-                "returncode": returncode,
+-            }
+-        )
+-        write_json(self.manifest_path(), manifest)
++        with self._manifest_lock:
++            manifest = load_json(self.manifest_path())
++            manifest["commands"].append(
++                {
++                    "started_utc": started,
++                    "finished_utc": utc_now(),
++                    "command": list(command),
++                    "log": str(log),
++                    "returncode": returncode,
++                }
++            )
++            write_json(self.manifest_path(), manifest)
+ 
+     def execute(self, command: Sequence[str], log: Path) -> None:
+         log.parent.mkdir(parents=True, exist_ok=True)
+@@ -1737,6 +1761,7 @@ class Experiment:
+         algorithm: str,
+         *,
+         synchronous_capture: bool = False,
++        device_index: int | None = None,
+     ) -> None:
+         if self.run_complete(scene, seed, algorithm) and (
+             not synchronous_capture
+@@ -1789,6 +1814,15 @@ class Experiment:
+                 or bool(self.config.get("capture_headless_outputs", True))
+                 else "none"
+             ),
++            devices=(
++                (device_index,)
++                if device_index is not None
++                else (
++                    (self.device_indices[0],)
++                    if algorithm in ("B", "C")
++                    else self.device_indices
++                )
++            ),
+         )
+         self.execute(command, directory / "render.log")
+         if self.dry_run:
+@@ -1954,22 +1988,61 @@ class Experiment:
+                 "stereo OIDN capture algorithms must be a non-empty unique "
+                 "subset of B/C"
+             )
+-        jobs = [
+-            (scene, int(seed), algorithm)
+-            for scene in self.config["scenes"]
+-            for seed in self.config["seeds"]
+-            for algorithm in algorithms
+-        ]
+-        random.Random(self.master_seed).shuffle(jobs)
+-        for index, (scene, seed, algorithm) in enumerate(jobs, 1):
+-            print(
+-                f"[{index}/{len(jobs)}] capture {scene['name']} "
+-                f"seed={seed} {algorithm}",
+-                flush=True,
+-            )
+-            self.run_one(
+-                scene, seed, algorithm, synchronous_capture=True
+-            )
++        states = list(self.config["scenes"])
++        random.Random(self.master_seed).shuffle(states)
++        seeds = tuple(int(seed) for seed in self.config["seeds"])
++        jobs_per_state = len(seeds) * len(algorithms)
++        total_jobs = len(states) * jobs_per_state
++        queues = [states[offset::len(self.device_indices)]
++                  for offset in range(len(self.device_indices))]
++        stop = threading.Event()
++
++        def run_device_queue(
++            device_index: int,
++            device_states: Sequence[Mapping[str, Any]],
++        ) -> None:
++            try:
++                for scene in device_states:
++                    state_index = states.index(scene)
++                    for seed_offset, seed in enumerate(seeds):
++                        for algorithm_offset, algorithm in enumerate(algorithms):
++                            if stop.is_set():
++                                return
++                            index = (
++                                state_index * jobs_per_state
++                                + seed_offset * len(algorithms)
++                                + algorithm_offset
++                                + 1
++                            )
++                            print(
++                                f"[{index}/{total_jobs}] capture {scene['name']} "
++                                f"seed={seed} {algorithm} device={device_index}",
++                                flush=True,
++                            )
++                            self.run_one(
++                                scene,
++                                seed,
++                                algorithm,
++                                synchronous_capture=True,
++                                device_index=device_index,
++                            )
++            except BaseException:
++                stop.set()
++                raise
++
++        if len(self.device_indices) == 1:
++            run_device_queue(self.device_indices[0], queues[0])
++        else:
++            with ThreadPoolExecutor(
++                max_workers=len(self.device_indices),
++                thread_name_prefix="tauray-gpu",
++            ) as executor:
++                futures = [
++                    executor.submit(run_device_queue, device_index, queue)
++                    for device_index, queue in zip(self.device_indices, queues)
++                ]
++                for future in futures:
++                    future.result()
+         return "pass"
+ 
+     def parse_stats(self, path: Path) -> dict[int, dict[str, Any]]:
+diff --git a/tools/train_stereo_oidn_canonical_warmstart.py b/tools/train_stereo_oidn_canonical_warmstart.py
+index cc11900f9b65ea9d91e09abfc96158550083351a..68927219fd10524e56fe1e872bb067a0e6d637c6 100644
+--- a/tools/train_stereo_oidn_canonical_warmstart.py
++++ b/tools/train_stereo_oidn_canonical_warmstart.py
+@@ -25,6 +25,12 @@ from stereo_oidn.oidn_weights import (
+ 
+ 
+ COMPONENT_SPECS = {
++    "h4-h2-pa": {
++        "model_id": "centered-trunk-h4-h2-pa-splat",
++        "seed_offset": 909,
++        "prefixes": ("center_fusion.", "transfer_gate."),
++        "requires_stereo_strength": False,
++    },
+     "decision": {
+         "model_id": "decision",
+         "seed_offset": 101,
+@@ -166,6 +172,8 @@ def canonicalize_model_components(
+         components = ["h4-h2-compact"]
+     elif model_id == "centered-trunk-h4-h2-splat":
+         components = ["h4-h2"]
++    elif model_id == "centered-trunk-h4-h2-pa-splat":
++        components = ["h4-h2-pa"]
+     elif model_id == "centered-trunk-h2-splat":
+         components = ["h2"]
+     else:

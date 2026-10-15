@@ -20,7 +20,7 @@ from typing import Any, Mapping
 
 import numpy as np
 
-from . import MODEL_IDS, centered_trunk_split_scale, model_components
+from . import ALL_MODEL_IDS, centered_trunk_split_scale, model_components
 from .io import PipelineError
 
 
@@ -401,6 +401,7 @@ _STEREO_STATE_COUNTS = {
     "centered_trunk_fast": 17,
     "centered_trunk_h4_h2": 15,
     "centered_trunk_h4_h2_pa": 13,
+    "centered_trunk_h4_h2_scf": 8,
     "centered_trunk_h4_h2_compact": 17,
 }
 
@@ -410,7 +411,10 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:
-        if model_id == "centered-trunk-h4-h2-pa-splat":
+        if model_id == "centered-trunk-h4-h2-scf-splat":
+            target_class = "StereoCenterFusionOIDN"
+            state_key = "centered_trunk_h4_h2_scf"
+        elif model_id == "centered-trunk-h4-h2-pa-splat":
             target_class = "PreActivationH4H2CenteredTrunkStereoOIDN"
             state_key = "centered_trunk_h4_h2_pa"
         elif model_id == "centered-trunk-h4-h2-splat":
@@ -443,7 +447,7 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
 
 
 _MODEL_APPLICATIONS: Mapping[str, tuple[str, str, int]] = MappingProxyType(
-    {model_id: _model_application(model_id) for model_id in MODEL_IDS}
+    {model_id: _model_application(model_id) for model_id in ALL_MODEL_IDS}
 )
 
 

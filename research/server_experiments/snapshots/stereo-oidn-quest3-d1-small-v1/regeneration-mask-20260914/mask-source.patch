@@ -1,0 +1,777 @@
+diff --git a/research/stereo_oidn/docs/mask_capture_validation.md b/research/stereo_oidn/docs/mask_capture_validation.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..a9cdac7e391b03f9f15acdab7713136e16da37eb
+--- /dev/null
++++ b/research/stereo_oidn/docs/mask_capture_validation.md
+@@ -0,0 +1,163 @@
++# MASK coverage repair and capture admission
++
++## Scope
++
++This change is based on `b63ba35` on `codex/residual-experts-oidn`. It fixes
++glTF MASK surface coverage, not the neural network or the server-only paired
++PT/AOV capture implementation. `paired_capture.py` and
++`pt_single_capture_gpu_regression.py` are not present in this checkout.
++
++The importer preserves MASK and its cutoff (default 0.5). Effective coverage
++is one iff `baseColorFactor.a * textureAlpha >= alphaCutoff`; otherwise zero.
++Equal-to-cutoff, cutoff zero, cutoff one, and cutoff greater than one are all
++intentional cases. MASK geometry conservatively reaches alpha testing even
++with a constant alpha of one. Non-MASK behavior, including the existing
++OPAQUE/BLEND handling and transmission, remains unchanged. This is **not a
++complete glTF alpha-mode conformance fix**.
++
++The GPU material layout stays 80 bytes: metallic/roughness occupy `.xy`,
++the previously unused `.z` stores cutoff, and flags bit 2 marks MASK. All
++read/write sites were checked; CPU size and offsets have static assertions.
++
++The shared coverage rule is used by normal/feature any-hit, current/previous
++ray queries and their visibility tests, any-hit shadows, forward G-buffer
++rasterization, and shadow maps. Raster fragments failing MASK are discarded
++before depth/G-buffer writes; passing fragments feed alpha-to-coverage a full
++coverage value. The depth prepass skips potentially transparent geometry.
++
++Explicit triangle-light sampling also needs endpoint coverage: its shadow
++ray stops before the sampled emitter and therefore cannot reject a hole in
++that emitter. PT, ReSTIR and legacy consumers now apply MASK at that endpoint.
++This extra defect was exposed while developing an emissive test fixture.
++The endpoint alpha test uses full-precision mesh UVs and base LOD to match
++ray traversal, without changing the existing emission texture filter or the
++non-MASK sampling estimator.
++
++## Tests and commands
++
++### Rig branch integration
++
++The renderer repair is also integrated into `codex/stereo-oidn-rig-replay-data`
++from residual-experts commit `4cb5d61`. Rig does not have the single-camera
++branch's `--restir.capture-oidn` option: its regression script uses the existing
++ReSTIR capture interface and therefore exports **effective WSKP albedo**.
++The synthetic guide fixtures keep all checked RGB components above the
++demodulation epsilon, where effective and source albedo agree. Real-scene
++guide repeatability here does not certify true-reflectance OIDN input semantics
++or replace stereo/paired dataset admission. Renderer/shader changes are the
++same repair; no residual-experts network or single-camera capture features
++are imported into Rig.
++
++After rebuilding, run CTest and the Python suite as usual. Set `PYTHONPATH`
++to this checkout's `research/stereo_oidn` when borrowing another worktree's
++Python environment; do not accidentally import the sibling's package.
++The new CPU test
++`material_mask_cpu_test` checks defaults and opaque fast-path classification.
++The opt-in GPU suite requires NumPy, OpenEXR and a ray-tracing GPU. Validation
++and synchronization validation are enabled by default. `--no-validation`
++is available only for machines without layers and must be reported as such.
++Each output directory must be new; no test deletes prior results.
++
++```bash
++python test/material_mask_gpu_regression.py /path/to/tauray /new/output/mask
++python test/pt_seed_gpu_regression.py /path/to/tauray /new/output/seeds
++python test/pt_restir_compat_smoke.py /path/to/tauray /new/output/compat --legacy-stereo
++python test/pt_restir_gpu_regression.py /path/to/tauray /new/output/pt-restir
++```
++
++Omit `--legacy-stereo` if those optional renderers were not built. The MASK
++suite checks deterministic front/back selection (not only repeatability),
++constant and textured alpha including factor multiplication, multiple seeds,
++custom shadow cutoff, raster depth behavior, true ReSTIR albedo/normal AOVs,
++and cutout emissive endpoints. Its emission-only first-hit fixtures deliberately
++have a black BSDF and IOR=1: their beauty is deterministic. Ordinary PT beauty
++must remain seed-dependent, which is checked separately by the seed suite.
++Section selectors `primary`, `texture`, `legacy`, `shadow`, `guides`, and
++`emitter` are available for diagnosis; default `all` runs them all.
++
++For the real bathroom scene:
++
++```bash
++python test/material_mask_gpu_regression.py /path/to/tauray /new/output/bathroom-320 \
++  --section scene --scene /path/to/bathroom_extended.gltf
++python test/material_mask_gpu_regression.py /path/to/tauray /new/output/bathroom-720 \
++  --section scene --scene /path/to/bathroom_extended.gltf --width 1280 --height 720
++```
++
++These scene checks use seeds 330001 and 330002, point film, a single camera,
++no TAA jitter, and 1 spp non-accumulated PT. They verify the existing feature
++renderer's guides and synchronous ReSTIR guides across seeds, while checking
++that PT beauty still varies. **They do not substitute for the server's
++same-pass PT/AOV test and do not independently reproduce its three-pixel
++statistics.** Per-command logs and numerical summaries are preserved.
++
++## Server handoff / limitations
++
++Preserve and reconcile the server's uncommitted capture work before integrating
++this commit. Its `task-only.patch` is relative to its pre-task working tree,
++not necessarily this checkout. Rebuild with the final combined source, and
++rerun the server's synthetic MASK and bathroom same-pass PT/AOV tests, then
++all-scene admission. Do not weaken `clean_aux` validation or freeze an arbitrary
++guide seed to hide noise. BLEND does not gain a clean-guide guarantee here.
++
++Use new capture directories and rebuild references after integration. A MASK
++repair changes visibility, shadows and sometimes illumination; old high-SPP
++references are not interchangeable with the corrected result. Do not silently
++reuse them by bypassing fingerprints.
++
++Texture LOD/filtering and subpixel/DOF sampling can still differ between raster
++and ray paths. The constant-texture tests isolate alpha semantics; they do not
++prove general pixelwise PT/raster equality or clean auxiliaries for every
++scene. Dynamic materials, animated cutouts, transparent coverage and temporal
++denoising are not certified by these static tests.
++
++## Local verification record (original residual-experts branch)
++
++Release build and 11/11 CTest tests passed on Windows / RTX 4070 Ti.
++The Python regression suite passed 523 tests, with the opt-in real capture
++test skipped in that invocation. A separate invocation enabled it and passed
++all 10 tests in `test_single_capture.py` (including real capture, preprocessing,
++authenticated resume and legacy WSKP control).
++
++Final acceptance on the corrected source:
++
++- All 81 render jobs in the MASK GPU suite passed, with validation and sync
++  validation enabled. Outputs: `result/mask-acceptance/semantics`.
++- Both Sobol seed suites passed: `result/mask-acceptance/seeds`.
++- All compatibility checks including legacy spatial0/spatial2 passed:
++  `result/mask-acceptance/compat`.
++- The full existing PT/ReSTIR GPU regression passed (light splitting,
++  environment lighting, delta directional lights, accumulation, camera motion,
++  PT/ReSTIR/stereo/raster-hybrid/SVGF synchronization):
++  `result/mask-acceptance/pt-restir`.
++- Bathroom 320x180 (`result/mask-bathroom-320`) and 1280x720
++  (`result/mask-acceptance/bathroom-720`) passed. Feature-renderer albedo/normal
++  and synchronous ReSTIR albedo/normal each had zero changed pixels between
++  seeds 330001 and 330002. PT beauty changed at 21,068 and 339,731 pixels,
++  respectively; path noise was not frozen to make guides look stable.
++
++The GPU reports above are local functionality/regression evidence, not a
++server paired-dataset admission certificate or a denoising-quality result.
++
++## Rig integration verification (2026-09-14)
++
++The renderer repair was cherry-picked as `c234cec` on top of `89c2127`.
++All 15 changed renderer source/shader files match `4cb5d61`. The absent
++residual-experts-only data guide was not imported. A follow-up adjusts only
++the GPU regression's capture command and this documentation for Rig.
++
++- Release build passed; CTest 11/11 passed, including MASK classification,
++  stereo camera replay, capture CPU/structure and stereo isolation tests.
++- Python capture contract/cache tests: 14/14 passed.
++- MASK GPU suite: 81/81 render jobs passed with validation and synchronization
++  validation enabled, using Rig's existing effective-albedo capture interface.
++- PT/ReSTIR `--skip-lights` suite: 11/11 jobs passed (accumulation, camera
++  movement/reset, and five validation-enabled synchronization jobs, including
++  `stereo-restir-v2.1`). This was not another full light-splitting regression.
++
++Local GPU artifacts are in `C:/code/mask-rig-integration-20260914/semantics`
++and `C:/code/mask-rig-integration-20260914/sync-accum`. The tested executable
++was built at `c234cec`; subsequent test/documentation edits do not change its
++renderer sources. Reconfigure and rebuild after syncing the final branch to
++record its final commit in newly captured datasets. The existing untracked
++tools remain untouched; server code/data were not changed by this integration.
+diff --git a/shader/forward.frag b/shader/forward.frag
+index b80be7156d60b3f2a68ec1fe7619acf0656d42e7..c168290bd8c1e1e67b35dde43cc03d09a4f1a3da 100644
+--- a/shader/forward.frag
++++ b/shader/forward.frag
+@@ -162,6 +162,10 @@ void main()
+ {
+     vertex_data v = get_vertex_data();
+     sampled_material mat = sample_material(v);
++    // Discard before depth/G-buffer writes; surviving MASK fragments use
++    // binary alpha=1, including when alpha-to-coverage is enabled.
++    if((mat.flags & MATERIAL_FLAG_ALPHA_MASK) != 0 && mat.albedo.a == 0.0f)
++        discard;
+     vec3 view = normalize(v.pos - camera.pairs[control.base_camera_index + gl_ViewIndex].current.origin.xyz);
+     mat3 tbn = create_tangent_space(v.mapped_normal);
+     vec3 shading_view = -view * tbn;
+diff --git a/shader/material.glsl b/shader/material.glsl
+index 5ad6e3dcd1901c7307fe04e9132e3b57d6d950a0..b3585d6ed254038ef76ac010b911389840c294ec 100644
+--- a/shader/material.glsl
++++ b/shader/material.glsl
+@@ -5,10 +5,12 @@
+ // If set object or its material will not have any temporal consistency and may
+ // require different handling in temporal algorithms.
+ #define MATERIAL_FLAG_TRANSIENT (1<<1)
++#define MATERIAL_FLAG_ALPHA_MASK (1<<2)
+ 
+ struct material
+ {
+     vec4 albedo_factor;
++    // xy: metallic/roughness, z: MASK cutoff, w: reserved. CPU stride stays 80.
+     vec4 metallic_roughness_factor;
+     vec4 emission_factor;
+     float transmittance;
+@@ -21,6 +23,19 @@ struct material
+     int emission_tex_id;
+ };
+ 
++bool material_is_alpha_mask(material mat)
++{
++    return (mat.flags & MATERIAL_FLAG_ALPHA_MASK) != 0;
++}
++
++// raw_alpha already includes the base-color factor and texture alpha.
++// Preserve legacy non-MASK behavior, including stochastic BLEND coverage.
++float material_coverage(material mat, float raw_alpha)
++{
++    return material_is_alpha_mask(mat) ?
++        (raw_alpha >= mat.metallic_roughness_factor.z ? 1.0f : 0.0f) : raw_alpha;
++}
++
+ struct sampled_material
+ {
+     vec4 albedo;
+diff --git a/shader/path_tracer.glsl b/shader/path_tracer.glsl
+index 587ce446dfa9cfd84ae417e724970fa435660231..de3ce17cd8cbbfe3a361da403b58a2c7f71098b8 100644
+--- a/shader/path_tracer.glsl
++++ b/shader/path_tracer.glsl
+@@ -255,6 +255,10 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
+             color *= texture(textures[nonuniformEXT(tl.emission_tex_id)], uv).rgb;
+         }
+ 
++        color *= triangle_light_mask_coverage(
++            tl, get_barycentric_coords(out_dir*out_length, A, B, C)
++        );
++
+         // Prevent shadow ray from intersecting with the target triangle
+         out_length -= control.min_ray_dist;
+ 
+diff --git a/shader/restir_core.glsl b/shader/restir_core.glsl
+index e29f29a0a9033c19b943e8fcc7abd56c474c87a4..8ab435f4455462b1ee19b40c98bc4c22522bbbac 100644
+--- a/shader/restir_core.glsl
++++ b/shader/restir_core.glsl
+@@ -1324,7 +1324,8 @@ light_sample sample_light(
+                 tl.pos[1] - tl.pos[0]
+             ));
+ 
+-            ls.color = r9g9b9e5_to_rgb(tl.emission_factor);
++            ls.color = r9g9b9e5_to_rgb(tl.emission_factor) *
++                triangle_light_mask_coverage(tl, bary);
+             valid_triangle =
+                 restir_finite_float(local_pdf) && local_pdf > 0.0f &&
+                 restir_finite_vec3(ls.dir) &&
+diff --git a/shader/restir_di.glsl b/shader/restir_di.glsl
+index bb66996a66bf7231ce9e64c93861f659b3785285..5d527b1cb8f34e1dbf46e8322f0e384092c553fd 100644
+--- a/shader/restir_di.glsl
++++ b/shader/restir_di.glsl
+@@ -194,7 +194,8 @@ vec3 light_contribution(
+         dist2 = dot(pos, pos);
+         normal = normalize(cross(tl.pos[2]-tl.pos[0], tl.pos[1]-tl.pos[0]));
+ 
+-        vec3 color = r9g9b9e5_to_rgb(tl.emission_factor);
++        vec3 color = r9g9b9e5_to_rgb(tl.emission_factor) *
++            triangle_light_mask_coverage(tl, b);
+ 
+         if(abs(dot(dir, normal)) < 0.001)
+             color = vec3(0);
+diff --git a/shader/rt.glsl b/shader/rt.glsl
+index 72a6ba8dcafe670503f8bc85c5049090675b80f7..4012cbbce6d02826fb6b4e47aea1c2313bc15576 100644
+--- a/shader/rt.glsl
++++ b/shader/rt.glsl
+@@ -170,7 +170,7 @@ bool is_material_skippable(int instance_id, vec2 uv, float alpha_cutoff)
+     if(mat.albedo_tex_id >= 0)
+         albedo *= texture(textures[nonuniformEXT(mat.albedo_tex_id)], uv);
+ 
+-    return (albedo.a <= alpha_cutoff);
++    return (material_coverage(mat, albedo.a) <= alpha_cutoff);
+ }
+ 
+ // Ray-query and any-hit candidate traversal order is implementation-defined.
+diff --git a/shader/rt_common.glsl b/shader/rt_common.glsl
+index b49283844d96036c1c5b0ca2f5bcc3936c3176f9..8bbebbb348b122efcb7a289c85469f4373ce4f9b 100644
+--- a/shader/rt_common.glsl
++++ b/shader/rt_common.glsl
+@@ -28,7 +28,7 @@ float get_mesh_hit_coverage(uint instance_id, uint primitive_index, vec2 barycen
+     float alpha = mat.albedo_factor.a;
+     if(mat.albedo_tex_id >= 0)
+         alpha *= texture(textures[nonuniformEXT(mat.albedo_tex_id)], uv).a;
+-    return alpha;
++    return material_coverage(mat, alpha);
+ }
+ 
+ // Adapted from
+diff --git a/shader/rt_common_shadow.rahit b/shader/rt_common_shadow.rahit
+index b4a50e8fa67bea0b0c3b98ae1fece49c42041660..6736dce9558ae5dbde3e0c52dc4ef4fc4452448f 100644
+--- a/shader/rt_common_shadow.rahit
++++ b/shader/rt_common_shadow.rahit
+@@ -25,7 +25,7 @@ void main()
+     if(mat.albedo_tex_id >= 0)
+         alpha *= texture(textures[nonuniformEXT(mat.albedo_tex_id)], uv).a;
+ 
+-    shadow_visibility *= 1.0f-alpha;
++    shadow_visibility *= 1.0f-material_coverage(mat, alpha);
+     if(shadow_visibility == 0.0f) terminateRayEXT;
+     else ignoreIntersectionEXT;
+ }
+diff --git a/shader/scene.glsl b/shader/scene.glsl
+index 63df141991a94fb12b5bea09abef0daded419952..7034bdb4ce0a3427327eb0f3be3f60b4943cc6b2 100644
+--- a/shader/scene.glsl
++++ b/shader/scene.glsl
+@@ -84,6 +84,30 @@ layout(binding = 5, set = SCENE_SET) buffer index_buffer
+ 
+ layout(binding = 6, set = SCENE_SET) uniform sampler2D textures[];
+ 
++// Explicit light sampling stops its visibility ray before the emitter, so
++// any-hit cannot reject a MASK hole at the sampled endpoint. Apply the same
++// coverage here. Non-MASK emission sampling keeps its legacy behavior.
++float triangle_light_mask_coverage(tri_light light, vec3 bary)
++{
++    material mat = instances.o[light.instance_id].mat;
++    if(!material_is_alpha_mask(mat)) return 1.0f;
++    float alpha = mat.albedo_factor.a;
++    if(mat.albedo_tex_id >= 0)
++    {
++        // Use full-precision mesh UVs, not the light's half-packed emission
++        // UVs, so a cutoff edge agrees with ray traversal.
++        uint i0 = indices[nonuniformEXT(light.instance_id)].i[3*light.primitive_id];
++        uint i1 = indices[nonuniformEXT(light.instance_id)].i[3*light.primitive_id+1];
++        uint i2 = indices[nonuniformEXT(light.instance_id)].i[3*light.primitive_id+2];
++        vec2 uv = bary.x * vertices[nonuniformEXT(light.instance_id)].v[i0].uv +
++            bary.y * vertices[nonuniformEXT(light.instance_id)].v[i1].uv +
++            bary.z * vertices[nonuniformEXT(light.instance_id)].v[i2].uv;
++        // Match the implicit base-LOD alpha test in ray traversal.
++        alpha *= textureLod(textures[nonuniformEXT(mat.albedo_tex_id)], uv, 0.0f).a;
++    }
++    return material_coverage(mat, alpha);
++}
++
+ #ifdef USE_EXPLICIT_GRADIENTS
+ sampled_material sample_material(material mat, inout vertex_data v, vec2 duvdx, vec2 duvdy)
+ #define sample_texture(index, uv) \
+@@ -102,6 +126,8 @@ sampled_material sample_material(material mat, inout vertex_data v)
+         res.albedo *= tex_col;
+     }
+ 
++    res.albedo.a = material_coverage(mat, res.albedo.a);
++
+     vec2 mr = mat.metallic_roughness_factor.xy;
+     if(mat.metallic_roughness_tex_id >= 0)
+         mr *= sample_texture(mat.metallic_roughness_tex_id, v.uv).bg;
+diff --git a/shader/shadow_map.frag b/shader/shadow_map.frag
+index 60aa151b56d04d1df0a1c04c690747be7c623f20..e8cb6cd7cb48a7d710a771d277c953099b1fec0c 100644
+--- a/shader/shadow_map.frag
++++ b/shader/shadow_map.frag
+@@ -10,12 +10,14 @@ layout(location = 0) in vec2 in_uv;
+ void main()
+ {
+     instance o = instances.o[control.instance_id];
+-    if(control.alpha_clip < 1.0f)
++    bool alpha_mask = material_is_alpha_mask(o.mat);
++    if(alpha_mask || control.alpha_clip < 1.0f)
+     {
+         float alpha = o.mat.albedo_factor.a;
+         if(o.mat.albedo_tex_id >= 0)
+             alpha *= texture(textures[nonuniformEXT(o.mat.albedo_tex_id)], in_uv).a;
+-        if(alpha < control.alpha_clip)
++        if(alpha_mask ? material_coverage(o.mat, alpha) == 0.0f :
++            alpha < control.alpha_clip)
+             discard;
+     }
+ }
+diff --git a/shader/stereo_restir_v2_core.glsl b/shader/stereo_restir_v2_core.glsl
+index 3cdfd6148b3525acd962ae20e4cf65f996a21727..cf630bfe46923cc39d1c830a05f20c346c4b1363 100644
+--- a/shader/stereo_restir_v2_core.glsl
++++ b/shader/stereo_restir_v2_core.glsl
+@@ -1166,7 +1166,8 @@ light_sample sample_light(
+             tl.pos[1] - tl.pos[0]
+         ));
+ 
+-        ls.color = r9g9b9e5_to_rgb(tl.emission_factor);
++        ls.color = r9g9b9e5_to_rgb(tl.emission_factor) *
++            triangle_light_mask_coverage(tl, bary);
+         if(tl.emission_tex_id >= 0)
+         { // Textured emissive triangle, so read texture.
+             vec2 uvs[3] = {
+diff --git a/src/gltf.cc b/src/gltf.cc
+index caceb9695a046eb30d81301227bf63551dc62415..2fe3d1e432b2d9ece9d6d88947b4c216eff9b546 100644
+--- a/src/gltf.cc
++++ b/src/gltf.cc
+@@ -327,6 +327,8 @@ material create_material(
+ ){
+     material m;
+     m.albedo_factor = vector_to_vec4(mat.pbrMetallicRoughness.baseColorFactor);
++    m.alpha_mask = mat.alphaMode == "MASK";
++    m.alpha_cutoff = float(mat.alphaCutoff);
+ 
+     m.albedo_tex.first =
+         get_texture(model, md, mat.pbrMetallicRoughness.baseColorTexture.index);
+diff --git a/src/material.cc b/src/material.cc
+index b40fc8eafe23371fb1669606de67f0464cd2724d..fb09102ffe2f044a7981d1fbb51a81a5b59421e9 100644
+--- a/src/material.cc
++++ b/src/material.cc
+@@ -6,7 +6,8 @@ namespace tr
+ 
+ bool material::potentially_transparent() const
+ {
+-    return transmittance > 0.0f || albedo_factor.a < 1.0f ||
++    // MASK must reach any-hit even with alpha=1 (cutoff may exceed 1).
++    return alpha_mask || transmittance > 0.0f || albedo_factor.a < 1.0f ||
+         (albedo_tex.first && albedo_tex.first->potentially_transparent());
+ }
+ 
+diff --git a/src/material.hh b/src/material.hh
+index 6107077187e961e8520abc7c19c2a2802f8e32dc..6bc451248582e5ff231141172c83499924e88378 100644
+--- a/src/material.hh
++++ b/src/material.hh
+@@ -14,6 +14,11 @@ struct material
+     vec4 albedo_factor = vec4(1);
+     combined_tex_sampler albedo_tex = combined_tex_sampler(nullptr, nullptr);
+ 
++    // glTF MASK coverage is a deterministic cutout, not stochastic blending.
++    // Non-MASK materials retain the legacy coverage behavior.
++    bool alpha_mask = false;
++    float alpha_cutoff = 0.5f;
++
+     float metallic_factor = 0.0f;
+     float roughness_factor = 1.0f;
+     combined_tex_sampler metallic_roughness_tex =
+diff --git a/src/scene_stage.cc b/src/scene_stage.cc
+index 082ba90698b8e797baf0ae75a456449bcebf4dcb..5960dc6a46befd84815e9bde6d03c3303444f1cd 100644
+--- a/src/scene_stage.cc
++++ b/src/scene_stage.cc
+@@ -6,6 +6,7 @@
+ #include "light.hh"
+ #include "misc.hh"
+ #include "log.hh"
++#include <cstddef>
+ 
+ namespace
+ {
+@@ -13,10 +14,12 @@ using namespace tr;
+ 
+ constexpr uint32_t MATERIAL_FLAG_DOUBLE_SIDED = 1<<0;
+ constexpr uint32_t MATERIAL_FLAG_TRANSIENT = 1<<1;
++constexpr uint32_t MATERIAL_FLAG_ALPHA_MASK = 1<<2;
+ 
+ struct material_buffer
+ {
+     pvec4 albedo_factor;
++    // xy: metallic/roughness, z: MASK cutoff, w: reserved. Matches material.glsl.
+     pvec4 metallic_roughness_factor;
+     pvec4 emission_factor;
+     float transmittance;
+@@ -29,6 +32,11 @@ struct material_buffer
+     int emission_tex_id;
+ };
+ 
++static_assert(sizeof(material_buffer) == 80);
++static_assert(offsetof(material_buffer, metallic_roughness_factor) == 16);
++static_assert(offsetof(material_buffer, flags) == 60);
++static_assert(offsetof(material_buffer, albedo_tex_id) == 64);
++
+ struct instance_buffer
+ {
+     // -1 if not an area light source, otherwise base index to triangle light
+@@ -1105,11 +1113,12 @@ void scene_stage::update(uint32_t frame_index)
+             const material& mat = *instances[i].mat;
+             inst.mat.albedo_factor = mat.albedo_factor;
+             inst.mat.metallic_roughness_factor =
+-                vec4(mat.metallic_factor, mat.roughness_factor, 0, 0);
++                vec4(mat.metallic_factor, mat.roughness_factor, mat.alpha_cutoff, 0);
+             inst.mat.emission_factor = vec4(mat.emission_factor, 0.0f);
+             inst.mat.flags =
+                 (mat.double_sided ? MATERIAL_FLAG_DOUBLE_SIDED : 0) |
+-                (mat.transient ? MATERIAL_FLAG_TRANSIENT : 0);
++                (mat.transient ? MATERIAL_FLAG_TRANSIENT : 0) |
++                (mat.alpha_mask ? MATERIAL_FLAG_ALPHA_MASK : 0);
+             inst.mat.transmittance = mat.transmittance;
+             inst.mat.ior = mat.ior;
+             inst.mat.normal_factor = mat.normal_factor;
+diff --git a/test/CMakeLists.txt b/test/CMakeLists.txt
+index 1022f7e2fecbdf63f7bf75f2eddeb0432ea97a31..af1af6814e6ddc534ceb1e43a5ac7d9fc981dfe8 100644
+--- a/test/CMakeLists.txt
++++ b/test/CMakeLists.txt
+@@ -1,6 +1,11 @@
+ find_program(PYTHON_PROG NAMES python3 python OPTIONAL)
+ find_program(COMPARE_PROG compare OPTIONAL)
+ 
++add_executable(material_mask_cpu_test material_mask_cpu_test.cc)
++target_link_libraries(material_mask_cpu_test PUBLIC tauray-core)
++target_include_directories(material_mask_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
++add_test(NAME material_mask_cpu_test COMMAND material_mask_cpu_test)
++
+ add_executable(pbrt_cpu_test pbrt_cpu_test.cc)
+ target_link_libraries(pbrt_cpu_test PUBLIC tauray-core ZLIB::ZLIB)
+ target_include_directories(pbrt_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
+diff --git a/test/material_mask_cpu_test.cc b/test/material_mask_cpu_test.cc
+new file mode 100644
+index 0000000000000000000000000000000000000000..1918cdb9f27cfe496dc44fd0640889c22d8efcbe
+--- /dev/null
++++ b/test/material_mask_cpu_test.cc
+@@ -0,0 +1,29 @@
++#include "material.hh"
++#include <cstdlib>
++#include <iostream>
++
++static void check(bool value, const char* message)
++{
++    if(!value) { std::cerr << message << '\n'; std::abort(); }
++}
++
++int main()
++{
++    tr::material mat;
++    check(!mat.alpha_mask && mat.alpha_cutoff == 0.5f, "legacy defaults");
++    check(!mat.potentially_transparent(), "legacy opaque classification");
++    mat.alpha_mask = true;
++    for(float cutoff: {0.0f, 0.5f, 1.0f, 1.5f})
++    {
++        mat.alpha_cutoff = cutoff;
++        check(mat.potentially_transparent(), "MASK must not bypass alpha testing");
++    }
++    mat.alpha_mask = false;
++    check(!mat.potentially_transparent(), "non-MASK ignores cutoff");
++    mat.albedo_factor.a = 0.6f;
++    check(mat.potentially_transparent(), "legacy continuous coverage");
++    mat.albedo_factor.a = 1.0f;
++    mat.transmittance = 1.0f;
++    check(mat.potentially_transparent(), "transmission remains independent");
++    std::cout << "Material MASK classification passed\n";
++}
+diff --git a/test/material_mask_gpu_regression.py b/test/material_mask_gpu_regression.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..79f5970d010158e0020c4a09ffb3a8af5f22898a
+--- /dev/null
++++ b/test/material_mask_gpu_regression.py
+@@ -0,0 +1,243 @@
++"""Opt-in MASK semantics regression: python material_mask_gpu_regression.py EXE OUTPUT.
++
++Requires NumPy, OpenEXR, a ray-tracing GPU, and validation layers unless
++--no-validation is used. OUTPUT must not exist. No server capture patch needed.
++Tests actual imported materials, primary any-hit, feature any-hit, ReSTIR
++raster guides and ray-query shadow visibility; does not certify BLEND guides.
++"""
++import argparse
++import base64
++import json
++import math
++import os
++from pathlib import Path
++import re
++import struct
++import subprocess
++import sys
++import zlib
++
++import numpy as np
++
++
++def png_alpha(alpha):
++    def chunk(kind, data):
++        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
++    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>2I5B', 1, 1, 8, 6, 0, 0, 0)) +
++            chunk(b'IDAT', zlib.compress(bytes([0, 255, 255, 255, alpha]))) + chunk(b'IEND', b''))
++
++
++def fixture(root, name, alpha, cutoff, *, mode='MASK', texture=None, shadow=False):
++    data = struct.pack('<24f6H', -4,-4,0, 4,-4,0, 4,4,0, -4,4,0,
++                       0,0,1, 0,0,1, 0,0,1, 0,0,1, 0,1,2,0,2,3)
++    colors = ([.8,.1,.2], [.2,.8,.1])
++    materials = []
++    for index, color in enumerate(colors):
++        materials.append({'doubleSided': True, 'pbrMetallicRoughness': {
++            # Black BSDF with IOR=1 isolates first-hit emission from lighting.
++            'baseColorFactor': [*([0]*3 if not shadow else [.8]*3), alpha if index else 1],
++            'metallicFactor': 0, 'roughnessFactor': 1},
++            'emissiveFactor': color if not shadow else [0]*3,
++            'extensions': {'KHR_materials_ior': {'ior': 1.0}}})
++    materials[1]['alphaMode'] = mode
++    if cutoff is not None:
++        materials[1]['alphaCutoff'] = cutoff
++    nodes = [{'mesh': 0}, {'mesh': 1, 'translation': [0,0,1],
++                         'rotation': [0,math.sin(.1),0,math.cos(.1)]},
++             {'camera': 0, 'translation': [0,0,3]}]
++    if shadow:
++        nodes[1] = {'mesh': 1, 'translation': [1,0,1], 'scale': [.12,.3,1]}
++        nodes.append({'rotation': [0,math.sin(math.pi/8),0,math.cos(math.pi/8)],
++                      'extensions': {'KHR_lights_punctual': {'light': 0}}})
++        materials[1]['pbrMetallicRoughness']['baseColorFactor'] = [0,0,0,alpha]
++    doc = {'asset': {'version': '2.0'}, 'extensionsUsed': ['KHR_materials_ior'],
++           'buffers': [{'byteLength': len(data), 'uri': 'data:application/octet-stream;base64,' + base64.b64encode(data).decode()}],
++           'bufferViews': [{'buffer': 0, 'byteOffset': o, 'byteLength': n} for o,n in [(0,48),(48,48),(96,12)]],
++           'accessors': [{'bufferView': 0, 'componentType': 5126, 'count': 4, 'type': 'VEC3', 'min': [-4,-4,0], 'max': [4,4,0]},
++                         {'bufferView': 1, 'componentType': 5126, 'count': 4, 'type': 'VEC3'},
++                         {'bufferView': 2, 'componentType': 5123, 'count': 6, 'type': 'SCALAR'}],
++           'materials': materials,
++           'meshes': [{'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1}, 'indices': 2, 'material': i}]} for i in range(2)],
++           'cameras': [{'type': 'perspective', 'perspective': {'yfov': .6, 'znear': .01, 'zfar': 100}}],
++           'nodes': nodes, 'scenes': [{'nodes': list(range(len(nodes)))}], 'scene': 0}
++    if shadow:
++        doc['extensionsUsed'].append('KHR_lights_punctual')
++        doc['extensions'] = {'KHR_lights_punctual': {'lights': [{'type': 'directional', 'intensity': 1, 'color': [1]*3}]}}
++    if texture is not None:
++        # Constant UV is sufficient for a constant-alpha texture and exercises
++        # texture alpha multiplication independently from filtering/LOD.
++        uv = struct.pack('<8f', *([.5]*8))
++        doc['buffers'].append({'byteLength': len(uv), 'uri': 'data:application/octet-stream;base64,' + base64.b64encode(uv).decode()})
++        doc['bufferViews'].append({'buffer': 1, 'byteLength': len(uv)})
++        doc['accessors'].append({'bufferView': 3, 'componentType': 5126, 'count': 4, 'type': 'VEC2'})
++        doc['meshes'][1]['primitives'][0]['attributes']['TEXCOORD_0'] = 3
++        image_path = root / (name + '.png')
++        image_path.write_bytes(png_alpha(texture))
++        doc['images'] = [{'uri': image_path.name}]
++        doc['textures'] = [{'source': 0}]
++        materials[1]['pbrMetallicRoughness']['baseColorTexture'] = {'index': 0}
++    path = root / (name + '.gltf')
++    path.write_text(json.dumps(doc), encoding='utf-8')
++    return path
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('exe', type=Path)
++    parser.add_argument('output', type=Path)
++    parser.add_argument('--no-validation', action='store_true')
++    parser.add_argument('--section', choices=['all', 'primary', 'texture', 'legacy', 'shadow', 'guides', 'emitter', 'scene'], default='all')
++    parser.add_argument('--scene', type=Path, help='Real glTF scene for --section scene')
++    parser.add_argument('--width', type=int, default=320)
++    parser.add_argument('--height', type=int, default=180)
++    args = parser.parse_args()
++    if args.section == 'scene' and (args.scene is None or min(args.width, args.height) < 16):
++        parser.error('scene section requires --scene and dimensions >=16')
++    repo = Path(__file__).resolve().parents[1]
++    root = args.output.resolve()
++    root.mkdir(parents=True, exist_ok=False)
++    summary = {}
++    sys.path.insert(0, str(repo / 'research/stereo_oidn'))
++    from stereo_oidn.preprocess import read_exr
++
++    def run(name, scene, renderer, seed=330001, *, frames=1, size=(32,24)):
++        dest = root / name
++        dest.mkdir()
++        width, height = size
++        cmd = [str(args.exe.resolve()), '--display=headless', '--devices=0', f'--width={width}', f'--height={height}',
++               '--camera-grid=1,1,0,0', '--film=point', '--taa.sequence-length=1', '--denoiser=none',
++               '--tonemap=linear', '--exposure=1', '--force-double-sided=on', '--max-ray-depth=4',
++               '--sampler=sobol-z3', f'--rng-seed={seed}', '--accumulation=off', '--warmup-frames=0', '--default-value=0',
++               f'--frames={frames}', f'--renderer={renderer}', '--samples-per-pixel=1', '--samples-per-pass=1',
++               '--filetype=raw', '--format=rgba32', f'--headless={dest / "image"}',
++               f'--validation={"off" if args.no_validation else "on"}']
++        if renderer == 'restir':
++            # Rig's native capture exports effective (WSKP) albedo, not the
++            # residual-experts branch's optional true-reflectance capture.
++            # Guide fixtures use positive RGB above the demodulation epsilon,
++            # so effective and source albedo agree at the checked surface.
++            cmd += [f'--restir.capture-directory={dest / "guides"}',
++                    '--restir.capture-frames=0', '--restir.canonical-samples=16', '--restir.spatial-samples=2',
++                    '--restir.temporal-reuse=on', '--restir.shift-mapping-type=hybrid-shift']
++        if renderer == 'raster':
++            cmd += ['--ambient=0,0,0', '--pcf=0', '--pcss=0', '--shadow-map-resolution=512',
++                    '--shadow-map-radius=4', '--shadow-map-depth=10', '--shadow-map-bias=0.0001']
++        cmd.append(str(scene))
++        (dest / 'command.json').write_text(json.dumps(cmd, indent=2), encoding='utf-8')
++        env = dict(os.environ)
++        if not args.no_validation:
++            env['VK_LAYER_ENABLES'] = 'VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT'
++        with (dest / 'render.log').open('w', encoding='utf-8') as log:
++            subprocess.run(cmd, cwd=repo, env=env, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=180)
++        log = (dest / 'render.log').read_text(encoding='utf-8')
++        assert not re.search(r'Validation Error|SYNC-HAZARD|VUID-', log), name
++        paths = sorted(dest.glob('*.raw'))
++        assert len(paths) == frames, (name, paths)
++        images = np.stack([np.fromfile(p, '<f4').reshape(height,width,4)[...,:3] for p in paths])
++        assert np.isfinite(images).all(), name
++        summary[name] = {'center': images[-1,height//2,width//2].tolist(), 'frames': frames}
++        (root / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
++        print(name, summary[name], flush=True)
++        return images
++
++    cases = [('below', .4, .5, False), ('equal', .5, .5, True), ('above', .6, .5, True),
++             ('custom', .6, .7, False), ('zero-equal', 0, 0, True), ('one-equal', 1, 1, True),
++             ('over-one', 1, 1.5, False), ('default', .5, None, True)]
++    if args.section not in ('all', 'primary'):
++        cases = []
++    for name, alpha, cutoff, front in cases:
++        scene = fixture(root, name, alpha, cutoff)
++        expected = [.2,.8,.1] if front else [.8,.1,.2]
++        for renderer in ('path-tracer', 'world-normal', 'restir', 'raster'):
++            a = run(name + '-' + renderer, scene, renderer)
++            expected_value = ([math.sin(.2),0,math.cos(.2)] if front else [0,0,1]) if renderer == 'world-normal' else expected
++            np.testing.assert_allclose(a[0,12,16], expected_value, atol=3e-3, rtol=0)
++            if renderer == 'path-tracer':
++                b = run(name + '-seed2', scene, renderer, 330002)
++                np.testing.assert_array_equal(a, b)  # Emission-only fixture, not a noisy beauty test.
++    texture_cases = [('texture-pass', 1, 153, .5, True), ('texture-factor-fail', .5, 153, .5, False)]
++    for name, factor, tex, cutoff, front in texture_cases if args.section in ('all', 'texture') else []:
++        scene = fixture(root, name, factor, cutoff, texture=tex)
++        for renderer in ('path-tracer', 'restir'):
++            a = run(name + '-' + renderer, scene, renderer)
++            np.testing.assert_allclose(a[0,12,16], [.2,.8,.1] if front else [.8,.1,.2], atol=3e-3, rtol=0)
++
++    # Non-MASK behavior must not silently become deterministic MASK behavior.
++    for mode in ('BLEND', 'OPAQUE') if args.section in ('all', 'legacy') else ():
++        scene = fixture(root, mode, .6, None, mode=mode)
++        a = run(mode + '-seed1', scene, 'path-tracer')
++        b = run(mode + '-seed2', scene, 'path-tracer', 330002)
++        assert np.count_nonzero(a != b) > 30, mode + ': legacy behavior changed'
++
++    for renderer in ('path-tracer', 'restir', 'raster') if args.section in ('all', 'shadow') else ():
++        shadows = {}
++        for name, alpha in [('hole', 0), ('below', .4), ('solid', 1), ('above', .6)]:
++            scene = fixture(root, 'shadow-' + name, alpha, .5, shadow=True)
++            shadows[name] = run('shadow-' + renderer + '-' + name, scene, renderer, frames=3 if renderer == 'restir' else 1)
++        np.testing.assert_array_equal(shadows['below'], shadows['hole'])
++        np.testing.assert_array_equal(shadows['above'], shadows['solid'])
++        assert shadows['hole'][-1,12,16].mean() > .05
++        assert shadows['solid'][-1,12,16].mean() < shadows['hole'][-1,12,16].mean() * .1
++        # A non-default threshold also has to govern shadows, not a global .5.
++        scene = fixture(root, 'shadow-custom-' + renderer, .6, .7, shadow=True)
++        custom = run('shadow-' + renderer + '-custom', scene, renderer, frames=3 if renderer == 'restir' else 1)
++        np.testing.assert_array_equal(custom, shadows['hole'])
++
++    if args.section in ('all', 'guides'):
++        for name, alpha, front in [('guide-hole', .4, False), ('guide-solid', .6, True)]:
++            scene = fixture(root, name, alpha, .5)
++            doc = json.loads(scene.read_text())
++            for mat, color in zip(doc['materials'], ([.8,.1,.2], [.2,.8,.1])):
++                mat['pbrMetallicRoughness']['baseColorFactor'][:3] = color
++                mat['emissiveFactor'] = [0]*3
++            scene.write_text(json.dumps(doc), encoding='utf-8')
++            for seed in (330001, 330002):
++                run(name + str(seed), scene, 'restir', seed)
++            for field in ('albedo', 'shading_normal'):
++                arrays = [read_exr(root / (name + str(seed)) / 'guides' / field / (field + '000000.exr'), 3) for seed in (330001,330002)]
++                np.testing.assert_array_equal(*arrays)
++                expected = ([.2,.8,.1] if front else [.8,.1,.2]) if field == 'albedo' else ([math.sin(.2),0,math.cos(.2)] if front else [0,0,1])
++                np.testing.assert_allclose(arrays[0][:,12,16], expected, atol=3e-3, rtol=0)
++    if args.section in ('all', 'emitter'):
++        for renderer in ('path-tracer', 'restir'):
++            values = {}
++            for name, alpha, cutoff, tex in [('hole', 0, .5, None), ('below', .4, .5, None),
++                                            ('solid', 1, .5, None), ('above', .6, .5, None),
++                                            ('custom', .6, .7, None), ('texture-hole', 1, .5, 102),
++                                            ('texture-solid', 1, .5, 153)]:
++                scene = fixture(root, 'emitter-' + renderer + '-' + name, alpha, cutoff, shadow=True, texture=tex)
++                doc = json.loads(scene.read_text())
++                doc['extensions']['KHR_lights_punctual']['lights'][0]['intensity'] = 0
++                doc['materials'][1]['emissiveFactor'] = [1,1,1]
++                scene.write_text(json.dumps(doc), encoding='utf-8')
++                values[name] = run('emitter-' + renderer + '-' + name, scene, renderer, frames=3 if renderer == 'restir' else 1)
++            np.testing.assert_array_equal(values['hole'], values['below'])
++            np.testing.assert_array_equal(values['hole'], values['custom'])
++            np.testing.assert_array_equal(values['solid'], values['above'])
++            np.testing.assert_array_equal(values['hole'], values['texture-hole'])
++            np.testing.assert_array_equal(values['solid'], values['texture-solid'])
++            # Receiver center does not directly see the offset emitter.
++            assert np.max(values['hole'][:,8:16,12:20]) == 0
++            assert values['solid'][-1,8:16,12:20].mean() > .001
++
++    if args.section == 'scene':
++        size = (args.width, args.height)
++        for renderer in ('path-tracer', 'albedo', 'world-normal', 'restir'):
++            pair = [run(renderer + str(seed), args.scene.resolve(), renderer, seed, size=size) for seed in (330001,330002)]
++            changed = int(np.count_nonzero(np.any(pair[0] != pair[1], axis=-1)))
++            summary[renderer + '-changed-pixels'] = changed
++            if renderer in ('albedo', 'world-normal'):
++                np.testing.assert_array_equal(*pair)
++            elif renderer == 'path-tracer':
++                assert changed > 0, 'Real scene PT beauty should still have seed-dependent path noise'
++        for field in ('albedo', 'shading_normal'):
++            pair = [read_exr(root / ('restir' + str(seed)) / 'guides' / field / (field + '000000.exr'), 3) for seed in (330001,330002)]
++            np.testing.assert_array_equal(*pair)
++            summary['restir-' + field + '-changed-pixels'] = 0
++        summary['scope'] = 'Feature-renderer and ReSTIR guides; does not replace server same-pass PT/AOV capture admission.'
++        (root / 'summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
++    print('Requested MASK GPU regression section passed. Non-MASK behavior remains legacy.', flush=True)
++
++
++if __name__ == '__main__':
++    main()

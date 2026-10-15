@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools==75.3.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tauray-stereo-oidn"
+version = "0.1.0"
+description = "Reproducible stereo OIDN path and composition research pipeline for Tauray"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy==2.1.3", "OpenEXR==3.3.2"]
+
+[project.optional-dependencies]
+capture = ["OpenEXR==3.3.2"]
+train = ["torch==2.5.1", "safetensors==0.4.5"]
+export = ["onnx==1.17.0", "onnxruntime==1.20.1"]
+test = ["pytest==8.3.3"]
+
+[project.scripts]
+stereo-oidn = "stereo_oidn.cli:main"
+
+[tool.setuptools]
+packages = ["stereo_oidn"]
+
+[tool.setuptools.package-data]
+stereo_oidn = ["native/*.cpp", "native/*.cu"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

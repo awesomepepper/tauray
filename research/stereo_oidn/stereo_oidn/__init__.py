@@ -48,17 +48,24 @@ EXACT_COMBINATION_MODEL_IDS = (
     "decision-adapter-h4-centered-h8-h16-exact",
 )
 
+# Separate geometry contract; not a drop-in member of the legacy PA pipeline.
+EXPERIMENTAL_MODEL_IDS = ("centered-trunk-h4-h2-scf-splat",)
+
 MODEL_IDS = (
     *SINGLE_MODEL_IDS,
     *COMBINATION_MODEL_IDS,
     *EXACT_COMBINATION_MODEL_IDS,
 )
 
+# Keep the existing CLI/NPZ/ONNX contract and ordering stable. SCF has a
+# different geometry contract and is constructed through the experimental API.
+ALL_MODEL_IDS = (*MODEL_IDS, *EXPERIMENTAL_MODEL_IDS)
+
 
 def model_components(model_id: str) -> frozenset[str]:
     """Return the registered A/B/C components for one model identity."""
 
-    if model_id not in MODEL_IDS:
+    if model_id not in ALL_MODEL_IDS:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
     result = set()
     if "decision" in model_id:
@@ -86,9 +93,10 @@ def centered_route_mode(model_id: str) -> str | None:
 def centered_trunk_split_scale(model_id: str) -> int | None:
     """Return the eye-space branching divisor for a centered-trunk model."""
 
-    if model_id not in MODEL_IDS:
+    if model_id not in ALL_MODEL_IDS:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
     if model_id in {
+        "centered-trunk-h4-h2-scf-splat",
         "centered-trunk-h2-splat",
         "centered-trunk-h4-h2-pa-splat",
         "centered-trunk-h4-h2-splat",
@@ -106,9 +114,10 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
 def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
     """Return geometry pyramid levels consumed by a centered-trunk model."""
 
-    if model_id not in MODEL_IDS:
+    if model_id not in ALL_MODEL_IDS:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
     if model_id in {
+        "centered-trunk-h4-h2-scf-splat",
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-pa-splat",
         "centered-trunk-h4-h2-compact-splat",
@@ -119,6 +128,8 @@ def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
 
 
 __all__ = [
+    "ALL_MODEL_IDS",
+    "EXPERIMENTAL_MODEL_IDS",
     "COMBINATION_MODEL_IDS",
     "CENTERED_TRUNK_MODEL_IDS",
     "EXACT_COMBINATION_MODEL_IDS",

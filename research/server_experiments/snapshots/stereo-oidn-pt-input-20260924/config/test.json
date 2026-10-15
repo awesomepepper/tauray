@@ -1,0 +1,2564 @@
+{
+  "samples": [
+    {
+      "id": "kitchen-d1-p00__pt01__seed0",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 1,
+      "seed": 3559820884,
+      "eye_rng_z": [
+        3559820884,
+        3559820885
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p00__pt01__seed1",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 1,
+      "seed": 458164283,
+      "eye_rng_z": [
+        458164283,
+        458164284
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p00__pt02__seed0",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 2,
+      "seed": 3311750157,
+      "eye_rng_z": [
+        3311750157,
+        3311750158
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p00__pt02__seed1",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 2,
+      "seed": 1194665887,
+      "eye_rng_z": [
+        1194665887,
+        1194665888
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p00__pt04__seed0",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 4,
+      "seed": 1028143844,
+      "eye_rng_z": [
+        1028143844,
+        1028143845
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p00__pt04__seed1",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 4,
+      "seed": 1432678615,
+      "eye_rng_z": [
+        1432678615,
+        1432678616
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p00__pt08__seed0",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 8,
+      "seed": 2902659428,
+      "eye_rng_z": [
+        2902659428,
+        2902659429
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p00__pt08__seed1",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 8,
+      "seed": 2998870162,
+      "eye_rng_z": [
+        2998870162,
+        2998870163
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p00__pt16__seed0",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 16,
+      "seed": 2463797467,
+      "eye_rng_z": [
+        2463797467,
+        2463797468
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p00__pt16__seed1",
+      "state": "kitchen-d1-p00",
+      "scene": "kitchen",
+      "pose": "p00",
+      "split": "test",
+      "spp": 16,
+      "seed": 549315241,
+      "eye_rng_z": [
+        549315241,
+        549315242
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p00/kitchen-d1-p00__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p00/kitchen-d1-p00__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt01__seed0",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 1,
+      "seed": 1241061818,
+      "eye_rng_z": [
+        1241061818,
+        1241061819
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt01__seed1",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 1,
+      "seed": 3546084349,
+      "eye_rng_z": [
+        3546084349,
+        3546084350
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt02__seed0",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 2,
+      "seed": 1112061627,
+      "eye_rng_z": [
+        1112061627,
+        1112061628
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt02__seed1",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 2,
+      "seed": 4203432024,
+      "eye_rng_z": [
+        4203432024,
+        4203432025
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt04__seed0",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 4,
+      "seed": 4153258944,
+      "eye_rng_z": [
+        4153258944,
+        4153258945
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt04__seed1",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 4,
+      "seed": 1932932433,
+      "eye_rng_z": [
+        1932932433,
+        1932932434
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt08__seed0",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 8,
+      "seed": 1202182326,
+      "eye_rng_z": [
+        1202182326,
+        1202182327
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt08__seed1",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 8,
+      "seed": 1555490464,
+      "eye_rng_z": [
+        1555490464,
+        1555490465
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt16__seed0",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 16,
+      "seed": 3641438461,
+      "eye_rng_z": [
+        3641438461,
+        3641438462
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p01__pt16__seed1",
+      "state": "kitchen-d1-p01",
+      "scene": "kitchen",
+      "pose": "p01",
+      "split": "test",
+      "spp": 16,
+      "seed": 3162627251,
+      "eye_rng_z": [
+        3162627251,
+        3162627252
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p01/kitchen-d1-p01__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p01/kitchen-d1-p01__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt01__seed0",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 1,
+      "seed": 1198046767,
+      "eye_rng_z": [
+        1198046767,
+        1198046768
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt01__seed1",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 1,
+      "seed": 1752073782,
+      "eye_rng_z": [
+        1752073782,
+        1752073783
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt02__seed0",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 2,
+      "seed": 3526206429,
+      "eye_rng_z": [
+        3526206429,
+        3526206430
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt02__seed1",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 2,
+      "seed": 1998253671,
+      "eye_rng_z": [
+        1998253671,
+        1998253672
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt04__seed0",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 4,
+      "seed": 1914602917,
+      "eye_rng_z": [
+        1914602917,
+        1914602918
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt04__seed1",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 4,
+      "seed": 865071372,
+      "eye_rng_z": [
+        865071372,
+        865071373
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt08__seed0",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 8,
+      "seed": 3580935222,
+      "eye_rng_z": [
+        3580935222,
+        3580935223
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt08__seed1",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 8,
+      "seed": 3529468187,
+      "eye_rng_z": [
+        3529468187,
+        3529468188
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt16__seed0",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 16,
+      "seed": 3084767313,
+      "eye_rng_z": [
+        3084767313,
+        3084767314
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p02__pt16__seed1",
+      "state": "kitchen-d1-p02",
+      "scene": "kitchen",
+      "pose": "p02",
+      "split": "test",
+      "spp": 16,
+      "seed": 2376990824,
+      "eye_rng_z": [
+        2376990824,
+        2376990825
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p02/kitchen-d1-p02__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p02/kitchen-d1-p02__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt01__seed0",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 1,
+      "seed": 4290424709,
+      "eye_rng_z": [
+        4290424709,
+        4290424710
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt01__seed1",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 1,
+      "seed": 2220757605,
+      "eye_rng_z": [
+        2220757605,
+        2220757606
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt02__seed0",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 2,
+      "seed": 3426619869,
+      "eye_rng_z": [
+        3426619869,
+        3426619870
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt02__seed1",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 2,
+      "seed": 1958681012,
+      "eye_rng_z": [
+        1958681012,
+        1958681013
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt04__seed0",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 4,
+      "seed": 3554922168,
+      "eye_rng_z": [
+        3554922168,
+        3554922169
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt04__seed1",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 4,
+      "seed": 3084768960,
+      "eye_rng_z": [
+        3084768960,
+        3084768961
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt08__seed0",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 8,
+      "seed": 911293859,
+      "eye_rng_z": [
+        911293859,
+        911293860
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt08__seed1",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 8,
+      "seed": 1065712083,
+      "eye_rng_z": [
+        1065712083,
+        1065712084
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt16__seed0",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 16,
+      "seed": 4186864119,
+      "eye_rng_z": [
+        4186864119,
+        4186864120
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p03__pt16__seed1",
+      "state": "kitchen-d1-p03",
+      "scene": "kitchen",
+      "pose": "p03",
+      "split": "test",
+      "spp": 16,
+      "seed": 3369619866,
+      "eye_rng_z": [
+        3369619866,
+        3369619867
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p03/kitchen-d1-p03__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p03/kitchen-d1-p03__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt01__seed0",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 1,
+      "seed": 2281053540,
+      "eye_rng_z": [
+        2281053540,
+        2281053541
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt01__seed1",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 1,
+      "seed": 4117859468,
+      "eye_rng_z": [
+        4117859468,
+        4117859469
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt02__seed0",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 2,
+      "seed": 1985018474,
+      "eye_rng_z": [
+        1985018474,
+        1985018475
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt02__seed1",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 2,
+      "seed": 3119538288,
+      "eye_rng_z": [
+        3119538288,
+        3119538289
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt04__seed0",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 4,
+      "seed": 1736572249,
+      "eye_rng_z": [
+        1736572249,
+        1736572250
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt04__seed1",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 4,
+      "seed": 4030500138,
+      "eye_rng_z": [
+        4030500138,
+        4030500139
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt08__seed0",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 8,
+      "seed": 3411789817,
+      "eye_rng_z": [
+        3411789817,
+        3411789818
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt08__seed1",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 8,
+      "seed": 2333731364,
+      "eye_rng_z": [
+        2333731364,
+        2333731365
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt16__seed0",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 16,
+      "seed": 805822101,
+      "eye_rng_z": [
+        805822101,
+        805822102
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p04__pt16__seed1",
+      "state": "kitchen-d1-p04",
+      "scene": "kitchen",
+      "pose": "p04",
+      "split": "test",
+      "spp": 16,
+      "seed": 4021353733,
+      "eye_rng_z": [
+        4021353733,
+        4021353734
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p04/kitchen-d1-p04__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p04/kitchen-d1-p04__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt01__seed0",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 1,
+      "seed": 1232296362,
+      "eye_rng_z": [
+        1232296362,
+        1232296363
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt01__seed1",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 1,
+      "seed": 155413299,
+      "eye_rng_z": [
+        155413299,
+        155413300
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt02__seed0",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 2,
+      "seed": 1446579696,
+      "eye_rng_z": [
+        1446579696,
+        1446579697
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt02__seed1",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 2,
+      "seed": 3952117744,
+      "eye_rng_z": [
+        3952117744,
+        3952117745
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt04__seed0",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 4,
+      "seed": 1654825601,
+      "eye_rng_z": [
+        1654825601,
+        1654825602
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt04__seed1",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 4,
+      "seed": 2746957352,
+      "eye_rng_z": [
+        2746957352,
+        2746957353
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt08__seed0",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 8,
+      "seed": 1624021116,
+      "eye_rng_z": [
+        1624021116,
+        1624021117
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt08__seed1",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 8,
+      "seed": 312086944,
+      "eye_rng_z": [
+        312086944,
+        312086945
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt16__seed0",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 16,
+      "seed": 1519419609,
+      "eye_rng_z": [
+        1519419609,
+        1519419610
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p05__pt16__seed1",
+      "state": "kitchen-d1-p05",
+      "scene": "kitchen",
+      "pose": "p05",
+      "split": "test",
+      "spp": 16,
+      "seed": 1047746733,
+      "eye_rng_z": [
+        1047746733,
+        1047746734
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p05/kitchen-d1-p05__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p05/kitchen-d1-p05__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt01__seed0",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 1,
+      "seed": 2573808068,
+      "eye_rng_z": [
+        2573808068,
+        2573808069
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt01__seed1",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 1,
+      "seed": 3838841608,
+      "eye_rng_z": [
+        3838841608,
+        3838841609
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt02__seed0",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 2,
+      "seed": 3258233127,
+      "eye_rng_z": [
+        3258233127,
+        3258233128
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt02__seed1",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 2,
+      "seed": 418934297,
+      "eye_rng_z": [
+        418934297,
+        418934298
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt04__seed0",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 4,
+      "seed": 3543250274,
+      "eye_rng_z": [
+        3543250274,
+        3543250275
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt04__seed1",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 4,
+      "seed": 2032858708,
+      "eye_rng_z": [
+        2032858708,
+        2032858709
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt08__seed0",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 8,
+      "seed": 3274357691,
+      "eye_rng_z": [
+        3274357691,
+        3274357692
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt08__seed1",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 8,
+      "seed": 2413199883,
+      "eye_rng_z": [
+        2413199883,
+        2413199884
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt16__seed0",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 16,
+      "seed": 1912185582,
+      "eye_rng_z": [
+        1912185582,
+        1912185583
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p06__pt16__seed1",
+      "state": "kitchen-d1-p06",
+      "scene": "kitchen",
+      "pose": "p06",
+      "split": "test",
+      "spp": 16,
+      "seed": 3231768920,
+      "eye_rng_z": [
+        3231768920,
+        3231768921
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p06/kitchen-d1-p06__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p06/kitchen-d1-p06__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt01__seed0",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 1,
+      "seed": 2655146935,
+      "eye_rng_z": [
+        2655146935,
+        2655146936
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt01__seed1",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 1,
+      "seed": 3863531350,
+      "eye_rng_z": [
+        3863531350,
+        3863531351
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt02__seed0",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 2,
+      "seed": 2156254942,
+      "eye_rng_z": [
+        2156254942,
+        2156254943
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt02__seed1",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 2,
+      "seed": 2483645843,
+      "eye_rng_z": [
+        2483645843,
+        2483645844
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt04__seed0",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 4,
+      "seed": 2150445798,
+      "eye_rng_z": [
+        2150445798,
+        2150445799
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt04__seed1",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 4,
+      "seed": 4106179003,
+      "eye_rng_z": [
+        4106179003,
+        4106179004
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt08__seed0",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 8,
+      "seed": 3664438427,
+      "eye_rng_z": [
+        3664438427,
+        3664438428
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt08__seed1",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 8,
+      "seed": 1373008072,
+      "eye_rng_z": [
+        1373008072,
+        1373008073
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt16__seed0",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 16,
+      "seed": 2428722077,
+      "eye_rng_z": [
+        2428722077,
+        2428722078
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p07__pt16__seed1",
+      "state": "kitchen-d1-p07",
+      "scene": "kitchen",
+      "pose": "p07",
+      "split": "test",
+      "spp": 16,
+      "seed": 3367745552,
+      "eye_rng_z": [
+        3367745552,
+        3367745553
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p07/kitchen-d1-p07__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p07/kitchen-d1-p07__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt01__seed0",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 1,
+      "seed": 3382152276,
+      "eye_rng_z": [
+        3382152276,
+        3382152277
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt01__seed1",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 1,
+      "seed": 1203727027,
+      "eye_rng_z": [
+        1203727027,
+        1203727028
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt02__seed0",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 2,
+      "seed": 4172103799,
+      "eye_rng_z": [
+        4172103799,
+        4172103800
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt02__seed1",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 2,
+      "seed": 2299184393,
+      "eye_rng_z": [
+        2299184393,
+        2299184394
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt04__seed0",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 4,
+      "seed": 3129784087,
+      "eye_rng_z": [
+        3129784087,
+        3129784088
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt04__seed1",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 4,
+      "seed": 3666991109,
+      "eye_rng_z": [
+        3666991109,
+        3666991110
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt08__seed0",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 8,
+      "seed": 4058693458,
+      "eye_rng_z": [
+        4058693458,
+        4058693459
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt08__seed1",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 8,
+      "seed": 1629032140,
+      "eye_rng_z": [
+        1629032140,
+        1629032141
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt16__seed0",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 16,
+      "seed": 1726413828,
+      "eye_rng_z": [
+        1726413828,
+        1726413829
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p08__pt16__seed1",
+      "state": "kitchen-d1-p08",
+      "scene": "kitchen",
+      "pose": "p08",
+      "split": "test",
+      "spp": 16,
+      "seed": 4227980266,
+      "eye_rng_z": [
+        4227980266,
+        4227980267
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p08/kitchen-d1-p08__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p08/kitchen-d1-p08__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt01__seed0",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 1,
+      "seed": 2179004469,
+      "eye_rng_z": [
+        2179004469,
+        2179004470
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt01__seed1",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 1,
+      "seed": 136501132,
+      "eye_rng_z": [
+        136501132,
+        136501133
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt02__seed0",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 2,
+      "seed": 2488262085,
+      "eye_rng_z": [
+        2488262085,
+        2488262086
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt02__seed1",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 2,
+      "seed": 1792310285,
+      "eye_rng_z": [
+        1792310285,
+        1792310286
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt04__seed0",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 4,
+      "seed": 874861984,
+      "eye_rng_z": [
+        874861984,
+        874861985
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt04__seed1",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 4,
+      "seed": 2010926184,
+      "eye_rng_z": [
+        2010926184,
+        2010926185
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt08__seed0",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 8,
+      "seed": 1099244169,
+      "eye_rng_z": [
+        1099244169,
+        1099244170
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt08__seed1",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 8,
+      "seed": 307323167,
+      "eye_rng_z": [
+        307323167,
+        307323168
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt16__seed0",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 16,
+      "seed": 297020201,
+      "eye_rng_z": [
+        297020201,
+        297020202
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p09__pt16__seed1",
+      "state": "kitchen-d1-p09",
+      "scene": "kitchen",
+      "pose": "p09",
+      "split": "test",
+      "spp": 16,
+      "seed": 960696582,
+      "eye_rng_z": [
+        960696582,
+        960696583
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p09/kitchen-d1-p09__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p09/kitchen-d1-p09__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt01__seed0",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 1,
+      "seed": 2792880557,
+      "eye_rng_z": [
+        2792880557,
+        2792880558
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt01__seed1",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 1,
+      "seed": 1717108671,
+      "eye_rng_z": [
+        1717108671,
+        1717108672
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt02__seed0",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 2,
+      "seed": 899947093,
+      "eye_rng_z": [
+        899947093,
+        899947094
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt02__seed1",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 2,
+      "seed": 1851498412,
+      "eye_rng_z": [
+        1851498412,
+        1851498413
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt04__seed0",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 4,
+      "seed": 139662570,
+      "eye_rng_z": [
+        139662570,
+        139662571
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt04__seed1",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 4,
+      "seed": 3907402408,
+      "eye_rng_z": [
+        3907402408,
+        3907402409
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt08__seed0",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 8,
+      "seed": 2586662453,
+      "eye_rng_z": [
+        2586662453,
+        2586662454
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt08__seed1",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 8,
+      "seed": 2018448173,
+      "eye_rng_z": [
+        2018448173,
+        2018448174
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt16__seed0",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 16,
+      "seed": 3246927472,
+      "eye_rng_z": [
+        3246927472,
+        3246927473
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p10__pt16__seed1",
+      "state": "kitchen-d1-p10",
+      "scene": "kitchen",
+      "pose": "p10",
+      "split": "test",
+      "spp": 16,
+      "seed": 1045592323,
+      "eye_rng_z": [
+        1045592323,
+        1045592324
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p10/kitchen-d1-p10__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p10/kitchen-d1-p10__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt01__seed0",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 1,
+      "seed": 288166667,
+      "eye_rng_z": [
+        288166667,
+        288166668
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt01__seed1",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 1,
+      "seed": 71478982,
+      "eye_rng_z": [
+        71478982,
+        71478983
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt02__seed0",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 2,
+      "seed": 1179833789,
+      "eye_rng_z": [
+        1179833789,
+        1179833790
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt02__seed1",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 2,
+      "seed": 1193475368,
+      "eye_rng_z": [
+        1193475368,
+        1193475369
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt04__seed0",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 4,
+      "seed": 1825329979,
+      "eye_rng_z": [
+        1825329979,
+        1825329980
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt04__seed1",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 4,
+      "seed": 1094219281,
+      "eye_rng_z": [
+        1094219281,
+        1094219282
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt08__seed0",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 8,
+      "seed": 756461413,
+      "eye_rng_z": [
+        756461413,
+        756461414
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt08__seed1",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 8,
+      "seed": 190324265,
+      "eye_rng_z": [
+        190324265,
+        190324266
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt16__seed0",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 16,
+      "seed": 2229205758,
+      "eye_rng_z": [
+        2229205758,
+        2229205759
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p11__pt16__seed1",
+      "state": "kitchen-d1-p11",
+      "scene": "kitchen",
+      "pose": "p11",
+      "split": "test",
+      "spp": 16,
+      "seed": 588174719,
+      "eye_rng_z": [
+        588174719,
+        588174720
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p11/kitchen-d1-p11__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p11/kitchen-d1-p11__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt01__seed0",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 1,
+      "seed": 3997499394,
+      "eye_rng_z": [
+        3997499394,
+        3997499395
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt01__seed1",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 1,
+      "seed": 36563424,
+      "eye_rng_z": [
+        36563424,
+        36563425
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt02__seed0",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 2,
+      "seed": 1469287759,
+      "eye_rng_z": [
+        1469287759,
+        1469287760
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt02__seed1",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 2,
+      "seed": 1519297542,
+      "eye_rng_z": [
+        1519297542,
+        1519297543
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt04__seed0",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 4,
+      "seed": 1081541039,
+      "eye_rng_z": [
+        1081541039,
+        1081541040
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt04__seed1",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 4,
+      "seed": 542880308,
+      "eye_rng_z": [
+        542880308,
+        542880309
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt08__seed0",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 8,
+      "seed": 581406887,
+      "eye_rng_z": [
+        581406887,
+        581406888
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt08__seed1",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 8,
+      "seed": 2747401844,
+      "eye_rng_z": [
+        2747401844,
+        2747401845
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt16__seed0",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 16,
+      "seed": 758445872,
+      "eye_rng_z": [
+        758445872,
+        758445873
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p12__pt16__seed1",
+      "state": "kitchen-d1-p12",
+      "scene": "kitchen",
+      "pose": "p12",
+      "split": "test",
+      "spp": 16,
+      "seed": 1941107028,
+      "eye_rng_z": [
+        1941107028,
+        1941107029
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p12/kitchen-d1-p12__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p12/kitchen-d1-p12__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt01__seed0",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 1,
+      "seed": 3550474349,
+      "eye_rng_z": [
+        3550474349,
+        3550474350
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt01__seed1",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 1,
+      "seed": 2751465077,
+      "eye_rng_z": [
+        2751465077,
+        2751465078
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt02__seed0",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 2,
+      "seed": 1524269481,
+      "eye_rng_z": [
+        1524269481,
+        1524269482
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt02__seed1",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 2,
+      "seed": 280115144,
+      "eye_rng_z": [
+        280115144,
+        280115145
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt04__seed0",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 4,
+      "seed": 2680721983,
+      "eye_rng_z": [
+        2680721983,
+        2680721984
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt04__seed1",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 4,
+      "seed": 4077962337,
+      "eye_rng_z": [
+        4077962337,
+        4077962338
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt08__seed0",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 8,
+      "seed": 1820956735,
+      "eye_rng_z": [
+        1820956735,
+        1820956736
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt08__seed1",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 8,
+      "seed": 1464199768,
+      "eye_rng_z": [
+        1464199768,
+        1464199769
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt16__seed0",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 16,
+      "seed": 3788151515,
+      "eye_rng_z": [
+        3788151515,
+        3788151516
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p13__pt16__seed1",
+      "state": "kitchen-d1-p13",
+      "scene": "kitchen",
+      "pose": "p13",
+      "split": "test",
+      "spp": 16,
+      "seed": 234306567,
+      "eye_rng_z": [
+        234306567,
+        234306568
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p13/kitchen-d1-p13__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p13/kitchen-d1-p13__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt01__seed0",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 1,
+      "seed": 4015861582,
+      "eye_rng_z": [
+        4015861582,
+        4015861583
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt01__seed1",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 1,
+      "seed": 3709024739,
+      "eye_rng_z": [
+        3709024739,
+        3709024740
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt02__seed0",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 2,
+      "seed": 3294653288,
+      "eye_rng_z": [
+        3294653288,
+        3294653289
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt02__seed1",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 2,
+      "seed": 2047085072,
+      "eye_rng_z": [
+        2047085072,
+        2047085073
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt04__seed0",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 4,
+      "seed": 1926795721,
+      "eye_rng_z": [
+        1926795721,
+        1926795722
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt04__seed1",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 4,
+      "seed": 1853938959,
+      "eye_rng_z": [
+        1853938959,
+        1853938960
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt08__seed0",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 8,
+      "seed": 4093913174,
+      "eye_rng_z": [
+        4093913174,
+        4093913175
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt08__seed1",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 8,
+      "seed": 3515076386,
+      "eye_rng_z": [
+        3515076386,
+        3515076387
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt16__seed0",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 16,
+      "seed": 1775913233,
+      "eye_rng_z": [
+        1775913233,
+        1775913234
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p14__pt16__seed1",
+      "state": "kitchen-d1-p14",
+      "scene": "kitchen",
+      "pose": "p14",
+      "split": "test",
+      "spp": 16,
+      "seed": 2269954317,
+      "eye_rng_z": [
+        2269954317,
+        2269954318
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p14/kitchen-d1-p14__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p14/kitchen-d1-p14__pt16__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt01__seed0",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 1,
+      "seed": 3904061986,
+      "eye_rng_z": [
+        3904061986,
+        3904061987
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt01__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt01__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt01__seed1",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 1,
+      "seed": 1987081541,
+      "eye_rng_z": [
+        1987081541,
+        1987081542
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt01__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt01__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt02__seed0",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 2,
+      "seed": 2259981337,
+      "eye_rng_z": [
+        2259981337,
+        2259981338
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt02__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt02__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt02__seed1",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 2,
+      "seed": 4143017259,
+      "eye_rng_z": [
+        4143017259,
+        4143017260
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt02__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt02__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt04__seed0",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 4,
+      "seed": 3514432705,
+      "eye_rng_z": [
+        3514432705,
+        3514432706
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt04__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt04__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt04__seed1",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 4,
+      "seed": 3179344962,
+      "eye_rng_z": [
+        3179344962,
+        3179344963
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt04__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt04__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt08__seed0",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 8,
+      "seed": 4029067993,
+      "eye_rng_z": [
+        4029067993,
+        4029067994
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt08__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt08__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt08__seed1",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 8,
+      "seed": 1662456948,
+      "eye_rng_z": [
+        1662456948,
+        1662456949
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt08__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt08__seed1.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt16__seed0",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 16,
+      "seed": 3485235550,
+      "eye_rng_z": [
+        3485235550,
+        3485235551
+      ],
+      "slot": 0,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt16__seed0",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt16__seed0.npy"
+    },
+    {
+      "id": "kitchen-d1-p15__pt16__seed1",
+      "state": "kitchen-d1-p15",
+      "scene": "kitchen",
+      "pose": "p15",
+      "split": "test",
+      "spp": 16,
+      "seed": 4179986061,
+      "eye_rng_z": [
+        4179986061,
+        4179986062
+      ],
+      "slot": 1,
+      "raw": "/data1/syq/stereo-oidn-pt-input-20260924/raw/kitchen-d1-p15/kitchen-d1-p15__pt16__seed1",
+      "color_cache": "/data1/syq/stereo-oidn-pt-input-20260924/cache/kitchen-d1-p15/kitchen-d1-p15__pt16__seed1.npy"
+    }
+  ]
+}

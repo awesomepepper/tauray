@@ -1,0 +1,84 @@
+{
+  "adaptive_reference": {
+    "enabled": false,
+    "levels": [
+      1,
+      8192,
+      16384
+    ],
+    "maximum_p99_relative_error": 0.02,
+    "minimum_psnr_asinh": 50.0,
+    "pixel_stride": 16
+  },
+  "capture_algorithms": [
+    "B",
+    "C"
+  ],
+  "capture_headless_outputs": false,
+  "capture_status_outputs": false,
+  "common_args": [
+    "--max-ray-depth=8",
+    "--restir.temporal-reuse=on",
+    "--restir.canonical-samples=1",
+    "--restir.spatial-samples=2",
+    "--restir.shift-mapping-type=hybrid-shift"
+  ],
+  "data_classification": {
+    "D1": "synthetic fixed static head poses; Quest 3 eye-texture resolution matched; no measured headset trace",
+    "D2": "not captured",
+    "D3": "not captured"
+  },
+  "devices": [
+    0,
+    2
+  ],
+  "executable": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/build/tauray",
+  "height": 1760,
+  "master_seed": 20260830,
+  "measurement_frames": 1,
+  "metrics_executable": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/build/stereo-v21-metrics",
+  "name": "stereo_oidn_quest3_d1_small_v1_capacity_pilot",
+  "reference_chunk_spp": 1,
+  "reference_seeds": [
+    940001,
+    940002
+  ],
+  "reference_spp": 1,
+  "request_exact_center": false,
+  "scene_root": "/data2/syq/scenes/gltf-research-scenes",
+  "scenes": [
+    {
+      "arguments": [],
+      "data_tier": "D1-synthetic-static",
+      "name": "bathroom-d1-p00",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/bathroom/gltf/bathroom_extended.gltf",
+      "pose_id": "p00",
+      "pose_index": 0,
+      "reference_distance_world": 2.5,
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "scene_family": "bathroom",
+      "split": "train",
+      "stereo_camera_replay": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p00.json"
+    },
+    {
+      "arguments": [],
+      "data_tier": "D1-synthetic-static",
+      "name": "bathroom-d1-p01",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/bathroom/gltf/bathroom_extended.gltf",
+      "pose_id": "p01",
+      "pose_index": 1,
+      "reference_distance_world": 2.5,
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "scene_family": "bathroom",
+      "split": "train",
+      "stereo_camera_replay": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p01.json"
+    }
+  ],
+  "seeds": [
+    330001,
+    330002
+  ],
+  "split_seed": 20260830,
+  "warmup_frames": 1,
+  "width": 1680
+}
