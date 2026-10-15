@@ -1,0 +1,1029 @@
+{
+  "samples": [
+    {
+      "camera_sequence_id": "kitchen-p00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 0,
+      "geometry_archive": {
+        "bytes": 139389608,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/geometry/kitchen-d1-p00__f000016.npz",
+        "sha256": "33fc20e6a01ef590ad7451f32c19c0405297e4937a45ed3ed9abfc7b92a58a35"
+      },
+      "id": "kitchen-d1-p00__s330001__f000016__reuse-off",
+      "pose_id": "p00",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 62699329,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/samples/kitchen-d1-p00__s330001__f000016__reuse-off.npz",
+        "sha256": "86d85ee81e0d95e3080f93dc4da458a3e8a5cafc330b6dd010ed0dfd2d19de84"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46022387,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+        "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 0,
+      "geometry_archive": {
+        "bytes": 139389608,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/geometry/kitchen-d1-p00__f000016.npz",
+        "sha256": "33fc20e6a01ef590ad7451f32c19c0405297e4937a45ed3ed9abfc7b92a58a35"
+      },
+      "id": "kitchen-d1-p00__s330002__f000016__reuse-off",
+      "pose_id": "p00",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 62702470,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/samples/kitchen-d1-p00__s330002__f000016__reuse-off.npz",
+        "sha256": "db612033f491409308abf605c64f07f6baf69eb76e37c3c259e959d1f8e84333"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46022387,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+        "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p01-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p01",
+      "data_tier": "D1-synthetic-static",
+      "frame": 1,
+      "geometry_archive": {
+        "bytes": 164188020,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p01/geometry/kitchen-d1-p01__f000016.npz",
+        "sha256": "a4bbb19ef5e7e2fa86d842055f81c56358c8e8d1bf1edec6ac4cd12e3b218255"
+      },
+      "id": "kitchen-d1-p01__s330001__f000016__reuse-off",
+      "pose_id": "p01",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 69506982,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p01/samples/kitchen-d1-p01__s330001__f000016__reuse-off.npz",
+        "sha256": "cbf628a90e4d1a3f0f9151d033a5ade66c50b6c0635aefcdfd43c8235130cb50"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45958695,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p01/static/kitchen-d1-p01__f000016.npz",
+        "sha256": "d84b4ffc17f1a782ec3a539a72b4e6a902cd65645a2d4c0720f83271a38cadca"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p01-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p01",
+      "data_tier": "D1-synthetic-static",
+      "frame": 1,
+      "geometry_archive": {
+        "bytes": 164188020,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p01/geometry/kitchen-d1-p01__f000016.npz",
+        "sha256": "a4bbb19ef5e7e2fa86d842055f81c56358c8e8d1bf1edec6ac4cd12e3b218255"
+      },
+      "id": "kitchen-d1-p01__s330002__f000016__reuse-off",
+      "pose_id": "p01",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 69507087,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p01/samples/kitchen-d1-p01__s330002__f000016__reuse-off.npz",
+        "sha256": "ef9cc1241eac102e8e7dcfd2360ff5cfe47cb0e88aabd9beca23ba88218b204c"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45958695,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p01/static/kitchen-d1-p01__f000016.npz",
+        "sha256": "d84b4ffc17f1a782ec3a539a72b4e6a902cd65645a2d4c0720f83271a38cadca"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p02-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p02",
+      "data_tier": "D1-synthetic-static",
+      "frame": 2,
+      "geometry_archive": {
+        "bytes": 164375157,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p02/geometry/kitchen-d1-p02__f000016.npz",
+        "sha256": "6ae77a65749d9c18140ca916dfb3162d4cfc45d3176512a4b2cebf4dd3662ae9"
+      },
+      "id": "kitchen-d1-p02__s330001__f000016__reuse-off",
+      "pose_id": "p02",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 68940007,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p02/samples/kitchen-d1-p02__s330001__f000016__reuse-off.npz",
+        "sha256": "4c968058e0f40c754f2dd585a50f2fae6ed980ade6efd0114c8668ac1c683002"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46068957,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p02/static/kitchen-d1-p02__f000016.npz",
+        "sha256": "16051c719d780f5d882350281ed0b21a4c66f68f0829e9255d5cc0f6a8b47ca0"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p02-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p02",
+      "data_tier": "D1-synthetic-static",
+      "frame": 2,
+      "geometry_archive": {
+        "bytes": 164375157,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p02/geometry/kitchen-d1-p02__f000016.npz",
+        "sha256": "6ae77a65749d9c18140ca916dfb3162d4cfc45d3176512a4b2cebf4dd3662ae9"
+      },
+      "id": "kitchen-d1-p02__s330002__f000016__reuse-off",
+      "pose_id": "p02",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 68938531,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p02/samples/kitchen-d1-p02__s330002__f000016__reuse-off.npz",
+        "sha256": "1b6a982db2f986daf29c7bbcb390a8c8cd0db4734df51cd842fb8359bc431bf5"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46068957,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p02/static/kitchen-d1-p02__f000016.npz",
+        "sha256": "16051c719d780f5d882350281ed0b21a4c66f68f0829e9255d5cc0f6a8b47ca0"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p03-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p03",
+      "data_tier": "D1-synthetic-static",
+      "frame": 3,
+      "geometry_archive": {
+        "bytes": 137219098,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p03/geometry/kitchen-d1-p03__f000016.npz",
+        "sha256": "c25e7b586ce4b77a6ae620b42ef47027b664ef13417b8f32137866eda37d3f97"
+      },
+      "id": "kitchen-d1-p03__s330001__f000016__reuse-off",
+      "pose_id": "p03",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 62076352,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p03/samples/kitchen-d1-p03__s330001__f000016__reuse-off.npz",
+        "sha256": "a3fe7045b47c0b0432c0a26ccfab8d28b4793c298c6a90986c7cd0a649be857d"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46102520,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p03/static/kitchen-d1-p03__f000016.npz",
+        "sha256": "c87524f5e05a96210621f66937f9da8ebe4ce6e2a9df235c657f9931cb3397f9"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p03-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p03",
+      "data_tier": "D1-synthetic-static",
+      "frame": 3,
+      "geometry_archive": {
+        "bytes": 137219098,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p03/geometry/kitchen-d1-p03__f000016.npz",
+        "sha256": "c25e7b586ce4b77a6ae620b42ef47027b664ef13417b8f32137866eda37d3f97"
+      },
+      "id": "kitchen-d1-p03__s330002__f000016__reuse-off",
+      "pose_id": "p03",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 62077938,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p03/samples/kitchen-d1-p03__s330002__f000016__reuse-off.npz",
+        "sha256": "6402757f7aa0ae51b518f78371dd1a6af8c19874e90a44edcf08ae4467b23d55"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46102520,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p03/static/kitchen-d1-p03__f000016.npz",
+        "sha256": "c87524f5e05a96210621f66937f9da8ebe4ce6e2a9df235c657f9931cb3397f9"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p04-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p04",
+      "data_tier": "D1-synthetic-static",
+      "frame": 4,
+      "geometry_archive": {
+        "bytes": 136962060,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p04/geometry/kitchen-d1-p04__f000016.npz",
+        "sha256": "46678653043ebb6e616583a73b9eb35dfd4fa6400cef372e64f6553bf2fd41eb"
+      },
+      "id": "kitchen-d1-p04__s330001__f000016__reuse-off",
+      "pose_id": "p04",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 60627866,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p04/samples/kitchen-d1-p04__s330001__f000016__reuse-off.npz",
+        "sha256": "3059468d2113865a3d0144eade2fb992f7b51352ff7c6d95866e32daf1acb950"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45945059,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p04/static/kitchen-d1-p04__f000016.npz",
+        "sha256": "a92b77d4e9bc99a8a9b39c64c532e4102893a1dc307dd81ca62ed5d338e01c7a"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p04-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p04",
+      "data_tier": "D1-synthetic-static",
+      "frame": 4,
+      "geometry_archive": {
+        "bytes": 136962060,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p04/geometry/kitchen-d1-p04__f000016.npz",
+        "sha256": "46678653043ebb6e616583a73b9eb35dfd4fa6400cef372e64f6553bf2fd41eb"
+      },
+      "id": "kitchen-d1-p04__s330002__f000016__reuse-off",
+      "pose_id": "p04",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 60625079,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p04/samples/kitchen-d1-p04__s330002__f000016__reuse-off.npz",
+        "sha256": "14e8a0e6f1bd3b7527a705b7b0413c9c2869ce71cbe26427ed37abbc8e118090"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45945059,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p04/static/kitchen-d1-p04__f000016.npz",
+        "sha256": "a92b77d4e9bc99a8a9b39c64c532e4102893a1dc307dd81ca62ed5d338e01c7a"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p05-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p05",
+      "data_tier": "D1-synthetic-static",
+      "frame": 5,
+      "geometry_archive": {
+        "bytes": 139914666,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p05/geometry/kitchen-d1-p05__f000016.npz",
+        "sha256": "00547a5c9933f0f1b82ace3a4346d731fec8b6ab1e4d2474945f57467884b61d"
+      },
+      "id": "kitchen-d1-p05__s330001__f000016__reuse-off",
+      "pose_id": "p05",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 62893469,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p05/samples/kitchen-d1-p05__s330001__f000016__reuse-off.npz",
+        "sha256": "f785257f0acdc16c708b20d33efc2ee5bd200b3fb55234cbb020ab1991f48ab8"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46074705,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p05/static/kitchen-d1-p05__f000016.npz",
+        "sha256": "294ead6dfab224ff0b26d6de2326bc47c893a4db7eae671e10382a63843e1262"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p05-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p05",
+      "data_tier": "D1-synthetic-static",
+      "frame": 5,
+      "geometry_archive": {
+        "bytes": 139914666,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p05/geometry/kitchen-d1-p05__f000016.npz",
+        "sha256": "00547a5c9933f0f1b82ace3a4346d731fec8b6ab1e4d2474945f57467884b61d"
+      },
+      "id": "kitchen-d1-p05__s330002__f000016__reuse-off",
+      "pose_id": "p05",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 62893289,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p05/samples/kitchen-d1-p05__s330002__f000016__reuse-off.npz",
+        "sha256": "b508f76c4a1eac688bda5399fa13e2337129da069a1d2e2b24f3c51891c286f3"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46074705,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p05/static/kitchen-d1-p05__f000016.npz",
+        "sha256": "294ead6dfab224ff0b26d6de2326bc47c893a4db7eae671e10382a63843e1262"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 6,
+      "geometry_archive": {
+        "bytes": 139763521,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p06/geometry/kitchen-d1-p06__f000016.npz",
+        "sha256": "8d8703e07f87e6f9a132cc63dd33c68205465290e2c3281a8cf29b2f4f3477e1"
+      },
+      "id": "kitchen-d1-p06__s330001__f000016__reuse-off",
+      "pose_id": "p06",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 62627388,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p06/samples/kitchen-d1-p06__s330001__f000016__reuse-off.npz",
+        "sha256": "8cbef5a76a7a66357b1d91c13b48f76ba3ddb204f43a2aca7c5f059dea48e6f6"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46049334,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p06/static/kitchen-d1-p06__f000016.npz",
+        "sha256": "03fa4650746a2aa69a37d8f5b4ca6b953181c5d7e94516f23f59b1a2405f1104"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 6,
+      "geometry_archive": {
+        "bytes": 139763521,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p06/geometry/kitchen-d1-p06__f000016.npz",
+        "sha256": "8d8703e07f87e6f9a132cc63dd33c68205465290e2c3281a8cf29b2f4f3477e1"
+      },
+      "id": "kitchen-d1-p06__s330002__f000016__reuse-off",
+      "pose_id": "p06",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 62627711,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p06/samples/kitchen-d1-p06__s330002__f000016__reuse-off.npz",
+        "sha256": "4de92fbbb3157d6483dd30d930f25f921eb3adc62d9a560a62172ac2c5317781"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46049334,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p06/static/kitchen-d1-p06__f000016.npz",
+        "sha256": "03fa4650746a2aa69a37d8f5b4ca6b953181c5d7e94516f23f59b1a2405f1104"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p07-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p07",
+      "data_tier": "D1-synthetic-static",
+      "frame": 7,
+      "geometry_archive": {
+        "bytes": 168463745,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p07/geometry/kitchen-d1-p07__f000016.npz",
+        "sha256": "04e946a37d4e19a63889c125f8c75ecaa970b6513b7993ad5ec341239094cf72"
+      },
+      "id": "kitchen-d1-p07__s330001__f000016__reuse-off",
+      "pose_id": "p07",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 72221060,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p07/samples/kitchen-d1-p07__s330001__f000016__reuse-off.npz",
+        "sha256": "de0b9e73d2d399987ce1241cc1cedcb8a45338ed512f93ca1fb6d3296d02c0a1"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45677230,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p07/static/kitchen-d1-p07__f000016.npz",
+        "sha256": "43cce2fc6eb30bf430336c86b4e041ef295a09545b2d04bbffc382b0bfd8e433"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p07-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p07",
+      "data_tier": "D1-synthetic-static",
+      "frame": 7,
+      "geometry_archive": {
+        "bytes": 168463745,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p07/geometry/kitchen-d1-p07__f000016.npz",
+        "sha256": "04e946a37d4e19a63889c125f8c75ecaa970b6513b7993ad5ec341239094cf72"
+      },
+      "id": "kitchen-d1-p07__s330002__f000016__reuse-off",
+      "pose_id": "p07",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 72220323,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p07/samples/kitchen-d1-p07__s330002__f000016__reuse-off.npz",
+        "sha256": "253c2dc88603f6df76abb0119df766e256acab1b1fbf9e47998f401a4a3583de"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45677230,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p07/static/kitchen-d1-p07__f000016.npz",
+        "sha256": "43cce2fc6eb30bf430336c86b4e041ef295a09545b2d04bbffc382b0bfd8e433"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p08-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p08",
+      "data_tier": "D1-synthetic-static",
+      "frame": 8,
+      "geometry_archive": {
+        "bytes": 171215044,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/geometry/kitchen-d1-p08__f000016.npz",
+        "sha256": "9c37682892ae54d6ae40a9a4f6de02138499a2d516ba8c4eaf8464abfafa7799"
+      },
+      "id": "kitchen-d1-p08__s330001__f000016__reuse-off",
+      "pose_id": "p08",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 71106498,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/samples/kitchen-d1-p08__s330001__f000016__reuse-off.npz",
+        "sha256": "5ac7f91260c43088406e4e869d93ed20b6e97be09e83a94bfec7a6b6be7eeeb7"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44293478,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/static/kitchen-d1-p08__f000016.npz",
+        "sha256": "922e27fa0fe28c18566c0e07318edd4443c144e124267e5ff997e7d0d7004ed2"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p08-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p08",
+      "data_tier": "D1-synthetic-static",
+      "frame": 8,
+      "geometry_archive": {
+        "bytes": 171215044,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/geometry/kitchen-d1-p08__f000016.npz",
+        "sha256": "9c37682892ae54d6ae40a9a4f6de02138499a2d516ba8c4eaf8464abfafa7799"
+      },
+      "id": "kitchen-d1-p08__s330002__f000016__reuse-off",
+      "pose_id": "p08",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 71111604,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/samples/kitchen-d1-p08__s330002__f000016__reuse-off.npz",
+        "sha256": "6ca5244448e277cd9d7d5d5078b9fa8ab4b11798b3103ad64b5d536388a9709e"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44293478,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/static/kitchen-d1-p08__f000016.npz",
+        "sha256": "922e27fa0fe28c18566c0e07318edd4443c144e124267e5ff997e7d0d7004ed2"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p09-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p09",
+      "data_tier": "D1-synthetic-static",
+      "frame": 9,
+      "geometry_archive": {
+        "bytes": 137055261,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p09/geometry/kitchen-d1-p09__f000016.npz",
+        "sha256": "dd2e8e8dfa5997cf4371fd557eda9df9ceda67bd4d42b635e8ac890350d9d688"
+      },
+      "id": "kitchen-d1-p09__s330001__f000016__reuse-off",
+      "pose_id": "p09",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 63322226,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p09/samples/kitchen-d1-p09__s330001__f000016__reuse-off.npz",
+        "sha256": "5e7448db05154c482bcf177398ffd092df3debf69e66249f22255c8e23255b35"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44748908,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p09/static/kitchen-d1-p09__f000016.npz",
+        "sha256": "7b37fe5ab419888b86d55c646a56cef479b8f71a62851ab970c70df0186ac397"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p09-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p09",
+      "data_tier": "D1-synthetic-static",
+      "frame": 9,
+      "geometry_archive": {
+        "bytes": 137055261,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p09/geometry/kitchen-d1-p09__f000016.npz",
+        "sha256": "dd2e8e8dfa5997cf4371fd557eda9df9ceda67bd4d42b635e8ac890350d9d688"
+      },
+      "id": "kitchen-d1-p09__s330002__f000016__reuse-off",
+      "pose_id": "p09",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 63326029,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p09/samples/kitchen-d1-p09__s330002__f000016__reuse-off.npz",
+        "sha256": "9dea226e472d440ecb1d1cf1cc68fa2f87df1350f6c4a2de46f74a63176b2f89"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44748908,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p09/static/kitchen-d1-p09__f000016.npz",
+        "sha256": "7b37fe5ab419888b86d55c646a56cef479b8f71a62851ab970c70df0186ac397"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p10-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p10",
+      "data_tier": "D1-synthetic-static",
+      "frame": 10,
+      "geometry_archive": {
+        "bytes": 138839137,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p10/geometry/kitchen-d1-p10__f000016.npz",
+        "sha256": "618b15f96ac78de4ce65482ad14d00d7b01c5e8926504f7c7c869ebdce90a65f"
+      },
+      "id": "kitchen-d1-p10__s330001__f000016__reuse-off",
+      "pose_id": "p10",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 61163399,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p10/samples/kitchen-d1-p10__s330001__f000016__reuse-off.npz",
+        "sha256": "b69f42e427aa0cd70e30f00242fae02bc118be1ef2eff68b127643b6df19e25a"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45518943,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p10/static/kitchen-d1-p10__f000016.npz",
+        "sha256": "44db5f190f75c12d62d5c8af5f1cbac159b9b9cdf7368946067d523a717306f8"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p10-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p10",
+      "data_tier": "D1-synthetic-static",
+      "frame": 10,
+      "geometry_archive": {
+        "bytes": 138839137,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p10/geometry/kitchen-d1-p10__f000016.npz",
+        "sha256": "618b15f96ac78de4ce65482ad14d00d7b01c5e8926504f7c7c869ebdce90a65f"
+      },
+      "id": "kitchen-d1-p10__s330002__f000016__reuse-off",
+      "pose_id": "p10",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 61169783,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p10/samples/kitchen-d1-p10__s330002__f000016__reuse-off.npz",
+        "sha256": "f86d4b2800cd91dfbe72e5e8ce9987a93d7a482a506565a6b2b4f0d9f61d5bb2"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45518943,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p10/static/kitchen-d1-p10__f000016.npz",
+        "sha256": "44db5f190f75c12d62d5c8af5f1cbac159b9b9cdf7368946067d523a717306f8"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p11-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p11",
+      "data_tier": "D1-synthetic-static",
+      "frame": 11,
+      "geometry_archive": {
+        "bytes": 168229009,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p11/geometry/kitchen-d1-p11__f000016.npz",
+        "sha256": "1b6133bf31af6998c34e72415df15728df741170b748d56a5a17fc2bb7b012d9"
+      },
+      "id": "kitchen-d1-p11__s330001__f000016__reuse-off",
+      "pose_id": "p11",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 67245345,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p11/samples/kitchen-d1-p11__s330001__f000016__reuse-off.npz",
+        "sha256": "4fee1068042aa77faaaaad582d574b0c786fd109bd0aac5950c93c6a3c2a5fe8"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46173686,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p11/static/kitchen-d1-p11__f000016.npz",
+        "sha256": "02734e07b749b6bb4eae2ea19c1b518a2496b8fac50e37b382ae9a515bc00109"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p11-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p11",
+      "data_tier": "D1-synthetic-static",
+      "frame": 11,
+      "geometry_archive": {
+        "bytes": 168229009,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p11/geometry/kitchen-d1-p11__f000016.npz",
+        "sha256": "1b6133bf31af6998c34e72415df15728df741170b748d56a5a17fc2bb7b012d9"
+      },
+      "id": "kitchen-d1-p11__s330002__f000016__reuse-off",
+      "pose_id": "p11",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 67246919,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p11/samples/kitchen-d1-p11__s330002__f000016__reuse-off.npz",
+        "sha256": "e831e8cd3a48c1ac3c929b7b9d3240efb89d3049354a065ed4e3a922fb1d4bba"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 46173686,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p11/static/kitchen-d1-p11__f000016.npz",
+        "sha256": "02734e07b749b6bb4eae2ea19c1b518a2496b8fac50e37b382ae9a515bc00109"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p12-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p12",
+      "data_tier": "D1-synthetic-static",
+      "frame": 12,
+      "geometry_archive": {
+        "bytes": 167691123,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p12/geometry/kitchen-d1-p12__f000016.npz",
+        "sha256": "c2b82907139dcb2e0dcfb94873d57b6c9d17f76b8c5cb75491ce52150f1defea"
+      },
+      "id": "kitchen-d1-p12__s330001__f000016__reuse-off",
+      "pose_id": "p12",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 66944453,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p12/samples/kitchen-d1-p12__s330001__f000016__reuse-off.npz",
+        "sha256": "017a2b0c6342eb43fffda7d5d22a3f98841ca405d0df118a01738d2a504be0d6"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44121314,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p12/static/kitchen-d1-p12__f000016.npz",
+        "sha256": "fdce22ef9a46e51584171d92dcf139f7ea880cb1bd27d8fe41816b57b887c1e0"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p12-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p12",
+      "data_tier": "D1-synthetic-static",
+      "frame": 12,
+      "geometry_archive": {
+        "bytes": 167691123,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p12/geometry/kitchen-d1-p12__f000016.npz",
+        "sha256": "c2b82907139dcb2e0dcfb94873d57b6c9d17f76b8c5cb75491ce52150f1defea"
+      },
+      "id": "kitchen-d1-p12__s330002__f000016__reuse-off",
+      "pose_id": "p12",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 66948354,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p12/samples/kitchen-d1-p12__s330002__f000016__reuse-off.npz",
+        "sha256": "7d16512ea6312b29aa5f207b3208040ac455b4f03557a98a3cdc8c78e000c62e"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44121314,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p12/static/kitchen-d1-p12__f000016.npz",
+        "sha256": "fdce22ef9a46e51584171d92dcf139f7ea880cb1bd27d8fe41816b57b887c1e0"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p13-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p13",
+      "data_tier": "D1-synthetic-static",
+      "frame": 13,
+      "geometry_archive": {
+        "bytes": 165621730,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p13/geometry/kitchen-d1-p13__f000016.npz",
+        "sha256": "b77498e20688951b558192889e8d5abf31d775ca518ec29adfdefbdc5012cf55"
+      },
+      "id": "kitchen-d1-p13__s330001__f000016__reuse-off",
+      "pose_id": "p13",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 69844689,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p13/samples/kitchen-d1-p13__s330001__f000016__reuse-off.npz",
+        "sha256": "e151cd16e4ed3f41b4fb37d4a6cffe3e8c5b31d8e1bf0f9b42add796bcc83195"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44289670,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p13/static/kitchen-d1-p13__f000016.npz",
+        "sha256": "40d3179055145199f3853e7cc1230276397c7af83c5267a9f7a5e74f637c4bfc"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p13-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p13",
+      "data_tier": "D1-synthetic-static",
+      "frame": 13,
+      "geometry_archive": {
+        "bytes": 165621730,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p13/geometry/kitchen-d1-p13__f000016.npz",
+        "sha256": "b77498e20688951b558192889e8d5abf31d775ca518ec29adfdefbdc5012cf55"
+      },
+      "id": "kitchen-d1-p13__s330002__f000016__reuse-off",
+      "pose_id": "p13",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 69842548,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p13/samples/kitchen-d1-p13__s330002__f000016__reuse-off.npz",
+        "sha256": "838a192749b958ff983960ad8b8b42fe7099ac9395a82d80ebd45afd374a9612"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44289670,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p13/static/kitchen-d1-p13__f000016.npz",
+        "sha256": "40d3179055145199f3853e7cc1230276397c7af83c5267a9f7a5e74f637c4bfc"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p14-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p14",
+      "data_tier": "D1-synthetic-static",
+      "frame": 14,
+      "geometry_archive": {
+        "bytes": 169313526,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p14/geometry/kitchen-d1-p14__f000016.npz",
+        "sha256": "fafc4399b14f67197b7d77c440b87b444bed9e6e6e39d5a07af3808ba1596760"
+      },
+      "id": "kitchen-d1-p14__s330001__f000016__reuse-off",
+      "pose_id": "p14",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 71240636,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p14/samples/kitchen-d1-p14__s330001__f000016__reuse-off.npz",
+        "sha256": "45b6ccb4cf8c537c7d3d8b5de21eec1cbef134c45c7333b85ede492886bec1d2"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44548860,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p14/static/kitchen-d1-p14__f000016.npz",
+        "sha256": "e871a08aed9eae6e50686a3e8753f9290d38ded9156ac2a9eb48616f6a138fce"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p14-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p14",
+      "data_tier": "D1-synthetic-static",
+      "frame": 14,
+      "geometry_archive": {
+        "bytes": 169313526,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p14/geometry/kitchen-d1-p14__f000016.npz",
+        "sha256": "fafc4399b14f67197b7d77c440b87b444bed9e6e6e39d5a07af3808ba1596760"
+      },
+      "id": "kitchen-d1-p14__s330002__f000016__reuse-off",
+      "pose_id": "p14",
+      "reference_spp": 8192,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 71241817,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p14/samples/kitchen-d1-p14__s330002__f000016__reuse-off.npz",
+        "sha256": "5e35302e4489598c649ae28270f52f1a369712bf52654b428ae0d91cc5dabb12"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44548860,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p14/static/kitchen-d1-p14__f000016.npz",
+        "sha256": "e871a08aed9eae6e50686a3e8753f9290d38ded9156ac2a9eb48616f6a138fce"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p15-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p15",
+      "data_tier": "D1-synthetic-static",
+      "frame": 15,
+      "geometry_archive": {
+        "bytes": 175951365,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p15/geometry/kitchen-d1-p15__f000016.npz",
+        "sha256": "8c079dbc06f177df17cf1e6027559203a906a06c1e7244e144f4f57f23f91585"
+      },
+      "id": "kitchen-d1-p15__s330001__f000016__reuse-off",
+      "pose_id": "p15",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 73913001,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p15/samples/kitchen-d1-p15__s330001__f000016__reuse-off.npz",
+        "sha256": "f323a54345194ee09c5b6a0b1f44f7e4c80968002a1551469dcc24e0bb9af583"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330001,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45699666,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p15/static/kitchen-d1-p15__f000016.npz",
+        "sha256": "a2d9c6db3a4ed81c593cc394a7834b128a18a32e420f83a6f14c8d30f8de9d0e"
+      }
+    },
+    {
+      "camera_sequence_id": "kitchen-p15-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "kitchen-d1-p15",
+      "data_tier": "D1-synthetic-static",
+      "frame": 15,
+      "geometry_archive": {
+        "bytes": 175951365,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p15/geometry/kitchen-d1-p15__f000016.npz",
+        "sha256": "8c079dbc06f177df17cf1e6027559203a906a06c1e7244e144f4f57f23f91585"
+      },
+      "id": "kitchen-d1-p15__s330002__f000016__reuse-off",
+      "pose_id": "p15",
+      "reference_spp": 16384,
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 73914743,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p15/samples/kitchen-d1-p15__s330002__f000016__reuse-off.npz",
+        "sha256": "b5be0df88eb4796fd1c13a88f5e97b8b9067fb58d636b983b09e152f3256d636"
+      },
+      "scene": "kitchen",
+      "scene_time_seconds": null,
+      "seed": 330002,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45699666,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p15/static/kitchen-d1-p15__f000016.npz",
+        "sha256": "a2d9c6db3a4ed81c593cc394a7834b128a18a32e420f83a6f14c8d30f8de9d0e"
+      }
+    }
+  ],
+  "training_access": false
+}

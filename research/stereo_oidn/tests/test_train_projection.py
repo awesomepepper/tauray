@@ -82,7 +82,13 @@ def _expected_geometry_fields(model_id: str) -> set[str]:
 
 EXPECTED_GEOMETRY_FIELDS = {
     model_id: _expected_geometry_fields(model_id) for model_id in MODEL_IDS
+    if model_id != 'centered-trunk-h4-h2-scf-splat'
 }
+
+
+def test_scf_requires_separate_geometry_loader():
+    with pytest.raises(PipelineError, match='SCFGeometry'):
+        training_geometry_fields('centered-trunk-h4-h2-scf-splat')
 
 
 @pytest.mark.parametrize("model_id", sorted(EXPECTED_GEOMETRY_FIELDS))

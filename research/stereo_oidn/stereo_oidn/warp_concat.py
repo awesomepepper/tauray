@@ -43,6 +43,10 @@ class WarpConcatOIDN(nn.Module):
                 layer.weight[:, :old_count].copy_(old.weight)
                 layer.bias.copy_(old.bias)
             setattr(self.network, name, layer)
+        # The repository's equivalent Balanced UNet validates input metadata;
+        # the upstream training UNet does not have this attribute.
+        if hasattr(self.network, 'in_channels'):
+            self.network.in_channels = 19
         assert sum(p.numel() for p in self.parameters()) - sum(p.numel() for p in official.parameters()) == 8640
 
     def forward(self, value, geometry):

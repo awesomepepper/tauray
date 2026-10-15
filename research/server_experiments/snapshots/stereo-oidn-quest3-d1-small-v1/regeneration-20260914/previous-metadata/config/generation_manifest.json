@@ -1,0 +1,1476 @@
+{
+  "capacity_pilot": {
+    "pose_ids": [
+      "p00",
+      "p01"
+    ],
+    "reference_spp": 1,
+    "sample_count": 8,
+    "scene": "bathroom",
+    "state_count": 2
+  },
+  "capture_algorithms": [
+    "B",
+    "C"
+  ],
+  "created_for": "Quest3-resolution D1-small Stereo OIDN training corpus",
+  "device_execution": {
+    "reference_strategy": "single multi-device Tauray process",
+    "state_affinity": "all seeds and reuse modes for one state use one GPU",
+    "stereo_v21_strategy": "one concurrent single-device queue per GPU",
+    "vulkan_physical_device_indices": [
+      0,
+      2
+    ]
+  },
+  "dimensions_per_eye": [
+    1680,
+    1760
+  ],
+  "excluded_scenes": [
+    {
+      "name": "classroom",
+      "reason": "explicitly excluded from the complete D1-small corpus"
+    }
+  ],
+  "limitations": [
+    "No physical Meta Quest 3/OpenXR trace was available.",
+    "Only the requested 1680x1760 eye-texture resolution is Quest-3 matched.",
+    "Projection, IPD and head poses are deterministic synthetic values.",
+    "All selected glTF assets are static; this is D1 only.",
+    "Classroom is intentionally excluded from every dataset split.",
+    "Kitchen was used by prior overfit experiments and is not a pristine test scene."
+  ],
+  "noisy_seed_count": 2,
+  "noisy_seeds": [
+    330001,
+    330002
+  ],
+  "poses_meters": [
+    {
+      "pitch": 0.0,
+      "roll": 0.0,
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "yaw": 0.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": 0.0,
+      "roll": 0.0,
+      "x_m": -0.025,
+      "y_m": 0.0,
+      "yaw": -2.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": 0.0,
+      "roll": 0.0,
+      "x_m": 0.06,
+      "y_m": 0.0,
+      "yaw": 2.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": -1.5,
+      "roll": 0.0,
+      "x_m": 0.0,
+      "y_m": 0.04,
+      "yaw": 0.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": 1.5,
+      "roll": 0.0,
+      "x_m": 0.0,
+      "y_m": -0.04,
+      "yaw": 0.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": 0.0,
+      "roll": 0.0,
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "yaw": 0.0,
+      "z_m": -0.08
+    },
+    {
+      "pitch": 0.0,
+      "roll": 0.0,
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "yaw": 0.0,
+      "z_m": -0.04
+    },
+    {
+      "pitch": 0.0,
+      "roll": 0.0,
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "yaw": -8.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": 0.0,
+      "roll": 0.0,
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "yaw": 8.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": -5.0,
+      "roll": 0.0,
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "yaw": 0.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": 5.0,
+      "roll": 0.0,
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "yaw": 0.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": 0.0,
+      "roll": -2.5,
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "yaw": 0.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": 0.0,
+      "roll": 2.5,
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "yaw": 0.0,
+      "z_m": 0.0
+    },
+    {
+      "pitch": -2.0,
+      "roll": 0.0,
+      "x_m": -0.05,
+      "y_m": 0.0,
+      "yaw": -5.0,
+      "z_m": -0.05
+    },
+    {
+      "pitch": -2.0,
+      "roll": 0.0,
+      "x_m": 0.05,
+      "y_m": 0.0,
+      "yaw": 5.0,
+      "z_m": -0.05
+    },
+    {
+      "pitch": 3.0,
+      "roll": 1.0,
+      "x_m": 0.0,
+      "y_m": 0.03,
+      "yaw": 3.0,
+      "z_m": -0.06
+    }
+  ],
+  "profiles": {
+    "capacity_pilot": {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/renderer-capacity-pilot.json",
+      "sha256": "3458e5da0282b60406897baf6cde9ddf2c11cc0f244c4d3edde69cae366ee739"
+    },
+    "capture": {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/renderer.json",
+      "sha256": "a2009bc685128579fd4f902f1f7e6400c37dacad2ef520323dc31fe0c6475e72"
+    },
+    "preflight": {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/renderer-preflight.json",
+      "sha256": "160fc90ef5c4e2af094e6349c40b6afccb8234921da730a84bee12767ba262df"
+    }
+  },
+  "reference_policy": {
+    "decision_source": "reference-seed disagreement only",
+    "escalation_spp": [
+      8192,
+      16384
+    ],
+    "initial_spp_per_seed": 4096,
+    "lower_spp_samples_reused": true,
+    "maximum_p99_relative_error": 0.02,
+    "minimum_psnr_asinh": 50.0,
+    "model_outputs_used": false,
+    "pixel_stride": 16,
+    "refinement": "weighted independent supplemental chunks"
+  },
+  "reference_seed_count": 2,
+  "reference_spp": 4096,
+  "replays": [
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p00.json",
+      "pose_id": "p00",
+      "scene": "bathroom",
+      "sha256": "b75aae02c50873d2127438164fe61ec5f774ee9daf0d7d07a3d997f78ef073cb"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p01.json",
+      "pose_id": "p01",
+      "scene": "bathroom",
+      "sha256": "1ddec31a36272a1b3f5274b7d3f042f81f2b5d037702dcc3bc98772a0043dd53"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p02.json",
+      "pose_id": "p02",
+      "scene": "bathroom",
+      "sha256": "b48174753b5b98f08eef1ff05368074af17e4082b0f1311b01b568bc3eb9e4ab"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p03.json",
+      "pose_id": "p03",
+      "scene": "bathroom",
+      "sha256": "62fa6c257f23216e799337a0b91deab5fd7504cf2c04a19465350e98cbe718e9"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p04.json",
+      "pose_id": "p04",
+      "scene": "bathroom",
+      "sha256": "2e3f277dd78f4ba29cbf7720bb772418e9de42bbbac44ace91db05206c6efa1f"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p05.json",
+      "pose_id": "p05",
+      "scene": "bathroom",
+      "sha256": "f7f35207e9eb15c2a134e0e17f7a9531fd5f6993b3e7d31102d20f985ccecd12"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p06.json",
+      "pose_id": "p06",
+      "scene": "bathroom",
+      "sha256": "14b302435467f3592ea98429c807c9e9ea3ad0bf763bfe7fe10f842195bee977"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p07.json",
+      "pose_id": "p07",
+      "scene": "bathroom",
+      "sha256": "a4ae2dea716d3df0a73f3692f4b7c5309016caca18a3d1dad6c28c52467f8640"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p08.json",
+      "pose_id": "p08",
+      "scene": "bathroom",
+      "sha256": "c9110da9c35fc9008bfd47ad09953f9370579a45811a0a25f5d355e81dae1198"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p09.json",
+      "pose_id": "p09",
+      "scene": "bathroom",
+      "sha256": "2fb1dae83ed72eecf794bb7868cbe9e3d8465d8d4a5f3b27e5a4bbf5eaeabdc3"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p10.json",
+      "pose_id": "p10",
+      "scene": "bathroom",
+      "sha256": "b17882fd37ab3a7f3a78bf2ce2e28ac0a9f71a8bee326084d6e0a8a47a1ba849"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p11.json",
+      "pose_id": "p11",
+      "scene": "bathroom",
+      "sha256": "094507c5892ead365430193794dcea7559e7064556ac98fbff641068176c347b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p12.json",
+      "pose_id": "p12",
+      "scene": "bathroom",
+      "sha256": "3b7d1b4df3072bd20bab70b5a274bc3926e9f6db5bba2c2c7b1bf0851c7285d7"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p13.json",
+      "pose_id": "p13",
+      "scene": "bathroom",
+      "sha256": "82927d6cfafb58d114986443242ed2ea440a26ae24570b9beb94c851c8094fba"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p14.json",
+      "pose_id": "p14",
+      "scene": "bathroom",
+      "sha256": "635252fe0387c67cd09d00249e23a0934772c0e5e233dadb3c1f83a6aef95c71"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom/p15.json",
+      "pose_id": "p15",
+      "scene": "bathroom",
+      "sha256": "f762fddc6f8773e6ddd4c6c8f03d0ee602c1aaa1bd47055eac5d60d4cab8ff14"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p00.json",
+      "pose_id": "p00",
+      "scene": "breakfast-room",
+      "sha256": "1b2b2a54f6310461296ec132de58cc5533d49c1b0d21dcbae930fb95a05a35fa"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p01.json",
+      "pose_id": "p01",
+      "scene": "breakfast-room",
+      "sha256": "0dfc16a31ff897510f6a5a3d01835e1616b3f7b0f81448d273acf3bca11cfb76"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p02.json",
+      "pose_id": "p02",
+      "scene": "breakfast-room",
+      "sha256": "d85471eb17cb757f5d6ba2628ab02d1c7bf977c0df84ff2095765515dd17a105"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p03.json",
+      "pose_id": "p03",
+      "scene": "breakfast-room",
+      "sha256": "3477a0566bb4b151ae62b058cf859aabab30cbf421f6cfcc8aece98ef098f1e2"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p04.json",
+      "pose_id": "p04",
+      "scene": "breakfast-room",
+      "sha256": "bfea4df5f25546e3463076de29864b1f139001ffedff1509c4758b541cdd200d"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p05.json",
+      "pose_id": "p05",
+      "scene": "breakfast-room",
+      "sha256": "618cde2f931d58a8b37947f42e87969558be33fcf3f65efe9916935ff936914a"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p06.json",
+      "pose_id": "p06",
+      "scene": "breakfast-room",
+      "sha256": "638eb976f9802ce33e2e47031e3c5d2299de6c66e7867a31a1829bc1172dd9df"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p07.json",
+      "pose_id": "p07",
+      "scene": "breakfast-room",
+      "sha256": "c9b37fb882a355d095a5cd13643093932e88c7929150bc4a7012e51cc6ab7954"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p08.json",
+      "pose_id": "p08",
+      "scene": "breakfast-room",
+      "sha256": "23520b191d749c679d7afd864314bc061447acfcff290e29767ebf9e27549727"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p09.json",
+      "pose_id": "p09",
+      "scene": "breakfast-room",
+      "sha256": "e3d59fe64b0e4887beef4f5378a8e8049717e1f255476e68bc87980603036c85"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p10.json",
+      "pose_id": "p10",
+      "scene": "breakfast-room",
+      "sha256": "5a42c26d205694b94f7d2d6c22557c3506a651c0d758cf9bb30c19e849225230"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p11.json",
+      "pose_id": "p11",
+      "scene": "breakfast-room",
+      "sha256": "4d2f6aadbb1c348f41a4de1b64abe41662d59de8195c695bb8726f378184770b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p12.json",
+      "pose_id": "p12",
+      "scene": "breakfast-room",
+      "sha256": "5ec4a4e4681eed2ca9490e53e0a9c412626b929feb306450ebbe7665c41b382a"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p13.json",
+      "pose_id": "p13",
+      "scene": "breakfast-room",
+      "sha256": "a0b2620393cb46ba8d056d20bf4fd278a1ec4ee73e82093c7f370359892f5308"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p14.json",
+      "pose_id": "p14",
+      "scene": "breakfast-room",
+      "sha256": "24af44ed1d3a58bf15c8562e280957f74fe03a5077cdade1546e67b2145f8f33"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/breakfast-room/p15.json",
+      "pose_id": "p15",
+      "scene": "breakfast-room",
+      "sha256": "e08004869e7b73b058e9ae5b16c1ef3e587d1cc36f1341e05365a480bd864325"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p00.json",
+      "pose_id": "p00",
+      "scene": "living-room-2",
+      "sha256": "0b6b2f1de11d520241c57900e45e04e805344f5df08b9ef42e09bea2f796a937"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p01.json",
+      "pose_id": "p01",
+      "scene": "living-room-2",
+      "sha256": "cda3d5664f5b4371c5cd845957f8d1c567bff333ac8abb474b10bd1e48e1611f"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p02.json",
+      "pose_id": "p02",
+      "scene": "living-room-2",
+      "sha256": "59f2b29e5d18db8af6edfaa101b388d501e91cbe49ab9fb58498ba7e6adcc2de"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p03.json",
+      "pose_id": "p03",
+      "scene": "living-room-2",
+      "sha256": "c606fb48dfc61c79baeffeb25d0f6963e67b1e9113a22fe16bb4c75c16202ecd"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p04.json",
+      "pose_id": "p04",
+      "scene": "living-room-2",
+      "sha256": "9a65350a0feb6416bd3e7b9be5f36b2a9d7c72be69f60c4dfcc93c9fe8e66c52"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p05.json",
+      "pose_id": "p05",
+      "scene": "living-room-2",
+      "sha256": "f3130eb812677fb63fafa10f16be620b4630e973c730c44524f319b085fb2a66"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p06.json",
+      "pose_id": "p06",
+      "scene": "living-room-2",
+      "sha256": "6b00f58b866cf1629b66f9ee8b6e667a49c112e414852240bbf25f78bdeb5952"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p07.json",
+      "pose_id": "p07",
+      "scene": "living-room-2",
+      "sha256": "3f7f42d601d1252c0137abc62ea240581a375ef2033536a6fde391a5510e933a"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p08.json",
+      "pose_id": "p08",
+      "scene": "living-room-2",
+      "sha256": "77ebed702956fbf0534199399601ce5dcc8b8758d03f8e0eafd90f845a71c7cc"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p09.json",
+      "pose_id": "p09",
+      "scene": "living-room-2",
+      "sha256": "f34b9fbdf8c47e61b569b678e4510367c72415bf9e11701a4b1fe8ce0b71e779"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p10.json",
+      "pose_id": "p10",
+      "scene": "living-room-2",
+      "sha256": "84d6a3be9cfa5adf765a8bc408204ac8ba0c414a588a69b7cc21658c1ac05fbe"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p11.json",
+      "pose_id": "p11",
+      "scene": "living-room-2",
+      "sha256": "44831a9fc46449cdf65fcbe6bef5228414e114803248f6e365d01c29166fb2f3"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p12.json",
+      "pose_id": "p12",
+      "scene": "living-room-2",
+      "sha256": "00d6fd025f1f184e2da0e8dc35c70ad8eef060210c852ad055fabb5277e23441"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p13.json",
+      "pose_id": "p13",
+      "scene": "living-room-2",
+      "sha256": "8f69c3e5f6925a9d4f824ee695fc00f52ce4d80efbf15f98a1f93c45287cbbc5"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p14.json",
+      "pose_id": "p14",
+      "scene": "living-room-2",
+      "sha256": "47e5ceb84a9feff46140699df473a795838635ac4de74067726b80db66287682"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room-2/p15.json",
+      "pose_id": "p15",
+      "scene": "living-room-2",
+      "sha256": "f2ad792a1053b175feed762e59ff81ebab75eb65e654dfb7c96718ebaa6ccb9b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p00.json",
+      "pose_id": "p00",
+      "scene": "modern-hall",
+      "sha256": "73978c75bc75e9a31eb7d25d99b1892d0195ef568c140f78653f0b66c027bb6b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p01.json",
+      "pose_id": "p01",
+      "scene": "modern-hall",
+      "sha256": "9a688cc79497785b790b3e8ec86beec2586f045bd4c5604874f3dfc3dec74bbc"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p02.json",
+      "pose_id": "p02",
+      "scene": "modern-hall",
+      "sha256": "46d77a098b4dc4e2af93a93566ee43e81be43705b6cd8f3feae0c89a51fb16f9"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p03.json",
+      "pose_id": "p03",
+      "scene": "modern-hall",
+      "sha256": "4516d2e81fec9149aa8c50246f9a954f6dafb21740eb1cb7d3d2ffd146c939ff"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p04.json",
+      "pose_id": "p04",
+      "scene": "modern-hall",
+      "sha256": "a31dbb50c010519cb68f71cd7e353149edb0b231e1a442903bb1e11f5372397e"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p05.json",
+      "pose_id": "p05",
+      "scene": "modern-hall",
+      "sha256": "6489ef8c9ae5c3d404d25080f03aef3d166db8f1fe90bca9ede22c52a2cf885b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p06.json",
+      "pose_id": "p06",
+      "scene": "modern-hall",
+      "sha256": "8bc52754042aab6a5cd9b8ddc132f09cf7d446ec98ca8843b5e6a28a5a100274"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p07.json",
+      "pose_id": "p07",
+      "scene": "modern-hall",
+      "sha256": "839e4a0388091a0fa32f102aa5508d07caa6b6a18c7d9d0bb9e2688f7d5a623e"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p08.json",
+      "pose_id": "p08",
+      "scene": "modern-hall",
+      "sha256": "2aea4dd8aaf8d9a156753cbf93518b9b5e28c25130917e67f5aa38fa39840a9f"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p09.json",
+      "pose_id": "p09",
+      "scene": "modern-hall",
+      "sha256": "43f45309c615e802e4567ea7a4c57c431c9b4dc7583a615f08140f14bdc12c96"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p10.json",
+      "pose_id": "p10",
+      "scene": "modern-hall",
+      "sha256": "c7ccce3bc883f57a88fb03b3568cf98259ded7757d342ed5196cb7f0505d512e"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p11.json",
+      "pose_id": "p11",
+      "scene": "modern-hall",
+      "sha256": "07f3ccd27b02567172b0d1025e63e659182e4cf4e47649bfabc2d32ec0154706"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p12.json",
+      "pose_id": "p12",
+      "scene": "modern-hall",
+      "sha256": "740a8d8b85afb2765fc7f962bd20428cd1f3ffe7184e60ff8e06490a9dc16732"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p13.json",
+      "pose_id": "p13",
+      "scene": "modern-hall",
+      "sha256": "dcfaf2fd73c92d2399c631cccbb5460f25ad6ba48d0d17b067be1fa004521e51"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p14.json",
+      "pose_id": "p14",
+      "scene": "modern-hall",
+      "sha256": "eff6ae5d9f4729310539236b371e57c97df21a7bb7924783008be466d4811517"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/modern-hall/p15.json",
+      "pose_id": "p15",
+      "scene": "modern-hall",
+      "sha256": "49c2d13e21fe00a79d2c59236e8481cb102e9c81c221252e2ab9f413c7c21f8f"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p00.json",
+      "pose_id": "p00",
+      "scene": "staircase",
+      "sha256": "024fa74a814b6527754264352fd9cea3716ea2284b0fa5c2a7c35b27e3fd78da"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p01.json",
+      "pose_id": "p01",
+      "scene": "staircase",
+      "sha256": "7e0a1a72b2d34a67706ed7d7a21a64108d138a1daa9199eccd412e42dd27f2c7"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p02.json",
+      "pose_id": "p02",
+      "scene": "staircase",
+      "sha256": "e2b7af78acfe96802a821e394cf8b2ad6bd9b498876e33ac5eecf4cd2f295b0d"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p03.json",
+      "pose_id": "p03",
+      "scene": "staircase",
+      "sha256": "837392b4f74e0c7a8eb01c5ed181415c4c4855dcc5f810fbb6dafc929eabf024"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p04.json",
+      "pose_id": "p04",
+      "scene": "staircase",
+      "sha256": "b1d37bbc7670a42c8e531748e71a7bd35070849196ce3838c2937ad76c9ad09e"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p05.json",
+      "pose_id": "p05",
+      "scene": "staircase",
+      "sha256": "3437f13ad59984a8589c31a13169237ba36b8b56f495b3ef74c45d1849895b81"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p06.json",
+      "pose_id": "p06",
+      "scene": "staircase",
+      "sha256": "eaf2eb764d1219362508ee5c4888453db17d088e258507ea4dca4b9d767d7da9"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p07.json",
+      "pose_id": "p07",
+      "scene": "staircase",
+      "sha256": "57ef106636a6871a6d1488438aa46aa8dfd749c2db6fe0aafc6c9b9ab62f37a8"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p08.json",
+      "pose_id": "p08",
+      "scene": "staircase",
+      "sha256": "8c10ef8b7fcae4b760c10de8642282e5809e6f4f9a6218f45f3badab672a3370"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p09.json",
+      "pose_id": "p09",
+      "scene": "staircase",
+      "sha256": "9365933158624b7d0e9bbceea44150ec9ebfdb6a42457afb406c9de55fed36d9"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p10.json",
+      "pose_id": "p10",
+      "scene": "staircase",
+      "sha256": "36083d3ce3b9fceea9c15d1fb043efe088f24705225018308eb4ac94aae85f8b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p11.json",
+      "pose_id": "p11",
+      "scene": "staircase",
+      "sha256": "b26a36e1d9dee25ffffe4db69b50553a282f8325e1f5d343e7fe3e4d03e16606"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p12.json",
+      "pose_id": "p12",
+      "scene": "staircase",
+      "sha256": "8204da4849b04c9ccf2bff0793cb29fdc9289406fb6edd2e39fb4f1a7e157c62"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p13.json",
+      "pose_id": "p13",
+      "scene": "staircase",
+      "sha256": "0d08143d6f1370edbdc17fe77a41d42e8f871110a154387f90254c0287e226aa"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p14.json",
+      "pose_id": "p14",
+      "scene": "staircase",
+      "sha256": "23cea64c4af21ba8880aff6680ff66688a61764bedce8f0d625e8f9a69c2002e"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/staircase/p15.json",
+      "pose_id": "p15",
+      "scene": "staircase",
+      "sha256": "95fe9b37791933b1f5012b511bd292bff82458b0a1f353d6b183629c1f3aa8fd"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p00.json",
+      "pose_id": "p00",
+      "scene": "veach-ajar",
+      "sha256": "11cfb5aecc85ad353202421cc2af3dfb728ee23ae3cac3ff45fa5a96dc5c9c6a"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p01.json",
+      "pose_id": "p01",
+      "scene": "veach-ajar",
+      "sha256": "59f20977177e96c17da41a4f3621ee7e7dba01982c3ff3b62a20eacb15df9f2f"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p02.json",
+      "pose_id": "p02",
+      "scene": "veach-ajar",
+      "sha256": "92910d3b06228424fe87afa18657bc7e0cf316b71417d5020fd0ec6eeb9463d7"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p03.json",
+      "pose_id": "p03",
+      "scene": "veach-ajar",
+      "sha256": "c3f37bfd202643056b27c53e216872ed0f6d68f52ed73d74bea0fd48bbfffae2"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p04.json",
+      "pose_id": "p04",
+      "scene": "veach-ajar",
+      "sha256": "c49f9bbf41e8ccdeaadb45440999e25fad691c523b5242c4870d7d37211ec70f"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p05.json",
+      "pose_id": "p05",
+      "scene": "veach-ajar",
+      "sha256": "9d178465bd3683bf9ebc904e5db183af94494bfb675d836a0e57b1fb88412b98"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p06.json",
+      "pose_id": "p06",
+      "scene": "veach-ajar",
+      "sha256": "efdbca79a3ac24888348759a8d79d832b493543d4a8bd50b85f1b46449e5367c"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p07.json",
+      "pose_id": "p07",
+      "scene": "veach-ajar",
+      "sha256": "9069016ae634866e042073b58a16fd464539a09aae463fabca182f4bef2bb98b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p08.json",
+      "pose_id": "p08",
+      "scene": "veach-ajar",
+      "sha256": "c61a451701c21d3cbba16d976ff2f34deff362589986e32be5ac12774292602b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p09.json",
+      "pose_id": "p09",
+      "scene": "veach-ajar",
+      "sha256": "8ceca69901eeda38c58ef693549e554998322a0dff47f0091f6b2fe430e057f7"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p10.json",
+      "pose_id": "p10",
+      "scene": "veach-ajar",
+      "sha256": "983007682909a6d611d30178a1a7d17976a972585cb1b559e6d022cf595291a0"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p11.json",
+      "pose_id": "p11",
+      "scene": "veach-ajar",
+      "sha256": "12298d9aa11d300ffa124f19d2aab93e6843f80a07e4cb142c56eae3aa7c6135"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p12.json",
+      "pose_id": "p12",
+      "scene": "veach-ajar",
+      "sha256": "c31db8af7abe17993d9f1630bba7e112faecb365fe6f3414a113ef434b3b9ab3"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p13.json",
+      "pose_id": "p13",
+      "scene": "veach-ajar",
+      "sha256": "17b31388a77a7a3d216e457fa7ab12bb233f0519455c6af9443445d172008410"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p14.json",
+      "pose_id": "p14",
+      "scene": "veach-ajar",
+      "sha256": "556fd437b0b7c3e46d5b721668e16f65dcc8aabc03c6f5bf580032dfd8e701f8"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/veach-ajar/p15.json",
+      "pose_id": "p15",
+      "scene": "veach-ajar",
+      "sha256": "7e409033ea402e34e78294046c7493f23f35d52257d32ae6f7550603860bba74"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p00.json",
+      "pose_id": "p00",
+      "scene": "coffee-maker",
+      "sha256": "8f15d03e6378ef5cc45c99050c93aeadde30feee90457cdcbdf04adc52227420"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p01.json",
+      "pose_id": "p01",
+      "scene": "coffee-maker",
+      "sha256": "73192d409e4e35e32315f558f32a7755cbf9ea3b7459ec06fc523fbf6e484f38"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p02.json",
+      "pose_id": "p02",
+      "scene": "coffee-maker",
+      "sha256": "056e159d24cf5dfe79493eda997eb603977ae4070568aa7629a09f62a0c7bcf8"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p03.json",
+      "pose_id": "p03",
+      "scene": "coffee-maker",
+      "sha256": "c454c6084918102e97812a4179badc311168cd0710ed30acb6b38c49434aaad6"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p04.json",
+      "pose_id": "p04",
+      "scene": "coffee-maker",
+      "sha256": "eda39099db5d54d4e9b5e17ceec6ca373e321c99560921ca5bd735fc6f3301b3"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p05.json",
+      "pose_id": "p05",
+      "scene": "coffee-maker",
+      "sha256": "c8dbd8f5d5eb8647618a10ea30d076062985c8218e27f01a0d69ed45d9620880"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p06.json",
+      "pose_id": "p06",
+      "scene": "coffee-maker",
+      "sha256": "2d68850990be9289063c6d6d888e6a3ffae1f084bd5450cf12155039c681e5b8"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p07.json",
+      "pose_id": "p07",
+      "scene": "coffee-maker",
+      "sha256": "8c9db1e8931877d0c6000417e602ba42b8b0b456666f1661b1baf7755e1f574a"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p08.json",
+      "pose_id": "p08",
+      "scene": "coffee-maker",
+      "sha256": "d41f2f7084a00c65997cabaa04b8d61a2acc4e8976df9bfd69eb373603ece65f"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p09.json",
+      "pose_id": "p09",
+      "scene": "coffee-maker",
+      "sha256": "48ca24c5364f34a5e3b37fa95b068690085e56f94150806648a8f0f5d43108b2"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p10.json",
+      "pose_id": "p10",
+      "scene": "coffee-maker",
+      "sha256": "a2f17a9e5257e6cc2b32d77f47a148daabab86a0d72fec52af5415d6ade62952"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p11.json",
+      "pose_id": "p11",
+      "scene": "coffee-maker",
+      "sha256": "0b16525e1c4f3b15af2863fde578707c8a0ff55e96c93fd8e951947ee35b92f5"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p12.json",
+      "pose_id": "p12",
+      "scene": "coffee-maker",
+      "sha256": "c884c119e6b82c4e3d940c2502698920a3274c84037fbb729d3a3f8796d86cd1"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p13.json",
+      "pose_id": "p13",
+      "scene": "coffee-maker",
+      "sha256": "fe9a23ce0cf97d2ad380e4fab1fba089658885feff7ccc06dbe3fbbff1c4e9a4"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p14.json",
+      "pose_id": "p14",
+      "scene": "coffee-maker",
+      "sha256": "27d385c7fbc382d0e064a678be9e2d17f4e6418de5d11b672eb36954374f1628"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/coffee-maker/p15.json",
+      "pose_id": "p15",
+      "scene": "coffee-maker",
+      "sha256": "7f7e6c2c132f9224b81a2c5e0c98b1106e78e6424fc744a98e60b8c75a11fb8d"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p00.json",
+      "pose_id": "p00",
+      "scene": "bathroom2",
+      "sha256": "5670e8bd17d58581ae790f00cef83bbaf12a364e3594bfa32957716c01123d68"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p01.json",
+      "pose_id": "p01",
+      "scene": "bathroom2",
+      "sha256": "9753f813a3f11d5e55e4d6910f9767d43dc9377dc9705886361a997d3ea73ade"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p02.json",
+      "pose_id": "p02",
+      "scene": "bathroom2",
+      "sha256": "b1ce33696c7b0940abb117f940e12d9169d1f3d5f952c1265fb2164bf47d1c46"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p03.json",
+      "pose_id": "p03",
+      "scene": "bathroom2",
+      "sha256": "32a24a878307d3221754b459fb523c6d5b2c5fbf58118bb3b514085f23fe4939"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p04.json",
+      "pose_id": "p04",
+      "scene": "bathroom2",
+      "sha256": "c3523bfeaafa081b0ff35699ccf5af278a45373e71480a07e072f7dd3045f36e"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p05.json",
+      "pose_id": "p05",
+      "scene": "bathroom2",
+      "sha256": "1111800ecac03feca63939326b9a5fdacce6dc784498e9c25cfede2936b129a5"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p06.json",
+      "pose_id": "p06",
+      "scene": "bathroom2",
+      "sha256": "faf40440f710470306e15d6eda8b3b6a21a6b6a5518318619c71e3b390f6fdb1"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p07.json",
+      "pose_id": "p07",
+      "scene": "bathroom2",
+      "sha256": "3aa44ffa6507844dc14876ac04920d59d2f2137e53b2d098e9279a4b0526a659"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p08.json",
+      "pose_id": "p08",
+      "scene": "bathroom2",
+      "sha256": "3292d9aa17bd9601e52cda6847cdc62f7187eff0cb02c5cc2d9ac5fc05d45d37"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p09.json",
+      "pose_id": "p09",
+      "scene": "bathroom2",
+      "sha256": "1030f237b7ade402498052db6816e307295aeb49f3faa65ad643bf9570f4303c"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p10.json",
+      "pose_id": "p10",
+      "scene": "bathroom2",
+      "sha256": "64c02360f0fc0b07329baf8ef66a55de05d75e341c2657786c4949f33ec653c4"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p11.json",
+      "pose_id": "p11",
+      "scene": "bathroom2",
+      "sha256": "97447f71b9e2a36ae55714e02bcfd8ecd41cc9f3afec79bc9fb8dcd60aeb4d8c"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p12.json",
+      "pose_id": "p12",
+      "scene": "bathroom2",
+      "sha256": "bb4e01a3bfdb02b3a241dee29b3515466b37f43da2a13f232bf0dc61aea0ead6"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p13.json",
+      "pose_id": "p13",
+      "scene": "bathroom2",
+      "sha256": "36f72cfbbc0262ce304bd2ae00c0274bb78c13a02cf6608848fa3bb14396a8ee"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p14.json",
+      "pose_id": "p14",
+      "scene": "bathroom2",
+      "sha256": "dbebf2d4122e9f9491109881b147ccc5b01f3aa044e76692c84108c072c117cf"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/bathroom2/p15.json",
+      "pose_id": "p15",
+      "scene": "bathroom2",
+      "sha256": "febb7fce3adbba2726984a5cf52f84bc79afea1eac6604723ab512341731568b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p00.json",
+      "pose_id": "p00",
+      "scene": "living-room",
+      "sha256": "ac0417d5666d42ac8e04ffcfeb9b9d6ad091cb151f4ac121cad13afce7b80ec2"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p01.json",
+      "pose_id": "p01",
+      "scene": "living-room",
+      "sha256": "09465fc0c7a80e5702a21bd973d9ddc6dd9ad49fbcac7898b46184a15f2ab585"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p02.json",
+      "pose_id": "p02",
+      "scene": "living-room",
+      "sha256": "9e8be620e4d9b87d46f8d2df915fef90fc5a6b8d626e13e1afdcfc166112409b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p03.json",
+      "pose_id": "p03",
+      "scene": "living-room",
+      "sha256": "60d17fed0e4e5b3fbf851f5e13447760c5564ff9f90d4ae660236cd0453e1d49"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p04.json",
+      "pose_id": "p04",
+      "scene": "living-room",
+      "sha256": "31f222ad75633488cf435df28855c847c9380165cd5482776def3b9d167da51a"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p05.json",
+      "pose_id": "p05",
+      "scene": "living-room",
+      "sha256": "14f5b75b2d500a6840228af716c50db005be2982c7ac4575419d175dd58bde81"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p06.json",
+      "pose_id": "p06",
+      "scene": "living-room",
+      "sha256": "6d6fda933ae82c9c4db13bc5c1ee666e9a2425dd9782526b1222a33dada0661e"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p07.json",
+      "pose_id": "p07",
+      "scene": "living-room",
+      "sha256": "286cc83c4131ddef4ca45787b3880ba2501dc2072cf1a285967cbf7a80910e12"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p08.json",
+      "pose_id": "p08",
+      "scene": "living-room",
+      "sha256": "6c7f10aacc5a9b6c03aa997997c513ba5dd1f57bf04ca624cc8c679f3d92260c"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p09.json",
+      "pose_id": "p09",
+      "scene": "living-room",
+      "sha256": "9a84d73441ce36f0d2e119922c7c59d80b5b2692850f0f7d1fa75dd8dac9d692"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p10.json",
+      "pose_id": "p10",
+      "scene": "living-room",
+      "sha256": "4b1edbfd156214a42c37fd7626336f506f71f3a7c4783901fde3898bec822c86"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p11.json",
+      "pose_id": "p11",
+      "scene": "living-room",
+      "sha256": "128dd57dead3ff133fb2300928535312f94353eab4ecf1257d6d639cdd67a374"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p12.json",
+      "pose_id": "p12",
+      "scene": "living-room",
+      "sha256": "2f7d134aa78fb60277e53d3bfee19e683e5424cc946f77e0469f564080624596"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p13.json",
+      "pose_id": "p13",
+      "scene": "living-room",
+      "sha256": "5eab403dbb0c1a7394040622f1f40110a6d7db657da9bc477a06f93c3eb1ee25"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p14.json",
+      "pose_id": "p14",
+      "scene": "living-room",
+      "sha256": "f2c747a2cabfa0b66217f600ee111ac11eeb1b1391e6b484b3349f5b2004fbbf"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/living-room/p15.json",
+      "pose_id": "p15",
+      "scene": "living-room",
+      "sha256": "ca809d93e03c78f9886d3ecced83f03c84ef87f581aa6f89f2a1080e1d2ef3d1"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p00.json",
+      "pose_id": "p00",
+      "scene": "kitchen",
+      "sha256": "d51233a7fe5ae7ff7c71dadc4831f23678bd60e85fef5dedf11b75f9985464b5"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p01.json",
+      "pose_id": "p01",
+      "scene": "kitchen",
+      "sha256": "46265a4a27b9d8e0260bd785e1316a630218b52eaa0ee3494656feb879e6db87"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p02.json",
+      "pose_id": "p02",
+      "scene": "kitchen",
+      "sha256": "d2a1499a75fcd186a99059582db0d50599f6885c5508786cf4f57d327dca14fc"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p03.json",
+      "pose_id": "p03",
+      "scene": "kitchen",
+      "sha256": "e0573ef7d51534c21a9f6ebf7e6e263b0920c6a93e223d10cd766361612308a7"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p04.json",
+      "pose_id": "p04",
+      "scene": "kitchen",
+      "sha256": "6f6f7cdbbfea57d33302d849081e683e61af5a86e7cdd131a2889b45e2f7f1fd"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p05.json",
+      "pose_id": "p05",
+      "scene": "kitchen",
+      "sha256": "115d98427af50c3b7bdd20a2b1d8c98e569d4a6e673cb1ea9d031831b8fe99d8"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p06.json",
+      "pose_id": "p06",
+      "scene": "kitchen",
+      "sha256": "144a5dbb318535099ab4be2b0c883c9206132c1a3765147c740a181b005236fa"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p07.json",
+      "pose_id": "p07",
+      "scene": "kitchen",
+      "sha256": "26ac757335e08b60c43e6b6c61b99f51220a887beeef4b94f2dcab071f2caa30"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p08.json",
+      "pose_id": "p08",
+      "scene": "kitchen",
+      "sha256": "afb51ebe53c26a102867934dd3672dc70df6b0e9e605b6bc0d54395e5a081fff"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p09.json",
+      "pose_id": "p09",
+      "scene": "kitchen",
+      "sha256": "4ffe6ecd164b2eefb478d64668451f5bcc40308e10a6922b12c797990081d11b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p10.json",
+      "pose_id": "p10",
+      "scene": "kitchen",
+      "sha256": "711b7e5a2522cd55a9a5999bf694b38f5651bced913d9100b62f1dafefefc56a"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p11.json",
+      "pose_id": "p11",
+      "scene": "kitchen",
+      "sha256": "8ef9cdf449bac5983892fd016e0dceb06d03b9b57803fc7a599c508d02b20547"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p12.json",
+      "pose_id": "p12",
+      "scene": "kitchen",
+      "sha256": "80453a5d0a6e26e9fd381e37131a68e3390615a57e8ebfb6e91a6990e164c888"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p13.json",
+      "pose_id": "p13",
+      "scene": "kitchen",
+      "sha256": "03f1e592b4f1b5e442a77a93860f53a56a93d3fe7f92c4c0ac0bd7f50aaa0aa3"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p14.json",
+      "pose_id": "p14",
+      "scene": "kitchen",
+      "sha256": "d331acf537162106a610e3aded0ee8fe249e256e5b6a57d294c4e33e3fb5341b"
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/config/replays/kitchen/p15.json",
+      "pose_id": "p15",
+      "scene": "kitchen",
+      "sha256": "ef6139020c614620834094796c8bac00dccb67baac45bd2dce7eb525b3f84b6f"
+    }
+  ],
+  "reuse_modes": [
+    "off",
+    "on"
+  ],
+  "sample_count": 640,
+  "sample_split_counts": {
+    "test": 192,
+    "train": 320,
+    "validation": 128
+  },
+  "samples_per_state": 4,
+  "scene_split_counts": {
+    "test": 3,
+    "train": 5,
+    "validation": 2
+  },
+  "scenes": [
+    {
+      "base_camera_world": [
+        0.6591981463654671,
+        4.527123156597845e-08,
+        -0.7519692838330102,
+        0.0,
+        0.01163369137974865,
+        0.9998803168263518,
+        0.010198492443256007,
+        0.0,
+        0.7518792862243334,
+        -0.015471005889480442,
+        0.6591192509125756,
+        0.0,
+        0.0072403115259740275,
+        0.9124052736469653,
+        -0.2275841178925894,
+        1.0
+      ],
+      "camera_node": 856,
+      "focus_distance_world": 2.5,
+      "name": "bathroom",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/bathroom/gltf/bathroom_extended.gltf",
+      "pbrt_metadata_lights_restored": false,
+      "sha256": "1ff970ba4af091dcff38bf3a1f36e3a2b52af1f6753267c22b8886bc38c6ff78",
+      "split": "train",
+      "units_per_meter": 0.5555555555555556
+    },
+    {
+      "base_camera_world": [
+        0.9999143914776798,
+        3.917301656588103e-09,
+        0.013084713058420166,
+        0.0,
+        0.000835625322356591,
+        0.9979586741274605,
+        -0.06385754821539681,
+        0.0,
+        -0.013058003145268537,
+        0.06386301538262248,
+        0.9978732403567585,
+        0.0,
+        -0.5873181363670283,
+        2.762300154466933,
+        9.714294329048483,
+        1.0
+      ],
+      "camera_node": 53,
+      "focus_distance_world": 9.0,
+      "name": "breakfast-room",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/breakfast-room/gltf/breakfast_room_extended.gltf",
+      "pbrt_metadata_lights_restored": true,
+      "sha256": "9de06edd1ef317b6fab0569d9b3d272326987861a3426ec5d1439bf47fbd6fd5",
+      "split": "train",
+      "units_per_meter": 2.0
+    },
+    {
+      "base_camera_world": [
+        0.9006874721239715,
+        -4.417749471998215e-08,
+        -0.4344675794106252,
+        0.0,
+        -0.015914724909001147,
+        0.9993288780321204,
+        -0.032992651638421244,
+        0.0,
+        0.43417600013128405,
+        0.03663050001107616,
+        0.9000830002721626,
+        0.0,
+        2.2500870083429176,
+        1.3117115361245693,
+        6.178716377980357,
+        1.0
+      ],
+      "camera_node": 185,
+      "focus_distance_world": 4.8,
+      "name": "living-room-2",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/living-room-2/gltf/living_room_2_extended.gltf",
+      "pbrt_metadata_lights_restored": false,
+      "sha256": "fd5f31d6e785f6d1ccc60266b1e1266d9d800beca2b0399429c600c55b640455",
+      "split": "train",
+      "units_per_meter": 1.0666666666666667
+    },
+    {
+      "base_camera_world": [
+        0.43552404662176286,
+        0.0,
+        -0.9001770963617128,
+        0.0,
+        -4.214737637594249e-08,
+        0.9999999999999989,
+        -2.039176067457398e-08,
+        0.0,
+        0.900177096361712,
+        4.682120501209316e-08,
+        0.4355240466217624,
+        0.0,
+        6.911821295180568,
+        1.6516303433984643,
+        2.5541356265944657,
+        1.0
+      ],
+      "camera_node": 32,
+      "focus_distance_world": 5.8,
+      "name": "modern-hall",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/modern-hall/gltf/modern_hall_extended.gltf",
+      "pbrt_metadata_lights_restored": false,
+      "sha256": "c775be23cf81f4f1b106ac100bd5bdc7aaeb00d05dfe47dd903b6d234e225a6b",
+      "split": "train",
+      "units_per_meter": 1.2888888888888888
+    },
+    {
+      "base_camera_world": [
+        0.9999707092877067,
+        -1.4883596341143615e-10,
+        -0.00765379426434003,
+        0.0,
+        0.00034484193432039875,
+        0.9989845073741467,
+        0.04505369141894832,
+        0.0,
+        0.007646021885999185,
+        -0.045055011113454224,
+        0.998955246406407,
+        0.0,
+        0.03242092709747294,
+        1.5267276149815672,
+        4.881970480788413,
+        1.0
+      ],
+      "camera_node": 775,
+      "focus_distance_world": 4.5,
+      "name": "staircase",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/staircase/gltf/staircase_extended.gltf",
+      "pbrt_metadata_lights_restored": false,
+      "sha256": "9c4e29904e955aca29fec265c1b1cc2856728ade58a49626c6a5acb4a2295517",
+      "split": "train",
+      "units_per_meter": 1.0
+    },
+    {
+      "base_camera_world": [
+        0.13728362422037935,
+        -2.1100755627185145e-08,
+        -0.9905317796622768,
+        0.0,
+        -0.031992489470209134,
+        0.9994782738164137,
+        -0.004434048540620197,
+        0.0,
+        0.9900149933907145,
+        0.03229829978437833,
+        0.13721199908398027,
+        0.0,
+        4.05402279201018,
+        1.6164748815129195,
+        -2.3065239563414797,
+        1.0
+      ],
+      "camera_node": 22,
+      "focus_distance_world": 7.1,
+      "name": "veach-ajar",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf",
+      "pbrt_metadata_lights_restored": false,
+      "sha256": "0f83f0709d0e69dd9be9d23dd1531e80f6928a25cd01a3dc62869a8cbc0ee6e9",
+      "split": "validation",
+      "units_per_meter": 1.5777777777777777
+    },
+    {
+      "base_camera_world": [
+        0.9999735648769417,
+        2.493040064131028e-10,
+        0.007271144841155332,
+        0.0,
+        0.00028589180105134264,
+        0.9992267204614304,
+        -0.03931767263931993,
+        0.0,
+        -0.007265522223429743,
+        0.03931871203249968,
+        0.9992003057800405,
+        0.0,
+        -0.002960038775295769,
+        0.19830312688243037,
+        0.8281509934188604,
+        1.0
+      ],
+      "camera_node": 23,
+      "focus_distance_world": 1.1,
+      "name": "coffee-maker",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/coffee-maker/gltf/coffee_maker_extended.gltf",
+      "pbrt_metadata_lights_restored": false,
+      "sha256": "aff7bac113648f1358336f5d394c66e13a57fde406aff008c096aa0857cb2dc9",
+      "split": "validation",
+      "units_per_meter": 0.24444444444444446
+    },
+    {
+      "base_camera_world": [
+        0.9933413582314903,
+        -7.226999648651711e-09,
+        -0.11520827238882822,
+        0.0,
+        -0.013048476420867119,
+        0.993565389379353,
+        -0.11250579669754104,
+        0.0,
+        0.11446695282880803,
+        0.1132599533262058,
+        0.9869495932835847,
+        0.0,
+        4.4431358053151015,
+        16.934450944089384,
+        49.91024029570436,
+        1.0
+      ],
+      "camera_node": 72,
+      "focus_distance_world": 48.5,
+      "name": "bathroom2",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/bathroom2/gltf/bathroom2_extended.gltf",
+      "pbrt_metadata_lights_restored": false,
+      "sha256": "99bb5f075b5c4f61b9603164ed76214a20a6302ae8832c65fdeb9f5f6baa9444",
+      "split": "test",
+      "units_per_meter": 10.777777777777779
+    },
+    {
+      "base_camera_world": [
+        -0.2642093467640828,
+        3.102299269824834e-08,
+        -0.9644653550452166,
+        0.0,
+        0.07176296812410927,
+        0.9972279581261,
+        -0.019658991267797306,
+        0.0,
+        0.9617918160852248,
+        -0.07440698577182316,
+        -0.2634769496176791,
+        0.0,
+        5.105184435355126,
+        0.7310657523726809,
+        -2.317890597614662,
+        1.0
+      ],
+      "camera_node": 65,
+      "focus_distance_world": 5.0,
+      "name": "living-room",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/living-room/gltf/living_room_extended.gltf",
+      "pbrt_metadata_lights_restored": true,
+      "sha256": "04c32a8755e756539823238c3e2cd2e36287cc5338f17132d8e8df1a538be125",
+      "split": "test",
+      "units_per_meter": 1.1111111111111112
+    },
+    {
+      "base_camera_world": [
+        0.8987405481210312,
+        1.4265990400436523e-08,
+        -0.4384808173262638,
+        0.0,
+        -0.01827163831780588,
+        0.9991314159909187,
+        -0.03745077853883873,
+        0.0,
+        0.43809995936577284,
+        0.04167029613503667,
+        0.8979599167132833,
+        0.0,
+        1.2110052226591996,
+        1.804748313647552,
+        3.85239232070339,
+        1.0
+      ],
+      "camera_node": 299,
+      "focus_distance_world": 5.8,
+      "name": "kitchen",
+      "path": "/data2/syq/scenes/gltf-research-scenes/scenes/kitchen/gltf/kitchen_extended.gltf",
+      "pbrt_metadata_lights_restored": false,
+      "sha256": "d76b63fd3506184b062962fb21f59c38147b3124f69129addf6b5e876af1a216",
+      "split": "test",
+      "units_per_meter": 1.2888888888888888
+    }
+  ],
+  "schema": "tauray.stereo-oidn.quest3-d1-small-config.v1",
+  "state_count": 160,
+  "state_split_counts": {
+    "test": 48,
+    "train": 80,
+    "validation": 32
+  }
+}

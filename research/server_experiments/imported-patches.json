@@ -1,0 +1,142 @@
+{
+  "note": "Source commit labels are provenance only. git apply did not import their commit graph.",
+  "patches": [
+    {
+      "path": "/data2/syq/transfer/mask-fix-20260914-230908/residual-experts-oidn.patch",
+      "sha256": "ab2f9f5486e025d5b09dbf4e7a7bdbb8462d3937f89f77615b7f93f59a08c481",
+      "header": [
+        "diff --git a/research/stereo_oidn/docs/mask_capture_validation.md b/research/stereo_oidn/docs/mask_capture_validation.md",
+        "new file mode 100644",
+        "index 0000000000000000000000000000000000000000..311d1ea820363df1069020ff7ee37b5ca1c8b91c",
+        "--- /dev/null",
+        "+++ b/research/stereo_oidn/docs/mask_capture_validation.md",
+        "@@ -0,0 +1,127 @@"
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/mask-fix-20260914-230908/stereo-oidn-rig-replay-data.patch",
+      "sha256": "df1ca4be455acbdf3a6aef02126e982b250c38a5678bf9566d0d0ac29dae5687",
+      "header": [
+        "diff --git a/research/stereo_oidn/docs/mask_capture_validation.md b/research/stereo_oidn/docs/mask_capture_validation.md",
+        "new file mode 100644",
+        "index 0000000000000000000000000000000000000000..a9cdac7e391b03f9f15acdab7713136e16da37eb",
+        "--- /dev/null",
+        "+++ b/research/stereo_oidn/docs/mask_capture_validation.md",
+        "@@ -0,0 +1,163 @@"
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/pt-paired-implementation-20260914-cdvs46zk/staged.patch",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "header": []
+    },
+    {
+      "path": "/data2/syq/transfer/pt-paired-implementation-20260914-cdvs46zk/unstaged.patch",
+      "sha256": "7491dce386520476dafd07a6de53e8f8747d9daa9d0dcad3165e07aae11ba735",
+      "header": [
+        "diff --git a/shader/alias_table.glsl b/shader/alias_table.glsl",
+        "index 2dd9742..97ab291 100644",
+        "--- a/shader/alias_table.glsl",
+        "+++ b/shader/alias_table.glsl",
+        "@@ -22,7 +22,7 @@ float latlong_texel_solid_angle(ivec2 p, ivec2 size)",
+        " int latlong_direction_to_pixel_id(vec3 dir, ivec2 size)"
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/pt-restir-fix-20260910/residual-experts-oidn.patch",
+      "sha256": "8032524584931839166f58a62c85f137e9c3f69d46ab977ea2ed5b923ab87a59",
+      "header": [
+        "From 268a0709a2427e2b2d05f377003dc74252ac9cef Mon Sep 17 00:00:00 2001",
+        "From: shangyunqi <jadeyun8er@gmail.com>",
+        "Date: Thu, 10 Sep 2026 00:44:26 +0800",
+        "Subject: [PATCH] Fix PT and ReSTIR lighting, accumulation and synchronization",
+        "",
+        "Correct infinite-light mixture and environment PDFs, implement independent output accumulation, and repair image/buffer dependencies. Batch G-buffer barriers and reuse environment UVs to limit overhead. Add opt-in GPU regressions."
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/pt-restir-fix-20260910/stereo-oidn-rig-replay-data.patch",
+      "sha256": "450241960210454744d23a4b1e5910d5de305d1809816a3f40001459ba5db5cf",
+      "header": [
+        "From 675ae08a335a9f9d0a4d2647e852832ed82d027c Mon Sep 17 00:00:00 2001",
+        "From: shangyunqi <jadeyun8er@gmail.com>",
+        "Date: Thu, 10 Sep 2026 00:44:26 +0800",
+        "Subject: [PATCH] Fix PT and ReSTIR lighting, accumulation and synchronization",
+        "",
+        "Correct infinite-light mixture and environment PDFs, implement independent output accumulation, and repair image/buffer dependencies. Batch G-buffer barriers and reuse environment UVs to limit overhead. Add opt-in GPU regressions."
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/runtime-fix-20260912/residual-experts-oidn.patch",
+      "sha256": "ebe42dbfe151e65ce696f3a11efade01b39e5c008ff4940524c160d2e1c2ec50",
+      "header": [
+        "From b63ba35d33d15846015384c507df5d887ac1f5d4 Mon Sep 17 00:00:00 2001",
+        "From: shangyunqi <jadeyun8er@gmail.com>",
+        "Date: Sat, 12 Sep 2026 00:39:11 +0800",
+        "Subject: [PATCH] Fix Sobol seed handling and PT/ReSTIR runtime regressions",
+        "",
+        "Include viewport and user seed in Sobol Z-order scrambling, preserve seed-zero mono output, repair legacy stereo temporal shader compilation, accept filename-only headless prefixes, and order point-light history reads before uploads. Add seed and compatibility GPU regressions and full-image tile comparisons."
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/runtime-fix-20260912/stereo-oidn-rig-replay-data.patch",
+      "sha256": "de2f35a677e8398ebd154c6702a4893514376a1bb90a5e36600a7a19c3486bbf",
+      "header": [
+        "From 89c2127a203a57a05badc4d7f4743da3dd109c02 Mon Sep 17 00:00:00 2001",
+        "From: shangyunqi <jadeyun8er@gmail.com>",
+        "Date: Sat, 12 Sep 2026 00:39:11 +0800",
+        "Subject: [PATCH] Fix Sobol seed handling and PT/ReSTIR runtime regressions",
+        "",
+        "Include viewport and user seed in Sobol Z-order scrambling, preserve seed-zero mono output, repair legacy stereo temporal shader compilation, accept filename-only headless prefixes, and order point-light history reads before uploads. Add seed and compatibility GPU regressions and full-image tile comparisons."
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/sun-fix-20260909/residual-experts-oidn.patch",
+      "sha256": "c70e640deeb23fe2efc8ad10c76c7ebd9bd867a275b3352074647c3a1dd83c0b",
+      "header": [
+        "From dd20ba6ba2d582d6fbeb3b4081a8675e8d3d487d Mon Sep 17 00:00:00 2001",
+        "From: shangyunqi <jadeyun8er@gmail.com>",
+        "Date: Wed, 9 Sep 2026 10:35:23 +0800",
+        "Subject: [PATCH] Fix zero-angle directional light reconnection in ReSTIR",
+        "",
+        "Tag delta samples with their selected light index, reconstruct a positive discrete NEE probability, and avoid cone-area division or summing overlapping delta emitters during reuse. Leave finite-angle sampling unchanged."
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/sun-fix-20260909/ssc-restir-v1.patch",
+      "sha256": "6466ff2c2e9f0bf3dd75b24a37a1a85245ddbba640cc2032ee9ec1f2937d7707",
+      "header": [
+        "From f8efcea20069f1e9102d9410170596cbef55ecee Mon Sep 17 00:00:00 2001",
+        "From: shangyunqi <jadeyun8er@gmail.com>",
+        "Date: Wed, 9 Sep 2026 10:35:26 +0800",
+        "Subject: [PATCH] Fix zero-angle directional light reconnection in ReSTIR",
+        "",
+        "Tag delta samples with their selected light index, reconstruct a positive discrete NEE probability, and avoid cone-area division or summing overlapping delta emitters during reuse. Leave finite-angle sampling unchanged."
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/sun-fix-20260909/stereo-oidn-rig-replay-data.patch",
+      "sha256": "bf2faeb010aafb6604fc537fb95c01f5310000c549d2549e9c776b2dad37ef02",
+      "header": [
+        "From a433bef1a1fe3b2f80377ef42dcdf5960327f043 Mon Sep 17 00:00:00 2001",
+        "From: shangyunqi <jadeyun8er@gmail.com>",
+        "Date: Wed, 9 Sep 2026 10:35:24 +0800",
+        "Subject: [PATCH] Fix zero-angle directional light reconnection in ReSTIR",
+        "",
+        "Tag delta samples with their selected light index, reconstruct a positive discrete NEE probability, and avoid cone-area division or summing overlapping delta emitters during reuse. Leave finite-angle sampling unchanged."
+      ]
+    },
+    {
+      "path": "/data2/syq/transfer/h4-h2-pa-9b4d5e4.patch",
+      "sha256": "22c5a9ddb0c90cbb0f3e0d04844290dbbcf9d58b80c8fdae67237961e5baf622",
+      "header": [
+        "From 9b4d5e4c79a444a980621b9a3fd763d98dba9ae5 Mon Sep 17 00:00:00 2001",
+        "From: shangyunqi <jadeyun8er@gmail.com>",
+        "Date: Tue, 8 Sep 2026 23:39:14 +0800",
+        "Subject: [PATCH] Add H4-H2-PA preactivation stereo OIDN model",
+        "",
+        "---"
+      ]
+    }
+  ]
+}

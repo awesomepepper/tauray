@@ -1,0 +1,150 @@
+{
+  "auto_evaluation": false,
+  "auto_export": false,
+  "code_inventory_sha256": "28a17ff00ade232857cfa0393a9b498b74cfeb662ea52b760e5049e775d31e03",
+  "commands": {
+    "c": [
+      "/data2/syq/envs/stereo-oidn-train/bin/python",
+      "-B",
+      "-u",
+      "-m",
+      "torch.distributed.run",
+      "--standalone",
+      "--nnodes=1",
+      "--nproc-per-node=2",
+      "--max-restarts=0",
+      "/data2/syq/stereo-oidn-followups-20260916/followups.py",
+      "train-ddp",
+      "c",
+      "formal"
+    ],
+    "pa": [
+      "/data2/syq/envs/stereo-oidn-train/bin/python",
+      "-B",
+      "-u",
+      "-m",
+      "torch.distributed.run",
+      "--standalone",
+      "--nnodes=1",
+      "--nproc-per-node=2",
+      "--max-restarts=0",
+      "/data2/syq/stereo-oidn-followups-20260916/followups.py",
+      "train-ddp",
+      "pa",
+      "formal"
+    ]
+  },
+  "created_utc": "2026-09-16T17:07:36.864060+00:00",
+  "dataset": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/dataset_manifest.json",
+  "ddp_revision_utc": "2026-09-16T17:14:33.763753+00:00",
+  "ddp_smoke_required_before_formal": true,
+  "ddp_world_size": 2,
+  "expected_samples": 576,
+  "expected_states": 144,
+  "fixed_sha256": {
+    "/data2/syq/stereo-oidn-followups-20260916/README.md": "366d9e302a409c2ff75f1e6b5e2c8187f4463a595680a12b701422032cf00b74",
+    "/data2/syq/stereo-oidn-followups-20260916/followups.py": "48aa2de569ad2afa942998c0c6a983cef3f735040422a648b9c06050d29331d0",
+    "/data2/syq/stereo-oidn-followups-20260916/test_ddp_order.py": "1c813265b6158327a12d10763d8063b3509279a7789c50e8bfedec56cf85cc3f",
+    "/data2/syq/stereo-oidn-followups-20260916/test_followups.py": "056c56ee9840b8cceaa696d8087195266d67f46a05ce6db761bcfc7c04a5de9a",
+    "/data2/syq/stereo-oidn-followups-20260916/test_merge.py": "805afbf9a3b18c34791ec0058141ce5ffe55ad93513c76473988c9a42c7c81f7",
+    "/data2/syq/stereo-oidn-followups-20260916/watch-training.sh": "e72fb1ead70af32287980704907fc67561e15b972f7abffb4ae13861c5f7b189",
+    "/data2/syq/stereo-oidn-followups-20260916/watch-veach.sh": "5ca150dc9111a5b58848f53f0ca6c05be37d564cd14a37b3115289b27908cf23",
+    "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/adaptive_reference_report.json": "2bd2877a306b79beaa3b9b42d4b9ee24cf57209723260271260a3bdc2f4055f2",
+    "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/stereo_oidn_capture_manifest.json": "e487b7f5bad59d9518b2108f56884ef9784382814cf36803471a5796e85c82ff",
+    "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/config/formal-centered-trunk-h4-h2-compact-splat.json": "2e4d1f1f645ea5d429b423bdd7b28cab8c8de690a8febcecd298acfe16a25303",
+    "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/config/formal-centered-trunk-h4-h2-pa-splat.json": "6f15a3008ce70f8cac2c3b06c587cf0dc8a6bc87c4d3e8635feef5e8395213f9",
+    "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/config/smoke-ddp-centered-trunk-h4-h2-compact-splat.json": "09fff51abe9fe01248cf859ae75e8b3385a12429c26890419c981c50c75bd28a",
+    "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/config/smoke-ddp-centered-trunk-h4-h2-pa-splat.json": "c14036e5447c9dd903af3ec5d5e0490787555ecd708287d9ec88fb722c77677a",
+    "/data2/syq/stereo-oidn-quest3-d1-training-v1/config/formal-centered-trunk-h4-h2-pa-splat.json": "434bfcc2fed133cc2732a09f3c545215b53f35ab90c19ad0bb9ade5408199f04",
+    "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/collect.py": "f2f3ef530baea98c2204e5229f3717d674b2e2ef9f8a21ae00b6420cded3c568",
+    "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/plan.json": "59ab32a175882894084cb0febf68b52c9135c3d639e4be44a701f20556096a19",
+    "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+    "/data3/syq/stereo-oidn-prepare-gpu1-20260916/plan.json": "28a17ff00ade232857cfa0393a9b498b74cfeb662ea52b760e5049e775d31e03",
+    "/data3/syq/stereo-oidn-prepare-gpu1-20260916/prepare.py": "49dd229d250dbfcb3cca52bf6fefc2852a075251b0973a44ed928b8f66e34da9",
+    "/data3/syq/stereo-oidn-prepare-gpu1-20260916/smoke/centered-trunk-h4-h2-compact-splat/smoke-result.json": "938ef1be5ff62d1a9e4821242b86afa4e5e5b77bfb99e1f8c21767f047aac1f0",
+    "/data3/syq/stereo-oidn-prepare-gpu1-20260916/smoke/centered-trunk-h4-h2-pa-splat/smoke-result.json": "f4d335ad34932793d6246aa7f0b5b7549d55398d3f1959f409d83e3cb42f480e",
+    "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/plan.json": "74e5b563ec8a081ffe85fc70a5a693022f7ae5a90d031de911a58f00394f7df5",
+    "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/results.json": "2da9875750fe04e129a0895d0dbfff807d1ce381faba75a69cc8aeeb45bc3c8f"
+  },
+  "global_batch_size_per_model": 2,
+  "jobs": {
+    "c": {
+      "gpus": [
+        "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+        "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc"
+      ],
+      "model": "centered-trunk-h4-h2-compact-splat",
+      "physical_gpus": [
+        0,
+        1
+      ],
+      "world_size": 2
+    },
+    "pa": {
+      "gpus": [
+        "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+        "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc"
+      ],
+      "model": "centered-trunk-h4-h2-pa-splat",
+      "physical_gpus": [
+        0,
+        1
+      ],
+      "world_size": 2
+    }
+  },
+  "official_initialize_only": true,
+  "original_preprocessing_code": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/code",
+  "poll_seconds": 300,
+  "scene_assignment": {
+    "bathroom": "train",
+    "bathroom2": "test",
+    "coffee-maker": "validation",
+    "kitchen": "test",
+    "living-room": "test",
+    "living-room-2": "train",
+    "modern-hall": "train",
+    "staircase": "train",
+    "veach-ajar": "validation"
+  },
+  "sequential_models": [
+    "pa",
+    "c"
+  ],
+  "smoke_commands": {
+    "c": [
+      "/data2/syq/envs/stereo-oidn-train/bin/python",
+      "-B",
+      "-u",
+      "-m",
+      "torch.distributed.run",
+      "--standalone",
+      "--nnodes=1",
+      "--nproc-per-node=2",
+      "--max-restarts=0",
+      "/data2/syq/stereo-oidn-followups-20260916/followups.py",
+      "train-ddp",
+      "c",
+      "smoke"
+    ],
+    "pa": [
+      "/data2/syq/envs/stereo-oidn-train/bin/python",
+      "-B",
+      "-u",
+      "-m",
+      "torch.distributed.run",
+      "--standalone",
+      "--nnodes=1",
+      "--nproc-per-node=2",
+      "--max-restarts=0",
+      "/data2/syq/stereo-oidn-followups-20260916/followups.py",
+      "train-ddp",
+      "pa",
+      "smoke"
+    ]
+  },
+  "source_and_old_training_untouched": true,
+  "training_root": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916",
+  "veach_npz": "/data1/syq/stereo-oidn-veach-npz-65536-20260916",
+  "wait_timeout_hours": 72
+}

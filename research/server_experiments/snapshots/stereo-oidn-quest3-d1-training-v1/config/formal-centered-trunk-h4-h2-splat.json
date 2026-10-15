@@ -1,0 +1,68 @@
+{
+  "schema": "tauray.stereo-oidn.pipeline-profile.v1",
+  "name": "quest3-d1-formal-centered-trunk-h4-h2-splat",
+  "renderer_profile": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/data/experiments/stereo_oidn_formal.json",
+  "training": {
+    "model_id": "centered-trunk-h4-h2-splat",
+    "dataset_manifest": "/data2/syq/stereo-oidn-quest3-d1-small-v1/dataset-linux-v1/dataset_manifest.json",
+    "output_root": "/data2/syq/stereo-oidn-quest3-d1-training-v1/formal/centered-trunk-h4-h2-splat",
+    "seed": 20260824,
+    "epochs": 40,
+    "batch_size": 1,
+    "workers": 4,
+    "verify_hashes": true,
+    "official_initializer": {
+      "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+      "required": true
+    },
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0001,
+    "gradient_clip": 1.0,
+    "swap_training": true,
+    "cross_eye_dropout_probability": 0.2,
+    "mask_erosion_radius": 1,
+    "input_contract": {
+      "color_transfer": "oidn-pu2-v2.5.1",
+      "peak_luminance": 100.0,
+      "exposure_convention": "unity_linear_exposure_no_autoexposure"
+    },
+    "loss_weights": {
+      "residual_consistency": 0.05,
+      "swap": 0.01,
+      "fallback": 0.1,
+      "gate": 0.001
+    }
+  },
+  "evaluation": {
+    "dataset_manifest": "/data2/syq/stereo-oidn-quest3-d1-small-v1/dataset-linux-v1/dataset_manifest.json",
+    "output_root": "/data2/syq/stereo-oidn-quest3-d1-training-v1/evaluation/centered-trunk-h4-h2-splat",
+    "split": "test",
+    "batch_size": 1,
+    "workers": 2,
+    "verify_hashes": true,
+    "bootstrap_replicates": 20000,
+    "bootstrap_seed": 20260824,
+    "require_four_grid": true,
+    "min_paired_scenes": 3,
+    "include_no_denoise": true,
+    "checkpoints": [
+      {
+        "model_id": "centered-trunk-h4-h2-splat",
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-v1/formal/centered-trunk-h4-h2-splat/best.safetensors"
+      }
+    ]
+  },
+  "export": {
+    "model_id": "centered-trunk-h4-h2-splat",
+    "checkpoint": "/data2/syq/stereo-oidn-quest3-d1-training-v1/formal/centered-trunk-h4-h2-splat/best.safetensors",
+    "output": "/data2/syq/stereo-oidn-quest3-d1-training-v1/export/centered-trunk-h4-h2-splat.onnx",
+    "require_official_initializer": true,
+    "height": 360,
+    "width": 640,
+    "opset": 18,
+    "parity_atol": 0.0001,
+    "parity_rtol": 0.001,
+    "warmup_iterations": 3,
+    "performance_iterations": 20
+  }
+}

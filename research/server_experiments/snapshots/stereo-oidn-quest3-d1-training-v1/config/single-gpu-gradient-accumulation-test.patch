@@ -1,0 +1,47 @@
+--- a/research/stereo_oidn/tests/test_train_projection.py
++++ b/research/stereo_oidn/tests/test_train_projection.py
+@@ -314,6 +314,7 @@
+         "world_size": 2,
+         "local_world_size": 2,
+         "per_rank_batch_size": 1,
++        "gradient_accumulation_steps": 1,
+         "global_batch_size": 2,
+         "sampler": "torch.utils.data.DistributedSampler",
+         "gradient_reduction": "mean",
+@@ -331,6 +332,36 @@
+             {"distributed": changed}, contract
+         )
+ 
++    single_accumulated = _distributed_training_contract(
++        {
++            "enabled": False,
++            "world_size": 1,
++            "rank": 0,
++            "local_rank": 0,
++            "local_world_size": 1,
++        },
++        batch_size=1,
++        backend=None,
++        gradient_accumulation_steps=2,
++    )
++    assert single_accumulated["per_rank_batch_size"] == 1
++    assert single_accumulated["gradient_accumulation_steps"] == 2
++    assert single_accumulated["global_batch_size"] == 2
++    assert single_accumulated["sampler"] == "single-process"
++
++    legacy = copy.deepcopy(contract)
++    legacy.pop("gradient_accumulation_steps")
++    _require_resume_distributed_contract(
++        {"distributed": legacy}, contract
++    )
++    changed_accumulation = copy.deepcopy(contract)
++    changed_accumulation["gradient_accumulation_steps"] = 2
++    changed_accumulation["global_batch_size"] = 4
++    with pytest.raises(PipelineError, match="gradient_accumulation_steps"):
++        _require_resume_distributed_contract(
++            {"distributed": changed_accumulation}, contract
++        )
++
+ 
+ def test_distributed_mean_logs_reduces_sums_and_count(
+     monkeypatch: pytest.MonkeyPatch,

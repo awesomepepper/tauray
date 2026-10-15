@@ -1,0 +1,55 @@
+{
+  "jobs": [
+    [
+      "pa-on",
+      "channels_last"
+    ],
+    [
+      "mono-ft-on",
+      "channels_last"
+    ],
+    [
+      "scf-on",
+      "channels_last"
+    ],
+    [
+      "scf-on",
+      "nchw"
+    ],
+    [
+      "mono-ft-on",
+      "nchw"
+    ],
+    [
+      "c-on",
+      "nchw"
+    ],
+    [
+      "official-weight",
+      "channels_last"
+    ],
+    [
+      "c-on",
+      "channels_last"
+    ],
+    [
+      "official-weight",
+      "nchw"
+    ],
+    [
+      "pa-on",
+      "nchw"
+    ]
+  ],
+  "gpu_uuid": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3",
+  "samples": [
+    0,
+    16,
+    30
+  ],
+  "repeats": 30,
+  "warmups": 12,
+  "script_sha256": "c8051d6471937d3d22eae3fd4b2dd19ea245bdf268fbaaf4184cf6f899a82dbd",
+  "auto_resume_training": false,
+  "unix": 1791436755.1906195
+}

@@ -1,0 +1,14 @@
+# Do not accidentally add training products to this source archive.
+__pycache__/
+*.pyc
+*.pth
+*.pt
+*.safetensors
+*.tza
+*.npz
+*.npy
+*.raw
+*.exr
+*.so
+cache/
+tmp/

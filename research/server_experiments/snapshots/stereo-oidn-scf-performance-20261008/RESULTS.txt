@@ -1,0 +1,13 @@
+Controlled single RTX A6000 benchmark; ms per stereo pair (1680x1760 per eye).
+FP16 convolution, FP32 geometric transfer. CUDA Events, 3 kitchen poses, 30 repeats per pose.
+Core: prepared PU input + prepared geometry -> PU output. Pipeline: GPU raw inputs + provided exposure/geometry -> HDR output.
+Excludes geometry generation, CPU exposure, I/O/transfers. CUDA Graph is replay, not kernel fusion/native RT.
+Training remains PAUSED at epoch1616.
+
+| Model | NCHW core eager | NCHW core graph | CL core eager | CL core graph | CL pipeline graph | CL pipeline p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| official-weight | 75.273 | 75.036 | 68.728 | 68.558 | 76.938 | 77.385 |
+| mono-ft-on | 75.357 | 75.206 | 68.572 | 68.482 | 76.900 | 77.250 |
+| pa-on | 94.020 | 93.335 | 93.860 | 93.472 | 101.753 | 102.391 |
+| c-on | 85.431 | 84.742 | 86.150 | 85.528 | 93.986 | 94.630 |
+| scf-on | 109.181 | 108.602 | 111.715 | 111.421 | 119.753 | 120.642 |

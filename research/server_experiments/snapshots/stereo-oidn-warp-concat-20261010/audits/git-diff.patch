@@ -1,0 +1,2771 @@
+diff --git a/research/stereo_oidn/README.md b/research/stereo_oidn/README.md
+index 136d601..dfe1a97 100644
+--- a/research/stereo_oidn/README.md
++++ b/research/stereo_oidn/README.md
+@@ -38,6 +38,51 @@ uncompressed identity selects 64 and uses `Identity`, while compact variants
+ select a value below 64 and explicitly opt into the transport bottleneck.
+ Existing 16-channel checkpoints retain their model identity and state layout.
+ 
++### Centered Stereo-OIDN H4→H2-PA (Pre-Activation)
++
++`centered-trunk-h4-h2-pa-splat` is a separate, uncompressed architecture.
++It centers at H/4 and shares only the **linear center-input term** of
++`dec_conv2a` at H/2. Its 64-channel transfer contains signed preactivations,
++not post-ReLU features. Each eye adds its own 3×3 `pool1` term and the bias
++before the first ReLU, then executes `dec_conv2b` and the full-resolution tail.
++There is no random 1×1 `eye_fusion` layer or compression projection.
++
++For center feature Z, eye skip P, return gather G, and geometry-gated g:
++
++```text
++A_center = conv(upsample(Z), W2a[:, :96], bias=None)
++A_eye    = conv(P, W2a[:, 96:], bias=b2a) + g * G(A_center)
++H2_eye   = ReLU(conv(ReLU(A_eye), W2b, bias=b2b))
++```
++
++Both slices remain views of the original `mono.dec_conv2a.weight` parameter;
++all 32 official OIDN tensors load through the existing strict initializer.
++The 13 stereo-only tensors contain 80,459 parameters. Center fusion and the
++H/4 suppressor are unchanged from H4→H2 to isolate the architectural change
++(including the existing clamped suppression-strength parameterization).
++The model has a distinct architecture hash, strict checkpoint identity, and
++canonical warm-start component. Existing H4→H2 / H4→H2-C weights are unchanged
++and cannot be resumed directly as PA checkpoints.
++
++Training/evaluation/export select `--model-id centered-trunk-h4-h2-pa-splat`.
++For a fresh training run, use the existing dataset configuration and
++`--initial-weights <official rt_hdr_calb_cnrm.tza>`; the standard training path
++requires authenticated official initialization. Backbone parameters train
++unless the selected configuration explicitly freezes them. The canonical
++warm-start tool remains a separately configured frozen-backbone experiment.
++The native executor supports FP32/FP16, channels-last, and the existing fused
++splat/gather kernels, with signed transport and bias applied exactly once.
++
++At identical coordinates with g=1, the split H2 block is numerically equivalent
++to OIDN's original H2 block. This does **not** imply full-model mono equivalence:
++centering changes features, convolution does not generally commute with a warp,
++and g=0 removes the deep center term instead of restoring a mono trunk.
++The H2 convolution MAC reduction versus two independent OIDN H2 blocks is 25%
++(38.221 vs 50.961 GMAC for two 1280×720 eyes), excluding routing and the rest
++of the network. It does more H2 work than the old late-1×1 design. Actual frame
++time and quality require new training and a matched benchmark; PA has not yet
++been promoted or demonstrated to preserve denoising quality.
++
+ The earlier `centered-h8-h16-splat` and `centered-h8-h16-exact` models remain
+ implemented with their original checkpoint identities. The exact model is an
+ offline exact-center quality diagnostic. Neither legacy centered model is
+diff --git a/research/stereo_oidn/stereo_oidn/__init__.py b/research/stereo_oidn/stereo_oidn/__init__.py
+index 0ed36a7..f24df89 100644
+--- a/research/stereo_oidn/stereo_oidn/__init__.py
++++ b/research/stereo_oidn/stereo_oidn/__init__.py
+@@ -15,6 +15,7 @@ CENTERED_TRUNK_MODEL_IDS = (
+     "centered-trunk-h4-h2-splat",
+     "centered-trunk-h4-h2-compact-splat",
+     "centered-trunk-h4-fast-splat",
++    "centered-trunk-h4-h2-pa-splat",
+ )
+ 
+ SINGLE_MODEL_IDS = (
+@@ -25,6 +26,7 @@ SINGLE_MODEL_IDS = (
+     "centered-trunk-h4-fast-splat",
+     "centered-h8-h16-splat",
+     "centered-h8-h16-exact",
++    "centered-trunk-h4-h2-pa-splat",
+ )
+ 
+ # The four additional architecture families requested by combining A/B/C.
+@@ -46,7 +48,11 @@ EXACT_COMBINATION_MODEL_IDS = (
+     "decision-adapter-h4-centered-h8-h16-exact",
+ )
+ 
++# Separate geometry contract; not a drop-in member of the legacy PA pipeline.
++EXPERIMENTAL_MODEL_IDS = ("centered-trunk-h4-h2-scf-splat",)
++
+ MODEL_IDS = (
++    *EXPERIMENTAL_MODEL_IDS,
+     *SINGLE_MODEL_IDS,
+     *COMBINATION_MODEL_IDS,
+     *EXACT_COMBINATION_MODEL_IDS,
+@@ -87,7 +93,9 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
+     if model_id not in MODEL_IDS:
+         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
+     if model_id in {
++        "centered-trunk-h4-h2-scf-splat",
+         "centered-trunk-h2-splat",
++        "centered-trunk-h4-h2-pa-splat",
+         "centered-trunk-h4-h2-splat",
+         "centered-trunk-h4-h2-compact-splat",
+     }:
+@@ -106,7 +114,9 @@ def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
+     if model_id not in MODEL_IDS:
+         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
+     if model_id in {
++        "centered-trunk-h4-h2-scf-splat",
+         "centered-trunk-h4-h2-splat",
++        "centered-trunk-h4-h2-pa-splat",
+         "centered-trunk-h4-h2-compact-splat",
+     }:
+         return (2, 4)
+@@ -115,6 +125,7 @@ def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
+ 
+ 
+ __all__ = [
++    "EXPERIMENTAL_MODEL_IDS",
+     "COMBINATION_MODEL_IDS",
+     "CENTERED_TRUNK_MODEL_IDS",
+     "EXACT_COMBINATION_MODEL_IDS",
+diff --git a/research/stereo_oidn/stereo_oidn/cli.py b/research/stereo_oidn/stereo_oidn/cli.py
+index f0a4e83..5f0a1ff 100644
+--- a/research/stereo_oidn/stereo_oidn/cli.py
++++ b/research/stereo_oidn/stereo_oidn/cli.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import argparse
++import os
+ import sys
+ from pathlib import Path
+ 
+@@ -166,7 +167,8 @@ def dispatch(args: argparse.Namespace) -> Path:
+ def main(argv: list[str] | None = None) -> int:
+     try:
+         result = dispatch(make_parser().parse_args(argv))
+-        print(result)
++        if os.environ.get("RANK", "0") == "0":
++            print(result)
+         return 0
+     except (PipelineError, OSError, ValueError, KeyError) as error:
+         print(f"stereo-oidn failed: {error}", file=sys.stderr)
+diff --git a/research/stereo_oidn/stereo_oidn/models.py b/research/stereo_oidn/stereo_oidn/models.py
+index 9c8b7df..315fd69 100644
+--- a/research/stereo_oidn/stereo_oidn/models.py
++++ b/research/stereo_oidn/stereo_oidn/models.py
+@@ -1786,6 +1786,14 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+         self.transfer_gate = H4H2TransferGate(48)
+         self.eye_fusion = nn.Conv2d(32 + self.transfer_channels, 64, 1)
+ 
++    def _fuse_eye_h2(
++        self, pool1: Tensor, returned_transfer: Tensor, gate_h2: Tensor
++    ) -> Tensor:
++        return F.relu(
++            self.eye_fusion(torch.cat((pool1, returned_transfer * gate_h2), dim=1)),
++            inplace=True,
++        )
++
+     @property
+     def center_trunk_scales(self) -> Tuple[int, ...]:
+         return (2, 4, 8, 16)
+@@ -1957,17 +1965,10 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+         gate_h2 = gate_h2 * transfer_geometry_valid * h2_allow
+ 
+         fused_h2 = _unflatten_eyes(
+-            F.relu(
+-                self.eye_fusion(
+-                    torch.cat(
+-                        (
+-                            _flatten_eyes(pool1),
+-                            _flatten_eyes(returned_transfer * gate_h2),
+-                        ),
+-                        dim=1,
+-                    )
+-                ),
+-                inplace=True,
++            self._fuse_eye_h2(
++                _flatten_eyes(pool1),
++                _flatten_eyes(returned_transfer),
++                _flatten_eyes(gate_h2),
+             ),
+             batch,
+         )
+@@ -1978,17 +1979,10 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+             return output
+ 
+         local_h2 = _unflatten_eyes(
+-            F.relu(
+-                self.eye_fusion(
+-                    torch.cat(
+-                        (
+-                            _flatten_eyes(pool1),
+-                            torch.zeros_like(_flatten_eyes(returned_transfer)),
+-                        ),
+-                        dim=1,
+-                    )
+-                ),
+-                inplace=True,
++            self._fuse_eye_h2(
++                _flatten_eyes(pool1),
++                torch.zeros_like(_flatten_eyes(returned_transfer)),
++                _flatten_eyes(gate_h2),
+             ),
+             batch,
+         )
+@@ -2038,6 +2032,67 @@ class H4H2CenteredTrunkStereoOIDN(CenteredTrunkStereoOIDN):
+         }
+ 
+ 
++class PreActivationH4H2CenteredTrunkStereoOIDN(H4H2CenteredTrunkStereoOIDN):
++    """H4→H2-PA: gather signed center preactivations before the H2 ReLU.
++
++    Reuses both slices of official dec_conv2a and all of dec_conv2b. Only
++    the center-input linear term is shared; bias, pool1, and both nonlinear
++    stages stay in eye coordinates. This is NOT an exact mono fallback:
++    convolution and spatial warping do not generally commute.
++    """
++
++    def __init__(self, mono: Optional[OIDNBalancedUNet] = None):
++        StereoModelBase.__init__(self, mono)
++        self.split_scale = self.branching_scale
++        self.route_scale = self.centering_scale
++        self.split_key = "pool2"
++        self.transfer_channels = 64
++        self.transfer_compressed = False
++        self.center_fusion = SymmetricCenterFusion(48)
++        self.transfer_compress = nn.Identity()
++        # Keep routing/gating unchanged to isolate the preactivation design.
++        self.transfer_gate = H4H2TransferGate(48)
++
++    def _run_center_to_h2(
++        self, center_entry: Tensor
++    ) -> Tuple[Tensor, Tensor, Tensor]:
++        per_target = center_entry.ndim == 5
++        batch = center_entry.shape[0]
++        flattened = _flatten_eyes(center_entry) if per_target else center_entry
++        center_h4 = self.mono.run_pool2_to_h4_compact(flattened)
++        # Do not apply bias, ReLU, or dec_conv2b before transport.
++        preactivation = F.conv2d(
++            self.mono._upsample(center_h4),
++            self.mono.dec_conv2a.weight[:, :96],
++            bias=None,
++            padding=1,
++        )
++        if per_target:
++            center_h4 = _unflatten_eyes(center_h4, batch)
++            preactivation = _unflatten_eyes(preactivation, batch)
++        return center_h4, preactivation, preactivation
++
++    def _fuse_eye_h2(
++        self, pool1: Tensor, returned_transfer: Tensor, gate_h2: Tensor
++    ) -> Tensor:
++        local = F.conv2d(
++            pool1, self.mono.dec_conv2a.weight[:, 96:],
++            bias=self.mono.dec_conv2a.bias, padding=1,
++        )
++        activated = F.relu(local + returned_transfer * gate_h2)
++        return F.relu(self.mono.dec_conv2b(activated), inplace=True)
++
++    def forward(self, *args: Any, **kwargs: Any) -> Any:
++        result = super().forward(*args, **kwargs)
++        if isinstance(result, tuple):
++            output, debug = result
++            debug = dict(debug)
++            debug["path"] = "centered-trunk-h4-h2-pa"
++            debug["transfer_semantics"] = "signed-preactivation-without-bias"
++            return output, debug
++        return result
++
++
+ class CompactH4H2CenteredTrunkStereoOIDN(H4H2CenteredTrunkStereoOIDN):
+     """Compressed H4-to-H2 transport variant with ``C_t < 64``."""
+ 
+@@ -2527,6 +2582,7 @@ __all__ = [
+     "CenteredTrunkStereoOIDN",
+     "H4H2CenteredTrunkOIDN",
+     "H4H2CenteredTrunkStereoOIDN",
++    "PreActivationH4H2CenteredTrunkStereoOIDN",
+     "CompactH4H2CenteredTrunkOIDN",
+     "CompactH4H2CenteredTrunkStereoOIDN",
+     "CombinedStereoOIDN",
+diff --git a/research/stereo_oidn/stereo_oidn/native_inference.py b/research/stereo_oidn/stereo_oidn/native_inference.py
+index e58e225..38d0a5f 100644
+--- a/research/stereo_oidn/stereo_oidn/native_inference.py
++++ b/research/stereo_oidn/stereo_oidn/native_inference.py
+@@ -31,6 +31,7 @@ from .models import (
+     CenteredTrunkStereoOIDN,
+     CompactH4H2CenteredTrunkStereoOIDN,
+     H4H2CenteredTrunkStereoOIDN,
++    PreActivationH4H2CenteredTrunkStereoOIDN,
+     OIDNBalancedUNet,
+     _stereo_allow_mask,
+ )
+@@ -904,7 +905,10 @@ class NativeH4H2OIDN(NativeCenteredH4OIDN):
+         self._gate_weights = split_weight(
+             self.model.transfer_gate.suppression[0], 48
+         )
+-        self._eye_fusion_weights = split_weight(self.model.eye_fusion, 32)
++        self._eye_fusion_weights = (
++            split_weight(self.model.eye_fusion, 32)
++            if hasattr(self.model, "eye_fusion") else None
++        )
+         self._native_splat_active = False
+         self._native_gather_calls = 0
+         self._native_gather_failed = False
+@@ -1143,6 +1147,31 @@ class NativeH4H2OIDN(NativeCenteredH4OIDN):
+         return output
+ 
+ 
++class NativePreActivationH4H2OIDN(NativeH4H2OIDN):
++    """Fixed-weight CUDA executor for signed preactivation transport."""
++
++    model_id = "centered-trunk-h4-h2-pa-splat"
++
++    def _run_center_to_transfer(self, center: Tensor) -> Tensor:
++        center_h4 = self._run_center_trunk(center)
++        return F.conv2d(
++            F.interpolate(center_h4, scale_factor=2, mode="nearest"),
++            self._ops.concat_weights["dec_conv2a"][0],
++            bias=None, padding=1,
++        )
++
++    def _fuse_eye_h2(
++        self, pool1: Tensor, returned_transfer: Tensor, gate_h2: Tensor
++    ) -> Tensor:
++        mono = self.model.mono
++        local = F.conv2d(
++            pool1, self._ops.concat_weights["dec_conv2a"][1],
++            bias=mono.dec_conv2a.bias, padding=1,
++        )
++        activated = F.relu(local + returned_transfer * gate_h2)
++        return self._ops.conv_relu(mono.dec_conv2b, activated)
++
++
+ class NativeCompactH4H2OIDN(NativeH4H2OIDN):
+     """Compatibility identity for checkpoints with ``C_t < 64``."""
+ 
+@@ -1176,8 +1205,14 @@ def prepare_native_inference(
+                 "centered native inference requires CenteredTrunkStereoOIDN"
+             )
+         return NativeCenteredH4OIDN(model, config=config)
++    if model_id == NativePreActivationH4H2OIDN.model_id:
++        if not isinstance(model, PreActivationH4H2CenteredTrunkStereoOIDN):
++            raise TypeError("PA native inference requires PreActivationH4H2CenteredTrunkStereoOIDN")
++        return NativePreActivationH4H2OIDN(model, config=config)
+     if model_id == NativeH4H2OIDN.model_id:
+-        if not isinstance(model, H4H2CenteredTrunkStereoOIDN):
++        if not isinstance(model, H4H2CenteredTrunkStereoOIDN) or isinstance(
++            model, PreActivationH4H2CenteredTrunkStereoOIDN
++        ):
+             raise TypeError(
+                 "H4-to-H2 native inference requires "
+                 "H4H2CenteredTrunkStereoOIDN"
+@@ -1202,6 +1237,7 @@ __all__ = [
+     "NativeCenteredH4OIDN",
+     "NativeCompactH4H2OIDN",
+     "NativeH4H2OIDN",
++    "NativePreActivationH4H2OIDN",
+     "NativeMonoOIDN",
+     "NativePrecision",
+     "cudnn_fused_inference_available",
+diff --git a/research/stereo_oidn/stereo_oidn/oidn_weights.py b/research/stereo_oidn/stereo_oidn/oidn_weights.py
+index 8e270af..d739bbd 100644
+--- a/research/stereo_oidn/stereo_oidn/oidn_weights.py
++++ b/research/stereo_oidn/stereo_oidn/oidn_weights.py
+@@ -400,6 +400,8 @@ _STEREO_STATE_COUNTS = {
+     "centered_trunk": 17,
+     "centered_trunk_fast": 17,
+     "centered_trunk_h4_h2": 15,
++    "centered_trunk_h4_h2_pa": 13,
++    "centered_trunk_h4_h2_scf": 8,
+     "centered_trunk_h4_h2_compact": 17,
+ }
+ 
+@@ -409,7 +411,13 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
+     if not components:
+         return "OIDNBalancedUNet", "", 0
+     if centered_trunk_split_scale(model_id) is not None:
+-        if model_id == "centered-trunk-h4-h2-splat":
++        if model_id == "centered-trunk-h4-h2-scf-splat":
++            target_class = "StereoCenterFusionOIDN"
++            state_key = "centered_trunk_h4_h2_scf"
++        elif model_id == "centered-trunk-h4-h2-pa-splat":
++            target_class = "PreActivationH4H2CenteredTrunkStereoOIDN"
++            state_key = "centered_trunk_h4_h2_pa"
++        elif model_id == "centered-trunk-h4-h2-splat":
+             target_class = "H4H2CenteredTrunkStereoOIDN"
+             state_key = "centered_trunk_h4_h2"
+         elif model_id == "centered-trunk-h4-h2-compact-splat":
+diff --git a/research/stereo_oidn/stereo_oidn/train.py b/research/stereo_oidn/stereo_oidn/train.py
+index d991029..bf134be 100644
+--- a/research/stereo_oidn/stereo_oidn/train.py
++++ b/research/stereo_oidn/stereo_oidn/train.py
+@@ -2,7 +2,9 @@
+ 
+ from __future__ import annotations
+ 
++from contextlib import nullcontext
+ import json
++import os
+ import random
+ from dataclasses import asdict
+ from pathlib import Path
+@@ -181,6 +183,11 @@ _TRAIN_STATIC_FIELDS = frozenset({"target"})
+ def training_geometry_fields(model_id: str) -> frozenset[str]:
+     """Return the exact forward/loss geometry closure for a model."""
+ 
++    if model_id == "centered-trunk-h4-h2-scf-splat":
++        raise PipelineError(
++            "SCF-OIDN requires a depth/camera-aware loader building SCFGeometry; "
++            "the legacy PA NPZ geometry loader is not compatible"
++        )
+     try:
+         return TRAIN_GEOMETRY_FIELDS[model_id]
+     except KeyError as error:
+@@ -314,6 +321,122 @@ def _training_loader_options(
+     return options
+ 
+ 
++def _distributed_environment(
++    environ: Mapping[str, str] | None = None,
++) -> dict[str, Any]:
++    """Parse the standard torchrun environment without importing torch."""
++
++    source = os.environ if environ is None else environ
++
++    def integer(name: str, default: int) -> int:
++        raw = source.get(name)
++        if raw is None:
++            return default
++        try:
++            return int(raw)
++        except ValueError as error:
++            raise PipelineError(
++                f"distributed environment {name} must be an integer, got {raw!r}"
++            ) from error
++
++    world_size = integer("WORLD_SIZE", 1)
++    rank = integer("RANK", 0)
++    local_rank = integer("LOCAL_RANK", 0)
++    local_world_size = integer("LOCAL_WORLD_SIZE", world_size)
++    if world_size < 1:
++        raise PipelineError("distributed WORLD_SIZE must be at least one")
++    if not 0 <= rank < world_size:
++        raise PipelineError(
++            f"distributed RANK {rank} is outside WORLD_SIZE {world_size}"
++        )
++    if local_world_size < 1:
++        raise PipelineError("distributed LOCAL_WORLD_SIZE must be at least one")
++    if not 0 <= local_rank < local_world_size:
++        raise PipelineError(
++            "distributed LOCAL_RANK is outside LOCAL_WORLD_SIZE: "
++            f"{local_rank} vs {local_world_size}"
++        )
++    return {
++        "enabled": world_size > 1,
++        "world_size": world_size,
++        "rank": rank,
++        "local_rank": local_rank,
++        "local_world_size": local_world_size,
++    }
++
++
++def _distributed_training_contract(
++    launch: Mapping[str, Any],
++    *,
++    batch_size: int,
++    backend: str | None,
++    gradient_accumulation_steps: int = 1,
++) -> dict[str, Any]:
++    """Return the checkpointed data/gradient semantics of this launch."""
++
++    enabled = bool(launch["enabled"])
++    world_size = int(launch["world_size"])
++    accumulation_steps = int(gradient_accumulation_steps)
++    if accumulation_steps < 1:
++        raise PipelineError("gradient accumulation steps must be at least one")
++    return {
++        "enabled": enabled,
++        "backend": backend if enabled else None,
++        "world_size": world_size,
++        "local_world_size": int(launch["local_world_size"]),
++        "per_rank_batch_size": int(batch_size),
++        "gradient_accumulation_steps": accumulation_steps,
++        "global_batch_size": int(batch_size) * world_size * accumulation_steps,
++        "sampler": (
++            "torch.utils.data.DistributedSampler" if enabled else "single-process"
++        ),
++        "gradient_reduction": "mean" if enabled else None,
++        "checkpoint_writer_rank": 0,
++        "epoch_seed_formula": (
++            "training_seed + epoch * world_size + rank" if enabled else None
++        ),
++    }
++
++
++def _require_resume_distributed_contract(
++    metadata: Mapping[str, Any], current: Mapping[str, Any]
++) -> None:
++    """Reject accidental world-size or effective-batch changes on DDP resume."""
++
++    recorded = metadata.get("distributed")
++    if recorded is None:
++        # Legacy single-process checkpoints predate this authenticated field.
++        return
++    if not isinstance(recorded, Mapping):
++        raise PipelineError("resume checkpoint distributed contract is invalid")
++    compared = (
++        "enabled",
++        "backend",
++        "world_size",
++        "per_rank_batch_size",
++        "gradient_accumulation_steps",
++        "global_batch_size",
++        "sampler",
++        "gradient_reduction",
++        "epoch_seed_formula",
++    )
++
++    def recorded_value(name: str) -> Any:
++        # Contracts written before accumulation support implicitly used one step.
++        if name == "gradient_accumulation_steps":
++            return recorded.get(name, 1)
++        return recorded.get(name)
++
++    mismatches = [
++        name for name in compared if recorded_value(name) != current.get(name)
++    ]
++    if mismatches:
++        raise PipelineError(
++            "resume checkpoint distributed contract does not match: "
++            + ", ".join(mismatches)
++        )
++
++
+ def _require_resume_dataset_projection(
+     metadata: Mapping[str, Any], dataset_projection: Mapping[str, Any]
+ ) -> None:
+@@ -376,9 +499,11 @@ def validate_checkpoint_model_config(
+     """
+ 
+     required = model_id in {
++        "centered-trunk-h4-h2-scf-splat",
+         "centered-trunk-h4-fast-splat",
+         "centered-trunk-h4-h2-splat",
+         "centered-trunk-h4-h2-compact-splat",
++        "centered-trunk-h4-h2-pa-splat",
+     }
+     recorded = metadata.get("model_config")
+     recorded_hash = metadata.get("model_config_sha256")
+@@ -509,6 +634,26 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
+         raise PipelineError(f"unknown model id {model_id!r}; expected one of {MODEL_IDS}")
+     from . import models
+ 
++    if model_id == "centered-trunk-h4-h2-scf-splat":
++        from .scf_model import StereoCenterFusionOIDN
++        return StereoCenterFusionOIDN(), {
++            "model_id": model_id,
++            "architecture": "stereo-centerfusion-oidn-v1",
++            "route_mode": "splat",
++            "geometry_contract": "scf-physical-center-v1",
++            "centering_scale": 4,
++            "branching_scale": 2,
++            "importance": "source-geometry-4-16-1-tanh12",
++            "splat": "fp32-normalized-exp-importance-no-hard-z-cutoff",
++            "fusion": "symmetric-concat-residual-98-48-48",
++            "center_trunk": "single-official-pool2-to-h4",
++            "return": "gather-96ch-h2-then-concat-local-32ch",
++            "eye_decoder": "official-dec-conv2a-2b-then-output",
++            "private_deep_trunks": 0,
++            "visibility": "importance-input-not-hard-veto",
++            "alignment": 16,
++        }
++
+     factory = getattr(models, "build_model", None)
+     if callable(factory):
+         try:
+@@ -527,6 +672,8 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
+         model = models.StereoAdapterOIDN()
+     elif model_id == "centered-trunk-h4-h2-splat":
+         model = models.H4H2CenteredTrunkStereoOIDN()
++    elif model_id == "centered-trunk-h4-h2-pa-splat":
++        model = models.PreActivationH4H2CenteredTrunkStereoOIDN()
+     elif model_id == "centered-trunk-h4-h2-compact-splat":
+         model = models.CompactH4H2CenteredTrunkStereoOIDN(
+             transfer_channels=16
+@@ -549,7 +696,24 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
+         "route_mode": centered_route_mode(model_id),
+     }
+     split_scale = centered_trunk_split_scale(model_id)
+-    if model_id in {
++    if model_id == "centered-trunk-h4-h2-pa-splat":
++        model_config.update({
++            "architecture": "centered-trunk-h4-h2-pa-v1",
++            "split_scale": 2,
++            "centering_scale": 4,
++            "branching_scale": 2,
++            "routing_scales": [4],
++            "center_trunk_scales": list(model.center_trunk_scales),
++            "local_skip_scales": list(model.local_skip_scales),
++            "transfer_scale": 2,
++            "transfer_channels": 64,
++            "transfer_compressed": False,
++            "transfer": "signed-preactivation-without-bias",
++            "eye_decoder": "pool1-conv-plus-bias-before-relu-then-dec-conv2b",
++            "fallback": "local-pool1-h2-decoder-not-mono",
++            "gate": "h4-rezero-suppressor-nearest-h2-geometry-veto",
++        })
++    elif model_id in {
+         "centered-trunk-h4-h2-splat",
+         "centered-trunk-h4-h2-compact-splat",
+     }:
+@@ -743,6 +907,12 @@ def _forward_network_aligned(
+ ) -> Any:
+     """Pad the public tensor/geometry contract, run the core, then crop it."""
+ 
++    if model_id == "centered-trunk-h4-h2-scf-splat":
++        # SCF has independently reconstructed geometry. Never downsample or
++        # silently reinterpret a PA GeometryBundle as its projection validity.
++        return _forward_network(model, model_id, value, geometry,
++                                return_debug=return_debug, network_kwargs=network_kwargs)
++
+     from .geometry import (
+         StereoPadInfo,
+         crop_stereo_tensor,
+@@ -1254,6 +1424,43 @@ def _mean_logs(logs: list[Mapping[str, float]]) -> dict[str, float]:
+     }
+ 
+ 
++def _distributed_mean_logs(
++    logs: list[Mapping[str, float]],
++    *,
++    torch: Any,
++    device: Any,
++    enabled: bool,
++) -> dict[str, float]:
++    """Average scalar batch logs across all ranks with one NCCL reduction."""
++
++    if not enabled:
++        return _mean_logs(logs)
++    names = sorted(logs[0]) if logs else []
++    totals = [sum(float(entry[name]) for entry in logs) for name in names]
++    payload = torch.tensor(
++        [*totals, float(len(logs))],
++        dtype=torch.float64,
++        device=device,
++    )
++    torch.distributed.all_reduce(payload)
++    count = float(payload[-1].item())
++    if count == 0:
++        return {}
++    return {
++        name: float(payload[index].item() / count)
++        for index, name in enumerate(names)
++    }
++
++
++def _write_manifest_on_primary(
++    is_primary: bool,
++    path: str | Path,
++    payload: Mapping[str, Any],
++) -> None:
++    if is_primary:
++        write_manifest(path, payload)
++
++
+ def train_model(
+     config_path: str | Path,
+     *,
+@@ -1268,6 +1475,10 @@ def train_model(
+     config_source = Path(config_path).resolve()
+     config = read_json(config_source)
+     training = dict(config.get("training", config))
++    distributed_launch = _distributed_environment()
++    distributed_enabled = bool(distributed_launch["enabled"])
++    rank = int(distributed_launch["rank"])
++    is_primary = rank == 0
+     selected_model = str(model_id or training.get("model_id", "mono"))
+     configured_cross_eye_modes = training.get("cross_eye_modes")
+     if configured_cross_eye_modes is not None and not isinstance(
+@@ -1395,15 +1606,55 @@ def train_model(
+     try:
+         import torch
+         from torch.utils.data import DataLoader
++        from torch.utils.data.distributed import DistributedSampler
+     except ImportError as error:
+         raise PipelineError(
+             "PyTorch is required for training. Install with: "
+             "pip install -e '.[train]'"
+         ) from error
++    distributed_backend: str | None = None
++    requested_device = device or training.get("device")
++    if distributed_enabled:
++        if requested_device not in (None, "cuda"):
++            raise PipelineError(
++                "torchrun assigns one CUDA device per rank; omit --device or use "
++                "--device cuda instead of an indexed device"
++            )
++        if not torch.distributed.is_available():
++            raise PipelineError("this PyTorch build has no distributed support")
++        if not torch.cuda.is_available():
++            raise PipelineError("multi-process distributed training requires CUDA")
++        local_rank = int(distributed_launch["local_rank"])
++        if local_rank >= torch.cuda.device_count():
++            raise PipelineError(
++                f"LOCAL_RANK {local_rank} has no visible CUDA device; "
++                f"device_count={torch.cuda.device_count()}"
++            )
++        torch.cuda.set_device(local_rank)
++        selected_device = torch.device("cuda", local_rank)
++        distributed_backend = str(training.get("distributed_backend", "nccl"))
++        try:
++            if not torch.distributed.is_initialized():
++                torch.distributed.init_process_group(
++                    backend=distributed_backend,
++                    init_method="env://",
++                )
++        except (RuntimeError, ValueError) as error:
++            raise PipelineError(
++                f"cannot initialize distributed process group: {error}"
++            ) from error
++        if (
++            torch.distributed.get_world_size()
++            != int(distributed_launch["world_size"])
++            or torch.distributed.get_rank() != rank
++        ):
++            raise PipelineError("initialized process group does not match torchrun")
++    else:
++        selected_device = torch.device(
++            requested_device
++            or ("cuda" if torch.cuda.is_available() else "cpu")
++        )
+     _set_seed(seed, torch)
+-    selected_device = torch.device(
+-        device or training.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
+-    )
+     model, model_config = build_model(selected_model)
+     if resume_metadata is not None:
+         validate_checkpoint_model_config(
+@@ -1439,10 +1690,18 @@ def train_model(
+             raise AssertionError("resume preflight did not produce model lineage")
+         model.load_state_dict(resume_state, strict=True)
+     model.to(selected_device)
++    checkpoint_model = model
+ 
+-    if bool(training.get("freeze_mono", False)) and hasattr(model, "mono"):
+-        for parameter in model.mono.parameters():
++    if bool(training.get("freeze_mono", False)) and hasattr(checkpoint_model, "mono"):
++        for parameter in checkpoint_model.mono.parameters():
+             parameter.requires_grad_(False)
++    if distributed_enabled:
++        local_rank = int(distributed_launch["local_rank"])
++        model = torch.nn.parallel.DistributedDataParallel(
++            checkpoint_model,
++            device_ids=[local_rank],
++            output_device=local_rank,
++        )
+     parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
+     if not parameters:
+         raise PipelineError("training configuration froze every model parameter")
+@@ -1470,8 +1729,8 @@ def train_model(
+     }
+     if resume_metadata is not None:
+         _require_resume_dataset_projection(resume_metadata, dataset_projection)
+-    # Hashes were verified once above in the parent process. Rehashing from
+-    # every DataLoader worker and once per epoch would be redundant and costly.
++    # Hashes were verified once above during process startup. Rehashing from
++    # DataLoader workers and once per epoch would be redundant and costly.
+     train_dataset = StereoDataset(
+         dataset_path,
+         split="train",
+@@ -1485,17 +1744,63 @@ def train_model(
+         fields=dataset_fields,
+     )
+     batch_size = int(training.get("batch_size", 1))
++    if batch_size < 1:
++        raise PipelineError("training.batch_size must be at least one")
++    gradient_accumulation_steps = int(training.get("gradient_accumulation_steps", 1))
++    if gradient_accumulation_steps < 1:
++        raise PipelineError("training.gradient_accumulation_steps must be at least one")
++    distributed_contract = _distributed_training_contract(
++        distributed_launch,
++        batch_size=batch_size,
++        backend=distributed_backend,
++        gradient_accumulation_steps=gradient_accumulation_steps,
++    )
++    if resume_metadata is not None:
++        _require_resume_distributed_contract(
++            resume_metadata, distributed_contract
++        )
+     loader_options = _training_loader_options(
+         batch_size=batch_size,
+         workers=int(training.get("workers", 0)),
+         pin_memory=selected_device.type == "cuda",
+     )
+-    generator = torch.Generator().manual_seed(seed)
++    generator = torch.Generator().manual_seed(seed + rank)
++    train_sampler = (
++        DistributedSampler(
++            train_dataset,
++            num_replicas=int(distributed_launch["world_size"]),
++            rank=rank,
++            shuffle=True,
++            seed=seed,
++            drop_last=False,
++        )
++        if distributed_enabled
++        else None
++    )
++    validation_sampler = (
++        DistributedSampler(
++            validation_dataset,
++            num_replicas=int(distributed_launch["world_size"]),
++            rank=rank,
++            shuffle=False,
++            seed=seed,
++            drop_last=False,
++        )
++        if distributed_enabled
++        else None
++    )
+     train_loader = DataLoader(
+-        train_dataset, shuffle=True, generator=generator, **loader_options
++        train_dataset,
++        shuffle=train_sampler is None,
++        sampler=train_sampler,
++        generator=generator,
++        **loader_options,
+     )
+     validation_loader = DataLoader(
+-        validation_dataset, shuffle=False, **loader_options
++        validation_dataset,
++        shuffle=False,
++        sampler=validation_sampler,
++        **loader_options,
+     )
+     if len(train_dataset) == 0:
+         raise PipelineError("the scene split produced no training samples")
+@@ -1528,6 +1833,9 @@ def train_model(
+             raise PipelineError("resume training-state seed does not match")
+         if training_metadata.get("dataset_projection") != dataset_projection:
+             raise PipelineError("resume training-state dataset projection does not match")
++        _require_resume_distributed_contract(
++            training_metadata, distributed_contract
++        )
+         companion_initialization = training_metadata.get("initialization")
+         if not isinstance(companion_initialization, Mapping):
+             raise PipelineError(
+@@ -1561,6 +1869,8 @@ def train_model(
+     fusion = _fusion_contract(selected_model, model_config)
+ 
+     def save_epoch_checkpoint(label: str, epoch: int) -> None:
++        if not is_primary:
++            return
+         training_tensors, training_metadata = _pack_training_state(
+             optimizer,
+             generator,
+@@ -1579,6 +1889,7 @@ def train_model(
+                 "dataset_verification": dataset_verification,
+                 "dataset_projection": dataset_projection,
+                 "initialization": initialization,
++                "distributed": distributed_contract,
+             }
+         )
+         state_path = destination / f"{label}.training.safetensors"
+@@ -1600,6 +1911,7 @@ def train_model(
+             "input_contract_sha256": sha256_json(input_contract),
+             "cross_eye_modes": cross_eye_modes,
+             "training_seed": seed,
++            "distributed": distributed_contract,
+             "geometry_regularization": {
+                 "cross_eye_dropout_probability": dropout_probability,
+                 "mask_erosion_radius": erosion_radius,
+@@ -1610,14 +1922,23 @@ def train_model(
+             "tauray_provenance": run_provenance,
+             "training_state": file_record(state_path, relative_to=destination),
+         }
+-        save_checkpoint(destination / f"{label}.safetensors", model.state_dict(), metadata)
++        save_checkpoint(
++            destination / f"{label}.safetensors",
++            checkpoint_model.state_dict(),
++            metadata,
++        )
+ 
+     def run_epoch(loader: Any, optimize: bool) -> dict[str, float]:
+         model.train(optimize)
+         logs: list[dict[str, float]] = []
+         context = torch.enable_grad() if optimize else torch.no_grad()
++        total_steps = len(loader)
++        if max_steps > 0:
++            total_steps = min(total_steps, max_steps)
+         with context:
+             for step, batch in enumerate(loader):
++                if step >= total_steps:
++                    break
+                 value, target, geometry = batch_to_torch(
+                     batch,
+                     selected_device,
+@@ -1632,21 +1953,33 @@ def train_model(
+                         erosion_radius=erosion_radius,
+                         torch=torch,
+                     )
++                accumulation_steps = gradient_accumulation_steps if optimize else 1
++                group_start = (step // accumulation_steps) * accumulation_steps
++                group_size = min(accumulation_steps, total_steps - group_start)
++                should_step = step + 1 == group_start + group_size
+                 if optimize:
+-                    optimizer.zero_grad(set_to_none=True)
+-                _, components = _loss_components(
+-                    objective,
+-                    model,
+-                    selected_model,
+-                    value,
+-                    target,
+-                    geometry,
+-                    swap_training=swap_training and optimize,
+-                    input_contract=input_contract,
+-                    cross_eye_modes=cross_eye_modes,
++                    if step == group_start:
++                        optimizer.zero_grad(set_to_none=True)
++                synchronize = (
++                    model.no_sync()
++                    if optimize and distributed_enabled and not should_step
++                    else nullcontext()
+                 )
+-                if optimize:
+-                    components["total"].backward()
++                with synchronize:
++                    _, components = _loss_components(
++                        objective,
++                        model,
++                        selected_model,
++                        value,
++                        target,
++                        geometry,
++                        swap_training=swap_training and optimize,
++                        input_contract=input_contract,
++                        cross_eye_modes=cross_eye_modes,
++                    )
++                    if optimize:
++                        (components["total"] / group_size).backward()
++                if optimize and should_step:
+                     torch.nn.utils.clip_grad_norm_(
+                         parameters, float(training.get("gradient_clip", 1.0))
+                     )
+@@ -1654,11 +1987,21 @@ def train_model(
+                 logs.append(
+                     {name: float(component.detach().cpu()) for name, component in components.items()}
+                 )
+-                if max_steps > 0 and step + 1 >= max_steps:
+-                    break
+-        return _mean_logs(logs)
++        return _distributed_mean_logs(
++            logs,
++            torch=torch,
++            device=selected_device,
++            enabled=distributed_enabled,
++        )
+ 
+     for epoch in range(start_epoch, epochs):
++        if train_sampler is not None:
++            train_sampler.set_epoch(epoch)
++        if validation_sampler is not None:
++            validation_sampler.set_epoch(epoch)
++        if distributed_enabled:
++            epoch_seed = seed + epoch * int(distributed_launch["world_size"]) + rank
++            _set_seed(epoch_seed, torch)
+         train_log = run_epoch(train_loader, True)
+         validation_log = (
+             run_epoch(validation_loader, False) if len(validation_dataset) else {}
+@@ -1672,7 +2015,8 @@ def train_model(
+         save_epoch_checkpoint("last", epoch)
+         if improved:
+             save_epoch_checkpoint("best", epoch)
+-        write_manifest(
++        _write_manifest_on_primary(
++            is_primary,
+             destination / "train_manifest.json",
+             {
+                 "schema": TRAIN_SCHEMA,
+@@ -1681,6 +2025,7 @@ def train_model(
+                 "input_contract": input_contract,
+                 "cross_eye_modes": cross_eye_modes,
+                 "training_seed": seed,
++                "distributed": distributed_contract,
+                 "output_contract": {
+                     "domain": "linear_hdr",
+                     "training_loss": input_contract["loss_domain"],
+@@ -1697,7 +2042,12 @@ def train_model(
+                 "provenance": run_provenance,
+             },
+         )
+-    return destination / "best.safetensors"
++        if distributed_enabled:
++            torch.distributed.barrier()
++    result = destination / "best.safetensors"
++    if distributed_enabled and torch.distributed.is_initialized():
++        torch.distributed.destroy_process_group()
++    return result
+ 
+ 
+ __all__ = [
+diff --git a/research/stereo_oidn/tests/test_evaluate_projection.py b/research/stereo_oidn/tests/test_evaluate_projection.py
+index 323302a..468f0a7 100644
+--- a/research/stereo_oidn/tests/test_evaluate_projection.py
++++ b/research/stereo_oidn/tests/test_evaluate_projection.py
+@@ -68,6 +68,8 @@ def _initializer_application(model_id: str) -> tuple[str, str, int]:
+     if not components:
+         return "OIDNBalancedUNet", "", 0
+     if centered_trunk_split_scale(model_id) is not None:
++        if model_id == "centered-trunk-h4-h2-pa-splat":
++            return "PreActivationH4H2CenteredTrunkStereoOIDN", "mono.", 13
+         if model_id == "centered-trunk-h4-h2-splat":
+             return "H4H2CenteredTrunkStereoOIDN", "mono.", 15
+         if model_id == "centered-trunk-h4-h2-compact-splat":
+diff --git a/research/stereo_oidn/tests/test_train_projection.py b/research/stereo_oidn/tests/test_train_projection.py
+index 9d7ab18..84ccc94 100644
+--- a/research/stereo_oidn/tests/test_train_projection.py
++++ b/research/stereo_oidn/tests/test_train_projection.py
+@@ -29,9 +29,13 @@ from stereo_oidn.train import (
+     BUNDLE_GEOMETRY_FIELDS,
+     DEFAULT_INPUT_CONTRACT,
+     TRAIN_GEOMETRY_FIELDS,
++    _distributed_environment,
++    _distributed_mean_logs,
++    _distributed_training_contract,
+     _fusion_contract,
+     _loss_components,
+     _objective,
++    _require_resume_distributed_contract,
+     _require_resume_dataset_projection,
+     _training_loader_options,
+     batch_to_torch,
+@@ -264,6 +268,122 @@ def test_training_loader_persists_only_real_worker_processes() -> None:
+     assert workers["pin_memory"] is True
+ 
+ 
++def test_distributed_environment_parses_torchrun_contract() -> None:
++    assert _distributed_environment({}) == {
++        "enabled": False,
++        "world_size": 1,
++        "rank": 0,
++        "local_rank": 0,
++        "local_world_size": 1,
++    }
++    assert _distributed_environment(
++        {
++            "WORLD_SIZE": "2",
++            "RANK": "1",
++            "LOCAL_RANK": "1",
++            "LOCAL_WORLD_SIZE": "2",
++        }
++    ) == {
++        "enabled": True,
++        "world_size": 2,
++        "rank": 1,
++        "local_rank": 1,
++        "local_world_size": 2,
++    }
++    with pytest.raises(PipelineError, match="WORLD_SIZE must be an integer"):
++        _distributed_environment({"WORLD_SIZE": "two"})
++    with pytest.raises(PipelineError, match="outside WORLD_SIZE"):
++        _distributed_environment({"WORLD_SIZE": "2", "RANK": "2"})
++
++
++def test_distributed_training_contract_records_effective_batch() -> None:
++    contract = _distributed_training_contract(
++        {
++            "enabled": True,
++            "world_size": 2,
++            "rank": 0,
++            "local_rank": 0,
++            "local_world_size": 2,
++        },
++        batch_size=1,
++        backend="nccl",
++    )
++    assert contract == {
++        "enabled": True,
++        "backend": "nccl",
++        "world_size": 2,
++        "local_world_size": 2,
++        "per_rank_batch_size": 1,
++        "gradient_accumulation_steps": 1,
++        "global_batch_size": 2,
++        "sampler": "torch.utils.data.DistributedSampler",
++        "gradient_reduction": "mean",
++        "checkpoint_writer_rank": 0,
++        "epoch_seed_formula": "training_seed + epoch * world_size + rank",
++    }
++    _require_resume_distributed_contract(
++        {"distributed": copy.deepcopy(contract)}, contract
++    )
++    _require_resume_distributed_contract({}, contract)
++    changed = copy.deepcopy(contract)
++    changed["world_size"] = 4
++    with pytest.raises(PipelineError, match="world_size"):
++        _require_resume_distributed_contract(
++            {"distributed": changed}, contract
++        )
++
++    single_accumulated = _distributed_training_contract(
++        {
++            "enabled": False,
++            "world_size": 1,
++            "rank": 0,
++            "local_rank": 0,
++            "local_world_size": 1,
++        },
++        batch_size=1,
++        backend=None,
++        gradient_accumulation_steps=2,
++    )
++    assert single_accumulated["per_rank_batch_size"] == 1
++    assert single_accumulated["gradient_accumulation_steps"] == 2
++    assert single_accumulated["global_batch_size"] == 2
++    assert single_accumulated["sampler"] == "single-process"
++
++    legacy = copy.deepcopy(contract)
++    legacy.pop("gradient_accumulation_steps")
++    _require_resume_distributed_contract(
++        {"distributed": legacy}, contract
++    )
++    changed_accumulation = copy.deepcopy(contract)
++    changed_accumulation["gradient_accumulation_steps"] = 2
++    changed_accumulation["global_batch_size"] = 4
++    with pytest.raises(PipelineError, match="gradient_accumulation_steps"):
++        _require_resume_distributed_contract(
++            {"distributed": changed_accumulation}, contract
++        )
++
++
++def test_distributed_mean_logs_reduces_sums_and_count(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    torch = pytest.importorskip("torch")
++
++    def add_remote_rank(payload):
++        # Sorted metric order is fallback, total; final slot is the batch count.
++        payload.add_(
++            torch.tensor([5.0, 7.0, 1.0], dtype=torch.float64)
++        )
++
++    monkeypatch.setattr(torch.distributed, "all_reduce", add_remote_rank)
++    result = _distributed_mean_logs(
++        [{"total": 1.0, "fallback": 3.0}],
++        torch=torch,
++        device=torch.device("cpu"),
++        enabled=True,
++    )
++    assert result == {"fallback": 4.0, "total": 4.0}
++
++
+ def test_resume_requires_an_exact_recorded_dataset_projection() -> None:
+     projection = {
+         "static": ["target"],
+diff --git a/shader/alias_table.glsl b/shader/alias_table.glsl
+index 2dd9742..97ab291 100644
+--- a/shader/alias_table.glsl
++++ b/shader/alias_table.glsl
+@@ -22,7 +22,7 @@ float latlong_texel_solid_angle(ivec2 p, ivec2 size)
+ int latlong_direction_to_pixel_id(vec3 dir, ivec2 size)
+ {
+     vec2 uv = vec2(atan(dir.z, dir.x) * 0.5f, asin(-dir.y)) / M_PI + 0.5f;
+-    ivec2 p = ivec2(uv * size + 0.5f);
++    ivec2 p = clamp(ivec2(uv * size), ivec2(0), size-1);
+     return p.x + p.y * size.x;
+ }
+ 
+diff --git a/shader/forward.frag b/shader/forward.frag
+index b80be71..c168290 100644
+--- a/shader/forward.frag
++++ b/shader/forward.frag
+@@ -162,6 +162,10 @@ void main()
+ {
+     vertex_data v = get_vertex_data();
+     sampled_material mat = sample_material(v);
++    // Discard before depth/G-buffer writes; surviving MASK fragments use
++    // binary alpha=1, including when alpha-to-coverage is enabled.
++    if((mat.flags & MATERIAL_FLAG_ALPHA_MASK) != 0 && mat.albedo.a == 0.0f)
++        discard;
+     vec3 view = normalize(v.pos - camera.pairs[control.base_camera_index + gl_ViewIndex].current.origin.xyz);
+     mat3 tbn = create_tangent_space(v.mapped_normal);
+     vec3 shading_view = -view * tbn;
+diff --git a/shader/material.glsl b/shader/material.glsl
+index 5ad6e3d..b3585d6 100644
+--- a/shader/material.glsl
++++ b/shader/material.glsl
+@@ -5,10 +5,12 @@
+ // If set object or its material will not have any temporal consistency and may
+ // require different handling in temporal algorithms.
+ #define MATERIAL_FLAG_TRANSIENT (1<<1)
++#define MATERIAL_FLAG_ALPHA_MASK (1<<2)
+ 
+ struct material
+ {
+     vec4 albedo_factor;
++    // xy: metallic/roughness, z: MASK cutoff, w: reserved. CPU stride stays 80.
+     vec4 metallic_roughness_factor;
+     vec4 emission_factor;
+     float transmittance;
+@@ -21,6 +23,19 @@ struct material
+     int emission_tex_id;
+ };
+ 
++bool material_is_alpha_mask(material mat)
++{
++    return (mat.flags & MATERIAL_FLAG_ALPHA_MASK) != 0;
++}
++
++// raw_alpha already includes the base-color factor and texture alpha.
++// Preserve legacy non-MASK behavior, including stochastic BLEND coverage.
++float material_coverage(material mat, float raw_alpha)
++{
++    return material_is_alpha_mask(mat) ?
++        (raw_alpha >= mat.metallic_roughness_factor.z ? 1.0f : 0.0f) : raw_alpha;
++}
++
+ struct sampled_material
+ {
+     vec4 albedo;
+diff --git a/shader/path_tracer.glsl b/shader/path_tracer.glsl
+index 5fbbce1..de3ce17 100644
+--- a/shader/path_tracer.glsl
++++ b/shader/path_tracer.glsl
+@@ -162,6 +162,9 @@ bool get_intersection_info(
+         {
+             vec2 uv = environment_world_direction_to_uv(view);
+             color.rgb *= texture(environment_map_tex, uv).rgb;
++#ifdef NEE_SAMPLE_ENVMAP
++            nee_pdf.envmap_pdf = sample_environment_map_pdf(uv);
++#endif
+         }
+ 
+         mat.emission = vec3(0);
+@@ -190,7 +193,6 @@ bool get_intersection_info(
+ 
+ #ifdef NEE_SAMPLE_ENVMAP
+         light += color.rgb;
+-        nee_pdf.envmap_pdf = scene_metadata.environment_proj >= 0 ? sample_environment_map_pdf(view) : 0.0f;
+ #else
+         mat.emission += color.rgb;
+ #endif
+@@ -253,6 +255,10 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
+             color *= texture(textures[nonuniformEXT(tl.emission_tex_id)], uv).rgb;
+         }
+ 
++        color *= triangle_light_mask_coverage(
++            tl, get_barycentric_coords(out_dir*out_length, A, B, C)
++        );
++
+         // Prevent shadow ray from intersecting with the target triangle
+         out_length -= control.min_ray_dist;
+ 
+@@ -265,6 +271,7 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
+     { // Sample envmap
+         vec3 color = sample_environment_map(rand_uint.xyz, out_dir, out_length, pdf);
+         pdf *= envmap_prob;
++        merge_infinite_light_sample(out_dir, -1, dir_prob, envmap_prob, color, pdf);
+         return color;
+     }
+ #endif
+@@ -279,6 +286,8 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
+         vec3 color;
+         sample_directional_light(dl, u.xy, out_dir, color, pdf);
+         pdf *= dir_prob / light_count;
++        if(pdf > 0.0f)
++            merge_infinite_light_sample(out_dir, light_index, dir_prob, envmap_prob, color, pdf);
+         return color;
+     }
+ #endif
+diff --git a/shader/restir_core.glsl b/shader/restir_core.glsl
+index dd71dc1..8ab435f 100644
+--- a/shader/restir_core.glsl
++++ b/shader/restir_core.glsl
+@@ -835,31 +835,20 @@ bool resolve_reconnection_vertex(
+         to.dist = TR_RESTIR.max_ray_dist;
+         to.normal = vec3(0);
+ 
++        // Only delta lights keep a discrete emitter identity. Finite lights
++        // use the shared MISS endpoint below.
++        uint light_index = rs.vertex.primitive_id & 0x7fffffffu;
++        if(light_index >= scene_metadata.directional_light_count)
++            return false;
++        directional_light dl = directional_lights.lights[light_index];
++        if(dl.dir_cutoff < 1.0f || dot(to.dir, -dl.dir) < 1.0f - 1e-6f)
++            return false;
+ #if defined(RESTIR_TEMPORAL) && !defined(ASSUME_UNCHANGED_RECONNECTION_RADIANCE)
+-        to.emission = vec3(0);
+-        for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
+-        {
+-            directional_light dl = directional_lights.lights[i];
+-            float direction_match = dot(to.dir, -dl.dir);
+-            if(dl.dir_cutoff >= 1.0f)
+-            {
+-                // A zero-angle directional light is a delta distribution.
+-                // Its NEE sample stores finite radiance (not a solid-angle
+-                // density), so evaluating it as a cone would divide by zero.
+-                float visible = step(1.0f - 1e-6f, direction_match);
+-                to.emission += visible * dl.color;
+-            }
+-            else
+-            {
+-                float visible = step(dl.dir_cutoff, direction_match);
+-                to.emission += visible * dl.color /
+-                    (2.0f * M_PI * (1.0f - dl.dir_cutoff));
+-            }
+-        }
++        to.emission = dl.color;
+ #else
+         to.emission = rs.vertex.radiance_estimate;
+ #endif
+-        to.nee_pdf = uintBitsToFloat(rs.vertex.primitive_id);
++        to.nee_pdf = dir_prob / scene_metadata.directional_light_count;
+     }
+ #ifndef SHADE_ALL_EXPLICIT_LIGHTS
+     else if(rs.vertex.instance_id == MISS_INSTANCE_ID)
+@@ -1143,14 +1132,15 @@ bool get_intersection_info(
+     else
+     { // Miss
+         vec4 color = scene_metadata.environment_factor;
++        info.envmap_pdf = 0.0f;
+         if(scene_metadata.environment_proj >= 0)
+         {
+             vec2 uv = environment_world_direction_to_uv(ray_direction);
+             color.rgb *= texture(environment_map_tex, uv).rgb;
++            info.envmap_pdf = sample_environment_map_pdf(uv);
+         }
+         info.light += color.rgb;
+ 
+-        info.envmap_pdf = scene_metadata.environment_proj >= 0 ? sample_environment_map_pdf(ray_direction) : 0.0f;
+         info.local_pdf = 0;
+ #ifndef SHADE_ALL_EXPLICIT_LIGHTS
+         for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
+@@ -1334,7 +1324,8 @@ light_sample sample_light(
+                 tl.pos[1] - tl.pos[0]
+             ));
+ 
+-            ls.color = r9g9b9e5_to_rgb(tl.emission_factor);
++            ls.color = r9g9b9e5_to_rgb(tl.emission_factor) *
++                triangle_light_mask_coverage(tl, bary);
+             valid_triangle =
+                 restir_finite_float(local_pdf) && local_pdf > 0.0f &&
+                 restir_finite_vec3(ls.dir) &&
+@@ -1396,10 +1387,22 @@ light_sample sample_light(
+ 
+         sample_directional_light(dl, u.zw, ls.dir, ls.color, local_pdf);
+         ls.instance_id = DIRECTIONAL_LIGHT_INSTANCE_ID;
+-        ls.primitive_id = floatBitsToUint(local_pdf * dir_prob);
++        // Delta samples preserve emitter identity; finite samples use MISS.
++        ls.primitive_id = 0x80000000u | uint(selected_index);
+         ls.hit_info = octahedral_pack(ls.dir) * 0.5f + 0.5f;
+ 
+         ls.pdf = dir_prob / scene_metadata.directional_light_count;
++        if(local_pdf > 0.0f)
++        {
++            ls.pdf *= local_pdf;
++            merge_infinite_light_sample(ls.dir, selected_index, dir_prob,
++                envmap_prob, ls.color, ls.pdf);
++            // A finite-light NEE endpoint now represents the full background,
++            // exactly like a BSDF miss, also when it is re-evaluated for reuse.
++            ls.instance_id = MISS_INSTANCE_ID;
++            ls.primitive_id = floatBitsToUint(ls.pdf);
++            local_pdf = 1.0f;
++        }
+     }
+     else if((u.x -= envmap_prob) < 0)
+     { // Envmap
+@@ -1413,6 +1416,14 @@ light_sample sample_light(
+         ls.dist = max_dist;
+ 
+         ls.pdf = envmap_prob;
++        if(scene_metadata.directional_light_count > 0u)
++        {
++            ls.pdf *= local_pdf;
++            merge_infinite_light_sample(ls.dir, -1, dir_prob, envmap_prob, ls.color, ls.pdf);
++            ls.instance_id = MISS_INSTANCE_ID;
++            ls.primitive_id = floatBitsToUint(ls.pdf);
++            local_pdf = 1.0f;
++        }
+     }
+ 
+     ls.infinitesimal = local_pdf <= 0;
+diff --git a/shader/restir_di.glsl b/shader/restir_di.glsl
+index 69aee2f..5d527b1 100644
+--- a/shader/restir_di.glsl
++++ b/shader/restir_di.glsl
+@@ -194,7 +194,8 @@ vec3 light_contribution(
+         dist2 = dot(pos, pos);
+         normal = normalize(cross(tl.pos[2]-tl.pos[0], tl.pos[1]-tl.pos[0]));
+ 
+-        vec3 color = r9g9b9e5_to_rgb(tl.emission_factor);
++        vec3 color = r9g9b9e5_to_rgb(tl.emission_factor) *
++            triangle_light_mask_coverage(tl, b);
+ 
+         if(abs(dot(dir, normal)) < 0.001)
+             color = vec3(0);
+@@ -333,7 +334,7 @@ void sample_canonical(
+             int i = int(ip.x + ip.y * size.x);
+             alias_table_entry at = environment_map_alias_table.entries[i];
+             light_pdf = at.pdf;
+-            if(random.z > at.probability)
++            if(random.z >= at.probability)
+             {
+                 i = int(at.alias_id);
+                 light_pdf = at.alias_pdf;
+@@ -342,6 +343,7 @@ void sample_canonical(
+             ivec2 p = ivec2(i % size.x, i / size.x);
+             vec2 off = ldexp(vec2(uvec2(random.xy*pixel_count)), ivec2(-32));
+             light_data = (vec2(p) + off)/vec2(size);
++            light_pdf = environment_alias_pdf(light_pdf, light_data);
+         }
+         else
+         {
+diff --git a/shader/restir_spatial_gather.comp b/shader/restir_spatial_gather.comp
+index 7b03e15..3e64e5a 100644
+--- a/shader/restir_spatial_gather.comp
++++ b/shader/restir_spatial_gather.comp
+@@ -41,6 +41,22 @@ layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+ 
+ #include "restir_core.glsl"
+ 
++#ifdef ACCUMULATE_OUTPUT
++layout(binding = 23, rgba32f) uniform image2DArray accumulation_history;
++
++vec4 accumulate_output(ivec2 p, int layer, vec4 value)
++{
++    ivec3 location = ivec3(p, layer);
++    if(pc.accumulated_samples != 0u)
++        value = mix(imageLoad(accumulation_history, location), value,
++            1.0f / float(pc.accumulated_samples + 1u));
++    imageStore(accumulation_history, location, value);
++    return value;
++}
++#else
++#define accumulate_output(p, layer, value) value
++#endif
++
+ void finish_output_color(ivec2 p, reservoir r, vec4 out_value, sum_contribution sc)
+ {
+     write_reservoir(r, p, pc.display_size);
+@@ -50,13 +66,13 @@ void finish_output_color(ivec2 p, reservoir r, vec4 out_value, sum_contribution
+     {
+ #ifdef DEMODULATE_OUTPUT
+         vec2 ray_lengths = imageLoad(out_reflection, p).rg;
+-        imageStore(out_diffuse, p, vec4(sc.diffuse, ray_lengths.r));
+-        imageStore(out_reflection, p, vec4(sc.reflection, ray_lengths.g));
++        imageStore(out_diffuse, p, accumulate_output(p, 0, vec4(sc.diffuse, ray_lengths.r)));
++        imageStore(out_reflection, p, accumulate_output(p, 1, vec4(sc.reflection, ray_lengths.g)));
+ #elif defined(SHADE_ALL_EXPLICIT_LIGHTS)
+         vec4 value = imageLoad(out_reflection, p);
+-        imageStore(out_reflection, p, vec4(value.rgb + sc.diffuse, 1.0f));
++        imageStore(out_reflection, p, accumulate_output(p, 0, vec4(value.rgb + sc.diffuse, 1.0f)));
+ #else
+-        imageStore(out_reflection, p, vec4(sc.diffuse, 1.0f));
++        imageStore(out_reflection, p, accumulate_output(p, 0, vec4(sc.diffuse, 1.0f)));
+ #endif
+         // Preserve the contribution associated with the selected native
+         // reservoir sample. Later native-style gather passes must reuse this
+@@ -98,11 +114,18 @@ void main()
+         // this pixel.
+         write_reservoir(r, p, pc.display_size);
+ #ifdef DEMODULATE_OUTPUT
+-        imageStore(out_diffuse, p, vec4(canonical_domain.mat.emission, 0.0f));
+-        imageStore(out_reflection, p, vec4(0));
++        imageStore(out_diffuse, p, pc.update_sample_color != 0 ?
++            vec4(canonical_domain.mat.emission, 0.0f) :
++            accumulate_output(p, 0, vec4(canonical_domain.mat.emission, 0.0f)));
++        imageStore(out_reflection, p, pc.update_sample_color != 0 ?
++            vec4(0) : accumulate_output(p, 1, vec4(0)));
+ #endif
+ #ifndef DEMODULATE_OUTPUT
+         imageStore(out_diffuse, p, vec4(0));
++#ifdef ACCUMULATE_OUTPUT
++        if(pc.update_sample_color == 0)
++            imageStore(out_reflection, p, accumulate_output(p, 0, imageLoad(out_reflection, p)));
++#endif
+ #endif
+         return;
+     }
+diff --git a/shader/rt.glsl b/shader/rt.glsl
+index da57c3c..4012cbb 100644
+--- a/shader/rt.glsl
++++ b/shader/rt.glsl
+@@ -170,7 +170,7 @@ bool is_material_skippable(int instance_id, vec2 uv, float alpha_cutoff)
+     if(mat.albedo_tex_id >= 0)
+         albedo *= texture(textures[nonuniformEXT(mat.albedo_tex_id)], uv);
+ 
+-    return (albedo.a <= alpha_cutoff);
++    return (material_coverage(mat, albedo.a) <= alpha_cutoff);
+ }
+ 
+ // Ray-query and any-hit candidate traversal order is implementation-defined.
+@@ -326,6 +326,7 @@ vec3 sample_environment_map(
+         ivec2 p = ivec2(i % size.x, i / size.x);
+         vec2 off = vec2(uvec2(rand.xy*pixel_count)) * INV_UINT32_MAX;
+         vec2 uv = (vec2(p) + off)/vec2(size);
++        pdf = environment_alias_pdf(pdf, uv);
+ 
+         shadow_ray_direction = environment_uv_to_world_direction(uv);
+ 
+@@ -340,17 +341,53 @@ vec3 sample_environment_map(
+     return color;
+ }
+ 
+-float sample_environment_map_pdf(vec3 dir)
++// Call only for a texture-backed environment, reusing its radiance lookup UV.
++float sample_environment_map_pdf(vec2 uv)
+ {
+-    if(scene_metadata.environment_proj >= 0)
++    uvec2 size = textureSize(environment_map_tex, 0).xy;
++    ivec2 p = clamp(ivec2(uv * vec2(size)), ivec2(0), ivec2(size)-1);
++    uint i = uint(p.x) + uint(p.y) * size.x;
++    alias_table_entry at = environment_map_alias_table.entries[i];
++    return environment_alias_pdf(at.pdf, uv);
++}
++
++// Continuous infinite emitters share the same path endpoint. NEE must return
++// the same summed radiance and mixture density as a BSDF miss. Reuse the
++// selected emitter's evaluation (in particular its environment texture fetch).
++// Delta lights are separate discrete endpoints and never enter this mixture.
++void merge_infinite_light_sample(
++    vec3 dir, int selected_directional, float dir_prob, float envmap_prob,
++    inout vec3 color, inout float pdf
++){
++#ifndef SHADE_ALL_EXPLICIT_LIGHTS
++    uint count = scene_metadata.directional_light_count;
++    if(count > (selected_directional >= 0 ? 1u : 0u))
+     {
+-        uvec2 size = textureSize(environment_map_tex, 0).xy;
+-        const uint pixel_count = size.x * size.y;
+-        uint i = environment_world_direction_to_pixel_id(dir, ivec2(size));
+-        alias_table_entry at = environment_map_alias_table.entries[i];
+-        return at.pdf;
++        float selection_pdf = dir_prob / float(count);
++        for(uint i = 0u; i < count; ++i)
++        {
++            if(int(i) == selected_directional) continue;
++            directional_light dl = directional_lights.lights[i];
++            if(dl.dir_cutoff >= 1.0f || dot(dir, -dl.dir) < dl.dir_cutoff)
++                continue;
++            float local_pdf = sample_directional_light_pdf(dl);
++            color += dl.color * local_pdf;
++            pdf += local_pdf * selection_pdf;
++        }
++    }
++#endif
++    if(selected_directional >= 0)
++    {
++        vec3 environment = scene_metadata.environment_factor.rgb;
++        if(scene_metadata.environment_proj >= 0)
++        {
++            vec2 uv = environment_world_direction_to_uv(dir);
++            environment *= texture(environment_map_tex, uv).rgb;
++            if(envmap_prob > 0.0f)
++                pdf += envmap_prob * sample_environment_map_pdf(uv);
++        }
++        color += environment;
+     }
+-    else return 1.0f / (4.0f * M_PI);
+ }
+ 
+ void get_nee_sampling_probabilities(out float point, out float triangle, out float directional, out float envmap)
+diff --git a/shader/rt_common.glsl b/shader/rt_common.glsl
+index b492838..8bbebbb 100644
+--- a/shader/rt_common.glsl
++++ b/shader/rt_common.glsl
+@@ -28,7 +28,7 @@ float get_mesh_hit_coverage(uint instance_id, uint primitive_index, vec2 barycen
+     float alpha = mat.albedo_factor.a;
+     if(mat.albedo_tex_id >= 0)
+         alpha *= texture(textures[nonuniformEXT(mat.albedo_tex_id)], uv).a;
+-    return alpha;
++    return material_coverage(mat, alpha);
+ }
+ 
+ // Adapted from
+diff --git a/shader/rt_common_shadow.rahit b/shader/rt_common_shadow.rahit
+index b4a50e8..6736dce 100644
+--- a/shader/rt_common_shadow.rahit
++++ b/shader/rt_common_shadow.rahit
+@@ -25,7 +25,7 @@ void main()
+     if(mat.albedo_tex_id >= 0)
+         alpha *= texture(textures[nonuniformEXT(mat.albedo_tex_id)], uv).a;
+ 
+-    shadow_visibility *= 1.0f-alpha;
++    shadow_visibility *= 1.0f-material_coverage(mat, alpha);
+     if(shadow_visibility == 0.0f) terminateRayEXT;
+     else ignoreIntersectionEXT;
+ }
+diff --git a/shader/scene.glsl b/shader/scene.glsl
+index 8dafd0f..7034bdb 100644
+--- a/shader/scene.glsl
++++ b/shader/scene.glsl
+@@ -84,6 +84,30 @@ layout(binding = 5, set = SCENE_SET) buffer index_buffer
+ 
+ layout(binding = 6, set = SCENE_SET) uniform sampler2D textures[];
+ 
++// Explicit light sampling stops its visibility ray before the emitter, so
++// any-hit cannot reject a MASK hole at the sampled endpoint. Apply the same
++// coverage here. Non-MASK emission sampling keeps its legacy behavior.
++float triangle_light_mask_coverage(tri_light light, vec3 bary)
++{
++    material mat = instances.o[light.instance_id].mat;
++    if(!material_is_alpha_mask(mat)) return 1.0f;
++    float alpha = mat.albedo_factor.a;
++    if(mat.albedo_tex_id >= 0)
++    {
++        // Use full-precision mesh UVs, not the light's half-packed emission
++        // UVs, so a cutoff edge agrees with ray traversal.
++        uint i0 = indices[nonuniformEXT(light.instance_id)].i[3*light.primitive_id];
++        uint i1 = indices[nonuniformEXT(light.instance_id)].i[3*light.primitive_id+1];
++        uint i2 = indices[nonuniformEXT(light.instance_id)].i[3*light.primitive_id+2];
++        vec2 uv = bary.x * vertices[nonuniformEXT(light.instance_id)].v[i0].uv +
++            bary.y * vertices[nonuniformEXT(light.instance_id)].v[i1].uv +
++            bary.z * vertices[nonuniformEXT(light.instance_id)].v[i2].uv;
++        // Match the implicit base-LOD alpha test in ray traversal.
++        alpha *= textureLod(textures[nonuniformEXT(mat.albedo_tex_id)], uv, 0.0f).a;
++    }
++    return material_coverage(mat, alpha);
++}
++
+ #ifdef USE_EXPLICIT_GRADIENTS
+ sampled_material sample_material(material mat, inout vertex_data v, vec2 duvdx, vec2 duvdy)
+ #define sample_texture(index, uv) \
+@@ -102,6 +126,8 @@ sampled_material sample_material(material mat, inout vertex_data v)
+         res.albedo *= tex_col;
+     }
+ 
++    res.albedo.a = material_coverage(mat, res.albedo.a);
++
+     vec2 mr = mat.metallic_roughness_factor.xy;
+     if(mat.metallic_roughness_tex_id >= 0)
+         mr *= sample_texture(mat.metallic_roughness_tex_id, v.uv).bg;
+@@ -189,6 +215,13 @@ vec2 environment_world_direction_to_uv(vec3 direction)
+     return environment_local_direction_to_uv(local_dir,scene_metadata.environment_proj);
+ }
+ 
++float environment_alias_pdf(float table_pdf, vec2 uv)
++{
++    // UV-to-solid-angle Jacobian. Equal-area tables already store dP/dw.
++    return scene_metadata.environment_proj == 0 ?
++        table_pdf / max(sin(M_PI * uv.y), 1e-7f) : table_pdf;
++}
++
+ int environment_world_direction_to_pixel_id(vec3 direction,ivec2 size)
+ {
+     vec3 local_dir=normalize(mat3(scene_metadata.world_to_environment)*direction);
+diff --git a/shader/shadow_map.frag b/shader/shadow_map.frag
+index 60aa151..e8cb6cd 100644
+--- a/shader/shadow_map.frag
++++ b/shader/shadow_map.frag
+@@ -10,12 +10,14 @@ layout(location = 0) in vec2 in_uv;
+ void main()
+ {
+     instance o = instances.o[control.instance_id];
+-    if(control.alpha_clip < 1.0f)
++    bool alpha_mask = material_is_alpha_mask(o.mat);
++    if(alpha_mask || control.alpha_clip < 1.0f)
+     {
+         float alpha = o.mat.albedo_factor.a;
+         if(o.mat.albedo_tex_id >= 0)
+             alpha *= texture(textures[nonuniformEXT(o.mat.albedo_tex_id)], in_uv).a;
+-        if(alpha < control.alpha_clip)
++        if(alpha_mask ? material_coverage(o.mat, alpha) == 0.0f :
++            alpha < control.alpha_clip)
+             discard;
+     }
+ }
+diff --git a/shader/sobol_z_sampler.glsl b/shader/sobol_z_sampler.glsl
+index 0f32a50..fdced21 100644
+--- a/shader/sobol_z_sampler.glsl
++++ b/shader/sobol_z_sampler.glsl
+@@ -29,11 +29,14 @@ sobol_z_sampler init_sobol_z_sampler(uvec4 coord)
+     // The seed for the Owen scrambling is that because the morton curve is
+     // limited to 1024 in depth (= in paths sampled). So, every 1024 samples,
+     // we scramble differently.
+-    ssampler.sobol_index = owen_scramble_8d(morton_3d(coord.xyw), coord.w>>10u);
++    // coord.z includes the viewport and hashed user seed. Keep it out of
++    // the Morton index so sample stratification and seed-zero view 0 stay
++    // unchanged, but give each stream its own scrambling permutation.
++    ssampler.sobol_index = owen_scramble_8d(morton_3d(coord.xyw), (coord.w>>10u) ^ coord.z);
+ #else
+     // Better blue noise, worse accumulation
+     // The path index is used to scramble differently.
+-    ssampler.sobol_index = owen_scramble_4d(morton_2d(coord.xy), coord.w);
++    ssampler.sobol_index = owen_scramble_4d(morton_2d(coord.xy), coord.w ^ coord.z);
+ #endif
+     return ssampler;
+ }
+diff --git a/shader/stereo_restir_temporal.comp b/shader/stereo_restir_temporal.comp
+index a1aec32..5e01d55 100644
+--- a/shader/stereo_restir_temporal.comp
++++ b/shader/stereo_restir_temporal.comp
+@@ -213,10 +213,8 @@ vec2 temporal_reuse(inout uvec4 seed, ivec2 p, inout reservoir r, domain cur_dom
+             imageStore(out_color, p, output_color_function(primary_bsdf, value));
+         }
+ 
+-        // A failed shift still contributes its packed proposal multiplicity;
+-        // the one-time sum of two 15-bit values is finite and at most 65534.
+-        if(!valid_shift)
+-            r.confidence += prev_pixel.confidence;
++        // update_reservoir already counts the proposal confidence, including
++        // zero-weight/failed shifts; do not add it a second time.
+     }
+ 
+     // Update UCW
+diff --git a/shader/stereo_restir_v2_core.glsl b/shader/stereo_restir_v2_core.glsl
+index 7d8ab75..cf630bf 100644
+--- a/shader/stereo_restir_v2_core.glsl
++++ b/shader/stereo_restir_v2_core.glsl
+@@ -704,18 +704,20 @@ bool resolve_reconnection_vertex(
+         to.dist = TR_RESTIR.max_ray_dist;
+         to.normal = vec3(0);
+ 
++        // Only delta lights keep a discrete emitter identity. Finite lights
++        // use the shared MISS endpoint below.
++        uint light_index = rs.vertex.primitive_id & 0x7fffffffu;
++        if(light_index >= scene_metadata.directional_light_count)
++            return false;
++        directional_light dl = directional_lights.lights[light_index];
++        if(dl.dir_cutoff < 1.0f || dot(to.dir, -dl.dir) < 1.0f - 1e-6f)
++            return false;
+ #if defined(RESTIR_TEMPORAL) && !defined(ASSUME_UNCHANGED_RECONNECTION_RADIANCE)
+-        to.emission = vec3(0);
+-        for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
+-        {
+-            directional_light dl = directional_lights.lights[i];
+-            float visible = step(dl.dir_cutoff, dot(to.dir, -dl.dir));
+-            to.emission += visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
+-        }
++        to.emission = dl.color;
+ #else
+         to.emission = rs.vertex.radiance_estimate;
+ #endif
+-        to.nee_pdf = uintBitsToFloat(rs.vertex.primitive_id);
++        to.nee_pdf = dir_prob / scene_metadata.directional_light_count;
+     }
+ #ifndef SHADE_ALL_EXPLICIT_LIGHTS
+     else if(rs.vertex.instance_id == MISS_INSTANCE_ID)
+@@ -735,6 +737,8 @@ bool resolve_reconnection_vertex(
+         for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
+         {
+             directional_light dl = directional_lights.lights[i];
++            if(dl.dir_cutoff >= 1.0f)
++                continue;
+             float visible = step(dl.dir_cutoff, dot(to.dir, -dl.dir));
+             to.emission += visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
+         }
+@@ -986,14 +990,15 @@ bool get_intersection_info(
+     else
+     { // Miss
+         vec4 color = scene_metadata.environment_factor;
++        info.envmap_pdf = 0.0f;
+         if(scene_metadata.environment_proj >= 0)
+         {
+             vec2 uv = environment_world_direction_to_uv(ray_direction);
+             color.rgb *= texture(environment_map_tex, uv).rgb;
++            info.envmap_pdf = sample_environment_map_pdf(uv);
+         }
+         info.light += color.rgb;
+ 
+-        info.envmap_pdf = scene_metadata.environment_proj >= 0 ? sample_environment_map_pdf(ray_direction) : 0.0f;
+         info.local_pdf = 0;
+ #ifndef SHADE_ALL_EXPLICIT_LIGHTS
+         for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
+@@ -1161,7 +1166,8 @@ light_sample sample_light(
+             tl.pos[1] - tl.pos[0]
+         ));
+ 
+-        ls.color = r9g9b9e5_to_rgb(tl.emission_factor);
++        ls.color = r9g9b9e5_to_rgb(tl.emission_factor) *
++            triangle_light_mask_coverage(tl, bary);
+         if(tl.emission_tex_id >= 0)
+         { // Textured emissive triangle, so read texture.
+             vec2 uvs[3] = {
+@@ -1207,10 +1213,22 @@ light_sample sample_light(
+ 
+         sample_directional_light(dl, u.zw, ls.dir, ls.color, local_pdf);
+         ls.instance_id = DIRECTIONAL_LIGHT_INSTANCE_ID;
+-        ls.primitive_id = floatBitsToUint(local_pdf * dir_prob);
++        // Delta samples preserve emitter identity; finite samples use MISS.
++        ls.primitive_id = 0x80000000u | uint(selected_index);
+         ls.hit_info = octahedral_pack(ls.dir) * 0.5f + 0.5f;
+ 
+         ls.pdf = dir_prob / scene_metadata.directional_light_count;
++        if(local_pdf > 0.0f)
++        {
++            ls.pdf *= local_pdf;
++            merge_infinite_light_sample(ls.dir, selected_index, dir_prob,
++                envmap_prob, ls.color, ls.pdf);
++            // A finite-light NEE endpoint now represents the full background,
++            // exactly like a BSDF miss, also when it is re-evaluated for reuse.
++            ls.instance_id = MISS_INSTANCE_ID;
++            ls.primitive_id = floatBitsToUint(ls.pdf);
++            local_pdf = 1.0f;
++        }
+     }
+     else if((u.x -= envmap_prob) < 0)
+     { // Envmap
+@@ -1224,6 +1242,14 @@ light_sample sample_light(
+         ls.dist = max_dist;
+ 
+         ls.pdf = envmap_prob;
++        if(scene_metadata.directional_light_count > 0u)
++        {
++            ls.pdf *= local_pdf;
++            merge_infinite_light_sample(ls.dir, -1, dir_prob, envmap_prob, ls.color, ls.pdf);
++            ls.instance_id = MISS_INSTANCE_ID;
++            ls.primitive_id = floatBitsToUint(ls.pdf);
++            local_pdf = 1.0f;
++        }
+     }
+ 
+     ls.infinitesimal = local_pdf <= 0;
+diff --git a/src/environment_map.cc b/src/environment_map.cc
+index 89087bf..cea51c1 100644
+--- a/src/environment_map.cc
++++ b/src/environment_map.cc
+@@ -191,12 +191,12 @@ void environment_map::generate_alias_table()
+         }
+         else
+         {
+-            float sin_theta_i = sin((i/size.x+0.5f) / float(size.y) * M_PI);
+-            float sin_theta_j = sin((j/size.x+0.5f) / float(size.y) * M_PI);
++            // The shader samples uniformly in UV within the chosen texel.
++            // Apply 1/sin(theta) at the actual direction, not the texel center.
+             alias_table[i].pdf = normalized_importance[i] /
+-                (2.0f * M_PI * M_PI * sin_theta_i);
++                (2.0f * M_PI * M_PI);
+             alias_table[i].alias_pdf = normalized_importance[j] /
+-                (2.0f * M_PI * M_PI * sin_theta_j);
++                (2.0f * M_PI * M_PI);
+         }
+     }
+ 
+diff --git a/src/gbuffer_copy_stage.cc b/src/gbuffer_copy_stage.cc
+index a9c1fc1..dc7e21d 100644
+--- a/src/gbuffer_copy_stage.cc
++++ b/src/gbuffer_copy_stage.cc
+@@ -12,27 +12,47 @@ gbuffer_copy_stage::gbuffer_copy_stage(
+     int force_output_layer
+ ): single_device_stage(dev), copy_timer(dev, "copy gbuffer")
+ {
++    // All attachments are independent. Batch their transitions so cache
++    // dependencies are established once before and once after the copies.
++    std::vector<vk::ImageMemoryBarrier> before, after;
++    vk::PipelineStageFlags before_src{}, before_dst{}, after_src{}, after_dst{};
++    auto add_transition = [&](render_target& target, vk::ImageLayout src,
++        vk::ImageLayout dst, int layer, auto& barriers, auto& src_stages,
++        auto& dst_stages)
++    {
++        if(src == dst) return;
++        vk::ImageMemoryBarrier barrier{
++            {}, {}, src, dst, VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED,
++            target.image, {deduce_aspect_mask(target.format), 0, 1,
++                layer >= 0 ? uint32_t(layer) : target.base_layer,
++                layer >= 0 ? 1u : target.layer_count}
++        };
++        vk::PipelineStageFlags src_stage, dst_stage;
++        deduce_layout_access_stage(src, barrier.srcAccessMask, src_stage);
++        deduce_layout_access_stage(dst, barrier.dstAccessMask, dst_stage);
++        src_stages |= src_stage;
++        dst_stages |= dst_stage;
++        barriers.push_back(barrier);
++    };
++    in.visit([&](render_target& target){
++        add_transition(target, target.layout, vk::ImageLayout::eTransferSrcOptimal,
++            force_input_layer, before, before_src, before_dst);
++        add_transition(target, vk::ImageLayout::eTransferSrcOptimal, vk::ImageLayout::eGeneral,
++            force_input_layer, after, after_src, after_dst);
++    });
++    out.visit([&](render_target& target){
++        add_transition(target, vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal,
++            force_output_layer, before, before_src, before_dst);
++        add_transition(target, vk::ImageLayout::eTransferDstOptimal, vk::ImageLayout::eGeneral,
++            force_output_layer, after, after_src, after_dst);
++    });
+     for(size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
+     {
+         vk::CommandBuffer cb = begin_compute();
+         copy_timer.begin(cb, dev.id, i);
+ 
+-        in.visit([&](render_target& target){
+-            transition_image_layout(
+-                cb, target.image, target.format, target.layout, vk::ImageLayout::eTransferSrcOptimal, 0, 1,
+-                force_input_layer >= 0 ? force_input_layer : target.base_layer,
+-                force_input_layer >= 0 ? 1 : target.layer_count,
+-                true, true
+-            );
+-        });
+-        out.visit([&](render_target& target){
+-            transition_image_layout(
+-                cb, target.image, target.format, vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal, 0, 1,
+-                force_output_layer >= 0 ? force_output_layer : target.base_layer,
+-                force_output_layer >= 0 ? 1 : target.layer_count,
+-                true, true
+-            );
+-        });
++        if(!before.empty())
++            cb.pipelineBarrier(before_src, before_dst, {}, {}, {}, before);
+ 
+         for(size_t j = 0; j < MAX_GBUFFER_ENTRIES; ++j)
+         {
+@@ -59,22 +79,8 @@ gbuffer_copy_stage::gbuffer_copy_stage(
+             );
+         }
+ 
+-        in.visit([&](render_target& target){
+-            transition_image_layout(
+-                cb, target.image, target.format, vk::ImageLayout::eTransferSrcOptimal, vk::ImageLayout::eGeneral, 0, 1,
+-                force_input_layer >= 0 ? force_input_layer : target.base_layer,
+-                force_input_layer >= 0 ? 1 : target.layer_count,
+-                true, true
+-            );
+-        });
+-        out.visit([&](render_target& target){
+-            transition_image_layout(
+-                cb, target.image, target.format, vk::ImageLayout::eTransferDstOptimal, vk::ImageLayout::eGeneral, 0, 1,
+-                force_output_layer >= 0 ? force_output_layer : target.base_layer,
+-                force_output_layer >= 0 ? 1 : target.layer_count,
+-                true, true
+-            );
+-        });
++        if(!after.empty())
++            cb.pipelineBarrier(after_src, after_dst, {}, {}, {}, after);
+ 
+         copy_timer.end(cb, dev.id, i);
+         end_compute(cb, i);
+diff --git a/src/gltf.cc b/src/gltf.cc
+index caceb96..2fe3d1e 100644
+--- a/src/gltf.cc
++++ b/src/gltf.cc
+@@ -327,6 +327,8 @@ material create_material(
+ ){
+     material m;
+     m.albedo_factor = vector_to_vec4(mat.pbrMetallicRoughness.baseColorFactor);
++    m.alpha_mask = mat.alphaMode == "MASK";
++    m.alpha_cutoff = float(mat.alphaCutoff);
+ 
+     m.albedo_tex.first =
+         get_texture(model, md, mat.pbrMetallicRoughness.baseColorTexture.index);
+diff --git a/src/headless.cc b/src/headless.cc
+index d096ec2..7dc060c 100644
+--- a/src/headless.cc
++++ b/src/headless.cc
+@@ -84,7 +84,9 @@ headless::headless(const options& opt)
+     // Create the directory if it doesn't exist
+     std::filesystem::path output_dir(opt.output_prefix);
+     output_dir.remove_filename();
+-    if(!std::filesystem::exists(output_dir))
++    // A filename-only prefix writes to the current directory; it has no
++    // parent directory to create (create_directories("") throws).
++    if(!output_dir.empty() && !std::filesystem::exists(output_dir))
+         std::filesystem::create_directories(output_dir);
+ 
+     if(opt.viewer) init_sdl();
+diff --git a/src/material.cc b/src/material.cc
+index b40fc8e..fb09102 100644
+--- a/src/material.cc
++++ b/src/material.cc
+@@ -6,7 +6,8 @@ namespace tr
+ 
+ bool material::potentially_transparent() const
+ {
+-    return transmittance > 0.0f || albedo_factor.a < 1.0f ||
++    // MASK must reach any-hit even with alpha=1 (cutoff may exceed 1).
++    return alpha_mask || transmittance > 0.0f || albedo_factor.a < 1.0f ||
+         (albedo_tex.first && albedo_tex.first->potentially_transparent());
+ }
+ 
+diff --git a/src/material.hh b/src/material.hh
+index 6107077..6bc4512 100644
+--- a/src/material.hh
++++ b/src/material.hh
+@@ -14,6 +14,11 @@ struct material
+     vec4 albedo_factor = vec4(1);
+     combined_tex_sampler albedo_tex = combined_tex_sampler(nullptr, nullptr);
+ 
++    // glTF MASK coverage is a deterministic cutout, not stochastic blending.
++    // Non-MASK materials retain the legacy coverage behavior.
++    bool alpha_mask = false;
++    float alpha_cutoff = 0.5f;
++
+     float metallic_factor = 0.0f;
+     float roughness_factor = 1.0f;
+     combined_tex_sampler metallic_roughness_tex =
+diff --git a/src/options.cc b/src/options.cc
+index f4c660b..46b2e0b 100644
+--- a/src/options.cc
++++ b/src/options.cc
+@@ -349,6 +349,8 @@ void parse_command_line_options(char** argv, options& opt)
+ #define TR_SETINT_OPT(name, description) \
+                 ELSEIF(prefix(arg, DASHIFY(name)+"=")) \
+                 {\
++                    /* Explicit CLI values override preset/config defaults. */\
++                    opt.name.clear();\
+                     while(true) \
+                     {\
+                         opt.name.insert(parse_int(DASHIFY(name), arg, INT_MIN, INT_MAX, ','));\
+diff --git a/src/raster_pipeline.cc b/src/raster_pipeline.cc
+index bbac511..5b39cd1 100644
+--- a/src/raster_pipeline.cc
++++ b/src/raster_pipeline.cc
+@@ -124,9 +124,15 @@ void raster_pipeline::init_render_pass()
+ 
+     vk::SubpassDependency subpass_dep(
+         VK_SUBPASS_EXTERNAL, 0,
+-        vk::PipelineStageFlagBits::eColorAttachmentOutput,
+-        vk::PipelineStageFlagBits::eColorAttachmentOutput,
+-        {}, vk::AccessFlagBits::eColorAttachmentWrite
++        vk::PipelineStageFlagBits::eColorAttachmentOutput |
++            vk::PipelineStageFlagBits::eEarlyFragmentTests |
++            vk::PipelineStageFlagBits::eLateFragmentTests,
++        vk::PipelineStageFlagBits::eColorAttachmentOutput |
++            vk::PipelineStageFlagBits::eEarlyFragmentTests |
++            vk::PipelineStageFlagBits::eLateFragmentTests,
++        {}, vk::AccessFlagBits::eColorAttachmentWrite |
++            vk::AccessFlagBits::eDepthStencilAttachmentRead |
++            vk::AccessFlagBits::eDepthStencilAttachmentWrite
+     );
+ 
+     vk::RenderPassCreateInfo render_pass_info(
+diff --git a/src/restir_renderer.cc b/src/restir_renderer.cc
+index 3cb8aa0..d46d3e7 100644
+--- a/src/restir_renderer.cc
++++ b/src/restir_renderer.cc
+@@ -518,11 +518,13 @@ void restir_renderer::render()
+ 
+ void restir_renderer::reset_accumulation(bool reset_sample_counter)
+ {
++    // A camera move resets the average even when the RNG stream is retained.
++    for(auto& pv: per_view)
++        pv.restir->reset_accumulation(reset_sample_counter);
+     if(reset_sample_counter)
+     {
+         for(auto& pv: per_view)
+         {
+-            pv.restir->reset_accumulation();
+ #ifdef TAURAY_ENABLE_NRD
+             if(pv.nrd) pv.nrd->reset_accumulation();
+ #endif
+diff --git a/src/restir_stage.cc b/src/restir_stage.cc
+index b9ba97f..40c9239 100644
+--- a/src/restir_stage.cc
++++ b/src/restir_stage.cc
+@@ -258,6 +258,15 @@ restir_stage::restir_stage(
+     assert(this->opt.demodulated_output || (c.emission && p.emission));
+ 
+     uvec2 size = current_buffers.color.size;
++    if(opt.accumulate)
++    {
++        accumulation_history.emplace(
++            dev, size, opt.demodulated_output ? 2 : 1,
++            vk::Format::eR32G32B32A32Sfloat, 0, nullptr,
++            vk::ImageTiling::eOptimal, vk::ImageUsageFlagBits::eStorage,
++            vk::ImageLayout::eGeneral, vk::SampleCountFlagBits::e1
++        );
++    }
+     for(std::optional<texture>& sample_color: cached_sample_color)
+     {
+         sample_color.emplace(
+@@ -339,6 +348,7 @@ restir_stage::restir_stage(
+     defines["RAY_MASK"] = std::to_string(ray_mask);
+     defines["MAX_BOUNCES"] = std::to_string(opt.max_bounces);
+     defines["CANONICAL_SAMPLES"] = std::to_string(opt.canonical_samples);
++    if(opt.accumulate) defines["ACCUMULATE_OUTPUT"];
+     defines["TEMPORAL_REUSE_ATTEMPTS"] = std::to_string(opt.temporal_reuse_search_attempts);
+     defines["MAX_SPATIAL_SAMPLES"] = std::to_string(opt.spatial_samples);
+     if(opt.spatial_samples > 0)
+@@ -529,10 +539,10 @@ restir_stage::restir_stage(
+     c.screen_motion.layout = vk::ImageLayout::eGeneral;
+ }
+ 
+-void restir_stage::reset_accumulation()
++void restir_stage::reset_accumulation(bool reset_history)
+ {
+     accumulated_samples = 0;
+-    valid_history_frame = UINT64_MAX;
++    if(reset_history) valid_history_frame = UINT64_MAX;
+ }
+ 
+ restir_stage::native_reservoir_view
+@@ -784,6 +794,11 @@ void restir_stage::update(uint32_t frame_index)
+         ); \
+     }
+ 
++    if(accumulation_history)
++        image_barrier(cmd, accumulation_history,
++            vk::AccessFlagBits::eShaderWrite,
++            vk::AccessFlagBits::eShaderRead|vk::AccessFlagBits::eShaderWrite);
++
+     // The two reservoir sets and the native sample-color cache are shared by
+     // every frame-in-flight. Establish a memory dependency from all accesses
+     // in the previous frame before canonical starts reading or overwriting
+@@ -990,7 +1005,7 @@ void restir_stage::record_canonical_pass(vk::CommandBuffer cmd, uint32_t frame_i
+     reservoir_data_parity = 1-reservoir_data_parity;
+ }
+ 
+-void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool /*final_pass*/, int pass_index)
++void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool final_pass, int pass_index)
+ {
+     restir_config config = get_restir_config(opt, current_buffers, *scene_data);
+     reservoir_textures& in_reservoir_data = reservoir_data[reservoir_data_parity];
+@@ -1056,6 +1071,8 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
+ 
+     gather_timer.begin(cmd, dev->id, frame_index);
+     {
++        if(accumulation_history)
++            spatial_gather_set.set_image_array("accumulation_history", *accumulation_history);
+         if(opt.spatial_samples > 0)
+         {
+             spatial_gather_set.set_image("spatial_selection", *selection_data);
+@@ -1115,6 +1132,9 @@ void restir_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_ind
+ 
+     reservoir_data_parity = 1-reservoir_data_parity;
+ 
++    // Later passes still sample these attachments in read-only layout.
++    if(!final_pass) return;
++
+ #undef X
+ 
+ #define X(name) \
+diff --git a/src/restir_stage.hh b/src/restir_stage.hh
+index b37ec03..c7c5f49 100644
+--- a/src/restir_stage.hh
++++ b/src/restir_stage.hh
+@@ -135,10 +135,8 @@ public:
+         //   than RECONNECTION_SHIFT.
+         shift_mapping_type shift_map = HYBRID_SHIFT;
+ 
+-        // Accumulate successive samples for a reference render. This
+-        // unfortunately can kinda clash with doing multiple passes.
+-        // Each accumulated sample is assumed to be at max_confidence. It'll
+-        // still converge just fine, but suboptimally.
++        // Average final frame outputs for a reference render, independently
++        // of reservoir reuse and intermediate spatial passes.
+         bool accumulate = false;
+ 
+         // Enables shading each hit with all explicit lights for indirect
+@@ -206,7 +204,7 @@ public:
+         const options& opt
+     );
+ 
+-    void reset_accumulation();
++    void reset_accumulation(bool reset_history = true);
+ 
+     native_reservoir_view get_native_reservoir_view() const noexcept;
+ 
+@@ -313,6 +311,8 @@ private:
+     sampler gbuf_sampler;
+ 
+     options opt;
++    // Allocated only for explicitly requested offline frame accumulation.
++    std::optional<texture> accumulation_history;
+     unsigned accumulated_samples;
+     uint64_t valid_history_frame;
+     timer stage_timer;
+diff --git a/src/scene_stage.cc b/src/scene_stage.cc
+index a124cce..5960dc6 100644
+--- a/src/scene_stage.cc
++++ b/src/scene_stage.cc
+@@ -6,6 +6,7 @@
+ #include "light.hh"
+ #include "misc.hh"
+ #include "log.hh"
++#include <cstddef>
+ 
+ namespace
+ {
+@@ -13,10 +14,12 @@ using namespace tr;
+ 
+ constexpr uint32_t MATERIAL_FLAG_DOUBLE_SIDED = 1<<0;
+ constexpr uint32_t MATERIAL_FLAG_TRANSIENT = 1<<1;
++constexpr uint32_t MATERIAL_FLAG_ALPHA_MASK = 1<<2;
+ 
+ struct material_buffer
+ {
+     pvec4 albedo_factor;
++    // xy: metallic/roughness, z: MASK cutoff, w: reserved. Matches material.glsl.
+     pvec4 metallic_roughness_factor;
+     pvec4 emission_factor;
+     float transmittance;
+@@ -29,6 +32,11 @@ struct material_buffer
+     int emission_tex_id;
+ };
+ 
++static_assert(sizeof(material_buffer) == 80);
++static_assert(offsetof(material_buffer, metallic_roughness_factor) == 16);
++static_assert(offsetof(material_buffer, flags) == 60);
++static_assert(offsetof(material_buffer, albedo_tex_id) == 64);
++
+ struct instance_buffer
+ {
+     // -1 if not an area light source, otherwise base index to triangle light
+@@ -1105,11 +1113,12 @@ void scene_stage::update(uint32_t frame_index)
+             const material& mat = *instances[i].mat;
+             inst.mat.albedo_factor = mat.albedo_factor;
+             inst.mat.metallic_roughness_factor =
+-                vec4(mat.metallic_factor, mat.roughness_factor, 0, 0);
++                vec4(mat.metallic_factor, mat.roughness_factor, mat.alpha_cutoff, 0);
+             inst.mat.emission_factor = vec4(mat.emission_factor, 0.0f);
+             inst.mat.flags =
+                 (mat.double_sided ? MATERIAL_FLAG_DOUBLE_SIDED : 0) |
+-                (mat.transient ? MATERIAL_FLAG_TRANSIENT : 0);
++                (mat.transient ? MATERIAL_FLAG_TRANSIENT : 0) |
++                (mat.alpha_mask ? MATERIAL_FLAG_ALPHA_MASK : 0);
+             inst.mat.transmittance = mat.transmittance;
+             inst.mat.ior = mat.ior;
+             inst.mat.normal_factor = mat.normal_factor;
+@@ -1525,6 +1534,15 @@ void scene_stage::record_command_buffers(size_t light_aabb_count, bool rebuild_a
+ 
+             instance_data.upload(dev.id, i, cb);
+             directional_light_data.upload(dev.id, i, cb);
++            if(prev_point_light_count != 0)
++            {
++                // Finish reading current lights into the history buffer
++                // before the upload overwrites them (transfer WAR hazard).
++                cb.pipelineBarrier(
++                    vk::PipelineStageFlagBits::eTransfer,
++                    vk::PipelineStageFlagBits::eTransfer, {}, {}, {}, {}
++                );
++            }
+             point_light_data.upload(dev.id, i, cb);
+             sh_grid_data.upload(dev.id, i, cb);
+             shadow_map_data.upload(dev.id, i, cb);
+diff --git a/src/shadow_map_stage.cc b/src/shadow_map_stage.cc
+index 974a669..72d2fe7 100644
+--- a/src/shadow_map_stage.cc
++++ b/src/shadow_map_stage.cc
+@@ -167,6 +167,16 @@ void shadow_map_stage::update(uint32_t frame_index)
+ 
+             shadow_timer.begin(cb, dev->id, i);
+             camera_data.upload(dev->id, i, cb);
++            if(camera_data)
++                cb.pipelineBarrier(
++                    vk::PipelineStageFlagBits::eTransfer,
++                    vk::PipelineStageFlagBits::eVertexShader,
++                    {}, {}, vk::BufferMemoryBarrier{
++                        vk::AccessFlagBits::eTransferWrite, vk::AccessFlagBits::eShaderRead,
++                        VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED,
++                        camera_data[dev->id], 0, VK_WHOLE_SIZE
++                    }, {}
++                );
+ 
+             unsigned cam_index = 0;
+             auto render_cam = [&](
+diff --git a/src/stereo_restir_v2_native_stage.cc b/src/stereo_restir_v2_native_stage.cc
+index d816992..cbfd3a9 100644
+--- a/src/stereo_restir_v2_native_stage.cc
++++ b/src/stereo_restir_v2_native_stage.cc
+@@ -904,7 +904,7 @@ void stereo_restir_v2_native_stage::record_canonical_pass(vk::CommandBuffer cmd,
+     reservoir_data_parity = 1-reservoir_data_parity;
+ }
+ 
+-void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool /*final_pass*/, int pass_index)
++void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, uint32_t frame_index, bool final_pass, int pass_index)
+ {
+     restir_config config = get_restir_config(opt, current_buffers, *scene_data);
+     reservoir_textures& in_reservoir_data = reservoir_data[reservoir_data_parity];
+@@ -1029,6 +1029,9 @@ void stereo_restir_v2_native_stage::record_spatial_pass(vk::CommandBuffer cmd, u
+ 
+     reservoir_data_parity = 1-reservoir_data_parity;
+ 
++    // Later passes still sample these attachments in read-only layout.
++    if(!final_pass) return;
++
+ #undef X
+ 
+ #define X(name) \
+diff --git a/src/svgf_stage.cc b/src/svgf_stage.cc
+index 8ff5d06..81dbd9b 100644
+--- a/src/svgf_stage.cc
++++ b/src/svgf_stage.cc
+@@ -170,6 +170,15 @@ void svgf_stage::record_command_buffers()
+         svgf_timer.begin(cb, dev->id, i);
+ 
+         uniforms.upload(dev->id, i, cb);
++        cb.pipelineBarrier(
++            vk::PipelineStageFlagBits::eTransfer,
++            vk::PipelineStageFlagBits::eComputeShader,
++            {}, {}, vk::BufferMemoryBarrier{
++                vk::AccessFlagBits::eTransferWrite, vk::AccessFlagBits::eShaderRead,
++                VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED,
++                uniforms[dev->id], 0, VK_WHOLE_SIZE
++            }, {}
++        );
+ 
+         scene* cur_scene = ss->get_scene();
+         std::vector<entity> cameras = get_sorted_cameras(*cur_scene);
+diff --git a/src/taa_stage.cc b/src/taa_stage.cc
+index 8081780..2b21d0a 100644
+--- a/src/taa_stage.cc
++++ b/src/taa_stage.cc
+@@ -142,12 +142,12 @@ void taa_stage::update(uint32_t frame_index)
+     render_target color_history_input_target = color_history[parity]->get_array_render_target(dev->id);
+     render_target color_history_output_target = color_history[1-parity]->get_array_render_target(dev->id);
+ 
+-    src.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal, true, true);
+-    motion.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal, true, true);
+-    depth.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal, true, true);
+-    color_history_input_target.transition_layout(cb, vk::ImageLayout::eGeneral, vk::ImageLayout::eShaderReadOnlyOptimal, true, true);
+-    color_history_output_target.transition_layout(cb, vk::ImageLayout::eUndefined, vk::ImageLayout::eGeneral, true, true);
+-    dst[dst_index].transition_layout(cb, vk::ImageLayout::eUndefined, vk::ImageLayout::eGeneral, true, true);
++    src.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal);
++    motion.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal);
++    depth.transition_layout_temporary(cb, vk::ImageLayout::eShaderReadOnlyOptimal);
++    color_history_input_target.transition_layout(cb, vk::ImageLayout::eGeneral, vk::ImageLayout::eShaderReadOnlyOptimal);
++    color_history_output_target.transition_layout(cb, vk::ImageLayout::eUndefined, vk::ImageLayout::eGeneral);
++    dst[dst_index].transition_layout(cb, vk::ImageLayout::eUndefined, vk::ImageLayout::eGeneral);
+ 
+     pipeline.bind(cb);
+     descriptors.set_image(dev->id, "src_tex", {{target_sampler.get_sampler(dev->id), src.view, vk::ImageLayout::eShaderReadOnlyOptimal}});
+@@ -173,8 +173,8 @@ void taa_stage::update(uint32_t frame_index)
+ 
+     // frame_delay stage (if enabled) expects these to be in vk::ImageLayout::eGeneral.
+     // Currently we have no way of communicating image layout changes between different stages, so this is done here.
+-    motion.transition_layout(cb, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral, true, true);
+-    depth.transition_layout(cb, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral, true, true);
++    motion.transition_layout(cb, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral);
++    depth.transition_layout(cb, vk::ImageLayout::eShaderReadOnlyOptimal, vk::ImageLayout::eGeneral);
+ 
+     if(dst.size() > 1)
+     {
+@@ -182,7 +182,7 @@ void taa_stage::update(uint32_t frame_index)
+             cb,
+             vk::ImageLayout::eGeneral,
+             dev->ctx->get_expected_display_layout(),
+-            true, true
++            false, false
+         );
+     }
+ 
+diff --git a/src/tauray.cc b/src/tauray.cc
+index 64851f7..b4a791b 100644
+--- a/src/tauray.cc
++++ b/src/tauray.cc
+@@ -1012,6 +1012,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
+                 re_opt.sh_options.max_ray_depth = 4;
+                 re_opt.sm_filter = sm_filter;
+                 re_opt.restir_options.sampling_weights = sampling_weights;
++                re_opt.restir_options.accumulate = opt.accumulation;
+                 re_opt.restir_options.max_bounces = opt.max_ray_depth-1;
+                 re_opt.restir_options.regularization_gamma = opt.regularization;
+                 re_opt.restir_options.max_confidence = opt.restir.max_confidence;
+diff --git a/test/CMakeLists.txt b/test/CMakeLists.txt
+index 1022f7e..af1af68 100644
+--- a/test/CMakeLists.txt
++++ b/test/CMakeLists.txt
+@@ -1,6 +1,11 @@
+ find_program(PYTHON_PROG NAMES python3 python OPTIONAL)
+ find_program(COMPARE_PROG compare OPTIONAL)
+ 
++add_executable(material_mask_cpu_test material_mask_cpu_test.cc)
++target_link_libraries(material_mask_cpu_test PUBLIC tauray-core)
++target_include_directories(material_mask_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
++add_test(NAME material_mask_cpu_test COMMAND material_mask_cpu_test)
++
+ add_executable(pbrt_cpu_test pbrt_cpu_test.cc)
+ target_link_libraries(pbrt_cpu_test PUBLIC tauray-core ZLIB::ZLIB)
+ target_include_directories(pbrt_cpu_test PUBLIC "${CMAKE_SOURCE_DIR}/src")
+diff --git a/tools/make_quest3_d1_small_dataset.py b/tools/make_quest3_d1_small_dataset.py
+index 18428e9..c1213c1 100644
+--- a/tools/make_quest3_d1_small_dataset.py
++++ b/tools/make_quest3_d1_small_dataset.py
+@@ -31,12 +31,6 @@ SCENES: tuple[dict[str, Any], ...] = (
+         "focus_world": 9.0,
+         "pbrt_metadata_lights": True,
+     },
+-    {
+-        "name": "classroom",
+-        "split": "train",
+-        "focus_world": 6.0,
+-        "pbrt_metadata_lights": True,
+-    },
+     {"name": "living-room-2", "split": "train", "focus_world": 4.8},
+     {"name": "modern-hall", "split": "train", "focus_world": 5.8},
+     {"name": "staircase", "split": "train", "focus_world": 4.5},
+@@ -56,7 +50,6 @@ SCENES: tuple[dict[str, Any], ...] = (
+ FILE_STEMS = {
+     "bathroom": "bathroom",
+     "breakfast-room": "breakfast_room",
+-    "classroom": "classroom",
+     "living-room-2": "living_room_2",
+     "modern-hall": "modern_hall",
+     "staircase": "staircase",
+@@ -68,6 +61,14 @@ FILE_STEMS = {
+ }
+ 
+ 
++CAPTURE_ALGORITHMS = {"B": "off", "C": "on"}
++NOISY_SEEDS: tuple[int, ...] = (330001, 330002)
++EXPECTED_SCENE_SPLIT_COUNTS = {"train": 5, "validation": 2, "test": 3}
++CAPACITY_PILOT_SCENE = "bathroom"
++CAPACITY_PILOT_POSE_IDS: tuple[str, ...] = ("p00", "p01")
++VULKAN_DEVICE_INDICES: tuple[int, ...] = (0, 2)
++
++
+ @dataclass(frozen=True)
+ class PoseSpec:
+     x_m: float = 0.0
+@@ -468,6 +469,7 @@ def profile(
+         "metrics_executable": str(metrics_executable),
+         "width": width,
+         "height": height,
++        "devices": list(VULKAN_DEVICE_INDICES),
+         "warmup_frames": warmup_frames,
+         "measurement_frames": 1,
+         "seeds": seeds,
+@@ -483,7 +485,7 @@ def profile(
+             "maximum_p99_relative_error": 0.02,
+             "pixel_stride": 16,
+         },
+-        "capture_algorithms": ["C"],
++        "capture_algorithms": list(CAPTURE_ALGORITHMS),
+         "capture_headless_outputs": False,
+         "capture_status_outputs": False,
+         "request_exact_center": False,
+@@ -526,6 +528,20 @@ def main() -> None:
+     args = parse_args()
+     if len(POSES) != 16:
+         raise RuntimeError("the D1-small contract requires exactly sixteen poses")
++    scene_names = [str(scene["name"]) for scene in SCENES]
++    if len(scene_names) != 10 or len(set(scene_names)) != len(scene_names):
++        raise RuntimeError("the D1-small contract requires ten unique scenes")
++    if "classroom" in scene_names:
++        raise RuntimeError("classroom must be excluded from the D1-small corpus")
++    scene_split_counts = {
++        split: sum(scene["split"] == split for scene in SCENES)
++        for split in EXPECTED_SCENE_SPLIT_COUNTS
++    }
++    if scene_split_counts != EXPECTED_SCENE_SPLIT_COUNTS:
++        raise RuntimeError(
++            "unexpected D1-small scene split counts: "
++            f"{scene_split_counts!r}"
++        )
+     if args.reference_spp < 1 or args.reference_chunk_spp < 1:
+         raise ValueError("reference SPP values must be positive")
+     if args.reference_spp % args.reference_chunk_spp:
+@@ -614,7 +630,7 @@ def main() -> None:
+         warmup_frames=args.warmup_frames,
+         reference_spp=args.reference_spp,
+         reference_chunk_spp=args.reference_chunk_spp,
+-        seeds=[330001, 330002],
++        seeds=list(NOISY_SEEDS),
+         adaptive_reference=True,
+     )
+     renderer_path = root / "config" / "renderer.json"
+@@ -638,12 +654,66 @@ def main() -> None:
+     preflight_path = root / "config" / "renderer-preflight.json"
+     write_json(preflight_path, preflight)
+ 
++    capacity_pilot_entries = [
++        dict(entry)
++        for entry in entries
++        if entry["scene_family"] == CAPACITY_PILOT_SCENE
++        and entry["pose_id"] in CAPACITY_PILOT_POSE_IDS
++    ]
++    if len(capacity_pilot_entries) != len(CAPACITY_PILOT_POSE_IDS):
++        raise RuntimeError("capacity pilot did not select every requested state")
++    capacity_pilot = profile(
++        name="stereo_oidn_quest3_d1_small_v1_capacity_pilot",
++        scene_root=scene_root,
++        executable=executable,
++        metrics_executable=metrics_executable,
++        entries=capacity_pilot_entries,
++        width=1680,
++        height=1760,
++        warmup_frames=1,
++        reference_spp=1,
++        reference_chunk_spp=1,
++        seeds=list(NOISY_SEEDS),
++        adaptive_reference=False,
++    )
++    capacity_pilot_path = root / "config" / "renderer-capacity-pilot.json"
++    write_json(capacity_pilot_path, capacity_pilot)
++
++    samples_per_state = len(NOISY_SEEDS) * len(CAPTURE_ALGORITHMS)
++    state_split_counts = {
++        split: count * len(POSES) for split, count in scene_split_counts.items()
++    }
++    sample_split_counts = {
++        split: count * samples_per_state
++        for split, count in state_split_counts.items()
++    }
+     generation = {
+         "schema": "tauray.stereo-oidn.quest3-d1-small-config.v1",
+         "created_for": "Quest3-resolution D1-small Stereo OIDN training corpus",
+         "dimensions_per_eye": [1680, 1760],
+         "state_count": len(entries),
+-        "noisy_seed_count": 2,
++        "capture_algorithms": list(CAPTURE_ALGORITHMS),
++        "reuse_modes": list(CAPTURE_ALGORITHMS.values()),
++        "noisy_seeds": list(NOISY_SEEDS),
++        "noisy_seed_count": len(NOISY_SEEDS),
++        "samples_per_state": samples_per_state,
++        "sample_count": len(entries) * samples_per_state,
++        "scene_split_counts": scene_split_counts,
++        "state_split_counts": state_split_counts,
++        "sample_split_counts": sample_split_counts,
++        "capacity_pilot": {
++            "scene": CAPACITY_PILOT_SCENE,
++            "pose_ids": list(CAPACITY_PILOT_POSE_IDS),
++            "state_count": len(capacity_pilot_entries),
++            "sample_count": len(capacity_pilot_entries) * samples_per_state,
++            "reference_spp": 1,
++        },
++        "device_execution": {
++            "vulkan_physical_device_indices": list(VULKAN_DEVICE_INDICES),
++            "reference_strategy": "single multi-device Tauray process",
++            "stereo_v21_strategy": "one concurrent single-device queue per GPU",
++            "state_affinity": "all seeds and reuse modes for one state use one GPU",
++        },
+         "reference_seed_count": 2,
+         "reference_spp": args.reference_spp,
+         "reference_policy": {
+@@ -658,6 +728,14 @@ def main() -> None:
+             "lower_spp_samples_reused": True,
+         },
+         "scenes": scene_records,
++        "excluded_scenes": [
++            {
++                "name": "classroom",
++                "reason": (
++                    "explicitly excluded from the complete D1-small corpus"
++                ),
++            }
++        ],
+         "poses_meters": [pose.__dict__ for pose in POSES],
+         "replays": replay_records,
+         "profiles": {
+@@ -669,12 +747,17 @@ def main() -> None:
+                 "path": str(preflight_path),
+                 "sha256": sha256(preflight_path),
+             },
++            "capacity_pilot": {
++                "path": str(capacity_pilot_path),
++                "sha256": sha256(capacity_pilot_path),
++            },
+         },
+         "limitations": [
+             "No physical Meta Quest 3/OpenXR trace was available.",
+             "Only the requested 1680x1760 eye-texture resolution is Quest-3 matched.",
+             "Projection, IPD and head poses are deterministic synthetic values.",
+             "All selected glTF assets are static; this is D1 only.",
++            "Classroom is intentionally excluded from every dataset split.",
+             "Kitchen was used by prior overfit experiments and is not a pristine test scene.",
+         ],
+     }
+@@ -682,6 +765,7 @@ def main() -> None:
+     write_json(generation_path, generation)
+     print(renderer_path)
+     print(preflight_path)
++    print(capacity_pilot_path)
+     print(generation_path)
+ 
+ 
+diff --git a/tools/run_stereo_v21_experiment.py b/tools/run_stereo_v21_experiment.py
+index fd128d0..63c1a6a 100644
+--- a/tools/run_stereo_v21_experiment.py
++++ b/tools/run_stereo_v21_experiment.py
+@@ -16,6 +16,8 @@ import shutil
+ import statistics
+ import subprocess
+ import sys
++import threading
++from concurrent.futures import ThreadPoolExecutor
+ from datetime import datetime, timezone
+ from pathlib import Path
+ from typing import Any, Iterable, Mapping, Sequence
+@@ -269,6 +271,22 @@ class Experiment:
+         self.measurement = int(self.config["measurement_frames"])
+         self.total_frames = self.warmup + self.measurement
+         self.master_seed = int(self.config.get("master_seed", 20260724))
++        raw_device_indices = self.config.get("devices", [0])
++        if (
++            not isinstance(raw_device_indices, list)
++            or not raw_device_indices
++            or any(
++                not isinstance(value, int) or isinstance(value, bool) or value < 0
++                for value in raw_device_indices
++            )
++            or len(set(raw_device_indices)) != len(raw_device_indices)
++        ):
++            raise ExperimentError(
++                "devices must be a non-empty list of unique non-negative "
++                "Vulkan physical-device indices"
++            )
++        self.device_indices = tuple(raw_device_indices)
++        self._manifest_lock = threading.Lock()
+         self._scene_input_cache: dict[str, dict[str, Any]] = {}
+         self._validate_config()
+ 
+@@ -320,6 +338,7 @@ class Experiment:
+         reserved_options = {
+             "--renderer", "--preset", "--rng-seed", "--samples-per-pixel",
+             "--headless", "--display", "--width", "--height", "--frames",
++            "--devices",
+             "--camera-grid", "--camera-grid-roll",
+             "--camera-recentering-distance", "--accumulation", "--denoiser",
+             "--stereo-camera-replay", "--stereo-camera-replay-frame",
+@@ -582,11 +601,15 @@ class Experiment:
+         replay_frame: int | None = None,
+         replay_center: bool = False,
+         filetype: str = "raw",
++        devices: Sequence[int] | None = None,
+     ) -> list[str]:
+         ipd = float(self.config.get("ipd", 0.064))
++        selected_devices = self.device_indices if devices is None else tuple(devices)
++        if not selected_devices:
++            raise ExperimentError("a render command must select at least one GPU")
+         result = [
+             "--display=headless",
+-            "--devices=0",
++            "--devices=" + ",".join(str(index) for index in selected_devices),
+             f"--width={self.width}",
+             f"--height={self.height}",
+             f"--frames={frames}",
+@@ -705,17 +728,18 @@ class Experiment:
+         started: str,
+         returncode: int,
+     ) -> None:
+-        manifest = load_json(self.manifest_path())
+-        manifest["commands"].append(
+-            {
+-                "started_utc": started,
+-                "finished_utc": utc_now(),
+-                "command": list(command),
+-                "log": str(log),
+-                "returncode": returncode,
+-            }
+-        )
+-        write_json(self.manifest_path(), manifest)
++        with self._manifest_lock:
++            manifest = load_json(self.manifest_path())
++            manifest["commands"].append(
++                {
++                    "started_utc": started,
++                    "finished_utc": utc_now(),
++                    "command": list(command),
++                    "log": str(log),
++                    "returncode": returncode,
++                }
++            )
++            write_json(self.manifest_path(), manifest)
+ 
+     def execute(self, command: Sequence[str], log: Path) -> None:
+         log.parent.mkdir(parents=True, exist_ok=True)
+@@ -1737,6 +1761,7 @@ class Experiment:
+         algorithm: str,
+         *,
+         synchronous_capture: bool = False,
++        device_index: int | None = None,
+     ) -> None:
+         if self.run_complete(scene, seed, algorithm) and (
+             not synchronous_capture
+@@ -1789,6 +1814,15 @@ class Experiment:
+                 or bool(self.config.get("capture_headless_outputs", True))
+                 else "none"
+             ),
++            devices=(
++                (device_index,)
++                if device_index is not None
++                else (
++                    (self.device_indices[0],)
++                    if algorithm in ("B", "C")
++                    else self.device_indices
++                )
++            ),
+         )
+         self.execute(command, directory / "render.log")
+         if self.dry_run:
+@@ -1954,22 +1988,61 @@ class Experiment:
+                 "stereo OIDN capture algorithms must be a non-empty unique "
+                 "subset of B/C"
+             )
+-        jobs = [
+-            (scene, int(seed), algorithm)
+-            for scene in self.config["scenes"]
+-            for seed in self.config["seeds"]
+-            for algorithm in algorithms
+-        ]
+-        random.Random(self.master_seed).shuffle(jobs)
+-        for index, (scene, seed, algorithm) in enumerate(jobs, 1):
+-            print(
+-                f"[{index}/{len(jobs)}] capture {scene['name']} "
+-                f"seed={seed} {algorithm}",
+-                flush=True,
+-            )
+-            self.run_one(
+-                scene, seed, algorithm, synchronous_capture=True
+-            )
++        states = list(self.config["scenes"])
++        random.Random(self.master_seed).shuffle(states)
++        seeds = tuple(int(seed) for seed in self.config["seeds"])
++        jobs_per_state = len(seeds) * len(algorithms)
++        total_jobs = len(states) * jobs_per_state
++        queues = [states[offset::len(self.device_indices)]
++                  for offset in range(len(self.device_indices))]
++        stop = threading.Event()
++
++        def run_device_queue(
++            device_index: int,
++            device_states: Sequence[Mapping[str, Any]],
++        ) -> None:
++            try:
++                for scene in device_states:
++                    state_index = states.index(scene)
++                    for seed_offset, seed in enumerate(seeds):
++                        for algorithm_offset, algorithm in enumerate(algorithms):
++                            if stop.is_set():
++                                return
++                            index = (
++                                state_index * jobs_per_state
++                                + seed_offset * len(algorithms)
++                                + algorithm_offset
++                                + 1
++                            )
++                            print(
++                                f"[{index}/{total_jobs}] capture {scene['name']} "
++                                f"seed={seed} {algorithm} device={device_index}",
++                                flush=True,
++                            )
++                            self.run_one(
++                                scene,
++                                seed,
++                                algorithm,
++                                synchronous_capture=True,
++                                device_index=device_index,
++                            )
++            except BaseException:
++                stop.set()
++                raise
++
++        if len(self.device_indices) == 1:
++            run_device_queue(self.device_indices[0], queues[0])
++        else:
++            with ThreadPoolExecutor(
++                max_workers=len(self.device_indices),
++                thread_name_prefix="tauray-gpu",
++            ) as executor:
++                futures = [
++                    executor.submit(run_device_queue, device_index, queue)
++                    for device_index, queue in zip(self.device_indices, queues)
++                ]
++                for future in futures:
++                    future.result()
+         return "pass"
+ 
+     def parse_stats(self, path: Path) -> dict[int, dict[str, Any]]:
+diff --git a/tools/train_stereo_oidn_canonical_warmstart.py b/tools/train_stereo_oidn_canonical_warmstart.py
+index cc11900..6892721 100644
+--- a/tools/train_stereo_oidn_canonical_warmstart.py
++++ b/tools/train_stereo_oidn_canonical_warmstart.py
+@@ -25,6 +25,12 @@ from stereo_oidn.oidn_weights import (
+ 
+ 
+ COMPONENT_SPECS = {
++    "h4-h2-pa": {
++        "model_id": "centered-trunk-h4-h2-pa-splat",
++        "seed_offset": 909,
++        "prefixes": ("center_fusion.", "transfer_gate."),
++        "requires_stereo_strength": False,
++    },
+     "decision": {
+         "model_id": "decision",
+         "seed_offset": 101,
+@@ -166,6 +172,8 @@ def canonicalize_model_components(
+         components = ["h4-h2-compact"]
+     elif model_id == "centered-trunk-h4-h2-splat":
+         components = ["h4-h2"]
++    elif model_id == "centered-trunk-h4-h2-pa-splat":
++        components = ["h4-h2-pa"]
+     elif model_id == "centered-trunk-h2-splat":
+         components = ["h2"]
+     else:

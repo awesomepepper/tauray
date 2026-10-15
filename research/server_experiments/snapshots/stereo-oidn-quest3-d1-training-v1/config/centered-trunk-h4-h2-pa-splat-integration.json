@@ -1,0 +1,98 @@
+{
+  "configuration": {
+    "epochs": 40,
+    "freeze_mono": false,
+    "global_batch_size": 2,
+    "gradient_accumulation_steps": 2,
+    "original_config_path": "/data2/syq/stereo-oidn-quest3-d1-training-v1/config/formal-centered-trunk-h4-h2-splat.json",
+    "original_config_sha256": "b6e5842e8c5eb8a3dab6bfec9b32215ab3b4a308144b819b2352f9691a238e90",
+    "path": "/data2/syq/stereo-oidn-quest3-d1-training-v1/config/formal-centered-trunk-h4-h2-pa-splat.json",
+    "physical_batch_size": 1,
+    "resume": null,
+    "sha256": "434bfcc2fed133cc2732a09f3c545215b53f35ab90c19ad0bb9ade5408199f04"
+  },
+  "created_utc": "2026-09-08T16:36:37.227972+00:00",
+  "environment": {
+    "cuda_visible_devices": "0",
+    "packages": {
+      "OpenEXR": "3.3.2",
+      "Pillow": "12.3.0",
+      "ninja": "1.13.2",
+      "numpy": "2.1.3",
+      "pytest": "8.3.3",
+      "safetensors": "0.4.5",
+      "torch": "2.5.1+cu124"
+    },
+    "physical_gpu_index": 0,
+    "physical_gpu_uuid": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+    "python": "3.12.14",
+    "python_executable": "/data2/syq/envs/stereo-oidn-train/bin/python"
+  },
+  "inputs": {
+    "dataset_manifest": {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/dataset-linux-v1/dataset_manifest.json",
+      "sha256": "09234dc8e716326e851142b1858417f440b9114b7de8fb6e5515909318c9be8f"
+    },
+    "official_initializer": {
+      "matched_tensors": 32,
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "stereo_tensors": 13
+    }
+  },
+  "launch": {
+    "evaluation_started": false,
+    "output_root": "/data2/syq/stereo-oidn-quest3-d1-training-v1/formal/centered-trunk-h4-h2-pa-splat",
+    "tmux_session": "stereo-h4h2-pa-single-20260908T163442Z",
+    "training_command": "env -u WORLD_SIZE -u RANK -u LOCAL_RANK -u LOCAL_WORLD_SIZE CUDA_VISIBLE_DEVICES=0 PYTHONPATH=/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn PYTHONUNBUFFERED=1 /data2/syq/envs/stereo-oidn-train/bin/python -m stereo_oidn train --config /data2/syq/stereo-oidn-quest3-d1-training-v1/config/formal-centered-trunk-h4-h2-pa-splat.json --device cuda --initial-weights /data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza --repo /data2/syq/code/tauray-stereo-oidn-rig-replay-data",
+    "wrapper": "/data2/syq/stereo-oidn-quest3-d1-training-v1/config/launch-formal-centered-trunk-h4-h2-pa-splat-single.sh",
+    "wrapper_sha256": "03f5d7cb6aefc2c62dca4e9149b176595e268de1885c8effe79a2fa71e186a05"
+  },
+  "model_id": "centered-trunk-h4-h2-pa-splat",
+  "repository": {
+    "base_git_revision": "401683459c6abec3fb34bf8f6c2ea1f4fb8f9345",
+    "code_archive": {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-training-v1/config/centered-trunk-h4-h2-pa-splat-final-code-files.tar.gz",
+      "sha256": "2e2155897c5e9add56da703069c9a1cabcb66ad21802caba8491b1170229b33b"
+    },
+    "ddp_preserved": true,
+    "git_dirty": true,
+    "gradient_accumulation_added_for_single_gpu": true,
+    "path": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data",
+    "relevant_file_sha256": {
+      "research/stereo_oidn/stereo_oidn/__init__.py": "7b84dd710ae23af5b363a6ab3bf20085ccb40a3af62bfcdc7b0a0c5b0f446dd0",
+      "research/stereo_oidn/stereo_oidn/cli.py": "8462e6f5209a7029f3bc59c6c640b78d34da8832f952dc3bd830ecfacf941109",
+      "research/stereo_oidn/stereo_oidn/models.py": "5082c7878262a790b56261bc4fb552d9e21b548ca60c9fe5227b0ef59fd84c9f",
+      "research/stereo_oidn/stereo_oidn/native_inference.py": "239c91321e4cdcc09d6d6e15f13eae56b2d9094f0be49adfa3033b2ea0980955",
+      "research/stereo_oidn/stereo_oidn/oidn_weights.py": "b1b7f4c3f9d4afa2977b0727fa4e1f7a7a3816368051ca65bc95bd5e41f156e3",
+      "research/stereo_oidn/stereo_oidn/train.py": "d71b43fbb26cb92a6cbc145b4609f67e0c04918a132fc6c4f18ff1e409d6f011",
+      "research/stereo_oidn/tests/test_evaluate_projection.py": "76474076d4c82663691a47eee40d83b015863cd9dea3349b6014a51f5c1c8503",
+      "research/stereo_oidn/tests/test_preactivation_h4_h2.py": "1c4bbee1b408fc87acccb5b4bd86f5fdb40bc7265ac09259b82cf1b3f88fb26a",
+      "research/stereo_oidn/tests/test_train_projection.py": "ddeee6fda2d1cbfa67202bc71f62ab3b1e0be886a9beccfcb24e35dfea4e7aa7",
+      "tools/train_stereo_oidn_canonical_warmstart.py": "3f64ec7b6749caaeebafa2bdf8088f4744f37b31781b90247ce3c3fd6caa35b3"
+    },
+    "tracked_diff": {
+      "path": "/data2/syq/stereo-oidn-quest3-d1-training-v1/config/centered-trunk-h4-h2-pa-splat-final-tracked.patch",
+      "sha256": "427446a6730081f48d53bee6947e7c0a104d9d1d991e1ef02601ff25fe47c21d"
+    }
+  },
+  "schema": "tauray.stereo-oidn.pa-integration.v1",
+  "source_patch": {
+    "corresponding_local_commit": "9b4d5e4c79a444a980621b9a3fd763d98dba9ae5",
+    "git_apply_check": "pass",
+    "merge": "git apply clean; train.py hunks offset by preserved DDP additions",
+    "path": "/data2/syq/transfer/h4-h2-pa-9b4d5e4.patch",
+    "sha256": "22c5a9ddb0c90cbb0f3e0d04844290dbbcf9d58b80c8fdae67237961e5baf622"
+  },
+  "validation": {
+    "batch2_oom_evidence": "/data2/syq/stereo-oidn-quest3-d1-training-v1/preflight/centered-trunk-h4-h2-pa-splat-single-b2-20260908T161211Z",
+    "full_pytest": {
+      "failed": 0,
+      "passed": 484,
+      "skipped": 3
+    },
+    "pa_forward_backward_optimizer_update": "pass",
+    "server_official_initializer_gpu_update": "pass",
+    "successful_real_data_smoke": "/data2/syq/stereo-oidn-quest3-d1-training-v1/preflight/centered-trunk-h4-h2-pa-splat-single-accum2-20260908T162521Z"
+  }
+}

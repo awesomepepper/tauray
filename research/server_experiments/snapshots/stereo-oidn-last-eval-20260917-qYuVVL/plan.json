@@ -1,0 +1,84 @@
+{
+  "dataset": {
+    "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/dataset_manifest.json",
+    "sha256": "67628d7b37a8dcd90bafb2d24bab231408fcae442915775600241bcd1a3cc0e7",
+    "bytes": 850146
+  },
+  "weight": {
+    "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+    "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+    "bytes": 1841160
+  },
+  "library": {
+    "path": "/data2/syq/residual-experts-oidn-test-20260915-jh0kuvyb/deps/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so.2.5.1",
+    "sha256": "8f8b88740eb4bec96c0d0aa84ad54758b3732ed4529ee77af7892e7df618ef79",
+    "bytes": 124496
+  },
+  "code": {
+    "stereo_oidn/__main__.py": "9db74feb31653aa7028ab831a0843a1e259585d87b5119b918e5abe7f1309819",
+    "stereo_oidn/capture.py": "d04a2abba1276270a07805f49c83ecc70436832a9e7234f8b99fdbe1d73ef230",
+    "stereo_oidn/dataset.py": "39924be94be05e14065fcb3f126e49f93fb3b39fe19ba9713499bb6289fc97c8",
+    "stereo_oidn/evaluate.py": "883467f160cfe5c9131e56064a5c38ffa66e0f9de3b58f87632dc157dba489af",
+    "stereo_oidn/export.py": "137a54aa115198669bd5066d2ed7387e7ef33f6bf89a1a130357498efd9aeb1f",
+    "stereo_oidn/geometry.py": "77541927af525b2af051ec267168fc088bc1c50e6aadf841c59f78e2a7d2b2e6",
+    "stereo_oidn/io.py": "5c1dea6b028499c6c10d73f0a7aaf88d8cea8645da6756ba3f391171b60cc0d5",
+    "stereo_oidn/losses.py": "eca28626bafcde7489c060d606057b4c28bcba02b9e592f8072739aee94a91c4",
+    "stereo_oidn/native_kernels.py": "1adc26abc18d97382b79826eff1ea7432e95b22cdad531d9b444ebb1b19d313f",
+    "stereo_oidn/preprocess.py": "029e9bfddeb5db25d3b2eae06631e860f0fdbb425ae4b0a7c145c1e9d16082e5",
+    "stereo_oidn/transfers.py": "4bec2b19084928759384e398711d25d4d9603ba613bac152490856e5d2fbd4c4",
+    "stereo_oidn/cli.py": "8462e6f5209a7029f3bc59c6c640b78d34da8832f952dc3bd830ecfacf941109",
+    "stereo_oidn/__init__.py": "7b84dd710ae23af5b363a6ab3bf20085ccb40a3af62bfcdc7b0a0c5b0f446dd0",
+    "stereo_oidn/models.py": "5082c7878262a790b56261bc4fb552d9e21b548ca60c9fe5227b0ef59fd84c9f",
+    "stereo_oidn/native_inference.py": "239c91321e4cdcc09d6d6e15f13eae56b2d9094f0be49adfa3033b2ea0980955",
+    "stereo_oidn/oidn_weights.py": "b1b7f4c3f9d4afa2977b0727fa4e1f7a7a3816368051ca65bc95bd5e41f156e3",
+    "stereo_oidn/train.py": "d71b43fbb26cb92a6cbc145b4609f67e0c04918a132fc6c4f18ff1e409d6f011"
+  },
+  "script": {
+    "path": "/data2/syq/stereo-oidn-last-eval-20260917-qYuVVL/evaluate.py",
+    "sha256": "492eb0bc9537c8f9f0431e83995f6420d7eb28200088e54b99d2c859b19d5bc3",
+    "bytes": 14677
+  },
+  "methods": [
+    "Noisy",
+    "Official-RT",
+    "Official-Weights",
+    "PA",
+    "C"
+  ],
+  "checkpoints": {
+    "PA": {
+      "path": "/data2/syq/stereo-oidn-last-eval-20260917-qYuVVL/PA.safetensors",
+      "sha256": "2c122f531c38ab05ea9ef23f95feccc3b2fcf06e0fe30a0cd4fdc39b44cede2f",
+      "bytes": 4029712
+    },
+    "C": {
+      "path": "/data2/syq/stereo-oidn-last-eval-20260917-qYuVVL/C.safetensors",
+      "sha256": "c1b1d8fd7a08f5fe4d4ec0021709fc960ca6fcc26e700a70b8b637d311d3814b",
+      "bytes": 4046416
+    }
+  },
+  "quality_split": "test",
+  "resolution_per_eye": [
+    1680,
+    1760
+  ],
+  "performance_gpu": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+  "quality_gpu": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+  "warmup": 5,
+  "repeats": 20,
+  "performance_sample_rule": "3 test scenes x p00/p08 x reuse off/on x seed330001 =12 pairs",
+  "precision": "project eager FP32, TF32/AMP disabled; native RT internal optimized precision",
+  "official_rt": {
+    "version": "2.5.1",
+    "quality": "High",
+    "hdr": true,
+    "cleanAux": true,
+    "srgb": false,
+    "weights": "built-in",
+    "inputScale": "default auto"
+  },
+  "official_weights": "untrained project Mono + authenticated balanced rt_hdr_calb_cnrm.tza; project PU2 input/linear HDR decode",
+  "timing_scope": "one stereo pair; synchronous wall clock; resident raw GPU inputs -> normalization + full forward including geometry pyramid + HDR decode; host additionally includes layout, upload and download; no disk IO, startup or CPU NPZ geometry creation",
+  "metric_scope": "linear HDR RMSE/PSNR peak=max(1,max(abs(target))); PU2 local 7x7 five-scale MS-SSIM, residual binocular L1 on safe valid correspondences; sample mean then equal scene mean",
+  "checkpoint_selection": "user-requested last, epoch 39 zero-based / epoch 40 human-readable; no checkpoint selection using test results"
+}

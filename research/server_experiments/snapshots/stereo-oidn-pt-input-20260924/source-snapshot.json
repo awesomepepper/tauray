@@ -1,0 +1,18 @@
+{
+  "files": {
+    "pt_common.py": "3c5dca9df589f75f3185f3ea70ed89ca1cab22272aeae8293d0576e5c3eaa2f5",
+    "capture.py": "c0cd306afa683fce1bb6bcfe4b591a4cb7e505967e5510f3686146b7a1a06d85",
+    "train_pt.py": "53fb832c9b7d3590aef5ed9a3c5546772cbb3798b36dee704596ee7b20cc6440",
+    "pipeline.py": "19b64dff8f31365cba6a2c7114632616fd965aec1e1885ac43381d24be17bf3e",
+    "numerical.py": "75eafa55f58e5382c3dc5c38224b5e99c2b0fcc02fa8b7b71421f5bb672880a6",
+    "config/train.json": "70191ead9b55187fc578ea7e0538059b6ad8e908d4776572f87a7b34a38161de",
+    "config/test.json": "d6e2b7d350ce7580f738441fe2554bacd2d25413c5c0c9583c7eccd334df62c4",
+    "config/pa-pt.json": "7974504aeeda41bf2a2ed9196e7408a09c2fea905c9b5385a3510fac26a3dc01",
+    "config/mono-ft-pt.json": "506a284ba49e38eceed0122395cf58aacf9cd75e54a613c1a4eb79199d867d24",
+    "plan.json": "e28a80f2dab040876b7047800fa50881edb8e7d38ad77da62c97d4de176ef9e2",
+    "README.md": "404e08691d28d1f0a4e597fc59801900596e20099d637384ac0583cb14bae10e"
+  },
+  "unix": 1790219224.499628,
+  "official_upstream_commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+  "revision": "explicit local atomic checkpoint writer; avoids upstream train module name collision"
+}

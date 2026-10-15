@@ -8,6 +8,7 @@ selection intentionally uses a hard, non-differentiable z winner.
 from __future__ import annotations
 
 from typing import Optional, Tuple
+from functools import wraps
 
 import torch
 from torch import Tensor
@@ -16,6 +17,19 @@ import torch.nn.functional as F
 from .geometry import grid_inside_mask, resize_grid, resize_mask
 
 
+def fp32_geometry_transfer(function):
+    """Experiment adapter: preserve coordinates/z tests/weighted sums under AMP."""
+    @wraps(function)
+    def wrapped(values, *args, **kwargs):
+        def convert(value):
+            return value.float() if isinstance(value, Tensor) and value.is_floating_point() else value
+        with torch.autocast(device_type=values.device.type, enabled=False):
+            return function(convert(values), *(convert(v) for v in args),
+                            **{k: convert(v) for k, v in kwargs.items()})
+    return wrapped
+
+
+@fp32_geometry_transfer
 def masked_grid_sample(
     source: Tensor,
     grid: Tensor,
@@ -183,6 +197,7 @@ def gather_center_to_eyes(
     )
 
 
+@fp32_geometry_transfer
 def depth_aware_splat(
     values: Tensor,
     forward_grid: Tensor,

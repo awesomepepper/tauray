@@ -1,0 +1,39 @@
+{
+  "name": "ddp-smoke-centered-trunk-h4-h2-pa-splat",
+  "schema": "tauray.stereo-oidn.pipeline-profile.v1",
+  "training": {
+    "batch_size": 1,
+    "cross_eye_dropout_probability": 0.2,
+    "dataset_manifest": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/ddp-smoke-manifest.json",
+    "distributed_backend": "nccl",
+    "epochs": 1,
+    "gradient_accumulation_steps": 1,
+    "gradient_clip": 1.0,
+    "input_contract": {
+      "color_transfer": "oidn-pu2-v2.5.1",
+      "exposure_convention": "unity_linear_exposure_no_autoexposure",
+      "peak_luminance": 100.0
+    },
+    "learning_rate": 0.0001,
+    "loss_weights": {
+      "fallback": 0.1,
+      "gate": 0.001,
+      "residual_consistency": 0.05,
+      "swap": 0.01
+    },
+    "mask_erosion_radius": 1,
+    "max_steps": 2,
+    "model_id": "centered-trunk-h4-h2-pa-splat",
+    "official_initializer": {
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+      "required": true
+    },
+    "output_root": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/smoke-ddp/centered-trunk-h4-h2-pa-splat",
+    "seed": 20260824,
+    "swap_training": true,
+    "verify_hashes": true,
+    "weight_decay": 0.0001,
+    "workers": 0
+  }
+}

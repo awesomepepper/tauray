@@ -1,0 +1,2097 @@
+{
+  "after_spp_per_branch": 65536,
+  "automatic_expansion": false,
+  "before_spp_per_branch": 16384,
+  "created_utc": "2026-09-16T13:05:29.209231+00:00",
+  "driver_sha256": "f2f3ef530baea98c2204e5229f3717d674b2e2ef9f8a21ae00b6420cded3c568",
+  "excluded_already_passed": [
+    "veach-ajar-d1-p06",
+    "veach-ajar-d1-p07"
+  ],
+  "formal_replacement": false,
+  "gpu_physical_index": 0,
+  "gpu_uuid": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+  "helper_sha256": "654c1910f3b2fee7110e2b0ea13e3f9bdac643bbec640572f643888cb6157a7b",
+  "merge_weights": [
+    0.25,
+    0.75
+  ],
+  "previous_candidates": [
+    {
+      "baseline_sha256": "51196c2204e7d9cebe67c30c3f5ad9d8b8bed9c647dd369818175b1d59f61a22",
+      "path": "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/merged/prepared/veach-ajar-d1-p07/reference-0/frame_000016/eye_0_0.raw",
+      "sha256": "d33c6504e5ac8d657b217e7b9ccf1f3f87fc9f5aa5188004f3b0e3d2aac849d4",
+      "supplement_sha256": "2f3d8992adb1ffe2f19a661a3a91338f527ee9e18927792c88a918a6495a055c"
+    },
+    {
+      "baseline_sha256": "7a6bbb28df6c88d34528bb23061d9b17e21003801188bbfcff1716b286538e01",
+      "path": "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/merged/prepared/veach-ajar-d1-p07/reference-0/frame_000016/eye_1_0.raw",
+      "sha256": "9c85b3dcfe572641c5458442e8f7dc525777bc4df287f6f3fc03cd4cc78fdc33",
+      "supplement_sha256": "ea51dafe9ffc6be657c751608f9daf14358fcfe99c5cb690777feb452e5e82b3"
+    },
+    {
+      "baseline_sha256": "3fae8112a40655adf03665f6d0677a3cf87f19c913f23edf9ccf775c57015162",
+      "path": "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/merged/prepared/veach-ajar-d1-p07/reference-1/frame_000016/eye_0_0.raw",
+      "sha256": "1772566ac2e6a5c08c81d42ee580180b3a08cf59c68d66fd028501a47f237265",
+      "supplement_sha256": "dbcfaa4913eb361d3092cc17201991ad6a9b8902d24ecb8f0649ef2793f1f529"
+    },
+    {
+      "baseline_sha256": "b6d0fa06b671a71dddb6f44e86d92987f0d36b5268c596586b542e32ce8c2688",
+      "path": "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/merged/prepared/veach-ajar-d1-p07/reference-1/frame_000016/eye_1_0.raw",
+      "sha256": "02ad6eb0f14598489fca85f1b9909ce1d9428310c015ba8dd4968a16c00b7bde",
+      "supplement_sha256": "6ee981e900175417bf2226d4547f41a1d0a7cb44f21b268edd715801aadb07d5"
+    },
+    {
+      "baseline_sha256": "f17a50d2cb027173624c0f7a6913f2c705b8a13ef18b5d6ad2e2a133f2bba2b3",
+      "path": "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/merged/prepared/veach-ajar-d1-p06/reference-0/frame_000016/eye_0_0.raw",
+      "sha256": "b47fb4ce4ce0ab69976f47f5e1badf4dd728ec88eb869776c1f4e2c0c1402421",
+      "supplement_sha256": "a44fc090c1b1e25170d8e7d5865fda519cdd0f76247e824f990d4b8f7f111529"
+    },
+    {
+      "baseline_sha256": "9c34346aff789d24d5e0273673f4c5a8dd0c49bab33411c3fee87535110dc9cb",
+      "path": "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/merged/prepared/veach-ajar-d1-p06/reference-0/frame_000016/eye_1_0.raw",
+      "sha256": "c9d3356c9c2ee02ad90b31d1d8ef2343e8b8b250d070515c637f120fe1db4948",
+      "supplement_sha256": "1eb0f40ec27c09ff1940d71f077cbca136e63d94cbe0e84be07bff082a98ce65"
+    },
+    {
+      "baseline_sha256": "0263fc72b717b37d49f4a3875b8220b978af26cfcfcbca76ad8e24f4d733908b",
+      "path": "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/merged/prepared/veach-ajar-d1-p06/reference-1/frame_000016/eye_0_0.raw",
+      "sha256": "fab4bf4eab33d1c7a86c54295ad5df5a37f1449c27e3127964d83814202c56cd",
+      "supplement_sha256": "64cf770b7aa1f3d193742956c7ad9ea719e847255d3efeee0b59cfd9ed32467e"
+    },
+    {
+      "baseline_sha256": "3f202b45ee5f6186bf33f049c61f028bc573a8d7b66a43b3acb9ebcad49c27fd",
+      "path": "/data3/syq/stereo-oidn-veach-reference-pilot-65536-20260916/merged/prepared/veach-ajar-d1-p06/reference-1/frame_000016/eye_1_0.raw",
+      "sha256": "98c518e6a87496b46a2cf053ff5d70274b8d13197871b3687e626a63cec9fa15",
+      "supplement_sha256": "11ee2e39dbb1d31d0475360bf5186ff043830de6a18702e46d69bc1e0ab42dca"
+    }
+  ],
+  "prior_passed_plan_sha256": "74e5b563ec8a081ffe85fc70a5a693022f7ae5a90d031de911a58f00394f7df5",
+  "prior_passed_results_sha256": "2da9875750fe04e129a0895d0dbfff807d1ce381faba75a69cc8aeeb45bc3c8f",
+  "renderer_sha256": "372aa4e431fd6ac9895df234b09346388f454c704ff0f9ae17a8fe4345196713",
+  "resolution": [
+    1680,
+    1760
+  ],
+  "runtime_inventory_sha256": "e049932ef35b270c68090a8fb5274bacf9ca5bf31937cf275be4cd9b67fa65e2",
+  "source_capture_sha256": "e487b7f5bad59d9518b2108f56884ef9784382814cf36803471a5796e85c82ff",
+  "source_profile_sha256": "ac03d0c9f46aca88eb7afd7856db3b1ed3b555627f41e9332f40b4e61161061c",
+  "states": [
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p00.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p00/reference-0/frame_000016/eye_",
+            "--rng-seed=2472912670",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p00/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "15020127a4547c91c0c071eecd2aaefa942017aeda335660392519805b5cccb4",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p00/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p00/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "573c3130400fefbc8a0dfbd827d994293446a2cd3e08d4c1075cb8b393fa2627",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p00/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p00/reference-0/frame_000016",
+          "new_seed": 2472912670,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 1700832487,
+              "spp": 4096
+            },
+            {
+              "seed": 3281134535,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p00/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p00.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p00/reference-1/frame_000016/eye_",
+            "--rng-seed=1200198456",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p00/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "72b1148e69d305aa17fef46cdcb4216576c4ae5067e1caf883d24396e0302d84",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p00/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p00/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "5230fc7cbd6577049cc459f159255d9d88d38d8a015eae01f8bbc475dcf0598a",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p00/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p00/reference-1/frame_000016",
+          "new_seed": 1200198456,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 2107973879,
+              "spp": 4096
+            },
+            {
+              "seed": 613406517,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p00/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.26049661044532,
+        "asinh_scale": 0.5885523072451353,
+        "estimated_mean_psnr_asinh": 44.26467501158914,
+        "estimated_mean_rmse_asinh": 0.026075129473349733,
+        "p99_absolute_half_difference_asinh": 0.07090080030697184,
+        "p99_relative_half_difference": 0.016641440374144806,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p00"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p01.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p01/reference-0/frame_000016/eye_",
+            "--rng-seed=3899685772",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p01/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "85db232ef79187edb6da0cca33ff73f5065efbff27d6f508fe294bd85f287646",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p01/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p01/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "b7f9c81292baf7a06a362488241d9bb2f8aa45b89db8ca3581e399eb3a284dec",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p01/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p01/reference-0/frame_000016",
+          "new_seed": 3899685772,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 1610166176,
+              "spp": 4096
+            },
+            {
+              "seed": 1395690618,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p01/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p01.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p01/reference-1/frame_000016/eye_",
+            "--rng-seed=795688092",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p01/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "b0d1a07b3819fe600d55545bb7aaaad393fc79e21e31cd7e06084341cb65ace5",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p01/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p01/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "9d535912000c093b0dc81be4d98a4731f61c02896754d0dec6fdf8b6949cb447",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p01/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p01/reference-1/frame_000016",
+          "new_seed": 795688092,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 2137655134,
+              "spp": 4096
+            },
+            {
+              "seed": 2595702376,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p01/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.266276021698339,
+        "asinh_scale": 0.5851097439050674,
+        "estimated_mean_psnr_asinh": 44.22230683515431,
+        "estimated_mean_rmse_asinh": 0.02623817404124358,
+        "p99_absolute_half_difference_asinh": 0.07158168233126347,
+        "p99_relative_half_difference": 0.016778492991826606,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p01"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p02.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p02/reference-0/frame_000016/eye_",
+            "--rng-seed=2129231616",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p02/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "3ccd6a5d0edcc8be5f5ed2ae2ce358339b03e55fbba73b75afc6a21ef741b9fc",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p02/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p02/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "f47981f419dd3b285fba6dfed558a7b15bd07dac625024b97e00ec395f050fee",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p02/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p02/reference-0/frame_000016",
+          "new_seed": 2129231616,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 1303567250,
+              "spp": 4096
+            },
+            {
+              "seed": 3954157698,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p02/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p02.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p02/reference-1/frame_000016/eye_",
+            "--rng-seed=3218152052",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p02/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "d01f47eb7a70a7b6eda9d218de0d7925b3844489d1c451b28edb9cb6a6c6b41e",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p02/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p02/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "3bd47401d73bce13c76bfa82c8784018bf791b41c071594399005f17f623411d",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p02/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p02/reference-1/frame_000016",
+          "new_seed": 3218152052,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 4117588996,
+              "spp": 4096
+            },
+            {
+              "seed": 1551386086,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p02/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.258677566632377,
+        "asinh_scale": 0.5927509626120329,
+        "estimated_mean_psnr_asinh": 44.321124844845286,
+        "estimated_mean_rmse_asinh": 0.025895155168552623,
+        "p99_absolute_half_difference_asinh": 0.0707259062376377,
+        "p99_relative_half_difference": 0.016607480874295314,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p02"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p03.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p03/reference-0/frame_000016/eye_",
+            "--rng-seed=1069707664",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p03/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "240267f389d7131187cbc27fa5cbd3fa1278d7b00fe0ed32f436f99e0cb5c113",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p03/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p03/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "825dce7b2c2edca9782863546fc6e7434f8357313c6e6e096eb4271b32c95861",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p03/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p03/reference-0/frame_000016",
+          "new_seed": 1069707664,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 4012069710,
+              "spp": 4096
+            },
+            {
+              "seed": 1427154590,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p03/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p03.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p03/reference-1/frame_000016/eye_",
+            "--rng-seed=1788272898",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p03/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "175924e76879c1938df834ece8800c05e3bade379f6bc209966958faa296eaa9",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p03/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p03/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "ee3619519b12d7669b7aae8b9b98cde66240fc049c8418bf1195f4e76db06974",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p03/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p03/reference-1/frame_000016",
+          "new_seed": 1788272898,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 877811893,
+              "spp": 4096
+            },
+            {
+              "seed": 2187057228,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p03/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.261690601694912,
+        "asinh_scale": 0.5883864764034747,
+        "estimated_mean_psnr_asinh": 44.278247779272775,
+        "estimated_mean_rmse_asinh": 0.026041711770464843,
+        "p99_absolute_half_difference_asinh": 0.07081700011405079,
+        "p99_relative_half_difference": 0.016617114364399478,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p03"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p04.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p04/reference-0/frame_000016/eye_",
+            "--rng-seed=704030265",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p04/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "c2c4c6acbdb03201c0e6aec6e7ab19b409f2f492ededb9c304e20e5158d0214f",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p04/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p04/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "23c9d76f9b33c739364007574dbc5c9eeac7a46746420130b8c316f2644f50d5",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p04/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p04/reference-0/frame_000016",
+          "new_seed": 704030265,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 373898010,
+              "spp": 4096
+            },
+            {
+              "seed": 90342767,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p04/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p04.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p04/reference-1/frame_000016/eye_",
+            "--rng-seed=2952497285",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p04/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "e7a5c313c40170ae1c058d7acb010e168ce042204fe786eb9fd8e7c20bc3410e",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p04/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p04/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "2a9add677efe6224e60b1902d7c52ec8c26562a59a7d92ebea9c1b3bb96143ac",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p04/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p04/reference-1/frame_000016",
+          "new_seed": 2952497285,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 786300240,
+              "spp": 4096
+            },
+            {
+              "seed": 1154263229,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p04/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.257309951334187,
+        "asinh_scale": 0.5892965226098895,
+        "estimated_mean_psnr_asinh": 44.251640110175714,
+        "estimated_mean_rmse_asinh": 0.02609475744743771,
+        "p99_absolute_half_difference_asinh": 0.07130988817835998,
+        "p99_relative_half_difference": 0.016749987431855264,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p04"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p05.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p05/reference-0/frame_000016/eye_",
+            "--rng-seed=2214617328",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p05/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "7678b97f56e493c0cad76696a0958e492866e7d3878f764090cde3cbe275c2e5",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p05/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p05/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "e5ecda64b6a45d490aa3e8d31cc4d686d728dd6324062992ba72c44604868076",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p05/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p05/reference-0/frame_000016",
+          "new_seed": 2214617328,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 1090518475,
+              "spp": 4096
+            },
+            {
+              "seed": 3530240114,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p05/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p05.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p05/reference-1/frame_000016/eye_",
+            "--rng-seed=2152618390",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p05/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "47d18812426966131191c4c72add8f4e5d1ede414e45b6e1407c5fbd2a6ccfc5",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p05/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p05/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "54341f040340685a61bef2ac0896f24b8e76aebab677f7e490d3903b83fbab09",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p05/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p05/reference-1/frame_000016",
+          "new_seed": 2152618390,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 2522148938,
+              "spp": 4096
+            },
+            {
+              "seed": 2620331140,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p05/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.256287811662579,
+        "asinh_scale": 0.5964243738591671,
+        "estimated_mean_psnr_asinh": 44.31471464279697,
+        "estimated_mean_rmse_asinh": 0.025899731110465035,
+        "p99_absolute_half_difference_asinh": 0.07043990019615129,
+        "p99_relative_half_difference": 0.016549609263532453,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p05"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p08.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p08/reference-0/frame_000016/eye_",
+            "--rng-seed=3073840716",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p08/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "fedb5009c0f4b7797c1d30f033150ca82228bde9918d3a0480c81e4951f4bf14",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p08/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p08/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "d2a58bfb836fb8a2b803ac9a44edc54a5615127bf5eac8bc39903de19b97a7d7",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p08/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p08/reference-0/frame_000016",
+          "new_seed": 3073840716,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 2902704672,
+              "spp": 4096
+            },
+            {
+              "seed": 235364104,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p08/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p08.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p08/reference-1/frame_000016/eye_",
+            "--rng-seed=306300197",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p08/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "c34f5ce83254556c4f49b34d55b4a526af7f3ea6f617f695a3a101cb1dffe3f4",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p08/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p08/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "44e9921339489c6cc6e5990b97e98f6b9947977a41fa609e3b78619651c989ad",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p08/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p08/reference-1/frame_000016",
+          "new_seed": 306300197,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 1222598252,
+              "spp": 4096
+            },
+            {
+              "seed": 2438131192,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p08/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.270422005793275,
+        "asinh_scale": 0.5916001960098743,
+        "estimated_mean_psnr_asinh": 44.37962543721756,
+        "estimated_mean_rmse_asinh": 0.025792267391996332,
+        "p99_absolute_half_difference_asinh": 0.07063289280932396,
+        "p99_relative_half_difference": 0.0165400264220967,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p08"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p09.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p09/reference-0/frame_000016/eye_",
+            "--rng-seed=2309109476",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p09/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "d4c65ab30d65a86b6e07ef900db97e53b49ecbb9250261db5e52d0964ba726cf",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p09/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p09/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "61e234f76aae04df3d3e15c5ca45caa681f5fa9b47174139ca1cf512f79ed027",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p09/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p09/reference-0/frame_000016",
+          "new_seed": 2309109476,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 1308485812,
+              "spp": 4096
+            },
+            {
+              "seed": 1419526677,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p09/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p09.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p09/reference-1/frame_000016/eye_",
+            "--rng-seed=3075892322",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p09/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "8270dd5a3b9eef42dd77f2d49dc0df8f695104238e5490dea8e0b3bcfa98e8ff",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p09/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p09/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "5aa1c570791b3b1902e64de91d804b12f9c71d3d244641c7dc822d3e6ad895dd",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p09/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p09/reference-1/frame_000016",
+          "new_seed": 3075892322,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 2710425406,
+              "spp": 4096
+            },
+            {
+              "seed": 3428920482,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p09/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.281453656622067,
+        "asinh_scale": 0.5749637306287885,
+        "estimated_mean_psnr_asinh": 44.296186799228536,
+        "estimated_mean_rmse_asinh": 0.026108499177121425,
+        "p99_absolute_half_difference_asinh": 0.07152878839507308,
+        "p99_relative_half_difference": 0.01670665949739768,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p09"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p10.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p10/reference-0/frame_000016/eye_",
+            "--rng-seed=3553647065",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p10/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "52b2b74f9012be811cb8575614bfffecd2e3bd76507fcba4aa00edc051d068a9",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p10/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p10/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "ce9efe164982ed2f18faa8f80bc669d11dc3a43b65ae29c6ca926bb90e6349b3",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p10/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p10/reference-0/frame_000016",
+          "new_seed": 3553647065,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 557311448,
+              "spp": 4096
+            },
+            {
+              "seed": 14171135,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p10/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p10.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p10/reference-1/frame_000016/eye_",
+            "--rng-seed=763235008",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p10/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "a925d19d46ce227b5090ec74d2c97e95e9f43e434f9513a7e7f3eebb3c170837",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p10/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p10/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "aef68b55fb67310714a9049a699698cfb47574f9637e0a9dbc11e28839027bda",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p10/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p10/reference-1/frame_000016",
+          "new_seed": 763235008,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 2131425708,
+              "spp": 4096
+            },
+            {
+              "seed": 1533391476,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p10/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.255904899379592,
+        "asinh_scale": 0.5918788367778063,
+        "estimated_mean_psnr_asinh": 44.226099377117066,
+        "estimated_mean_rmse_asinh": 0.026162964141988272,
+        "p99_absolute_half_difference_asinh": 0.07107799235502528,
+        "p99_relative_half_difference": 0.016701029284133376,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p10"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p11.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p11/reference-0/frame_000016/eye_",
+            "--rng-seed=1413038534",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p11/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "c0d1d786491ef62ecb0baecedb56a0540c66bb75cc25a9b4f1a8c96dffea11e8",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p11/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p11/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "8e4a2cf9316e95388a8f5c8d65c36fe4c30cdfc2544d202bdebce2bc11e1347a",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p11/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p11/reference-0/frame_000016",
+          "new_seed": 1413038534,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 3632546898,
+              "spp": 4096
+            },
+            {
+              "seed": 3557623072,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p11/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p11.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p11/reference-1/frame_000016/eye_",
+            "--rng-seed=1758536359",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p11/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "a2912af07150a78b06f876e9ef3fe5b15bfb9b9df7976ca6b67c1cd43b7b6554",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p11/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p11/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "fa52e01ba15129ef1f1504c573fbdd1760942a556b051a26bbf398c55580911a",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p11/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p11/reference-1/frame_000016",
+          "new_seed": 1758536359,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 3465314817,
+              "spp": 4096
+            },
+            {
+              "seed": 2901415661,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p11/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.266098513380426,
+        "asinh_scale": 0.5845038707733154,
+        "estimated_mean_psnr_asinh": 44.22127265892175,
+        "estimated_mean_rmse_asinh": 0.02624020641744718,
+        "p99_absolute_half_difference_asinh": 0.07161239658573279,
+        "p99_relative_half_difference": 0.016786390741124178,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p11"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p12.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p12/reference-0/frame_000016/eye_",
+            "--rng-seed=4077629522",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p12/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "257c9e08b4c7bc15906715eec67159227cc5c855758bef136a08d789b7e171bd",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p12/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p12/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "6862001ed07453e50af71fba22ab16a1ed3c69fa5406ceef2dbcf19f72c0f953",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p12/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p12/reference-0/frame_000016",
+          "new_seed": 4077629522,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 1373810369,
+              "spp": 4096
+            },
+            {
+              "seed": 1708742716,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p12/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p12.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p12/reference-1/frame_000016/eye_",
+            "--rng-seed=3868939511",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p12/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "cf8dd52342639edee82f9207057bff4647c5bae6bd55d91d20a19dad048769c1",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p12/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p12/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "26aea78521bbba98a83d8cf36749ce90caa1d51bb5faa60b8e1f32a674a87269",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p12/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p12/reference-1/frame_000016",
+          "new_seed": 3868939511,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 1215340577,
+              "spp": 4096
+            },
+            {
+              "seed": 1046482116,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p12/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.25455354879335,
+        "asinh_scale": 0.59246637070477,
+        "estimated_mean_psnr_asinh": 44.25437620442705,
+        "estimated_mean_rmse_asinh": 0.02606964900242915,
+        "p99_absolute_half_difference_asinh": 0.07116311220144025,
+        "p99_relative_half_difference": 0.01672634070421398,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p12"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p13.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p13/reference-0/frame_000016/eye_",
+            "--rng-seed=671975193",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p13/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "13dd087a43f220fbb641a57776e0165d587b631e284ca62b0e44c5d8a58a5ca6",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p13/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p13/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "156768e8ec81a6d980ea5d6a5fccd0e915cfb7728612df2abf86675a25b914c8",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p13/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p13/reference-0/frame_000016",
+          "new_seed": 671975193,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 2301962165,
+              "spp": 4096
+            },
+            {
+              "seed": 622780522,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p13/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p13.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p13/reference-1/frame_000016/eye_",
+            "--rng-seed=147863492",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p13/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "6f2de56adf4f50f2ffa478592d33bc1ac29e7da01d601b6e9b306d1e490b565b",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p13/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p13/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "9d205fd50a47a36f6ce73a930c0656d8c183dee58977bf6a606c2355e7f6c63e",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p13/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p13/reference-1/frame_000016",
+          "new_seed": 147863492,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 3145421227,
+              "spp": 4096
+            },
+            {
+              "seed": 2453990864,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p13/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.270465242346632,
+        "asinh_scale": 0.5813474242210388,
+        "estimated_mean_psnr_asinh": 44.20228106266721,
+        "estimated_mean_rmse_asinh": 0.0263245610542626,
+        "p99_absolute_half_difference_asinh": 0.07180689182255956,
+        "p99_relative_half_difference": 0.016814770229367674,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p13"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p14.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p14/reference-0/frame_000016/eye_",
+            "--rng-seed=2292772698",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p14/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "0d40a948b15166fc0b095369db83edbb08c2d12e729ad699a40c116392ce831d",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p14/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p14/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "df7f64d93ae788d16ef51ebcccb7b29871dd46c04ff326f8dc0fcd6ee00a7665",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p14/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p14/reference-0/frame_000016",
+          "new_seed": 2292772698,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 2546684729,
+              "spp": 4096
+            },
+            {
+              "seed": 1615871913,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p14/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p14.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p14/reference-1/frame_000016/eye_",
+            "--rng-seed=1078455864",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p14/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "1eab5d2e2931701dfd009d3334c50fdbb03a9db183c0117e103ce1e4e8ea9ad6",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p14/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p14/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "c88e3995fd33b6c279eeeb3a3fd365db23bb054b7fe21e7752b93f12e73f0256",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p14/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p14/reference-1/frame_000016",
+          "new_seed": 1078455864,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 929689427,
+              "spp": 4096
+            },
+            {
+              "seed": 2889425775,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p14/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.265103327177414,
+        "asinh_scale": 0.5938200126439332,
+        "estimated_mean_psnr_asinh": 44.39052696706915,
+        "estimated_mean_rmse_asinh": 0.02572783303046234,
+        "p99_absolute_half_difference_asinh": 0.07034493667363739,
+        "p99_relative_half_difference": 0.016493137745431995,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p14"
+    },
+    {
+      "baseline_audit_reproduced": true,
+      "branches": [
+        {
+          "branch": 0,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p15.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p15/reference-0/frame_000016/eye_",
+            "--rng-seed=556192478",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p15/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "c50892535e8cf38fdc8f46efe056ec9c0b21418d34e202c5569a56b1b37c93e9",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p15/reference-0/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p15/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "cbeff8dc2df553c99dfee0038b7a491596a168394d4709a164fb86b0bd306d5f",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p15/reference-0/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p15/reference-0/frame_000016",
+          "new_seed": 556192478,
+          "old_streams": [
+            {
+              "seed": 940001,
+              "spp": 4096
+            },
+            {
+              "seed": 3195742771,
+              "spp": 4096
+            },
+            {
+              "seed": 738807247,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p15/reference-0/frame_000016"
+        },
+        {
+          "branch": 1,
+          "command": [
+            "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+            "--preset=reference",
+            "--film=point",
+            "--display=headless",
+            "--width=1680",
+            "--height=1760",
+            "--frames=1",
+            "--force-double-sided=on",
+            "--tonemap=linear",
+            "--exposure=1",
+            "--filetype=raw",
+            "--denoiser=none",
+            "--taa.sequence-length=1",
+            "--stereo-camera-replay=/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/previous-metadata/config/replays/veach-ajar/p15.json",
+            "--stereo-camera-replay-frame=16",
+            "--max-ray-depth=8",
+            "--restir.temporal-reuse=on",
+            "--restir.canonical-samples=1",
+            "--restir.spatial-samples=2",
+            "--restir.shift-mapping-type=hybrid-shift",
+            "--headless=/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p15/reference-1/frame_000016/eye_",
+            "--rng-seed=1654415660",
+            "--samples-per-pixel=64",
+            "--warmup-frames=767",
+            "--accumulation=on",
+            "--devices=0",
+            "/data2/syq/scenes/gltf-research-scenes/scenes/veach-ajar/gltf/veach_ajar_extended.gltf"
+          ],
+          "files": [
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p15/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "db018fa5ef7e5106888422d573168f13bb30939845b0fb2188cec9dd52fd915d",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p15/reference-1/frame_000016/eye_0_0.raw"
+            },
+            {
+              "baseline": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/baseline/prepared/veach-ajar-d1-p15/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "995aa45ba2bcaeb6312245e63b5a814caab07175ad46b67628fcacd6dae79b42",
+              "source": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/veach-ajar-d1-p15/reference-1/frame_000016/eye_1_0.raw"
+            }
+          ],
+          "folder": "/data2/syq/stereo-oidn-veach-reference-65536-gpu0-20260916/supplement/prepared/veach-ajar-d1-p15/reference-1/frame_000016",
+          "new_seed": 1654415660,
+          "old_streams": [
+            {
+              "seed": 940002,
+              "spp": 4096
+            },
+            {
+              "seed": 2550088092,
+              "spp": 4096
+            },
+            {
+              "seed": 3247814869,
+              "spp": 8192
+            }
+          ],
+          "relative": "prepared/veach-ajar-d1-p15/reference-1/frame_000016"
+        }
+      ],
+      "previous_audit": {
+        "asinh_robust_range_p001_p999": 4.251410811419631,
+        "asinh_scale": 0.6040308640569448,
+        "estimated_mean_psnr_asinh": 44.327742518620205,
+        "estimated_mean_rmse_asinh": 0.025831281170871433,
+        "p99_absolute_half_difference_asinh": 0.07067565192789593,
+        "p99_relative_half_difference": 0.01662404671363573,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      "scene": "veach-ajar-d1-p15"
+    }
+  ],
+  "supplement_spp_per_branch": 49152,
+  "thresholds": {
+    "enabled": true,
+    "levels": [
+      4096,
+      8192,
+      16384
+    ],
+    "maximum_p99_relative_error": 0.02,
+    "minimum_psnr_asinh": 50.0,
+    "pixel_stride": 16
+  },
+  "training": false,
+  "weighted_merge_self_test": "pass"
+}

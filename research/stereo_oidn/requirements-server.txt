@@ -1,0 +1,6 @@
+# Tested server family. Choose a torch wheel appropriate for your local CUDA/CPU.
+torch==2.8.0
+numpy==2.1.3
+OpenEXR==3.3.2
+safetensors==0.4.5
+pytest==8.3.3

@@ -1,0 +1,54 @@
+{
+  "jobs": [
+    "pa-v-off",
+    "pa-v-on",
+    "pa-w-off",
+    "pa-w-on",
+    "pa-vw-off",
+    "pa-vw-on"
+  ],
+  "created_utc": "2026-10-06T18:48:52+00:00",
+  "gpu_uuids": [
+    "GPU-9b007ef7-fb93-d395-3913-b87617b626b3",
+    "GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625"
+  ],
+  "base": "/data2/syq/stereo-oidn-official-six-20260919",
+  "weights": {
+    "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+    "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+    "bytes": 1841160
+  },
+  "data": {
+    "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/dataset_manifest.json",
+    "sha256": "67628d7b37a8dcd90bafb2d24bab231408fcae442915775600241bcd1a3cc0e7",
+    "bytes": 850146
+  },
+  "train_manifests": {
+    "off": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/train-off.json",
+      "sha256": "a8e7f52b3c20056118be1fe9d1916f43e908fbc170d6ca84e23d36890cce18d0",
+      "bytes": 273430
+    },
+    "on": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/train-on.json",
+      "sha256": "2705c7d8b9088a6f66797656fe225d1e4573fa155f4b91ad29fd1c4c02bd731b",
+      "bytes": 272854
+    }
+  },
+  "epochs": 2000,
+  "global_pair_batch": 8,
+  "micro_pair_batch": 1,
+  "accumulation": 8,
+  "checkpoint_policy": "weights every epoch; latest full state every epoch; archival full state every 10 epochs; per-attempt output isolation",
+  "evaluation": "after ALL SIX reach epoch2000: kitchen and three small train-scene cohorts, identical prior metrics",
+  "V": "private self-eye full-depth preactivation fallback, shared backbone weights; no fabricated geometry or relaxed cross-eye masks; extra compute",
+  "W": "source-space learned logits; FP32 soft splat inside 5% nearest-depth window, temperature1%; same source masks",
+  "training_unchanged": [
+    "official Adam, epoch OneCycle",
+    "official PU and l1_msssim",
+    "full-frame paired augmentation",
+    "official initialization",
+    "no validation/no test selection/no freezing"
+  ],
+  "scheduling": "cron every10min; flock prevents duplicate controller; per-model locks; no test until all complete; GPU-loss resume own full-state only"
+}
