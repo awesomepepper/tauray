@@ -84,6 +84,30 @@ layout(binding = 5, set = SCENE_SET) buffer index_buffer
 
 layout(binding = 6, set = SCENE_SET) uniform sampler2D textures[];
 
+// Explicit light sampling stops its visibility ray before the emitter, so
+// any-hit cannot reject a MASK hole at the sampled endpoint. Apply the same
+// coverage here. Non-MASK emission sampling keeps its legacy behavior.
+float triangle_light_mask_coverage(tri_light light, vec3 bary)
+{
+    material mat = instances.o[light.instance_id].mat;
+    if(!material_is_alpha_mask(mat)) return 1.0f;
+    float alpha = mat.albedo_factor.a;
+    if(mat.albedo_tex_id >= 0)
+    {
+        // Use full-precision mesh UVs, not the light's half-packed emission
+        // UVs, so a cutoff edge agrees with ray traversal.
+        uint i0 = indices[nonuniformEXT(light.instance_id)].i[3*light.primitive_id];
+        uint i1 = indices[nonuniformEXT(light.instance_id)].i[3*light.primitive_id+1];
+        uint i2 = indices[nonuniformEXT(light.instance_id)].i[3*light.primitive_id+2];
+        vec2 uv = bary.x * vertices[nonuniformEXT(light.instance_id)].v[i0].uv +
+            bary.y * vertices[nonuniformEXT(light.instance_id)].v[i1].uv +
+            bary.z * vertices[nonuniformEXT(light.instance_id)].v[i2].uv;
+        // Match the implicit base-LOD alpha test in ray traversal.
+        alpha *= textureLod(textures[nonuniformEXT(mat.albedo_tex_id)], uv, 0.0f).a;
+    }
+    return material_coverage(mat, alpha);
+}
+
 #ifdef USE_EXPLICIT_GRADIENTS
 sampled_material sample_material(material mat, inout vertex_data v, vec2 duvdx, vec2 duvdy)
 #define sample_texture(index, uv) \
@@ -101,6 +125,8 @@ sampled_material sample_material(material mat, inout vertex_data v)
         tex_col.rgb = inverse_srgb_correction(tex_col.rgb);
         res.albedo *= tex_col;
     }
+
+    res.albedo.a = material_coverage(mat, res.albedo.a);
 
     vec2 mr = mat.metallic_roughness_factor.xy;
     if(mat.metallic_roughness_tex_id >= 0)
@@ -187,6 +213,13 @@ vec2 environment_world_direction_to_uv(vec3 direction)
 {
     vec3 local_dir=normalize(mat3(scene_metadata.world_to_environment)*direction);
     return environment_local_direction_to_uv(local_dir,scene_metadata.environment_proj);
+}
+
+float environment_alias_pdf(float table_pdf, vec2 uv)
+{
+    // UV-to-solid-angle Jacobian. Equal-area tables already store dP/dw.
+    return scene_metadata.environment_proj == 0 ?
+        table_pdf / max(sin(M_PI * uv.y), 1e-7f) : table_pdf;
 }
 
 int environment_world_direction_to_pixel_id(vec3 direction,ivec2 size)

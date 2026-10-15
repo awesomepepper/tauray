@@ -170,6 +170,15 @@ void svgf_stage::record_command_buffers()
         svgf_timer.begin(cb, dev->id, i);
 
         uniforms.upload(dev->id, i, cb);
+        cb.pipelineBarrier(
+            vk::PipelineStageFlagBits::eTransfer,
+            vk::PipelineStageFlagBits::eComputeShader,
+            {}, {}, vk::BufferMemoryBarrier{
+                vk::AccessFlagBits::eTransferWrite, vk::AccessFlagBits::eShaderRead,
+                VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED,
+                uniforms[dev->id], 0, VK_WHOLE_SIZE
+            }, {}
+        );
 
         scene* cur_scene = ss->get_scene();
         std::vector<entity> cameras = get_sorted_cameras(*cur_scene);

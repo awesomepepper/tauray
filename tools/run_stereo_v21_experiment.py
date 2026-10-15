@@ -16,6 +16,8 @@ import shutil
 import statistics
 import subprocess
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
@@ -269,6 +271,22 @@ class Experiment:
         self.measurement = int(self.config["measurement_frames"])
         self.total_frames = self.warmup + self.measurement
         self.master_seed = int(self.config.get("master_seed", 20260724))
+        raw_device_indices = self.config.get("devices", [0])
+        if (
+            not isinstance(raw_device_indices, list)
+            or not raw_device_indices
+            or any(
+                not isinstance(value, int) or isinstance(value, bool) or value < 0
+                for value in raw_device_indices
+            )
+            or len(set(raw_device_indices)) != len(raw_device_indices)
+        ):
+            raise ExperimentError(
+                "devices must be a non-empty list of unique non-negative "
+                "Vulkan physical-device indices"
+            )
+        self.device_indices = tuple(raw_device_indices)
+        self._manifest_lock = threading.Lock()
         self._scene_input_cache: dict[str, dict[str, Any]] = {}
         self._validate_config()
 
@@ -320,6 +338,7 @@ class Experiment:
         reserved_options = {
             "--renderer", "--preset", "--rng-seed", "--samples-per-pixel",
             "--headless", "--display", "--width", "--height", "--frames",
+            "--devices",
             "--camera-grid", "--camera-grid-roll",
             "--camera-recentering-distance", "--accumulation", "--denoiser",
             "--stereo-camera-replay", "--stereo-camera-replay-frame",
@@ -582,11 +601,15 @@ class Experiment:
         replay_frame: int | None = None,
         replay_center: bool = False,
         filetype: str = "raw",
+        devices: Sequence[int] | None = None,
     ) -> list[str]:
         ipd = float(self.config.get("ipd", 0.064))
+        selected_devices = self.device_indices if devices is None else tuple(devices)
+        if not selected_devices:
+            raise ExperimentError("a render command must select at least one GPU")
         result = [
             "--display=headless",
-            "--devices=0",
+            "--devices=" + ",".join(str(index) for index in selected_devices),
             f"--width={self.width}",
             f"--height={self.height}",
             f"--frames={frames}",
@@ -705,17 +728,18 @@ class Experiment:
         started: str,
         returncode: int,
     ) -> None:
-        manifest = load_json(self.manifest_path())
-        manifest["commands"].append(
-            {
-                "started_utc": started,
-                "finished_utc": utc_now(),
-                "command": list(command),
-                "log": str(log),
-                "returncode": returncode,
-            }
-        )
-        write_json(self.manifest_path(), manifest)
+        with self._manifest_lock:
+            manifest = load_json(self.manifest_path())
+            manifest["commands"].append(
+                {
+                    "started_utc": started,
+                    "finished_utc": utc_now(),
+                    "command": list(command),
+                    "log": str(log),
+                    "returncode": returncode,
+                }
+            )
+            write_json(self.manifest_path(), manifest)
 
     def execute(self, command: Sequence[str], log: Path) -> None:
         log.parent.mkdir(parents=True, exist_ok=True)
@@ -1737,6 +1761,7 @@ class Experiment:
         algorithm: str,
         *,
         synchronous_capture: bool = False,
+        device_index: int | None = None,
     ) -> None:
         if self.run_complete(scene, seed, algorithm) and (
             not synchronous_capture
@@ -1788,6 +1813,15 @@ class Experiment:
                 if not synchronous_capture
                 or bool(self.config.get("capture_headless_outputs", True))
                 else "none"
+            ),
+            devices=(
+                (device_index,)
+                if device_index is not None
+                else (
+                    (self.device_indices[0],)
+                    if algorithm in ("B", "C")
+                    else self.device_indices
+                )
             ),
         )
         self.execute(command, directory / "render.log")
@@ -1954,22 +1988,61 @@ class Experiment:
                 "stereo OIDN capture algorithms must be a non-empty unique "
                 "subset of B/C"
             )
-        jobs = [
-            (scene, int(seed), algorithm)
-            for scene in self.config["scenes"]
-            for seed in self.config["seeds"]
-            for algorithm in algorithms
-        ]
-        random.Random(self.master_seed).shuffle(jobs)
-        for index, (scene, seed, algorithm) in enumerate(jobs, 1):
-            print(
-                f"[{index}/{len(jobs)}] capture {scene['name']} "
-                f"seed={seed} {algorithm}",
-                flush=True,
-            )
-            self.run_one(
-                scene, seed, algorithm, synchronous_capture=True
-            )
+        states = list(self.config["scenes"])
+        random.Random(self.master_seed).shuffle(states)
+        seeds = tuple(int(seed) for seed in self.config["seeds"])
+        jobs_per_state = len(seeds) * len(algorithms)
+        total_jobs = len(states) * jobs_per_state
+        queues = [states[offset::len(self.device_indices)]
+                  for offset in range(len(self.device_indices))]
+        stop = threading.Event()
+
+        def run_device_queue(
+            device_index: int,
+            device_states: Sequence[Mapping[str, Any]],
+        ) -> None:
+            try:
+                for scene in device_states:
+                    state_index = states.index(scene)
+                    for seed_offset, seed in enumerate(seeds):
+                        for algorithm_offset, algorithm in enumerate(algorithms):
+                            if stop.is_set():
+                                return
+                            index = (
+                                state_index * jobs_per_state
+                                + seed_offset * len(algorithms)
+                                + algorithm_offset
+                                + 1
+                            )
+                            print(
+                                f"[{index}/{total_jobs}] capture {scene['name']} "
+                                f"seed={seed} {algorithm} device={device_index}",
+                                flush=True,
+                            )
+                            self.run_one(
+                                scene,
+                                seed,
+                                algorithm,
+                                synchronous_capture=True,
+                                device_index=device_index,
+                            )
+            except BaseException:
+                stop.set()
+                raise
+
+        if len(self.device_indices) == 1:
+            run_device_queue(self.device_indices[0], queues[0])
+        else:
+            with ThreadPoolExecutor(
+                max_workers=len(self.device_indices),
+                thread_name_prefix="tauray-gpu",
+            ) as executor:
+                futures = [
+                    executor.submit(run_device_queue, device_index, queue)
+                    for device_index, queue in zip(self.device_indices, queues)
+                ]
+                for future in futures:
+                    future.result()
         return "pass"
 
     def parse_stats(self, path: Path) -> dict[int, dict[str, Any]]:

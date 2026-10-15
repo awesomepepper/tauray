@@ -349,6 +349,8 @@ void parse_command_line_options(char** argv, options& opt)
 #define TR_SETINT_OPT(name, description) \
                 ELSEIF(prefix(arg, DASHIFY(name)+"=")) \
                 {\
+                    /* Explicit CLI values override preset/config defaults. */\
+                    opt.name.clear();\
                     while(true) \
                     {\
                         opt.name.insert(parse_int(DASHIFY(name), arg, INT_MIN, INT_MAX, ','));\

@@ -162,6 +162,10 @@ void main()
 {
     vertex_data v = get_vertex_data();
     sampled_material mat = sample_material(v);
+    // Discard before depth/G-buffer writes; surviving MASK fragments use
+    // binary alpha=1, including when alpha-to-coverage is enabled.
+    if((mat.flags & MATERIAL_FLAG_ALPHA_MASK) != 0 && mat.albedo.a == 0.0f)
+        discard;
     vec3 view = normalize(v.pos - camera.pairs[control.base_camera_index + gl_ViewIndex].current.origin.xyz);
     mat3 tbn = create_tangent_space(v.mapped_normal);
     vec3 shading_view = -view * tbn;

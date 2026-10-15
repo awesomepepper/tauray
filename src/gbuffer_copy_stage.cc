@@ -12,27 +12,47 @@ gbuffer_copy_stage::gbuffer_copy_stage(
     int force_output_layer
 ): single_device_stage(dev), copy_timer(dev, "copy gbuffer")
 {
+    // All attachments are independent. Batch their transitions so cache
+    // dependencies are established once before and once after the copies.
+    std::vector<vk::ImageMemoryBarrier> before, after;
+    vk::PipelineStageFlags before_src{}, before_dst{}, after_src{}, after_dst{};
+    auto add_transition = [&](render_target& target, vk::ImageLayout src,
+        vk::ImageLayout dst, int layer, auto& barriers, auto& src_stages,
+        auto& dst_stages)
+    {
+        if(src == dst) return;
+        vk::ImageMemoryBarrier barrier{
+            {}, {}, src, dst, VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED,
+            target.image, {deduce_aspect_mask(target.format), 0, 1,
+                layer >= 0 ? uint32_t(layer) : target.base_layer,
+                layer >= 0 ? 1u : target.layer_count}
+        };
+        vk::PipelineStageFlags src_stage, dst_stage;
+        deduce_layout_access_stage(src, barrier.srcAccessMask, src_stage);
+        deduce_layout_access_stage(dst, barrier.dstAccessMask, dst_stage);
+        src_stages |= src_stage;
+        dst_stages |= dst_stage;
+        barriers.push_back(barrier);
+    };
+    in.visit([&](render_target& target){
+        add_transition(target, target.layout, vk::ImageLayout::eTransferSrcOptimal,
+            force_input_layer, before, before_src, before_dst);
+        add_transition(target, vk::ImageLayout::eTransferSrcOptimal, vk::ImageLayout::eGeneral,
+            force_input_layer, after, after_src, after_dst);
+    });
+    out.visit([&](render_target& target){
+        add_transition(target, vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal,
+            force_output_layer, before, before_src, before_dst);
+        add_transition(target, vk::ImageLayout::eTransferDstOptimal, vk::ImageLayout::eGeneral,
+            force_output_layer, after, after_src, after_dst);
+    });
     for(size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
     {
         vk::CommandBuffer cb = begin_compute();
         copy_timer.begin(cb, dev.id, i);
 
-        in.visit([&](render_target& target){
-            transition_image_layout(
-                cb, target.image, target.format, target.layout, vk::ImageLayout::eTransferSrcOptimal, 0, 1,
-                force_input_layer >= 0 ? force_input_layer : target.base_layer,
-                force_input_layer >= 0 ? 1 : target.layer_count,
-                true, true
-            );
-        });
-        out.visit([&](render_target& target){
-            transition_image_layout(
-                cb, target.image, target.format, vk::ImageLayout::eUndefined, vk::ImageLayout::eTransferDstOptimal, 0, 1,
-                force_output_layer >= 0 ? force_output_layer : target.base_layer,
-                force_output_layer >= 0 ? 1 : target.layer_count,
-                true, true
-            );
-        });
+        if(!before.empty())
+            cb.pipelineBarrier(before_src, before_dst, {}, {}, {}, before);
 
         for(size_t j = 0; j < MAX_GBUFFER_ENTRIES; ++j)
         {
@@ -59,22 +79,8 @@ gbuffer_copy_stage::gbuffer_copy_stage(
             );
         }
 
-        in.visit([&](render_target& target){
-            transition_image_layout(
-                cb, target.image, target.format, vk::ImageLayout::eTransferSrcOptimal, vk::ImageLayout::eGeneral, 0, 1,
-                force_input_layer >= 0 ? force_input_layer : target.base_layer,
-                force_input_layer >= 0 ? 1 : target.layer_count,
-                true, true
-            );
-        });
-        out.visit([&](render_target& target){
-            transition_image_layout(
-                cb, target.image, target.format, vk::ImageLayout::eTransferDstOptimal, vk::ImageLayout::eGeneral, 0, 1,
-                force_output_layer >= 0 ? force_output_layer : target.base_layer,
-                force_output_layer >= 0 ? 1 : target.layer_count,
-                true, true
-            );
-        });
+        if(!after.empty())
+            cb.pipelineBarrier(after_src, after_dst, {}, {}, {}, after);
 
         copy_timer.end(cb, dev.id, i);
         end_compute(cb, i);

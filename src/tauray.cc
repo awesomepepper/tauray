@@ -1012,6 +1012,7 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                 re_opt.sh_options.max_ray_depth = 4;
                 re_opt.sm_filter = sm_filter;
                 re_opt.restir_options.sampling_weights = sampling_weights;
+                re_opt.restir_options.accumulate = opt.accumulation;
                 re_opt.restir_options.max_bounces = opt.max_ray_depth-1;
                 re_opt.restir_options.regularization_gamma = opt.regularization;
                 re_opt.restir_options.max_confidence = opt.restir.max_confidence;

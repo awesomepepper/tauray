@@ -14,6 +14,11 @@ struct material
     vec4 albedo_factor = vec4(1);
     combined_tex_sampler albedo_tex = combined_tex_sampler(nullptr, nullptr);
 
+    // glTF MASK coverage is a deterministic cutout, not stochastic blending.
+    // Non-MASK materials retain the legacy coverage behavior.
+    bool alpha_mask = false;
+    float alpha_cutoff = 0.5f;
+
     float metallic_factor = 0.0f;
     float roughness_factor = 1.0f;
     combined_tex_sampler metallic_roughness_tex =

@@ -327,6 +327,8 @@ material create_material(
 ){
     material m;
     m.albedo_factor = vector_to_vec4(mat.pbrMetallicRoughness.baseColorFactor);
+    m.alpha_mask = mat.alphaMode == "MASK";
+    m.alpha_cutoff = float(mat.alphaCutoff);
 
     m.albedo_tex.first =
         get_texture(model, md, mat.pbrMetallicRoughness.baseColorTexture.index);

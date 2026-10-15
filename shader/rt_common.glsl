@@ -28,7 +28,7 @@ float get_mesh_hit_coverage(uint instance_id, uint primitive_index, vec2 barycen
     float alpha = mat.albedo_factor.a;
     if(mat.albedo_tex_id >= 0)
         alpha *= texture(textures[nonuniformEXT(mat.albedo_tex_id)], uv).a;
-    return alpha;
+    return material_coverage(mat, alpha);
 }
 
 // Adapted from

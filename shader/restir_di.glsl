@@ -194,7 +194,8 @@ vec3 light_contribution(
         dist2 = dot(pos, pos);
         normal = normalize(cross(tl.pos[2]-tl.pos[0], tl.pos[1]-tl.pos[0]));
 
-        vec3 color = r9g9b9e5_to_rgb(tl.emission_factor);
+        vec3 color = r9g9b9e5_to_rgb(tl.emission_factor) *
+            triangle_light_mask_coverage(tl, b);
 
         if(abs(dot(dir, normal)) < 0.001)
             color = vec3(0);
@@ -333,7 +334,7 @@ void sample_canonical(
             int i = int(ip.x + ip.y * size.x);
             alias_table_entry at = environment_map_alias_table.entries[i];
             light_pdf = at.pdf;
-            if(random.z > at.probability)
+            if(random.z >= at.probability)
             {
                 i = int(at.alias_id);
                 light_pdf = at.alias_pdf;
@@ -342,6 +343,7 @@ void sample_canonical(
             ivec2 p = ivec2(i % size.x, i / size.x);
             vec2 off = ldexp(vec2(uvec2(random.xy*pixel_count)), ivec2(-32));
             light_data = (vec2(p) + off)/vec2(size);
+            light_pdf = environment_alias_pdf(light_pdf, light_data);
         }
         else
         {

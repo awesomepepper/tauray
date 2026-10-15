@@ -25,7 +25,7 @@ void main()
     if(mat.albedo_tex_id >= 0)
         alpha *= texture(textures[nonuniformEXT(mat.albedo_tex_id)], uv).a;
 
-    shadow_visibility *= 1.0f-alpha;
+    shadow_visibility *= 1.0f-material_coverage(mat, alpha);
     if(shadow_visibility == 0.0f) terminateRayEXT;
     else ignoreIntersectionEXT;
 }

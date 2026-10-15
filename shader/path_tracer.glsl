@@ -162,6 +162,9 @@ bool get_intersection_info(
         {
             vec2 uv = environment_world_direction_to_uv(view);
             color.rgb *= texture(environment_map_tex, uv).rgb;
+#ifdef NEE_SAMPLE_ENVMAP
+            nee_pdf.envmap_pdf = sample_environment_map_pdf(uv);
+#endif
         }
 
         mat.emission = vec3(0);
@@ -190,7 +193,6 @@ bool get_intersection_info(
 
 #ifdef NEE_SAMPLE_ENVMAP
         light += color.rgb;
-        nee_pdf.envmap_pdf = scene_metadata.environment_proj >= 0 ? sample_environment_map_pdf(view) : 0.0f;
 #else
         mat.emission += color.rgb;
 #endif
@@ -253,6 +255,10 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
             color *= texture(textures[nonuniformEXT(tl.emission_tex_id)], uv).rgb;
         }
 
+        color *= triangle_light_mask_coverage(
+            tl, get_barycentric_coords(out_dir*out_length, A, B, C)
+        );
+
         // Prevent shadow ray from intersecting with the target triangle
         out_length -= control.min_ray_dist;
 
@@ -265,6 +271,7 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
     { // Sample envmap
         vec3 color = sample_environment_map(rand_uint.xyz, out_dir, out_length, pdf);
         pdf *= envmap_prob;
+        merge_infinite_light_sample(out_dir, -1, dir_prob, envmap_prob, color, pdf);
         return color;
     }
 #endif
@@ -279,6 +286,8 @@ vec3 sample_explicit_light(uvec4 rand_uint, vec3 pos, out vec3 out_dir, out floa
         vec3 color;
         sample_directional_light(dl, u.xy, out_dir, color, pdf);
         pdf *= dir_prob / light_count;
+        if(pdf > 0.0f)
+            merge_infinite_light_sample(out_dir, light_index, dir_prob, envmap_prob, color, pdf);
         return color;
     }
 #endif

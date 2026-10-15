@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import json
+import os
 import random
 from dataclasses import asdict
 from pathlib import Path
@@ -181,6 +183,11 @@ _TRAIN_STATIC_FIELDS = frozenset({"target"})
 def training_geometry_fields(model_id: str) -> frozenset[str]:
     """Return the exact forward/loss geometry closure for a model."""
 
+    if model_id == "centered-trunk-h4-h2-scf-splat":
+        raise PipelineError(
+            "SCF-OIDN requires a depth/camera-aware loader building SCFGeometry; "
+            "the legacy PA NPZ geometry loader is not compatible"
+        )
     try:
         return TRAIN_GEOMETRY_FIELDS[model_id]
     except KeyError as error:
@@ -314,6 +321,122 @@ def _training_loader_options(
     return options
 
 
+def _distributed_environment(
+    environ: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Parse the standard torchrun environment without importing torch."""
+
+    source = os.environ if environ is None else environ
+
+    def integer(name: str, default: int) -> int:
+        raw = source.get(name)
+        if raw is None:
+            return default
+        try:
+            return int(raw)
+        except ValueError as error:
+            raise PipelineError(
+                f"distributed environment {name} must be an integer, got {raw!r}"
+            ) from error
+
+    world_size = integer("WORLD_SIZE", 1)
+    rank = integer("RANK", 0)
+    local_rank = integer("LOCAL_RANK", 0)
+    local_world_size = integer("LOCAL_WORLD_SIZE", world_size)
+    if world_size < 1:
+        raise PipelineError("distributed WORLD_SIZE must be at least one")
+    if not 0 <= rank < world_size:
+        raise PipelineError(
+            f"distributed RANK {rank} is outside WORLD_SIZE {world_size}"
+        )
+    if local_world_size < 1:
+        raise PipelineError("distributed LOCAL_WORLD_SIZE must be at least one")
+    if not 0 <= local_rank < local_world_size:
+        raise PipelineError(
+            "distributed LOCAL_RANK is outside LOCAL_WORLD_SIZE: "
+            f"{local_rank} vs {local_world_size}"
+        )
+    return {
+        "enabled": world_size > 1,
+        "world_size": world_size,
+        "rank": rank,
+        "local_rank": local_rank,
+        "local_world_size": local_world_size,
+    }
+
+
+def _distributed_training_contract(
+    launch: Mapping[str, Any],
+    *,
+    batch_size: int,
+    backend: str | None,
+    gradient_accumulation_steps: int = 1,
+) -> dict[str, Any]:
+    """Return the checkpointed data/gradient semantics of this launch."""
+
+    enabled = bool(launch["enabled"])
+    world_size = int(launch["world_size"])
+    accumulation_steps = int(gradient_accumulation_steps)
+    if accumulation_steps < 1:
+        raise PipelineError("gradient accumulation steps must be at least one")
+    return {
+        "enabled": enabled,
+        "backend": backend if enabled else None,
+        "world_size": world_size,
+        "local_world_size": int(launch["local_world_size"]),
+        "per_rank_batch_size": int(batch_size),
+        "gradient_accumulation_steps": accumulation_steps,
+        "global_batch_size": int(batch_size) * world_size * accumulation_steps,
+        "sampler": (
+            "torch.utils.data.DistributedSampler" if enabled else "single-process"
+        ),
+        "gradient_reduction": "mean" if enabled else None,
+        "checkpoint_writer_rank": 0,
+        "epoch_seed_formula": (
+            "training_seed + epoch * world_size + rank" if enabled else None
+        ),
+    }
+
+
+def _require_resume_distributed_contract(
+    metadata: Mapping[str, Any], current: Mapping[str, Any]
+) -> None:
+    """Reject accidental world-size or effective-batch changes on DDP resume."""
+
+    recorded = metadata.get("distributed")
+    if recorded is None:
+        # Legacy single-process checkpoints predate this authenticated field.
+        return
+    if not isinstance(recorded, Mapping):
+        raise PipelineError("resume checkpoint distributed contract is invalid")
+    compared = (
+        "enabled",
+        "backend",
+        "world_size",
+        "per_rank_batch_size",
+        "gradient_accumulation_steps",
+        "global_batch_size",
+        "sampler",
+        "gradient_reduction",
+        "epoch_seed_formula",
+    )
+
+    def recorded_value(name: str) -> Any:
+        # Contracts written before accumulation support implicitly used one step.
+        if name == "gradient_accumulation_steps":
+            return recorded.get(name, 1)
+        return recorded.get(name)
+
+    mismatches = [
+        name for name in compared if recorded_value(name) != current.get(name)
+    ]
+    if mismatches:
+        raise PipelineError(
+            "resume checkpoint distributed contract does not match: "
+            + ", ".join(mismatches)
+        )
+
+
 def _require_resume_dataset_projection(
     metadata: Mapping[str, Any], dataset_projection: Mapping[str, Any]
 ) -> None:
@@ -376,9 +499,11 @@ def validate_checkpoint_model_config(
     """
 
     required = model_id in {
+        "centered-trunk-h4-h2-scf-splat",
         "centered-trunk-h4-fast-splat",
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
+        "centered-trunk-h4-h2-pa-splat",
     }
     recorded = metadata.get("model_config")
     recorded_hash = metadata.get("model_config_sha256")
@@ -509,6 +634,26 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         raise PipelineError(f"unknown model id {model_id!r}; expected one of {MODEL_IDS}")
     from . import models
 
+    if model_id == "centered-trunk-h4-h2-scf-splat":
+        from .scf_model import StereoCenterFusionOIDN
+        return StereoCenterFusionOIDN(), {
+            "model_id": model_id,
+            "architecture": "stereo-centerfusion-oidn-v1",
+            "route_mode": "splat",
+            "geometry_contract": "scf-physical-center-v1",
+            "centering_scale": 4,
+            "branching_scale": 2,
+            "importance": "source-geometry-4-16-1-tanh12",
+            "splat": "fp32-normalized-exp-importance-no-hard-z-cutoff",
+            "fusion": "symmetric-concat-residual-98-48-48",
+            "center_trunk": "single-official-pool2-to-h4",
+            "return": "gather-96ch-h2-then-concat-local-32ch",
+            "eye_decoder": "official-dec-conv2a-2b-then-output",
+            "private_deep_trunks": 0,
+            "visibility": "importance-input-not-hard-veto",
+            "alignment": 16,
+        }
+
     factory = getattr(models, "build_model", None)
     if callable(factory):
         try:
@@ -527,6 +672,8 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         model = models.StereoAdapterOIDN()
     elif model_id == "centered-trunk-h4-h2-splat":
         model = models.H4H2CenteredTrunkStereoOIDN()
+    elif model_id == "centered-trunk-h4-h2-pa-splat":
+        model = models.PreActivationH4H2CenteredTrunkStereoOIDN()
     elif model_id == "centered-trunk-h4-h2-compact-splat":
         model = models.CompactH4H2CenteredTrunkStereoOIDN(
             transfer_channels=16
@@ -549,7 +696,24 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         "route_mode": centered_route_mode(model_id),
     }
     split_scale = centered_trunk_split_scale(model_id)
-    if model_id in {
+    if model_id == "centered-trunk-h4-h2-pa-splat":
+        model_config.update({
+            "architecture": "centered-trunk-h4-h2-pa-v1",
+            "split_scale": 2,
+            "centering_scale": 4,
+            "branching_scale": 2,
+            "routing_scales": [4],
+            "center_trunk_scales": list(model.center_trunk_scales),
+            "local_skip_scales": list(model.local_skip_scales),
+            "transfer_scale": 2,
+            "transfer_channels": 64,
+            "transfer_compressed": False,
+            "transfer": "signed-preactivation-without-bias",
+            "eye_decoder": "pool1-conv-plus-bias-before-relu-then-dec-conv2b",
+            "fallback": "local-pool1-h2-decoder-not-mono",
+            "gate": "h4-rezero-suppressor-nearest-h2-geometry-veto",
+        })
+    elif model_id in {
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
     }:
@@ -742,6 +906,12 @@ def _forward_network_aligned(
     network_kwargs: Mapping[str, Any] | None = None,
 ) -> Any:
     """Pad the public tensor/geometry contract, run the core, then crop it."""
+
+    if model_id == "centered-trunk-h4-h2-scf-splat":
+        # SCF has independently reconstructed geometry. Never downsample or
+        # silently reinterpret a PA GeometryBundle as its projection validity.
+        return _forward_network(model, model_id, value, geometry,
+                                return_debug=return_debug, network_kwargs=network_kwargs)
 
     from .geometry import (
         StereoPadInfo,
@@ -1254,6 +1424,43 @@ def _mean_logs(logs: list[Mapping[str, float]]) -> dict[str, float]:
     }
 
 
+def _distributed_mean_logs(
+    logs: list[Mapping[str, float]],
+    *,
+    torch: Any,
+    device: Any,
+    enabled: bool,
+) -> dict[str, float]:
+    """Average scalar batch logs across all ranks with one NCCL reduction."""
+
+    if not enabled:
+        return _mean_logs(logs)
+    names = sorted(logs[0]) if logs else []
+    totals = [sum(float(entry[name]) for entry in logs) for name in names]
+    payload = torch.tensor(
+        [*totals, float(len(logs))],
+        dtype=torch.float64,
+        device=device,
+    )
+    torch.distributed.all_reduce(payload)
+    count = float(payload[-1].item())
+    if count == 0:
+        return {}
+    return {
+        name: float(payload[index].item() / count)
+        for index, name in enumerate(names)
+    }
+
+
+def _write_manifest_on_primary(
+    is_primary: bool,
+    path: str | Path,
+    payload: Mapping[str, Any],
+) -> None:
+    if is_primary:
+        write_manifest(path, payload)
+
+
 def train_model(
     config_path: str | Path,
     *,
@@ -1268,6 +1475,10 @@ def train_model(
     config_source = Path(config_path).resolve()
     config = read_json(config_source)
     training = dict(config.get("training", config))
+    distributed_launch = _distributed_environment()
+    distributed_enabled = bool(distributed_launch["enabled"])
+    rank = int(distributed_launch["rank"])
+    is_primary = rank == 0
     selected_model = str(model_id or training.get("model_id", "mono"))
     configured_cross_eye_modes = training.get("cross_eye_modes")
     if configured_cross_eye_modes is not None and not isinstance(
@@ -1395,15 +1606,55 @@ def train_model(
     try:
         import torch
         from torch.utils.data import DataLoader
+        from torch.utils.data.distributed import DistributedSampler
     except ImportError as error:
         raise PipelineError(
             "PyTorch is required for training. Install with: "
             "pip install -e '.[train]'"
         ) from error
+    distributed_backend: str | None = None
+    requested_device = device or training.get("device")
+    if distributed_enabled:
+        if requested_device not in (None, "cuda"):
+            raise PipelineError(
+                "torchrun assigns one CUDA device per rank; omit --device or use "
+                "--device cuda instead of an indexed device"
+            )
+        if not torch.distributed.is_available():
+            raise PipelineError("this PyTorch build has no distributed support")
+        if not torch.cuda.is_available():
+            raise PipelineError("multi-process distributed training requires CUDA")
+        local_rank = int(distributed_launch["local_rank"])
+        if local_rank >= torch.cuda.device_count():
+            raise PipelineError(
+                f"LOCAL_RANK {local_rank} has no visible CUDA device; "
+                f"device_count={torch.cuda.device_count()}"
+            )
+        torch.cuda.set_device(local_rank)
+        selected_device = torch.device("cuda", local_rank)
+        distributed_backend = str(training.get("distributed_backend", "nccl"))
+        try:
+            if not torch.distributed.is_initialized():
+                torch.distributed.init_process_group(
+                    backend=distributed_backend,
+                    init_method="env://",
+                )
+        except (RuntimeError, ValueError) as error:
+            raise PipelineError(
+                f"cannot initialize distributed process group: {error}"
+            ) from error
+        if (
+            torch.distributed.get_world_size()
+            != int(distributed_launch["world_size"])
+            or torch.distributed.get_rank() != rank
+        ):
+            raise PipelineError("initialized process group does not match torchrun")
+    else:
+        selected_device = torch.device(
+            requested_device
+            or ("cuda" if torch.cuda.is_available() else "cpu")
+        )
     _set_seed(seed, torch)
-    selected_device = torch.device(
-        device or training.get("device") or ("cuda" if torch.cuda.is_available() else "cpu")
-    )
     model, model_config = build_model(selected_model)
     if resume_metadata is not None:
         validate_checkpoint_model_config(
@@ -1439,10 +1690,18 @@ def train_model(
             raise AssertionError("resume preflight did not produce model lineage")
         model.load_state_dict(resume_state, strict=True)
     model.to(selected_device)
+    checkpoint_model = model
 
-    if bool(training.get("freeze_mono", False)) and hasattr(model, "mono"):
-        for parameter in model.mono.parameters():
+    if bool(training.get("freeze_mono", False)) and hasattr(checkpoint_model, "mono"):
+        for parameter in checkpoint_model.mono.parameters():
             parameter.requires_grad_(False)
+    if distributed_enabled:
+        local_rank = int(distributed_launch["local_rank"])
+        model = torch.nn.parallel.DistributedDataParallel(
+            checkpoint_model,
+            device_ids=[local_rank],
+            output_device=local_rank,
+        )
     parameters = [parameter for parameter in model.parameters() if parameter.requires_grad]
     if not parameters:
         raise PipelineError("training configuration froze every model parameter")
@@ -1470,8 +1729,8 @@ def train_model(
     }
     if resume_metadata is not None:
         _require_resume_dataset_projection(resume_metadata, dataset_projection)
-    # Hashes were verified once above in the parent process. Rehashing from
-    # every DataLoader worker and once per epoch would be redundant and costly.
+    # Hashes were verified once above during process startup. Rehashing from
+    # DataLoader workers and once per epoch would be redundant and costly.
     train_dataset = StereoDataset(
         dataset_path,
         split="train",
@@ -1485,17 +1744,63 @@ def train_model(
         fields=dataset_fields,
     )
     batch_size = int(training.get("batch_size", 1))
+    if batch_size < 1:
+        raise PipelineError("training.batch_size must be at least one")
+    gradient_accumulation_steps = int(training.get("gradient_accumulation_steps", 1))
+    if gradient_accumulation_steps < 1:
+        raise PipelineError("training.gradient_accumulation_steps must be at least one")
+    distributed_contract = _distributed_training_contract(
+        distributed_launch,
+        batch_size=batch_size,
+        backend=distributed_backend,
+        gradient_accumulation_steps=gradient_accumulation_steps,
+    )
+    if resume_metadata is not None:
+        _require_resume_distributed_contract(
+            resume_metadata, distributed_contract
+        )
     loader_options = _training_loader_options(
         batch_size=batch_size,
         workers=int(training.get("workers", 0)),
         pin_memory=selected_device.type == "cuda",
     )
-    generator = torch.Generator().manual_seed(seed)
+    generator = torch.Generator().manual_seed(seed + rank)
+    train_sampler = (
+        DistributedSampler(
+            train_dataset,
+            num_replicas=int(distributed_launch["world_size"]),
+            rank=rank,
+            shuffle=True,
+            seed=seed,
+            drop_last=False,
+        )
+        if distributed_enabled
+        else None
+    )
+    validation_sampler = (
+        DistributedSampler(
+            validation_dataset,
+            num_replicas=int(distributed_launch["world_size"]),
+            rank=rank,
+            shuffle=False,
+            seed=seed,
+            drop_last=False,
+        )
+        if distributed_enabled
+        else None
+    )
     train_loader = DataLoader(
-        train_dataset, shuffle=True, generator=generator, **loader_options
+        train_dataset,
+        shuffle=train_sampler is None,
+        sampler=train_sampler,
+        generator=generator,
+        **loader_options,
     )
     validation_loader = DataLoader(
-        validation_dataset, shuffle=False, **loader_options
+        validation_dataset,
+        shuffle=False,
+        sampler=validation_sampler,
+        **loader_options,
     )
     if len(train_dataset) == 0:
         raise PipelineError("the scene split produced no training samples")
@@ -1528,6 +1833,9 @@ def train_model(
             raise PipelineError("resume training-state seed does not match")
         if training_metadata.get("dataset_projection") != dataset_projection:
             raise PipelineError("resume training-state dataset projection does not match")
+        _require_resume_distributed_contract(
+            training_metadata, distributed_contract
+        )
         companion_initialization = training_metadata.get("initialization")
         if not isinstance(companion_initialization, Mapping):
             raise PipelineError(
@@ -1561,6 +1869,8 @@ def train_model(
     fusion = _fusion_contract(selected_model, model_config)
 
     def save_epoch_checkpoint(label: str, epoch: int) -> None:
+        if not is_primary:
+            return
         training_tensors, training_metadata = _pack_training_state(
             optimizer,
             generator,
@@ -1579,6 +1889,7 @@ def train_model(
                 "dataset_verification": dataset_verification,
                 "dataset_projection": dataset_projection,
                 "initialization": initialization,
+                "distributed": distributed_contract,
             }
         )
         state_path = destination / f"{label}.training.safetensors"
@@ -1600,6 +1911,7 @@ def train_model(
             "input_contract_sha256": sha256_json(input_contract),
             "cross_eye_modes": cross_eye_modes,
             "training_seed": seed,
+            "distributed": distributed_contract,
             "geometry_regularization": {
                 "cross_eye_dropout_probability": dropout_probability,
                 "mask_erosion_radius": erosion_radius,
@@ -1610,14 +1922,23 @@ def train_model(
             "tauray_provenance": run_provenance,
             "training_state": file_record(state_path, relative_to=destination),
         }
-        save_checkpoint(destination / f"{label}.safetensors", model.state_dict(), metadata)
+        save_checkpoint(
+            destination / f"{label}.safetensors",
+            checkpoint_model.state_dict(),
+            metadata,
+        )
 
     def run_epoch(loader: Any, optimize: bool) -> dict[str, float]:
         model.train(optimize)
         logs: list[dict[str, float]] = []
         context = torch.enable_grad() if optimize else torch.no_grad()
+        total_steps = len(loader)
+        if max_steps > 0:
+            total_steps = min(total_steps, max_steps)
         with context:
             for step, batch in enumerate(loader):
+                if step >= total_steps:
+                    break
                 value, target, geometry = batch_to_torch(
                     batch,
                     selected_device,
@@ -1632,21 +1953,33 @@ def train_model(
                         erosion_radius=erosion_radius,
                         torch=torch,
                     )
+                accumulation_steps = gradient_accumulation_steps if optimize else 1
+                group_start = (step // accumulation_steps) * accumulation_steps
+                group_size = min(accumulation_steps, total_steps - group_start)
+                should_step = step + 1 == group_start + group_size
                 if optimize:
-                    optimizer.zero_grad(set_to_none=True)
-                _, components = _loss_components(
-                    objective,
-                    model,
-                    selected_model,
-                    value,
-                    target,
-                    geometry,
-                    swap_training=swap_training and optimize,
-                    input_contract=input_contract,
-                    cross_eye_modes=cross_eye_modes,
+                    if step == group_start:
+                        optimizer.zero_grad(set_to_none=True)
+                synchronize = (
+                    model.no_sync()
+                    if optimize and distributed_enabled and not should_step
+                    else nullcontext()
                 )
-                if optimize:
-                    components["total"].backward()
+                with synchronize:
+                    _, components = _loss_components(
+                        objective,
+                        model,
+                        selected_model,
+                        value,
+                        target,
+                        geometry,
+                        swap_training=swap_training and optimize,
+                        input_contract=input_contract,
+                        cross_eye_modes=cross_eye_modes,
+                    )
+                    if optimize:
+                        (components["total"] / group_size).backward()
+                if optimize and should_step:
                     torch.nn.utils.clip_grad_norm_(
                         parameters, float(training.get("gradient_clip", 1.0))
                     )
@@ -1654,11 +1987,21 @@ def train_model(
                 logs.append(
                     {name: float(component.detach().cpu()) for name, component in components.items()}
                 )
-                if max_steps > 0 and step + 1 >= max_steps:
-                    break
-        return _mean_logs(logs)
+        return _distributed_mean_logs(
+            logs,
+            torch=torch,
+            device=selected_device,
+            enabled=distributed_enabled,
+        )
 
     for epoch in range(start_epoch, epochs):
+        if train_sampler is not None:
+            train_sampler.set_epoch(epoch)
+        if validation_sampler is not None:
+            validation_sampler.set_epoch(epoch)
+        if distributed_enabled:
+            epoch_seed = seed + epoch * int(distributed_launch["world_size"]) + rank
+            _set_seed(epoch_seed, torch)
         train_log = run_epoch(train_loader, True)
         validation_log = (
             run_epoch(validation_loader, False) if len(validation_dataset) else {}
@@ -1672,7 +2015,8 @@ def train_model(
         save_epoch_checkpoint("last", epoch)
         if improved:
             save_epoch_checkpoint("best", epoch)
-        write_manifest(
+        _write_manifest_on_primary(
+            is_primary,
             destination / "train_manifest.json",
             {
                 "schema": TRAIN_SCHEMA,
@@ -1681,6 +2025,7 @@ def train_model(
                 "input_contract": input_contract,
                 "cross_eye_modes": cross_eye_modes,
                 "training_seed": seed,
+                "distributed": distributed_contract,
                 "output_contract": {
                     "domain": "linear_hdr",
                     "training_loss": input_contract["loss_domain"],
@@ -1697,7 +2042,12 @@ def train_model(
                 "provenance": run_provenance,
             },
         )
-    return destination / "best.safetensors"
+        if distributed_enabled:
+            torch.distributed.barrier()
+    result = destination / "best.safetensors"
+    if distributed_enabled and torch.distributed.is_initialized():
+        torch.distributed.destroy_process_group()
+    return result
 
 
 __all__ = [

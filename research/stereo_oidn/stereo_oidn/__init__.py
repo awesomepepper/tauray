@@ -15,6 +15,7 @@ CENTERED_TRUNK_MODEL_IDS = (
     "centered-trunk-h4-h2-splat",
     "centered-trunk-h4-h2-compact-splat",
     "centered-trunk-h4-fast-splat",
+    "centered-trunk-h4-h2-pa-splat",
 )
 
 SINGLE_MODEL_IDS = (
@@ -25,6 +26,7 @@ SINGLE_MODEL_IDS = (
     "centered-trunk-h4-fast-splat",
     "centered-h8-h16-splat",
     "centered-h8-h16-exact",
+    "centered-trunk-h4-h2-pa-splat",
 )
 
 # The four additional architecture families requested by combining A/B/C.
@@ -46,7 +48,11 @@ EXACT_COMBINATION_MODEL_IDS = (
     "decision-adapter-h4-centered-h8-h16-exact",
 )
 
+# Separate geometry contract; not a drop-in member of the legacy PA pipeline.
+EXPERIMENTAL_MODEL_IDS = ("centered-trunk-h4-h2-scf-splat",)
+
 MODEL_IDS = (
+    *EXPERIMENTAL_MODEL_IDS,
     *SINGLE_MODEL_IDS,
     *COMBINATION_MODEL_IDS,
     *EXACT_COMBINATION_MODEL_IDS,
@@ -87,7 +93,9 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
     if model_id not in MODEL_IDS:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
     if model_id in {
+        "centered-trunk-h4-h2-scf-splat",
         "centered-trunk-h2-splat",
+        "centered-trunk-h4-h2-pa-splat",
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
     }:
@@ -106,7 +114,9 @@ def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
     if model_id not in MODEL_IDS:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
     if model_id in {
+        "centered-trunk-h4-h2-scf-splat",
         "centered-trunk-h4-h2-splat",
+        "centered-trunk-h4-h2-pa-splat",
         "centered-trunk-h4-h2-compact-splat",
     }:
         return (2, 4)
@@ -115,6 +125,7 @@ def centered_trunk_geometry_scales(model_id: str) -> tuple[int, ...]:
 
 
 __all__ = [
+    "EXPERIMENTAL_MODEL_IDS",
     "COMBINATION_MODEL_IDS",
     "CENTERED_TRUNK_MODEL_IDS",
     "EXACT_COMBINATION_MODEL_IDS",

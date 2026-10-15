@@ -518,11 +518,13 @@ void restir_renderer::render()
 
 void restir_renderer::reset_accumulation(bool reset_sample_counter)
 {
+    // A camera move resets the average even when the RNG stream is retained.
+    for(auto& pv: per_view)
+        pv.restir->reset_accumulation(reset_sample_counter);
     if(reset_sample_counter)
     {
         for(auto& pv: per_view)
         {
-            pv.restir->reset_accumulation();
 #ifdef TAURAY_ENABLE_NRD
             if(pv.nrd) pv.nrd->reset_accumulation();
 #endif

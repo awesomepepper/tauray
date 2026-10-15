@@ -135,10 +135,8 @@ public:
         //   than RECONNECTION_SHIFT.
         shift_mapping_type shift_map = HYBRID_SHIFT;
 
-        // Accumulate successive samples for a reference render. This
-        // unfortunately can kinda clash with doing multiple passes.
-        // Each accumulated sample is assumed to be at max_confidence. It'll
-        // still converge just fine, but suboptimally.
+        // Average final frame outputs for a reference render, independently
+        // of reservoir reuse and intermediate spatial passes.
         bool accumulate = false;
 
         // Enables shading each hit with all explicit lights for indirect
@@ -206,7 +204,7 @@ public:
         const options& opt
     );
 
-    void reset_accumulation();
+    void reset_accumulation(bool reset_history = true);
 
     native_reservoir_view get_native_reservoir_view() const noexcept;
 
@@ -313,6 +311,8 @@ private:
     sampler gbuf_sampler;
 
     options opt;
+    // Allocated only for explicitly requested offline frame accumulation.
+    std::optional<texture> accumulation_history;
     unsigned accumulated_samples;
     uint64_t valid_history_frame;
     timer stage_timer;

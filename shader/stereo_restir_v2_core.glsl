@@ -704,18 +704,20 @@ bool resolve_reconnection_vertex(
         to.dist = TR_RESTIR.max_ray_dist;
         to.normal = vec3(0);
 
+        // Only delta lights keep a discrete emitter identity. Finite lights
+        // use the shared MISS endpoint below.
+        uint light_index = rs.vertex.primitive_id & 0x7fffffffu;
+        if(light_index >= scene_metadata.directional_light_count)
+            return false;
+        directional_light dl = directional_lights.lights[light_index];
+        if(dl.dir_cutoff < 1.0f || dot(to.dir, -dl.dir) < 1.0f - 1e-6f)
+            return false;
 #if defined(RESTIR_TEMPORAL) && !defined(ASSUME_UNCHANGED_RECONNECTION_RADIANCE)
-        to.emission = vec3(0);
-        for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
-        {
-            directional_light dl = directional_lights.lights[i];
-            float visible = step(dl.dir_cutoff, dot(to.dir, -dl.dir));
-            to.emission += visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
-        }
+        to.emission = dl.color;
 #else
         to.emission = rs.vertex.radiance_estimate;
 #endif
-        to.nee_pdf = uintBitsToFloat(rs.vertex.primitive_id);
+        to.nee_pdf = dir_prob / scene_metadata.directional_light_count;
     }
 #ifndef SHADE_ALL_EXPLICIT_LIGHTS
     else if(rs.vertex.instance_id == MISS_INSTANCE_ID)
@@ -735,6 +737,8 @@ bool resolve_reconnection_vertex(
         for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
         {
             directional_light dl = directional_lights.lights[i];
+            if(dl.dir_cutoff >= 1.0f)
+                continue;
             float visible = step(dl.dir_cutoff, dot(to.dir, -dl.dir));
             to.emission += visible * dl.color / (2.0f * M_PI * (1.0f - dl.dir_cutoff));
         }
@@ -986,14 +990,15 @@ bool get_intersection_info(
     else
     { // Miss
         vec4 color = scene_metadata.environment_factor;
+        info.envmap_pdf = 0.0f;
         if(scene_metadata.environment_proj >= 0)
         {
             vec2 uv = environment_world_direction_to_uv(ray_direction);
             color.rgb *= texture(environment_map_tex, uv).rgb;
+            info.envmap_pdf = sample_environment_map_pdf(uv);
         }
         info.light += color.rgb;
 
-        info.envmap_pdf = scene_metadata.environment_proj >= 0 ? sample_environment_map_pdf(ray_direction) : 0.0f;
         info.local_pdf = 0;
 #ifndef SHADE_ALL_EXPLICIT_LIGHTS
         for(uint i = 0; i < scene_metadata.directional_light_count; ++i)
@@ -1161,7 +1166,8 @@ light_sample sample_light(
             tl.pos[1] - tl.pos[0]
         ));
 
-        ls.color = r9g9b9e5_to_rgb(tl.emission_factor);
+        ls.color = r9g9b9e5_to_rgb(tl.emission_factor) *
+            triangle_light_mask_coverage(tl, bary);
         if(tl.emission_tex_id >= 0)
         { // Textured emissive triangle, so read texture.
             vec2 uvs[3] = {
@@ -1207,10 +1213,22 @@ light_sample sample_light(
 
         sample_directional_light(dl, u.zw, ls.dir, ls.color, local_pdf);
         ls.instance_id = DIRECTIONAL_LIGHT_INSTANCE_ID;
-        ls.primitive_id = floatBitsToUint(local_pdf * dir_prob);
+        // Delta samples preserve emitter identity; finite samples use MISS.
+        ls.primitive_id = 0x80000000u | uint(selected_index);
         ls.hit_info = octahedral_pack(ls.dir) * 0.5f + 0.5f;
 
         ls.pdf = dir_prob / scene_metadata.directional_light_count;
+        if(local_pdf > 0.0f)
+        {
+            ls.pdf *= local_pdf;
+            merge_infinite_light_sample(ls.dir, selected_index, dir_prob,
+                envmap_prob, ls.color, ls.pdf);
+            // A finite-light NEE endpoint now represents the full background,
+            // exactly like a BSDF miss, also when it is re-evaluated for reuse.
+            ls.instance_id = MISS_INSTANCE_ID;
+            ls.primitive_id = floatBitsToUint(ls.pdf);
+            local_pdf = 1.0f;
+        }
     }
     else if((u.x -= envmap_prob) < 0)
     { // Envmap
@@ -1224,6 +1242,14 @@ light_sample sample_light(
         ls.dist = max_dist;
 
         ls.pdf = envmap_prob;
+        if(scene_metadata.directional_light_count > 0u)
+        {
+            ls.pdf *= local_pdf;
+            merge_infinite_light_sample(ls.dir, -1, dir_prob, envmap_prob, ls.color, ls.pdf);
+            ls.instance_id = MISS_INSTANCE_ID;
+            ls.primitive_id = floatBitsToUint(ls.pdf);
+            local_pdf = 1.0f;
+        }
     }
 
     ls.infinitesimal = local_pdf <= 0;

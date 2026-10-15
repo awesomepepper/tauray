@@ -38,6 +38,51 @@ uncompressed identity selects 64 and uses `Identity`, while compact variants
 select a value below 64 and explicitly opt into the transport bottleneck.
 Existing 16-channel checkpoints retain their model identity and state layout.
 
+### Centered Stereo-OIDN H4→H2-PA (Pre-Activation)
+
+`centered-trunk-h4-h2-pa-splat` is a separate, uncompressed architecture.
+It centers at H/4 and shares only the **linear center-input term** of
+`dec_conv2a` at H/2. Its 64-channel transfer contains signed preactivations,
+not post-ReLU features. Each eye adds its own 3×3 `pool1` term and the bias
+before the first ReLU, then executes `dec_conv2b` and the full-resolution tail.
+There is no random 1×1 `eye_fusion` layer or compression projection.
+
+For center feature Z, eye skip P, return gather G, and geometry-gated g:
+
+```text
+A_center = conv(upsample(Z), W2a[:, :96], bias=None)
+A_eye    = conv(P, W2a[:, 96:], bias=b2a) + g * G(A_center)
+H2_eye   = ReLU(conv(ReLU(A_eye), W2b, bias=b2b))
+```
+
+Both slices remain views of the original `mono.dec_conv2a.weight` parameter;
+all 32 official OIDN tensors load through the existing strict initializer.
+The 13 stereo-only tensors contain 80,459 parameters. Center fusion and the
+H/4 suppressor are unchanged from H4→H2 to isolate the architectural change
+(including the existing clamped suppression-strength parameterization).
+The model has a distinct architecture hash, strict checkpoint identity, and
+canonical warm-start component. Existing H4→H2 / H4→H2-C weights are unchanged
+and cannot be resumed directly as PA checkpoints.
+
+Training/evaluation/export select `--model-id centered-trunk-h4-h2-pa-splat`.
+For a fresh training run, use the existing dataset configuration and
+`--initial-weights <official rt_hdr_calb_cnrm.tza>`; the standard training path
+requires authenticated official initialization. Backbone parameters train
+unless the selected configuration explicitly freezes them. The canonical
+warm-start tool remains a separately configured frozen-backbone experiment.
+The native executor supports FP32/FP16, channels-last, and the existing fused
+splat/gather kernels, with signed transport and bias applied exactly once.
+
+At identical coordinates with g=1, the split H2 block is numerically equivalent
+to OIDN's original H2 block. This does **not** imply full-model mono equivalence:
+centering changes features, convolution does not generally commute with a warp,
+and g=0 removes the deep center term instead of restoring a mono trunk.
+The H2 convolution MAC reduction versus two independent OIDN H2 blocks is 25%
+(38.221 vs 50.961 GMAC for two 1280×720 eyes), excluding routing and the rest
+of the network. It does more H2 work than the old late-1×1 design. Actual frame
+time and quality require new training and a matched benchmark; PA has not yet
+been promoted or demonstrated to preserve denoising quality.
+
 The earlier `centered-h8-h16-splat` and `centered-h8-h16-exact` models remain
 implemented with their original checkpoint identities. The exact model is an
 offline exact-center quality diagnostic. Neither legacy centered model is

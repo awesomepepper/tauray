@@ -29,9 +29,13 @@ from stereo_oidn.train import (
     BUNDLE_GEOMETRY_FIELDS,
     DEFAULT_INPUT_CONTRACT,
     TRAIN_GEOMETRY_FIELDS,
+    _distributed_environment,
+    _distributed_mean_logs,
+    _distributed_training_contract,
     _fusion_contract,
     _loss_components,
     _objective,
+    _require_resume_distributed_contract,
     _require_resume_dataset_projection,
     _training_loader_options,
     batch_to_torch,
@@ -262,6 +266,122 @@ def test_training_loader_persists_only_real_worker_processes() -> None:
     assert workers["persistent_workers"] is True
     assert workers["num_workers"] == 4
     assert workers["pin_memory"] is True
+
+
+def test_distributed_environment_parses_torchrun_contract() -> None:
+    assert _distributed_environment({}) == {
+        "enabled": False,
+        "world_size": 1,
+        "rank": 0,
+        "local_rank": 0,
+        "local_world_size": 1,
+    }
+    assert _distributed_environment(
+        {
+            "WORLD_SIZE": "2",
+            "RANK": "1",
+            "LOCAL_RANK": "1",
+            "LOCAL_WORLD_SIZE": "2",
+        }
+    ) == {
+        "enabled": True,
+        "world_size": 2,
+        "rank": 1,
+        "local_rank": 1,
+        "local_world_size": 2,
+    }
+    with pytest.raises(PipelineError, match="WORLD_SIZE must be an integer"):
+        _distributed_environment({"WORLD_SIZE": "two"})
+    with pytest.raises(PipelineError, match="outside WORLD_SIZE"):
+        _distributed_environment({"WORLD_SIZE": "2", "RANK": "2"})
+
+
+def test_distributed_training_contract_records_effective_batch() -> None:
+    contract = _distributed_training_contract(
+        {
+            "enabled": True,
+            "world_size": 2,
+            "rank": 0,
+            "local_rank": 0,
+            "local_world_size": 2,
+        },
+        batch_size=1,
+        backend="nccl",
+    )
+    assert contract == {
+        "enabled": True,
+        "backend": "nccl",
+        "world_size": 2,
+        "local_world_size": 2,
+        "per_rank_batch_size": 1,
+        "gradient_accumulation_steps": 1,
+        "global_batch_size": 2,
+        "sampler": "torch.utils.data.DistributedSampler",
+        "gradient_reduction": "mean",
+        "checkpoint_writer_rank": 0,
+        "epoch_seed_formula": "training_seed + epoch * world_size + rank",
+    }
+    _require_resume_distributed_contract(
+        {"distributed": copy.deepcopy(contract)}, contract
+    )
+    _require_resume_distributed_contract({}, contract)
+    changed = copy.deepcopy(contract)
+    changed["world_size"] = 4
+    with pytest.raises(PipelineError, match="world_size"):
+        _require_resume_distributed_contract(
+            {"distributed": changed}, contract
+        )
+
+    single_accumulated = _distributed_training_contract(
+        {
+            "enabled": False,
+            "world_size": 1,
+            "rank": 0,
+            "local_rank": 0,
+            "local_world_size": 1,
+        },
+        batch_size=1,
+        backend=None,
+        gradient_accumulation_steps=2,
+    )
+    assert single_accumulated["per_rank_batch_size"] == 1
+    assert single_accumulated["gradient_accumulation_steps"] == 2
+    assert single_accumulated["global_batch_size"] == 2
+    assert single_accumulated["sampler"] == "single-process"
+
+    legacy = copy.deepcopy(contract)
+    legacy.pop("gradient_accumulation_steps")
+    _require_resume_distributed_contract(
+        {"distributed": legacy}, contract
+    )
+    changed_accumulation = copy.deepcopy(contract)
+    changed_accumulation["gradient_accumulation_steps"] = 2
+    changed_accumulation["global_batch_size"] = 4
+    with pytest.raises(PipelineError, match="gradient_accumulation_steps"):
+        _require_resume_distributed_contract(
+            {"distributed": changed_accumulation}, contract
+        )
+
+
+def test_distributed_mean_logs_reduces_sums_and_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    torch = pytest.importorskip("torch")
+
+    def add_remote_rank(payload):
+        # Sorted metric order is fallback, total; final slot is the batch count.
+        payload.add_(
+            torch.tensor([5.0, 7.0, 1.0], dtype=torch.float64)
+        )
+
+    monkeypatch.setattr(torch.distributed, "all_reduce", add_remote_rank)
+    result = _distributed_mean_logs(
+        [{"total": 1.0, "fallback": 3.0}],
+        torch=torch,
+        device=torch.device("cpu"),
+        enabled=True,
+    )
+    assert result == {"fallback": 4.0, "total": 4.0}
 
 
 def test_resume_requires_an_exact_recorded_dataset_projection() -> None:

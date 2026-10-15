@@ -31,12 +31,6 @@ SCENES: tuple[dict[str, Any], ...] = (
         "focus_world": 9.0,
         "pbrt_metadata_lights": True,
     },
-    {
-        "name": "classroom",
-        "split": "train",
-        "focus_world": 6.0,
-        "pbrt_metadata_lights": True,
-    },
     {"name": "living-room-2", "split": "train", "focus_world": 4.8},
     {"name": "modern-hall", "split": "train", "focus_world": 5.8},
     {"name": "staircase", "split": "train", "focus_world": 4.5},
@@ -56,7 +50,6 @@ SCENES: tuple[dict[str, Any], ...] = (
 FILE_STEMS = {
     "bathroom": "bathroom",
     "breakfast-room": "breakfast_room",
-    "classroom": "classroom",
     "living-room-2": "living_room_2",
     "modern-hall": "modern_hall",
     "staircase": "staircase",
@@ -66,6 +59,14 @@ FILE_STEMS = {
     "living-room": "living_room",
     "kitchen": "kitchen",
 }
+
+
+CAPTURE_ALGORITHMS = {"B": "off", "C": "on"}
+NOISY_SEEDS: tuple[int, ...] = (330001, 330002)
+EXPECTED_SCENE_SPLIT_COUNTS = {"train": 5, "validation": 2, "test": 3}
+CAPACITY_PILOT_SCENE = "bathroom"
+CAPACITY_PILOT_POSE_IDS: tuple[str, ...] = ("p00", "p01")
+VULKAN_DEVICE_INDICES: tuple[int, ...] = (0, 2)
 
 
 @dataclass(frozen=True)
@@ -468,6 +469,7 @@ def profile(
         "metrics_executable": str(metrics_executable),
         "width": width,
         "height": height,
+        "devices": list(VULKAN_DEVICE_INDICES),
         "warmup_frames": warmup_frames,
         "measurement_frames": 1,
         "seeds": seeds,
@@ -483,7 +485,7 @@ def profile(
             "maximum_p99_relative_error": 0.02,
             "pixel_stride": 16,
         },
-        "capture_algorithms": ["C"],
+        "capture_algorithms": list(CAPTURE_ALGORITHMS),
         "capture_headless_outputs": False,
         "capture_status_outputs": False,
         "request_exact_center": False,
@@ -526,6 +528,20 @@ def main() -> None:
     args = parse_args()
     if len(POSES) != 16:
         raise RuntimeError("the D1-small contract requires exactly sixteen poses")
+    scene_names = [str(scene["name"]) for scene in SCENES]
+    if len(scene_names) != 10 or len(set(scene_names)) != len(scene_names):
+        raise RuntimeError("the D1-small contract requires ten unique scenes")
+    if "classroom" in scene_names:
+        raise RuntimeError("classroom must be excluded from the D1-small corpus")
+    scene_split_counts = {
+        split: sum(scene["split"] == split for scene in SCENES)
+        for split in EXPECTED_SCENE_SPLIT_COUNTS
+    }
+    if scene_split_counts != EXPECTED_SCENE_SPLIT_COUNTS:
+        raise RuntimeError(
+            "unexpected D1-small scene split counts: "
+            f"{scene_split_counts!r}"
+        )
     if args.reference_spp < 1 or args.reference_chunk_spp < 1:
         raise ValueError("reference SPP values must be positive")
     if args.reference_spp % args.reference_chunk_spp:
@@ -614,7 +630,7 @@ def main() -> None:
         warmup_frames=args.warmup_frames,
         reference_spp=args.reference_spp,
         reference_chunk_spp=args.reference_chunk_spp,
-        seeds=[330001, 330002],
+        seeds=list(NOISY_SEEDS),
         adaptive_reference=True,
     )
     renderer_path = root / "config" / "renderer.json"
@@ -638,12 +654,66 @@ def main() -> None:
     preflight_path = root / "config" / "renderer-preflight.json"
     write_json(preflight_path, preflight)
 
+    capacity_pilot_entries = [
+        dict(entry)
+        for entry in entries
+        if entry["scene_family"] == CAPACITY_PILOT_SCENE
+        and entry["pose_id"] in CAPACITY_PILOT_POSE_IDS
+    ]
+    if len(capacity_pilot_entries) != len(CAPACITY_PILOT_POSE_IDS):
+        raise RuntimeError("capacity pilot did not select every requested state")
+    capacity_pilot = profile(
+        name="stereo_oidn_quest3_d1_small_v1_capacity_pilot",
+        scene_root=scene_root,
+        executable=executable,
+        metrics_executable=metrics_executable,
+        entries=capacity_pilot_entries,
+        width=1680,
+        height=1760,
+        warmup_frames=1,
+        reference_spp=1,
+        reference_chunk_spp=1,
+        seeds=list(NOISY_SEEDS),
+        adaptive_reference=False,
+    )
+    capacity_pilot_path = root / "config" / "renderer-capacity-pilot.json"
+    write_json(capacity_pilot_path, capacity_pilot)
+
+    samples_per_state = len(NOISY_SEEDS) * len(CAPTURE_ALGORITHMS)
+    state_split_counts = {
+        split: count * len(POSES) for split, count in scene_split_counts.items()
+    }
+    sample_split_counts = {
+        split: count * samples_per_state
+        for split, count in state_split_counts.items()
+    }
     generation = {
         "schema": "tauray.stereo-oidn.quest3-d1-small-config.v1",
         "created_for": "Quest3-resolution D1-small Stereo OIDN training corpus",
         "dimensions_per_eye": [1680, 1760],
         "state_count": len(entries),
-        "noisy_seed_count": 2,
+        "capture_algorithms": list(CAPTURE_ALGORITHMS),
+        "reuse_modes": list(CAPTURE_ALGORITHMS.values()),
+        "noisy_seeds": list(NOISY_SEEDS),
+        "noisy_seed_count": len(NOISY_SEEDS),
+        "samples_per_state": samples_per_state,
+        "sample_count": len(entries) * samples_per_state,
+        "scene_split_counts": scene_split_counts,
+        "state_split_counts": state_split_counts,
+        "sample_split_counts": sample_split_counts,
+        "capacity_pilot": {
+            "scene": CAPACITY_PILOT_SCENE,
+            "pose_ids": list(CAPACITY_PILOT_POSE_IDS),
+            "state_count": len(capacity_pilot_entries),
+            "sample_count": len(capacity_pilot_entries) * samples_per_state,
+            "reference_spp": 1,
+        },
+        "device_execution": {
+            "vulkan_physical_device_indices": list(VULKAN_DEVICE_INDICES),
+            "reference_strategy": "single multi-device Tauray process",
+            "stereo_v21_strategy": "one concurrent single-device queue per GPU",
+            "state_affinity": "all seeds and reuse modes for one state use one GPU",
+        },
         "reference_seed_count": 2,
         "reference_spp": args.reference_spp,
         "reference_policy": {
@@ -658,6 +728,14 @@ def main() -> None:
             "lower_spp_samples_reused": True,
         },
         "scenes": scene_records,
+        "excluded_scenes": [
+            {
+                "name": "classroom",
+                "reason": (
+                    "explicitly excluded from the complete D1-small corpus"
+                ),
+            }
+        ],
         "poses_meters": [pose.__dict__ for pose in POSES],
         "replays": replay_records,
         "profiles": {
@@ -669,12 +747,17 @@ def main() -> None:
                 "path": str(preflight_path),
                 "sha256": sha256(preflight_path),
             },
+            "capacity_pilot": {
+                "path": str(capacity_pilot_path),
+                "sha256": sha256(capacity_pilot_path),
+            },
         },
         "limitations": [
             "No physical Meta Quest 3/OpenXR trace was available.",
             "Only the requested 1680x1760 eye-texture resolution is Quest-3 matched.",
             "Projection, IPD and head poses are deterministic synthetic values.",
             "All selected glTF assets are static; this is D1 only.",
+            "Classroom is intentionally excluded from every dataset split.",
             "Kitchen was used by prior overfit experiments and is not a pristine test scene.",
         ],
     }
@@ -682,6 +765,7 @@ def main() -> None:
     write_json(generation_path, generation)
     print(renderer_path)
     print(preflight_path)
+    print(capacity_pilot_path)
     print(generation_path)
 
 

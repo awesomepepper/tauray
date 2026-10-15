@@ -6,6 +6,7 @@
 #include "light.hh"
 #include "misc.hh"
 #include "log.hh"
+#include <cstddef>
 
 namespace
 {
@@ -13,10 +14,12 @@ using namespace tr;
 
 constexpr uint32_t MATERIAL_FLAG_DOUBLE_SIDED = 1<<0;
 constexpr uint32_t MATERIAL_FLAG_TRANSIENT = 1<<1;
+constexpr uint32_t MATERIAL_FLAG_ALPHA_MASK = 1<<2;
 
 struct material_buffer
 {
     pvec4 albedo_factor;
+    // xy: metallic/roughness, z: MASK cutoff, w: reserved. Matches material.glsl.
     pvec4 metallic_roughness_factor;
     pvec4 emission_factor;
     float transmittance;
@@ -28,6 +31,11 @@ struct material_buffer
     int normal_tex_id;
     int emission_tex_id;
 };
+
+static_assert(sizeof(material_buffer) == 80);
+static_assert(offsetof(material_buffer, metallic_roughness_factor) == 16);
+static_assert(offsetof(material_buffer, flags) == 60);
+static_assert(offsetof(material_buffer, albedo_tex_id) == 64);
 
 struct instance_buffer
 {
@@ -1105,11 +1113,12 @@ void scene_stage::update(uint32_t frame_index)
             const material& mat = *instances[i].mat;
             inst.mat.albedo_factor = mat.albedo_factor;
             inst.mat.metallic_roughness_factor =
-                vec4(mat.metallic_factor, mat.roughness_factor, 0, 0);
+                vec4(mat.metallic_factor, mat.roughness_factor, mat.alpha_cutoff, 0);
             inst.mat.emission_factor = vec4(mat.emission_factor, 0.0f);
             inst.mat.flags =
                 (mat.double_sided ? MATERIAL_FLAG_DOUBLE_SIDED : 0) |
-                (mat.transient ? MATERIAL_FLAG_TRANSIENT : 0);
+                (mat.transient ? MATERIAL_FLAG_TRANSIENT : 0) |
+                (mat.alpha_mask ? MATERIAL_FLAG_ALPHA_MASK : 0);
             inst.mat.transmittance = mat.transmittance;
             inst.mat.ior = mat.ior;
             inst.mat.normal_factor = mat.normal_factor;
@@ -1525,6 +1534,15 @@ void scene_stage::record_command_buffers(size_t light_aabb_count, bool rebuild_a
 
             instance_data.upload(dev.id, i, cb);
             directional_light_data.upload(dev.id, i, cb);
+            if(prev_point_light_count != 0)
+            {
+                // Finish reading current lights into the history buffer
+                // before the upload overwrites them (transfer WAR hazard).
+                cb.pipelineBarrier(
+                    vk::PipelineStageFlagBits::eTransfer,
+                    vk::PipelineStageFlagBits::eTransfer, {}, {}, {}, {}
+                );
+            }
             point_light_data.upload(dev.id, i, cb);
             sh_grid_data.upload(dev.id, i, cb);
             shadow_map_data.upload(dev.id, i, cb);

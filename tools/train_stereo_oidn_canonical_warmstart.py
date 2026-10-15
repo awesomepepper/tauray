@@ -25,6 +25,12 @@ from stereo_oidn.oidn_weights import (
 
 
 COMPONENT_SPECS = {
+    "h4-h2-pa": {
+        "model_id": "centered-trunk-h4-h2-pa-splat",
+        "seed_offset": 909,
+        "prefixes": ("center_fusion.", "transfer_gate."),
+        "requires_stereo_strength": False,
+    },
     "decision": {
         "model_id": "decision",
         "seed_offset": 101,
@@ -166,6 +172,8 @@ def canonicalize_model_components(
         components = ["h4-h2-compact"]
     elif model_id == "centered-trunk-h4-h2-splat":
         components = ["h4-h2"]
+    elif model_id == "centered-trunk-h4-h2-pa-splat":
+        components = ["h4-h2-pa"]
     elif model_id == "centered-trunk-h2-splat":
         components = ["h2"]
     else:
