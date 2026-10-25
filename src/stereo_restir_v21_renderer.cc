@@ -6,6 +6,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <chrono>
 
 namespace tr
 {
@@ -186,6 +187,17 @@ stereo_restir_v21_renderer::stereo_restir_v21_renderer(
     std::vector<render_target> display = ctx.get_array_render_target();
     gbuffer_target current_array =
         current_gbuffer.get_array_target(render_device->id);
+    if(const char* path = std::getenv("TAURAY_SCF_SOCKET"))
+    {
+        if(has_taa || this->opt.wskp_options)
+            throw std::runtime_error("SCF benchmark excludes TAA/other denoisers");
+        scf_live.emplace(*render_device, current_array, path);
+    }
+    if(const char* path = std::getenv("TAURAY_FRAME_TIMING"))
+    {
+        frame_timing.open(path, std::ios::out | std::ios::app);
+        if(!frame_timing) throw std::runtime_error("Cannot open frame timing");
+    }
     // Capture is deliberately independent of stereo_reuse. With reuse off,
     // this records the two immutable native-eye results at the same pipeline
     // boundary used by stereo experiments.
@@ -353,10 +365,17 @@ void stereo_restir_v21_renderer::set_scene(scene* s)
     scene_update->set_scene(s);
     if(capture)
         capture->set_scene(s);
+    if(scf_live)
+        scf_live->set_scene(s);
 }
 
 void stereo_restir_v21_renderer::render()
 {
+    // Opt-in latency mode, one completed stereo frame at a time. File IO and
+    // loading are outside the timer; rendering, CUDA bridge, tonemap and final
+    // device completion are inside. This is not pipelined throughput.
+    if(frame_timing.is_open()) ctx->sync();
+    const auto start = std::chrono::steady_clock::now();
     dependencies deps(ctx->begin_frame());
     deps = scene_update->run(deps);
 
@@ -373,6 +392,8 @@ void stereo_restir_v21_renderer::render()
 
     if(capture)
         deps = capture->run(deps);
+    if(scf_live)
+        deps = scf_live->run(deps);
     if(wskp)
         deps = wskp->run(deps);
     deps = tonemap->run(deps);
@@ -382,6 +403,15 @@ void stereo_restir_v21_renderer::render()
         deps = eye.copy->run(deps);
 
     ctx->end_frame(deps);
+    if(frame_timing.is_open())
+    {
+        ctx->sync();
+        const double ms=std::chrono::duration<double,std::milli>(
+            std::chrono::steady_clock::now()-start).count();
+        frame_timing << "{\"frame\":" << timing_frame++
+            << ",\"completed_frame_ms\":" << ms << "}\n";
+        frame_timing.flush();
+    }
 }
 
 void stereo_restir_v21_renderer::reset_accumulation(bool reset_sample_counter)

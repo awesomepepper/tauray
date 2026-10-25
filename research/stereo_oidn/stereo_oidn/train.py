@@ -183,7 +183,7 @@ _TRAIN_STATIC_FIELDS = frozenset({"target"})
 def training_geometry_fields(model_id: str) -> frozenset[str]:
     """Return the exact forward/loss geometry closure for a model."""
 
-    if model_id == "centered-trunk-h4-h2-scf-splat":
+    if model_id in ("centered-trunk-h4-h2-scf-splat", "centered-trunk-h4-h4-scf-splat", "centered-trunk-h2-h2-scf-splat"):
         raise PipelineError(
             "SCF-OIDN requires a depth/camera-aware loader building SCFGeometry; "
             "the legacy PA NPZ geometry loader is not compatible"
@@ -499,6 +499,7 @@ def validate_checkpoint_model_config(
     """
 
     required = model_id in {
+        "centered-trunk-h2-h2-scf-splat",
         "centered-trunk-h4-h2-scf-splat",
         "centered-trunk-h4-fast-splat",
         "centered-trunk-h4-h2-splat",
@@ -634,6 +635,29 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         raise PipelineError(f"unknown model id {model_id!r}; expected one of {MODEL_IDS}")
     from . import models
 
+    if model_id == "centered-trunk-h2-h2-scf-splat":
+        from .scf_h2_model import H2StereoCenterFusionOIDN
+        return H2StereoCenterFusionOIDN(), {
+            "model_id": model_id,
+            "architecture": "stereo-centerfusion-h2-parallel-return-v1",
+            "route_mode": "splat", "geometry_contract": "scf-physical-center-v1",
+            "centering_scale": 2, "branching_scale": 2,
+            "return": "gather-64ch-after-dec-conv2b-relu-before-native-upsample",
+            "center_skip": "fused-pool1-32ch", "native_skip": "raw-input-9ch",
+            "private_deep_trunks": 0,
+        }
+    if model_id == "centered-trunk-h4-h4-scf-splat":
+        from .scf_h4_model import H4ReturnStereoCenterFusionOIDN
+        return H4ReturnStereoCenterFusionOIDN(), {
+            "model_id": model_id,
+            "architecture": "stereo-centerfusion-h4-return-v1",
+            "route_mode": "splat",
+            "geometry_contract": "scf-physical-center-v1",
+            "centering_scale": 4,
+            "branching_scale": 4,
+            "return": "gather-96ch-h4-then-native-upsample-concat-local-32ch",
+            "private_deep_trunks": 0,
+        }
     if model_id == "centered-trunk-h4-h2-scf-splat":
         from .scf_model import StereoCenterFusionOIDN
         return StereoCenterFusionOIDN(), {
@@ -907,7 +931,7 @@ def _forward_network_aligned(
 ) -> Any:
     """Pad the public tensor/geometry contract, run the core, then crop it."""
 
-    if model_id == "centered-trunk-h4-h2-scf-splat":
+    if model_id in ("centered-trunk-h4-h2-scf-splat", "centered-trunk-h4-h4-scf-splat", "centered-trunk-h2-h2-scf-splat"):
         # SCF has independently reconstructed geometry. Never downsample or
         # silently reinterpret a PA GeometryBundle as its projection validity.
         return _forward_network(model, model_id, value, geometry,

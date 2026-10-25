@@ -10,6 +10,8 @@
 #include "restir_stage.hh"
 #include "scene_stage.hh"
 #include "stereo_oidn_capture_stage.hh"
+#include "scf_live_stage.hh"
+#include <fstream>
 #include "stereo_restir_v21_stage.hh"
 #include "taa_stage.hh"
 #include "tonemap_stage.hh"
@@ -70,6 +72,9 @@ private:
     gbuffer_target view_buffers[2];
     std::optional<stereo_restir_v21_stage> stereo;
     std::optional<stereo_oidn_capture_stage> capture;
+    std::optional<scf_live_stage> scf_live;
+    std::ofstream frame_timing;
+    uint64_t timing_frame = 0;
     std::optional<wskp_stage> wskp;
     std::optional<texture> taa_input_target;
     std::optional<tonemap_stage> tonemap;

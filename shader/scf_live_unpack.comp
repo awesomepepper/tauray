@@ -1,0 +1,16 @@
+#version 460
+layout(local_size_x=16,local_size_y=16) in;
+layout(binding=0,set=0,std430) readonly buffer capture_buffer_t { uint values[]; } capture;
+layout(binding=1,set=0,rgba16f) uniform image2DArray out_color;
+layout(push_constant) uniform control_t { ivec2 size; } control;
+void main()
+{
+    ivec3 q=ivec3(gl_GlobalInvocationID);
+    if(any(greaterThanEqual(q.xy,control.size)) || q.z>=2) return;
+    uint i=uint(q.z*20*control.size.x*control.size.y+
+        3*(q.y*control.size.x+q.x));
+    vec3 c=vec3(uintBitsToFloat(capture.values[i]),
+        uintBitsToFloat(capture.values[i+1]),uintBitsToFloat(capture.values[i+2]));
+    // The worker rejects non-finite outputs. Preserve the renderer's alpha.
+    imageStore(out_color,q,vec4(clamp(c,vec3(0),vec3(65504)),imageLoad(out_color,q).a));
+}

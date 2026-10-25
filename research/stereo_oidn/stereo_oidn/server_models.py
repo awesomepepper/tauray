@@ -9,6 +9,8 @@ from torch import nn
 from .models import OIDNBalancedUNet, PreActivationH4H2CenteredTrunkStereoOIDN, CompactH4H2CenteredTrunkStereoOIDN
 from .pa_variants import PAAblation
 from .scf_model import StereoCenterFusionOIDN
+from .scf_h4_model import H4ReturnStereoCenterFusionOIDN
+from .scf_h2_model import H2StereoCenterFusionOIDN
 from .warp_concat import WarpConcatOIDN
 from .direct_concat import DirectConcat6OIDN
 from .oidn_weights import apply_official_mono_weights
@@ -22,6 +24,8 @@ MODEL_IDS = {
     'pa-w': 'centered-trunk-h4-h2-pa-w-splat',
     'pa-vw': 'centered-trunk-h4-h2-pa-vw-splat',
     'scf': 'centered-trunk-h4-h2-scf-splat',
+    'scf-h4': 'centered-trunk-h4-h4-scf-splat',
+    'scf-h2': 'centered-trunk-h2-h2-scf-splat',
     'wc': 'warp-concat-oidn',
     'dc6': 'direct-concat-6ch-oidn',
 }
@@ -46,10 +50,11 @@ class ServerPair(nn.Module):
             if not isinstance(geometry, GeometryBundle):
                 raise TypeError('PA/C require their own GeometryBundle, not SCF or WC geometry')
             geometry = materialize_geometry_pyramid(geometry, scales=(1,2,4,8,16))
-        if self.kind == 'scf' and isinstance(geometry, dict):
+        if self.kind in ('scf', 'scf-h4', 'scf-h2') and isinstance(geometry, dict):
             from .scf_geometry import SCFGeometry, SCFLevel
+            scales = (2,) if self.kind == 'scf-h2' else ((4,) if self.kind == 'scf-h4' else (2,4))
             levels = {s: SCFLevel(*(geometry[f'{s}_{k}'] for k in
-                      ('grid', 'valid', 'center_depth', 'visibility'))) for s in (2,4)}
+                      ('grid', 'valid', 'center_depth', 'visibility'))) for s in scales}
             geometry = SCFGeometry(levels, tuple(value.shape[-2:]))
         return self.network(value, geometry)
 
@@ -75,7 +80,9 @@ def build_server_model(kind, *, weights=None, random_init=False, seed=20260919):
         else:
             factories = {'pa': PreActivationH4H2CenteredTrunkStereoOIDN,
                          'c': CompactH4H2CenteredTrunkStereoOIDN,
-                         'scf': StereoCenterFusionOIDN}
+                         'scf': StereoCenterFusionOIDN,
+                         'scf-h2': H2StereoCenterFusionOIDN,
+                         'scf-h4': H4ReturnStereoCenterFusionOIDN}
             network = factories[kind]() if kind in factories else PAAblation(kind)
             info = {'random_init': True} if random_init else apply_official_mono_weights(network, weights)
     return ServerPair(kind, network, info)

@@ -1,0 +1,199 @@
+{
+  "complete": true,
+  "planned_cases": [
+    [
+      "kitchen",
+      "p00"
+    ],
+    [
+      "kitchen",
+      "p08"
+    ],
+    [
+      "bathroom",
+      "p00"
+    ],
+    [
+      "bathroom",
+      "p08"
+    ],
+    [
+      "living-room",
+      "p00"
+    ],
+    [
+      "living-room",
+      "p08"
+    ]
+  ],
+  "completed_cases": [
+    [
+      "kitchen",
+      "p00"
+    ],
+    [
+      "kitchen",
+      "p08"
+    ],
+    [
+      "bathroom",
+      "p00"
+    ],
+    [
+      "bathroom",
+      "p08"
+    ],
+    [
+      "living-room",
+      "p00"
+    ],
+    [
+      "living-room",
+      "p08"
+    ]
+  ],
+  "cases": [
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "baseline_ms": 92.89645557403564,
+      "optimized_ms": 53.72927837371826
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "baseline_ms": 93.10642833709717,
+      "optimized_ms": 53.74494409561157
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "baseline_ms": 93.86651935577393,
+      "optimized_ms": 54.364005661010744
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "baseline_ms": 94.09418048858643,
+      "optimized_ms": 55.0378496170044
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "baseline_ms": 93.33564910888671,
+      "optimized_ms": 54.521593952178954
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "baseline_ms": 93.42816982269287,
+      "optimized_ms": 53.729994773864746
+    }
+  ],
+  "stages": [
+    {
+      "stage": "encode",
+      "before_ms": 14.300954147179922,
+      "after_ms": 8.525810134410857,
+      "reduction_percent": 40.38292797343102
+    },
+    {
+      "stage": "importance",
+      "before_ms": 0.4775875991831223,
+      "after_ms": 0.38697080028553804,
+      "reduction_percent": 18.9738592569358
+    },
+    {
+      "stage": "splat",
+      "before_ms": 5.074562134345372,
+      "after_ms": 5.132777871688207,
+      "reduction_percent": -1.1472071048026278
+    },
+    {
+      "stage": "fusion",
+      "before_ms": 7.503884667158127,
+      "after_ms": 2.5496106604735056,
+      "reduction_percent": 66.02278988065665
+    },
+    {
+      "stage": "center_trunk",
+      "before_ms": 5.465647449096044,
+      "after_ms": 3.030430402358373,
+      "reduction_percent": 44.55496022050285
+    },
+    {
+      "stage": "gather",
+      "before_ms": 8.054644680023193,
+      "after_ms": 4.823504779736201,
+      "reduction_percent": 40.11523820908868
+    },
+    {
+      "stage": "upsample_join",
+      "before_ms": 3.505432254076004,
+      "after_ms": 0.8079185448586941,
+      "reduction_percent": 76.9523845762738
+    },
+    {
+      "stage": "decode_h2",
+      "before_ms": 9.643187844753266,
+      "after_ms": 5.229875592390696,
+      "reduction_percent": 45.76611306772165
+    },
+    {
+      "stage": "decode_h1",
+      "before_ms": 39.468504110972084,
+      "after_ms": 23.75522944132487,
+      "reduction_percent": 39.81218701744257
+    }
+  ],
+  "total": {
+    "before_ms": 93.45456711451213,
+    "after_ms": 54.187944412231445,
+    "reduction_percent": 42.0168044373544,
+    "speedup": 1.724637613184997
+  },
+  "max_abs_metric_delta": {
+    "hdr_rmse": 2.6680466212833376e-05,
+    "psnr": 0.00018788242055478577,
+    "ssim": 1.6987323760986328e-06
+  },
+  "max_relative_hdr_rmse_delta": 0.0002731992864799703,
+  "source_sha256": {
+    "training_control.py": "37b3483c514d0db813a36a3b6943e3a765508a4443e453769155e028af6ae36e",
+    "staged.py": "463e52c823d44823713c63ee95940c7035932d4accccbd61bad397947eaa48c8",
+    "probe.py": "922b6a7d8aa0b96c7e17277e06ddb5b6fab3472e50822ac4e8ee6e9ae84bbc77",
+    "candidate_suite.py": "4b947036eaf502a40f1d6dd41f7afab1e2b23d0ccf0c920c96663936d2efd4e1",
+    "fast_gather.py": "d54a1ad48b1324f88a07f3ac6a450a446c5fb8ffa79c14502ad5e7a6f25c33de",
+    "validate_bench.py": "9ed1007245a9e2b39aee9b004cc311aff13201ada34eb5ceebfede11de2ba4a9",
+    "extra_suite.py": "0963e6ef06e5d15eef973a3b50cee6ed450a167c6fc1e2ee4c00e9c20422b968",
+    "test_return.py": "2e7e16b455489250f557861932071e6402490a01dbdc0abee8a61794a136ed51",
+    "final_suite.py": "0982d66e7705dbb3e7f05b24406894da223be43bd4594ed2bfc127fbee8fe741",
+    "optimized_forward.py": "ba4856b2c852de25f36e48bcda1054559032f0ba2129ac552ae01ea7d6228eb5",
+    "summarize.py": "470ee14eca710039a0ed019b94e924c120124607dd4644e3ddafdc5431afb65d"
+  },
+  "checkpoint": "/data2/syq/stereo-oidn-scf-h4-20261020/on/results/scf-h4-on/attempts/1792503937948933671/checkpoints/epoch-2000.pth",
+  "checkpoint_sha256": "4795d0dc355c2f1e2d3799f82847aa009c024f576aa8232f56ab6f8eb2cc2519",
+  "by_scene": [
+    {
+      "scene": "kitchen",
+      "pairs": 2,
+      "before_ms": 93.0014419555664,
+      "after_ms": 53.737111234664916,
+      "reduction_percent": 42.21905585040384
+    },
+    {
+      "scene": "bathroom",
+      "pairs": 2,
+      "before_ms": 93.98034992218018,
+      "after_ms": 54.700927639007574,
+      "reduction_percent": 41.79535649281757
+    },
+    {
+      "scene": "living-room",
+      "pairs": 2,
+      "before_ms": 93.38190946578979,
+      "after_ms": 54.12579436302185,
+      "reduction_percent": 42.038244160288144
+    }
+  ]
+}

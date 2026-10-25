@@ -49,7 +49,11 @@ EXACT_COMBINATION_MODEL_IDS = (
 )
 
 # Separate geometry contract; not a drop-in member of the legacy PA pipeline.
-EXPERIMENTAL_MODEL_IDS = ("centered-trunk-h4-h2-scf-splat",)
+EXPERIMENTAL_MODEL_IDS = (
+    "centered-trunk-h4-h2-scf-splat",
+    "centered-trunk-h4-h4-scf-splat",
+    "centered-trunk-h2-h2-scf-splat",
+)
 
 MODEL_IDS = (
     *EXPERIMENTAL_MODEL_IDS,
@@ -95,12 +99,14 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
     if model_id in {
         "centered-trunk-h4-h2-scf-splat",
         "centered-trunk-h2-splat",
+        "centered-trunk-h2-h2-scf-splat",
         "centered-trunk-h4-h2-pa-splat",
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
     }:
         return 2
     if model_id in {
+        "centered-trunk-h4-h4-scf-splat",
         "centered-trunk-h4-splat",
         "centered-trunk-h4-fast-splat",
     }:

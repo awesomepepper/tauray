@@ -411,7 +411,13 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:
-        if model_id == "centered-trunk-h4-h2-scf-splat":
+        if model_id == "centered-trunk-h2-h2-scf-splat":
+            target_class = "H2StereoCenterFusionOIDN"
+            state_key = "centered_trunk_h4_h2_scf"
+        elif model_id == "centered-trunk-h4-h4-scf-splat":
+            target_class = "H4ReturnStereoCenterFusionOIDN"
+            state_key = "centered_trunk_h4_h2_scf"
+        elif model_id == "centered-trunk-h4-h2-scf-splat":
             target_class = "StereoCenterFusionOIDN"
             state_key = "centered_trunk_h4_h2_scf"
         elif model_id == "centered-trunk-h4-h2-pa-splat":
