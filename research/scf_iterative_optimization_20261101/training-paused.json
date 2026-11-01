@@ -1,0 +1,14 @@
+{
+  "training": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101",
+  "pause": {
+    "epoch": 469,
+    "checkpoint": {
+      "path": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/latest.training.pth",
+      "sha256": "9abf4a908a954aa104f0d775346844d57c8c057ed8eb8d857d96341432d4ba82",
+      "bytes": 15940517
+    },
+    "unix": 1793546949.8503592
+  },
+  "gpu": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3, 1, 0\nGPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625, 1, 0\n",
+  "unix": 1793546985.2961907
+}

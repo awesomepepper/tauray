@@ -1,0 +1,12 @@
+Exclusive GPU test after all live timing workers finished:
+SCF_GEOMETRY_TEST_GPU=1 CUDA_VISIBLE_DEVICES=GPU-9b007ef7-fb93-d395-3913-b87617b626b3
+PYTHONDONTWRITEBYTECODE=1
+PYTHONPATH=research/stereo_oidn:/data2/syq/stereo-oidn-scf-h4-20261020/testdeps
+/data3/syq/mono-oidn-official-20260918/env/bin/python -m pytest -q -p no:cacheprovider research/stereo_oidn/tests/test_inference_camera.py
+
+........ [100%]
+8 passed in 3.60s
+
+This includes actual CUDA midpoint bit-equality and asynchronous dynamic-camera
+updates. No GPU test was skipped in this acceptance run.
+Both GPUs were idle (1 MiB, 0% utilization) afterward, before training restore.

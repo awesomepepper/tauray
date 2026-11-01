@@ -1,0 +1,1702 @@
+{
+  "complete": true,
+  "tasks": 28,
+  "average": {
+    "before": {
+      "frame_ms": 159.6326761904762,
+      "render_ms": 114.64928929523809,
+      "prepare_ms": 10.071178136553083,
+      "forward_ms": 29.894894645327614,
+      "post_ms": 1.0778550877457573,
+      "display_ms": 0.6842490666666666,
+      "bridge_other_ms": 3.255209958944975
+    },
+    "after": {
+      "frame_ms": 154.28327857142858,
+      "render_ms": 115.19741554285714,
+      "prepare_ms": 4.731542314801898,
+      "forward_ms": 29.423323867434547,
+      "post_ms": 1.0517602330162412,
+      "display_ms": 0.6843566476190476,
+      "bridge_other_ms": 3.1948799656996947
+    }
+  },
+  "stages": {
+    "before": {
+      "prepare.camera": 4.980918867247445,
+      "prepare.visibility": 4.104882291385105,
+      "prepare.geometry": 0.6881280009235654,
+      "prepare.clean": 0.26437486122761455,
+      "prepare.exposure": 0.12712228298187256,
+      "prepare.pu_pack": 0.6179108577115195,
+      "network.encode": 4.037525738988604,
+      "network.importance": 0.6009840007339206,
+      "network.splat": 2.209313145705632,
+      "network.fusion": 2.4249097193990434,
+      "network.center_trunk": 2.9513143045561656,
+      "network.gather": 0.2480274268559047,
+      "network.upsample_join": 0.8200777002743312,
+      "network.decode_h2": 3.0043108803885326,
+      "network.decode_h1": 13.145668540682111,
+      "post.inverse": 0.16149942789758956,
+      "post.finite_check": 0.6612354304109301,
+      "post.writeback": 0.23964914360216685
+    },
+    "after": {
+      "prepare.camera": 3.8936617289270674,
+      "prepare.visibility": 0.9150079999651227,
+      "prepare.geometry": 0.032621714153460095,
+      "prepare.clean": 0.21281143224665097,
+      "prepare.exposure": 0.1306719979537385,
+      "prepare.pu_pack": 0.6433302930423191,
+      "network.encode": 4.0602754184177945,
+      "network.importance": 0.7106571431670871,
+      "network.splat": 2.25071428503309,
+      "network.fusion": 2.4291873489107405,
+      "network.center_trunk": 2.9600136961255754,
+      "network.gather": 0.24821257005844796,
+      "network.upsample_join": 0.819931413446154,
+      "network.decode_h2": 3.020796571459089,
+      "network.decode_h1": 13.152581691741943,
+      "post.inverse": 0.16128114238381386,
+      "post.finite_check": 0.6706228596823556,
+      "post.writeback": 0.2441234290599823
+    }
+  },
+  "fullframe": [
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "variant": "before",
+      "frame_ms": 156.61613333333332,
+      "render_ms": 112.81107626666666,
+      "prepare_ms": 9.575252246856689,
+      "forward_ms": 29.04890028635661,
+      "post_ms": 1.1436032036940256,
+      "display_ms": 0.6828448,
+      "bridge_other_ms": 3.3544565297593416,
+      "p95_ms": 157.99785
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "variant": "after",
+      "frame_ms": 152.36333333333334,
+      "render_ms": 114.01309866666666,
+      "prepare_ms": 4.334025629361471,
+      "forward_ms": 29.262026596069337,
+      "post_ms": 1.0246176064014434,
+      "display_ms": 0.6864896,
+      "bridge_other_ms": 3.043075234834416,
+      "p95_ms": 153.93195
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "variant": "before",
+      "frame_ms": 156.5975,
+      "render_ms": 112.35146773333334,
+      "prepare_ms": 10.0212202390035,
+      "forward_ms": 29.286674118041994,
+      "post_ms": 1.0228053351243338,
+      "display_ms": 0.6835594666666667,
+      "bridge_other_ms": 3.2317731078301715,
+      "p95_ms": 157.68195
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "variant": "after",
+      "frame_ms": 152.8304,
+      "render_ms": 113.060672,
+      "prepare_ms": 5.000769106547038,
+      "forward_ms": 29.44488105773926,
+      "post_ms": 1.4878378808498383,
+      "display_ms": 0.6836117333333334,
+      "bridge_other_ms": 3.1526282215305352,
+      "p95_ms": 155.23735
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "variant": "before",
+      "frame_ms": 193.64413333333334,
+      "render_ms": 149.2790336,
+      "prepare_ms": 10.028982416788738,
+      "forward_ms": 29.259091250101726,
+      "post_ms": 1.0525023937225342,
+      "display_ms": 0.6858357333333334,
+      "bridge_other_ms": 3.3386879393870004,
+      "p95_ms": 195.3836
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "variant": "after",
+      "frame_ms": 189.56113333333334,
+      "render_ms": 149.91669973333333,
+      "prepare_ms": 4.946349875132243,
+      "forward_ms": 29.4746795018514,
+      "post_ms": 1.0271061499913534,
+      "display_ms": 0.6854549333333333,
+      "bridge_other_ms": 3.510843139691671,
+      "p95_ms": 192.48615
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "variant": "before",
+      "frame_ms": 197.26526666666666,
+      "render_ms": 152.74552853333333,
+      "prepare_ms": 10.116677316029866,
+      "forward_ms": 29.30534381866455,
+      "post_ms": 1.0082997322082519,
+      "display_ms": 0.6847914666666667,
+      "bridge_other_ms": 3.4046257997639953,
+      "p95_ms": 199.27265
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "variant": "after",
+      "frame_ms": 193.08856666666668,
+      "render_ms": 153.4056512,
+      "prepare_ms": 5.022052256266276,
+      "forward_ms": 29.420885276794433,
+      "post_ms": 1.0199040015538534,
+      "display_ms": 0.6848149333333333,
+      "bridge_other_ms": 3.5352589987187693,
+      "p95_ms": 194.7934
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "variant": "before",
+      "frame_ms": 150.78816666666665,
+      "render_ms": 105.3391936,
+      "prepare_ms": 9.525766277313233,
+      "forward_ms": 31.049284426371255,
+      "post_ms": 1.0551978727181752,
+      "display_ms": 0.6867968,
+      "bridge_other_ms": 3.1319276902640043,
+      "p95_ms": 164.49374999999998
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "variant": "after",
+      "frame_ms": 144.7619,
+      "render_ms": 105.7997184,
+      "prepare_ms": 4.716239976882934,
+      "forward_ms": 29.429828262329103,
+      "post_ms": 1.009766403834025,
+      "display_ms": 0.6841216,
+      "bridge_other_ms": 3.122225356953936,
+      "p95_ms": 146.25155
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "variant": "before",
+      "frame_ms": 151.01146666666668,
+      "render_ms": 104.7243136,
+      "prepare_ms": 11.025799465179443,
+      "forward_ms": 30.03463560740153,
+      "post_ms": 1.0342741270860036,
+      "display_ms": 0.6840768,
+      "bridge_other_ms": 3.5083670669996923,
+      "p95_ms": 153.112
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "variant": "after",
+      "frame_ms": 144.10953333333333,
+      "render_ms": 105.21602453333334,
+      "prepare_ms": 4.572679511706034,
+      "forward_ms": 29.46948782602946,
+      "post_ms": 1.006215473016103,
+      "display_ms": 0.6842186666666666,
+      "bridge_other_ms": 3.1609073225817355,
+      "p95_ms": 145.65349999999998
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "variant": "before",
+      "frame_ms": 163.76123333333334,
+      "render_ms": 119.80733653333333,
+      "prepare_ms": 9.874764728546143,
+      "forward_ms": 29.267933972676595,
+      "post_ms": 1.0214368085066476,
+      "display_ms": 0.6865824,
+      "bridge_other_ms": 3.1031788902706143,
+      "p95_ms": 164.99885
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "variant": "after",
+      "frame_ms": 160.26813333333334,
+      "render_ms": 120.94730453333334,
+      "prepare_ms": 5.003027176856994,
+      "forward_ms": 29.45757973988851,
+      "post_ms": 1.0253664076328277,
+      "display_ms": 0.6856384,
+      "bridge_other_ms": 3.1492170756216677,
+      "p95_ms": 162.7716
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "variant": "before",
+      "frame_ms": 162.7676,
+      "render_ms": 117.83446826666666,
+      "prepare_ms": 10.58126516342163,
+      "forward_ms": 29.4713685353597,
+      "post_ms": 1.0343786636988321,
+      "display_ms": 0.6837376,
+      "bridge_other_ms": 3.1623817708531705,
+      "p95_ms": 164.39285
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "variant": "after",
+      "frame_ms": 157.24816666666666,
+      "render_ms": 118.56644266666667,
+      "prepare_ms": 4.594730623563131,
+      "forward_ms": 29.38928305308024,
+      "post_ms": 1.008020269870758,
+      "display_ms": 0.6861557333333334,
+      "bridge_other_ms": 3.0035343201525326,
+      "p95_ms": 158.68885
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "variant": "before",
+      "frame_ms": 138.05306666666667,
+      "render_ms": 88.2632736,
+      "prepare_ms": 10.697270520528157,
+      "forward_ms": 33.31294199625651,
+      "post_ms": 1.516677329937617,
+      "display_ms": 0.6816704,
+      "bridge_other_ms": 3.5812328199443804,
+      "p95_ms": 148.86325
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "variant": "after",
+      "frame_ms": 129.24316666666667,
+      "render_ms": 89.77060586666667,
+      "prepare_ms": 4.73100581963857,
+      "forward_ms": 29.505194409688315,
+      "post_ms": 1.0181973338127137,
+      "display_ms": 0.6825685333333333,
+      "bridge_other_ms": 3.5355947035270705,
+      "p95_ms": 130.92589999999998
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "variant": "before",
+      "frame_ms": 134.22146666666666,
+      "render_ms": 89.56646613333334,
+      "prepare_ms": 9.94039789835612,
+      "forward_ms": 29.43477643330892,
+      "post_ms": 1.0263210693995157,
+      "display_ms": 0.6818058666666666,
+      "bridge_other_ms": 3.571699265602113,
+      "p95_ms": 136.6178
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "variant": "after",
+      "frame_ms": 129.00130000000001,
+      "render_ms": 89.72255146666666,
+      "prepare_ms": 4.6664479573567705,
+      "forward_ms": 29.433071072896322,
+      "post_ms": 1.0109610656897228,
+      "display_ms": 0.6820757333333334,
+      "bridge_other_ms": 3.4861927040571876,
+      "p95_ms": 130.7168
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "variant": "before",
+      "frame_ms": 158.51956666666666,
+      "render_ms": 114.790496,
+      "prepare_ms": 9.715588283538818,
+      "forward_ms": 29.286227226257324,
+      "post_ms": 1.008369074265162,
+      "display_ms": 0.6835488,
+      "bridge_other_ms": 3.035337282605363,
+      "p95_ms": 159.99695
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "variant": "after",
+      "frame_ms": 154.22326666666666,
+      "render_ms": 114.8689184,
+      "prepare_ms": 4.98868370850881,
+      "forward_ms": 29.475601196289062,
+      "post_ms": 1.018030935525894,
+      "display_ms": 0.6847466666666667,
+      "bridge_other_ms": 3.1872857596762327,
+      "p95_ms": 156.27305
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "variant": "before",
+      "frame_ms": 155.57253333333333,
+      "render_ms": 111.94849493333334,
+      "prepare_ms": 9.616359488169353,
+      "forward_ms": 29.375178654988606,
+      "post_ms": 0.9990826666355133,
+      "display_ms": 0.6829429333333333,
+      "bridge_other_ms": 2.9504746568731957,
+      "p95_ms": 156.8148
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "variant": "after",
+      "frame_ms": 150.0334,
+      "render_ms": 111.80650986666667,
+      "prepare_ms": 4.249073028564453,
+      "forward_ms": 29.34852803548177,
+      "post_ms": 1.0289461374282838,
+      "display_ms": 0.6853226666666666,
+      "bridge_other_ms": 2.9150202651921573,
+      "p95_ms": 151.57295
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "variant": "before",
+      "frame_ms": 157.40986666666666,
+      "render_ms": 113.361744,
+      "prepare_ms": 9.792270946502686,
+      "forward_ms": 29.458602650960287,
+      "post_ms": 1.0114048063755035,
+      "display_ms": 0.6862944,
+      "bridge_other_ms": 3.099549862828196,
+      "p95_ms": 159.17835
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "variant": "after",
+      "frame_ms": 152.21583333333334,
+      "render_ms": 113.38049706666666,
+      "prepare_ms": 4.7354463815689085,
+      "forward_ms": 29.473689715067547,
+      "post_ms": 1.0265599926312765,
+      "display_ms": 0.6842282666666667,
+      "bridge_other_ms": 2.9154119107322676,
+      "p95_ms": 154.0872
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "variant": "before",
+      "frame_ms": 158.62946666666667,
+      "render_ms": 112.26715733333333,
+      "prepare_ms": 10.48487892150879,
+      "forward_ms": 30.937566057840982,
+      "post_ms": 1.1556181450684866,
+      "display_ms": 0.6849994666666667,
+      "bridge_other_ms": 3.0992467422484062,
+      "p95_ms": 166.9878
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "variant": "after",
+      "frame_ms": 151.01776666666666,
+      "render_ms": 112.2891232,
+      "prepare_ms": 4.681061355272929,
+      "forward_ms": 29.341798400878908,
+      "post_ms": 1.0131136039892832,
+      "display_ms": 0.6815456,
+      "bridge_other_ms": 3.011124506525549,
+      "p95_ms": 153.44595
+    }
+  ],
+  "detail": [
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "variant": "before",
+      "prepare.camera": 5.733888149261475,
+      "prepare.visibility": 4.132352113723755,
+      "prepare.geometry": 0.9472000002861023,
+      "prepare.clean": 0.46028800308704376,
+      "prepare.exposure": 0.1454080045223236,
+      "prepare.pu_pack": 0.649728000164032,
+      "network.encode": 4.008960008621216,
+      "network.importance": 0.679423987865448,
+      "network.splat": 2.238976001739502,
+      "network.fusion": 2.4145920276641846,
+      "network.center_trunk": 2.934783935546875,
+      "network.gather": 0.2467840015888214,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 2.9680639505386353,
+      "network.decode_h1": 13.164544105529785,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.6579200029373169,
+      "post.writeback": 0.24078400433063507
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "variant": "after",
+      "prepare.camera": 3.384320020675659,
+      "prepare.visibility": 0.8939200043678284,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6056960225105286,
+      "network.encode": 4.04531192779541,
+      "network.importance": 0.6384640038013458,
+      "network.splat": 2.2272000312805176,
+      "network.fusion": 2.4268798828125,
+      "network.center_trunk": 2.958336114883423,
+      "network.gather": 0.24780799448490143,
+      "network.upsample_join": 0.8191999793052673,
+      "network.decode_h2": 3.0105600357055664,
+      "network.decode_h1": 13.155839920043945,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.6658080220222473,
+      "post.writeback": 0.2409920021891594
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "variant": "before",
+      "prepare.camera": 4.829696178436279,
+      "prepare.visibility": 4.055552005767822,
+      "prepare.geometry": 0.6154239773750305,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6072319746017456,
+      "network.encode": 4.018687963485718,
+      "network.importance": 0.5631999969482422,
+      "network.splat": 2.196992039680481,
+      "network.fusion": 2.4186880588531494,
+      "network.center_trunk": 2.9445120096206665,
+      "network.gather": 0.2467840015888214,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 2.988032102584839,
+      "network.decode_h1": 13.034495830535889,
+      "post.inverse": 0.16025599837303162,
+      "post.finite_check": 0.6633120179176331,
+      "post.writeback": 0.23841600120067596
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "variant": "after",
+      "prepare.camera": 4.38374400138855,
+      "prepare.visibility": 0.9328640103340149,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.15308800339698792,
+      "prepare.pu_pack": 0.6983680129051208,
+      "network.encode": 4.069888114929199,
+      "network.importance": 0.7623679935932159,
+      "network.splat": 2.2691839933395386,
+      "network.fusion": 2.4273918867111206,
+      "network.center_trunk": 2.9562880992889404,
+      "network.gather": 0.2467840015888214,
+      "network.upsample_join": 0.8191999793052673,
+      "network.decode_h2": 3.009536027908325,
+      "network.decode_h1": 13.130767822265625,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.6744000017642975,
+      "post.writeback": 0.24764800071716309
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "variant": "before",
+      "prepare.camera": 5.113344192504883,
+      "prepare.visibility": 4.084735870361328,
+      "prepare.geometry": 0.6195200085639954,
+      "prepare.clean": 0.21964800357818604,
+      "prepare.exposure": 0.1228799968957901,
+      "prepare.pu_pack": 0.6143999993801117,
+      "network.encode": 4.028416156768799,
+      "network.importance": 0.5985279977321625,
+      "network.splat": 2.2154239416122437,
+      "network.fusion": 2.4186880588531494,
+      "network.center_trunk": 2.9429759979248047,
+      "network.gather": 0.25088000297546387,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 2.991615891456604,
+      "network.decode_h1": 13.06777572631836,
+      "post.inverse": 0.16230399906635284,
+      "post.finite_check": 0.6642400026321411,
+      "post.writeback": 0.2402079999446869
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "variant": "after",
+      "prepare.camera": 3.847216010093689,
+      "prepare.visibility": 0.9189920127391815,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6093119978904724,
+      "network.encode": 4.051455974578857,
+      "network.importance": 0.711216002702713,
+      "network.splat": 2.2517759799957275,
+      "network.fusion": 2.4314879179000854,
+      "network.center_trunk": 2.955264091491699,
+      "network.gather": 0.2519040107727051,
+      "network.upsample_join": 0.8191999793052673,
+      "network.decode_h2": 3.0182400941848755,
+      "network.decode_h1": 13.122560024261475,
+      "post.inverse": 0.16179199516773224,
+      "post.finite_check": 0.6804639995098114,
+      "post.writeback": 0.2454560026526451
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "variant": "before",
+      "prepare.camera": 4.239871978759766,
+      "prepare.visibility": 4.035584211349487,
+      "prepare.geometry": 0.6205440163612366,
+      "prepare.clean": 0.21200000494718552,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6072319746017456,
+      "network.encode": 4.040703773498535,
+      "network.importance": 0.5468159914016724,
+      "network.splat": 2.2031360864639282,
+      "network.fusion": 2.4238719940185547,
+      "network.center_trunk": 2.950144052505493,
+      "network.gather": 0.2539519965648651,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 3.008512020111084,
+      "network.decode_h1": 13.097983837127686,
+      "post.inverse": 0.16179199516773224,
+      "post.finite_check": 0.6482080221176147,
+      "post.writeback": 0.23467199504375458
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "variant": "after",
+      "prepare.camera": 3.6008960008621216,
+      "prepare.visibility": 0.8878079950809479,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.1228799968957901,
+      "prepare.pu_pack": 0.6067200005054474,
+      "network.encode": 4.051968097686768,
+      "network.importance": 0.6609919965267181,
+      "network.splat": 2.2476799488067627,
+      "network.fusion": 2.427903890609741,
+      "network.center_trunk": 2.953216075897217,
+      "network.gather": 0.2539519965648651,
+      "network.upsample_join": 0.8197119832038879,
+      "network.decode_h2": 3.0192641019821167,
+      "network.decode_h1": 13.161983966827393,
+      "post.inverse": 0.16179199516773224,
+      "post.finite_check": 0.6577440202236176,
+      "post.writeback": 0.24161600321531296
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "variant": "before",
+      "prepare.camera": 4.176896095275879,
+      "prepare.visibility": 4.042191982269287,
+      "prepare.geometry": 0.6174719929695129,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6062080264091492,
+      "network.encode": 4.039168119430542,
+      "network.importance": 0.5233120024204254,
+      "network.splat": 2.1831679344177246,
+      "network.fusion": 2.426367998123169,
+      "network.center_trunk": 2.954240083694458,
+      "network.gather": 0.24780799448490143,
+      "network.upsample_join": 0.8207359910011292,
+      "network.decode_h2": 3.010048031806946,
+      "network.decode_h1": 13.080064296722412,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.6508800089359283,
+      "post.writeback": 0.23601600527763367
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "variant": "after",
+      "prepare.camera": 4.110880136489868,
+      "prepare.visibility": 0.9246719777584076,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.1228799968957901,
+      "prepare.pu_pack": 0.6369280219078064,
+      "network.encode": 4.062720060348511,
+      "network.importance": 0.7142400145530701,
+      "network.splat": 2.2481919527053833,
+      "network.fusion": 2.431999921798706,
+      "network.center_trunk": 2.966015934944153,
+      "network.gather": 0.24831999838352203,
+      "network.upsample_join": 0.8207359910011292,
+      "network.decode_h2": 3.016192078590393,
+      "network.decode_h1": 13.109760284423828,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.6636320054531097,
+      "post.writeback": 0.24475200474262238
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "variant": "before",
+      "prepare.camera": 5.145599842071533,
+      "prepare.visibility": 4.178431987762451,
+      "prepare.geometry": 0.6205440163612366,
+      "prepare.clean": 0.24832000583410263,
+      "prepare.exposure": 0.1228799968957901,
+      "prepare.pu_pack": 0.6103039979934692,
+      "network.encode": 4.0422399044036865,
+      "network.importance": 0.6517760157585144,
+      "network.splat": 2.2159359455108643,
+      "network.fusion": 2.425856113433838,
+      "network.center_trunk": 2.9521920680999756,
+      "network.gather": 0.2467840015888214,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 3.0074880123138428,
+      "network.decode_h1": 13.072896003723145,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.6770399808883667,
+      "post.writeback": 0.2438720017671585
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "variant": "after",
+      "prepare.camera": 4.007423996925354,
+      "prepare.visibility": 0.9262080192565918,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.13158399611711502,
+      "prepare.pu_pack": 0.6696960031986237,
+      "network.encode": 4.062720060348511,
+      "network.importance": 0.7536640167236328,
+      "network.splat": 2.2650880813598633,
+      "network.fusion": 2.4299519062042236,
+      "network.center_trunk": 2.9624319076538086,
+      "network.gather": 0.24780799448490143,
+      "network.upsample_join": 0.8212479948997498,
+      "network.decode_h2": 3.0172160863876343,
+      "network.decode_h1": 13.091328144073486,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.6652959883213043,
+      "post.writeback": 0.2414880022406578
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "variant": "before",
+      "prepare.camera": 5.0826239585876465,
+      "prepare.visibility": 4.072959899902344,
+      "prepare.geometry": 0.6144000291824341,
+      "prepare.clean": 0.21503999829292297,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6103039979934692,
+      "network.encode": 4.023855924606323,
+      "network.importance": 0.579584002494812,
+      "network.splat": 2.20467209815979,
+      "network.fusion": 2.4186880588531494,
+      "network.center_trunk": 2.946560025215149,
+      "network.gather": 0.2467840015888214,
+      "network.upsample_join": 0.8191999793052673,
+      "network.decode_h2": 2.99782395362854,
+      "network.decode_h1": 13.066688060760498,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.6603519916534424,
+      "post.writeback": 0.2377920001745224
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "variant": "after",
+      "prepare.camera": 3.9096319675445557,
+      "prepare.visibility": 0.9215999841690063,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.1228799968957901,
+      "prepare.pu_pack": 0.6481919884681702,
+      "network.encode": 4.049919843673706,
+      "network.importance": 0.7372799813747406,
+      "network.splat": 2.2543359994888306,
+      "network.fusion": 2.4273918867111206,
+      "network.center_trunk": 2.958847999572754,
+      "network.gather": 0.24780799448490143,
+      "network.upsample_join": 0.8181759715080261,
+      "network.decode_h2": 3.024847984313965,
+      "network.decode_h1": 13.100543975830078,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.681663990020752,
+      "post.writeback": 0.24668800085783005
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "variant": "before",
+      "prepare.camera": 5.151232004165649,
+      "prepare.visibility": 4.123136043548584,
+      "prepare.geometry": 0.6174719929695129,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6169600188732147,
+      "network.encode": 4.0417280197143555,
+      "network.importance": 0.5882880091667175,
+      "network.splat": 2.2128639221191406,
+      "network.fusion": 2.4299519062042236,
+      "network.center_trunk": 2.958847999572754,
+      "network.gather": 0.2467840015888214,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 3.017728090286255,
+      "network.decode_h1": 13.14355182647705,
+      "post.inverse": 0.16076800227165222,
+      "post.finite_check": 0.6737760007381439,
+      "post.writeback": 0.24433600157499313
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "variant": "after",
+      "prepare.camera": 4.183040142059326,
+      "prepare.visibility": 0.9318400025367737,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21251200139522552,
+      "prepare.exposure": 0.12646400183439255,
+      "prepare.pu_pack": 0.6865919828414917,
+      "network.encode": 4.063231945037842,
+      "network.importance": 0.7470080256462097,
+      "network.splat": 2.2635520696640015,
+      "network.fusion": 2.4314879179000854,
+      "network.center_trunk": 2.9624319076538086,
+      "network.gather": 0.2467840015888214,
+      "network.upsample_join": 0.8186879754066467,
+      "network.decode_h2": 3.0259199142456055,
+      "network.decode_h1": 13.177343845367432,
+      "post.inverse": 0.16127999871969223,
+      "post.finite_check": 0.671424001455307,
+      "post.writeback": 0.24486400187015533
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "variant": "before",
+      "prepare.camera": 6.172671794891357,
+      "prepare.visibility": 4.279808044433594,
+      "prepare.geometry": 1.265663981437683,
+      "prepare.clean": 0.4914880096912384,
+      "prepare.exposure": 0.16230399906635284,
+      "prepare.pu_pack": 0.669183999300003,
+      "network.encode": 4.063231945037842,
+      "network.importance": 0.7726080119609833,
+      "network.splat": 2.2599680423736572,
+      "network.fusion": 2.425856113433838,
+      "network.center_trunk": 2.954240083694458,
+      "network.gather": 0.24985599517822266,
+      "network.upsample_join": 0.8191999793052673,
+      "network.decode_h2": 3.0049279928207397,
+      "network.decode_h1": 13.16096019744873,
+      "post.inverse": 0.16230399906635284,
+      "post.finite_check": 0.6899999976158142,
+      "post.writeback": 0.2529760003089905
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "variant": "after",
+      "prepare.camera": 3.9710720777511597,
+      "prepare.visibility": 0.9246399998664856,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.1228799968957901,
+      "prepare.pu_pack": 0.6328320205211639,
+      "network.encode": 4.0663042068481445,
+      "network.importance": 0.7265119850635529,
+      "network.splat": 2.251263976097107,
+      "network.fusion": 2.4299519062042236,
+      "network.center_trunk": 2.9624319076538086,
+      "network.gather": 0.25039999932050705,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 3.0310399532318115,
+      "network.decode_h1": 13.18291187286377,
+      "post.inverse": 0.16230399906635284,
+      "post.finite_check": 0.6763840019702911,
+      "post.writeback": 0.24772799760103226
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "variant": "before",
+      "prepare.camera": 5.277695894241333,
+      "prepare.visibility": 4.165119886398315,
+      "prepare.geometry": 0.622079998254776,
+      "prepare.clean": 0.3701760023832321,
+      "prepare.exposure": 0.1295359954237938,
+      "prepare.pu_pack": 0.6297599971294403,
+      "network.encode": 4.05350399017334,
+      "network.importance": 0.6379519999027252,
+      "network.splat": 2.2056959867477417,
+      "network.fusion": 2.429439902305603,
+      "network.center_trunk": 2.955264091491699,
+      "network.gather": 0.2467840015888214,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 3.017728090286255,
+      "network.decode_h1": 13.11027193069458,
+      "post.inverse": 0.16179199516773224,
+      "post.finite_check": 0.6602559983730316,
+      "post.writeback": 0.24006399512290955
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "variant": "after",
+      "prepare.camera": 4.546047925949097,
+      "prepare.visibility": 0.9446400105953217,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.2242560014128685,
+      "prepare.exposure": 0.18687999993562698,
+      "prepare.pu_pack": 0.6983680129051208,
+      "network.encode": 4.105263948440552,
+      "network.importance": 0.7592479884624481,
+      "network.splat": 2.2819520235061646,
+      "network.fusion": 2.4299519062042236,
+      "network.center_trunk": 2.9614078998565674,
+      "network.gather": 0.2462719976902008,
+      "network.upsample_join": 0.8212479948997498,
+      "network.decode_h2": 3.0269439220428467,
+      "network.decode_h1": 13.15071964263916,
+      "post.inverse": 0.16179199516773224,
+      "post.finite_check": 0.6925120055675507,
+      "post.writeback": 0.24961599707603455
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "variant": "before",
+      "prepare.camera": 4.4170238971710205,
+      "prepare.visibility": 4.0616960525512695,
+      "prepare.geometry": 0.6195200085639954,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6062080264091492,
+      "network.encode": 4.034560203552246,
+      "network.importance": 0.5509120225906372,
+      "network.splat": 2.189311981201172,
+      "network.fusion": 2.4314879179000854,
+      "network.center_trunk": 2.9598718881607056,
+      "network.gather": 0.24985599517822266,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 3.0146560668945312,
+      "network.decode_h1": 13.409279823303223,
+      "post.inverse": 0.16179199516773224,
+      "post.finite_check": 0.6481280028820038,
+      "post.writeback": 0.23438400030136108
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "variant": "after",
+      "prepare.camera": 4.207615852355957,
+      "prepare.visibility": 0.9272159934043884,
+      "prepare.geometry": 0.03174399957060814,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.1300479993224144,
+      "prepare.pu_pack": 0.6932480037212372,
+      "network.encode": 4.051455974578857,
+      "network.importance": 0.7715680003166199,
+      "network.splat": 2.2661280632019043,
+      "network.fusion": 2.4289759397506714,
+      "network.center_trunk": 2.960383892059326,
+      "network.gather": 0.24883200228214264,
+      "network.upsample_join": 0.8212479948997498,
+      "network.decode_h2": 3.023871898651123,
+      "network.decode_h1": 13.151232242584229,
+      "post.inverse": 0.159743994474411,
+      "post.finite_check": 0.6684319972991943,
+      "post.writeback": 0.24463999271392822
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "variant": "before",
+      "prepare.camera": 4.5250561237335205,
+      "prepare.visibility": 4.041743993759155,
+      "prepare.geometry": 0.6184960007667542,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.605184018611908,
+      "network.encode": 4.039168119430542,
+      "network.importance": 0.5288960039615631,
+      "network.splat": 2.189311981201172,
+      "network.fusion": 2.431999921798706,
+      "network.center_trunk": 2.9573121070861816,
+      "network.gather": 0.2457599937915802,
+      "network.upsample_join": 0.8191999793052673,
+      "network.decode_h2": 3.018752098083496,
+      "network.decode_h1": 13.11897611618042,
+      "post.inverse": 0.16025599837303162,
+      "post.finite_check": 0.651887983083725,
+      "post.writeback": 0.23507200181484222
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "variant": "after",
+      "prepare.camera": 3.4201600551605225,
+      "prepare.visibility": 0.8924160003662109,
+      "prepare.geometry": 0.03174399957060814,
+      "prepare.clean": 0.21094399690628052,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.605184018611908,
+      "network.encode": 4.047359943389893,
+      "network.importance": 0.6630879938602448,
+      "network.splat": 2.2236160039901733,
+      "network.fusion": 2.4314879179000854,
+      "network.center_trunk": 2.966015934944153,
+      "network.gather": 0.2457599937915802,
+      "network.upsample_join": 0.8207359910011292,
+      "network.decode_h2": 3.0259199142456055,
+      "network.decode_h1": 13.21676778793335,
+      "post.inverse": 0.1602720022201538,
+      "post.finite_check": 0.6636480093002319,
+      "post.writeback": 0.24278400093317032
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "variant": "before",
+      "prepare.camera": 4.9541120529174805,
+      "prepare.visibility": 4.084704160690308,
+      "prepare.geometry": 0.6184960007667542,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6082559823989868,
+      "network.encode": 4.056064128875732,
+      "network.importance": 0.5734559893608093,
+      "network.splat": 2.2087199687957764,
+      "network.fusion": 2.427903890609741,
+      "network.center_trunk": 2.9624319076538086,
+      "network.gather": 0.2457599937915802,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 3.0197761058807373,
+      "network.decode_h1": 13.454336166381836,
+      "post.inverse": 0.16486400365829468,
+      "post.finite_check": 0.6536160111427307,
+      "post.writeback": 0.2378240004181862
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "variant": "after",
+      "prepare.camera": 3.7847360372543335,
+      "prepare.visibility": 0.9052159786224365,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12239999696612358,
+      "prepare.pu_pack": 0.609279990196228,
+      "network.encode": 4.067359924316406,
+      "network.importance": 0.6952640116214752,
+      "network.splat": 2.2466559410095215,
+      "network.fusion": 2.430975914001465,
+      "network.center_trunk": 2.9628798961639404,
+      "network.gather": 0.24473600089550018,
+      "network.upsample_join": 0.8202239871025085,
+      "network.decode_h2": 3.0300159454345703,
+      "network.decode_h1": 13.171711921691895,
+      "post.inverse": 0.16230399906635284,
+      "post.finite_check": 0.663567990064621,
+      "post.writeback": 0.2409759983420372
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "variant": "before",
+      "prepare.camera": 4.913151979446411,
+      "prepare.visibility": 4.110335826873779,
+      "prepare.geometry": 0.6169599890708923,
+      "prepare.clean": 0.21248000115156174,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6097919940948486,
+      "network.encode": 4.035072088241577,
+      "network.importance": 0.6190239787101746,
+      "network.splat": 2.206208109855652,
+      "network.fusion": 2.4253441095352173,
+      "network.center_trunk": 2.945024013519287,
+      "network.gather": 0.24780799448490143,
+      "network.upsample_join": 0.8207359910011292,
+      "network.decode_h2": 2.9951999187469482,
+      "network.decode_h1": 13.057535648345947,
+      "post.inverse": 0.16179199516773224,
+      "post.finite_check": 0.6576800048351288,
+      "post.writeback": 0.23867200314998627
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "variant": "after",
+      "prepare.camera": 3.15447998046875,
+      "prepare.visibility": 0.8780800104141235,
+      "prepare.geometry": 0.03276799991726875,
+      "prepare.clean": 0.21196800470352173,
+      "prepare.exposure": 0.12185599654912949,
+      "prepare.pu_pack": 0.6062080264091492,
+      "network.encode": 4.048895835876465,
+      "network.importance": 0.6082879900932312,
+      "network.splat": 2.2133759260177612,
+      "network.fusion": 2.4227840900421143,
+      "network.center_trunk": 2.954240083694458,
+      "network.gather": 0.24780799448490143,
+      "network.upsample_join": 0.8191999793052673,
+      "network.decode_h2": 3.0115840435028076,
+      "network.decode_h1": 13.212672233581543,
+      "post.inverse": 0.16281600296497345,
+      "post.finite_check": 0.6637440025806427,
+      "post.writeback": 0.23848000168800354
+    }
+  ],
+  "quality": [
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.13771537281447307,
+          "psnr": 37.58572349033395,
+          "ssim": 0.9785787463188171
+        },
+        {
+          "hdr_rmse": 0.1335754843070773,
+          "psnr": 37.44063712905666,
+          "ssim": 0.9769822955131531
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.1377125318461894,
+          "psnr": 37.585875369580265,
+          "ssim": 0.9785784482955933
+        },
+        {
+          "hdr_rmse": 0.13357493574093368,
+          "psnr": 37.44056666612399,
+          "ssim": 0.9769821166992188
+        }
+      ],
+      "geometry_max": {
+        "grid": 6.556510925292969e-07,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 2.0265579223632812e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 46022387,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+        "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.14336440068908626,
+          "psnr": 37.220148557172145,
+          "ssim": 0.9694226980209351
+        },
+        {
+          "hdr_rmse": 0.13954974408429063,
+          "psnr": 37.05084398527156,
+          "ssim": 0.9665012359619141
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.14336217499461895,
+          "psnr": 37.22001027681078,
+          "ssim": 0.9694223403930664
+        },
+        {
+          "hdr_rmse": 0.1395444570629326,
+          "psnr": 37.05091160519928,
+          "ssim": 0.9665015935897827
+        }
+      ],
+      "geometry_max": {
+        "grid": 7.152557373046875e-07,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 2.3245811462402344e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 44293478,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/static/kitchen-d1-p08__f000016.npz",
+        "sha256": "922e27fa0fe28c18566c0e07318edd4443c144e124267e5ff997e7d0d7004ed2"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.4078018674282756,
+          "psnr": 31.912912317297547,
+          "ssim": 0.9390416145324707
+        },
+        {
+          "hdr_rmse": 0.45976404646540237,
+          "psnr": 31.68964019331127,
+          "ssim": 0.9380638003349304
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.4077904456244012,
+          "psnr": 31.912948445414337,
+          "ssim": 0.939041793346405
+        },
+        {
+          "hdr_rmse": 0.4597973039153566,
+          "psnr": 31.68963310599645,
+          "ssim": 0.9380635619163513
+        }
+      ],
+      "geometry_max": {
+        "grid": 2.682209014892578e-06,
+        "valid": 0.0,
+        "center_depth": 4.76837158203125e-07,
+        "visibility": 2.1457672119140625e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 50045607,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/static/bathroom-d1-p00__f000016.npz",
+        "sha256": "f6f49402f25b17074145f2b588f2371cea16b162fb8fadc4c84fcecca3c9b911"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.46039269037676844,
+          "psnr": 31.93330408810544,
+          "ssim": 0.9395548105239868
+        },
+        {
+          "hdr_rmse": 0.45974910660149604,
+          "psnr": 31.67233948579042,
+          "ssim": 0.9367309808731079
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.46035635196544367,
+          "psnr": 31.933349460842308,
+          "ssim": 0.9395557641983032
+        },
+        {
+          "hdr_rmse": 0.4597427912791655,
+          "psnr": 31.67237515318807,
+          "ssim": 0.9367319345474243
+        }
+      ],
+      "geometry_max": {
+        "grid": 2.9206275939941406e-06,
+        "valid": 0.0,
+        "center_depth": 4.76837158203125e-07,
+        "visibility": 2.1457672119140625e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 50032331,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p08/static/bathroom-d1-p08__f000016.npz",
+        "sha256": "13369aef31523c042087b3219bd2ecb14b161663bb8565150219e0ac81453fb8"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.060175826005841905,
+          "psnr": 39.62927118782542,
+          "ssim": 0.9696043729782104
+        },
+        {
+          "hdr_rmse": 0.06298846454472314,
+          "psnr": 39.72118771507344,
+          "ssim": 0.9691802263259888
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.060175158195060655,
+          "psnr": 39.629181536732695,
+          "ssim": 0.9696037173271179
+        },
+        {
+          "hdr_rmse": 0.06298762847373209,
+          "psnr": 39.72108162592451,
+          "ssim": 0.9691801071166992
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.4901161193847656e-06,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 3.0994415283203125e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 42074520,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p00/static/living-room-2-d1-p00__f000016.npz",
+        "sha256": "6cea36fe763c52b09b127d5f816256057bef7d6af13478c6073e12dc88d7be59"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.05904037068698905,
+          "psnr": 40.20243669701185,
+          "ssim": 0.9706262946128845
+        },
+        {
+          "hdr_rmse": 0.06450485400214277,
+          "psnr": 39.502116722065395,
+          "ssim": 0.96795654296875
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.059040411562841885,
+          "psnr": 40.202568133280074,
+          "ssim": 0.9706259965896606
+        },
+        {
+          "hdr_rmse": 0.06450107833744755,
+          "psnr": 39.50229226484374,
+          "ssim": 0.9679572582244873
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.0132789611816406e-06,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 3.2782554626464844e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 41968173,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p08/static/living-room-2-d1-p08__f000016.npz",
+        "sha256": "8aeb274ed7862b7916b92a09997f58a3e76e01ea9f74a687df89a0acf68dc72e"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.017916325924117123,
+          "psnr": 41.913276066541044,
+          "ssim": 0.9823074340820312
+        },
+        {
+          "hdr_rmse": 0.01991207385487596,
+          "psnr": 41.963006148403124,
+          "ssim": 0.9833163619041443
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.017915198276004903,
+          "psnr": 41.913397323059485,
+          "ssim": 0.9823075532913208
+        },
+        {
+          "hdr_rmse": 0.019911778437251264,
+          "psnr": 41.96312035958695,
+          "ssim": 0.98331618309021
+        }
+      ],
+      "geometry_max": {
+        "grid": 6.556510925292969e-07,
+        "valid": 0.0,
+        "center_depth": 3.814697265625e-06,
+        "visibility": 1.0132789611816406e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 45036411,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p00/static/modern-hall-d1-p00__f000016.npz",
+        "sha256": "0279a6f7fd81faf9cfd8e00d651d7f187ac806a66ade08ef93c173b9785e7b51"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.01761321901693838,
+          "psnr": 41.52108025862955,
+          "ssim": 0.9819810390472412
+        },
+        {
+          "hdr_rmse": 0.019775876947680834,
+          "psnr": 41.800008898726645,
+          "ssim": 0.9830617904663086
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.01761196391757897,
+          "psnr": 41.52111614043431,
+          "ssim": 0.9819811582565308
+        },
+        {
+          "hdr_rmse": 0.01977523257768484,
+          "psnr": 41.800102162855104,
+          "ssim": 0.9830622673034668
+        }
+      ],
+      "geometry_max": {
+        "grid": 6.556510925292969e-07,
+        "valid": 0.0,
+        "center_depth": 3.814697265625e-06,
+        "visibility": 1.8477439880371094e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 45444588,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p08/static/modern-hall-d1-p08__f000016.npz",
+        "sha256": "9bbb4f283364c80df3d8faa0f0f24005c07c44f69c66bc1ddaa02ba00702c63b"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.05969144981061843,
+          "psnr": 37.64935057537845,
+          "ssim": 0.9800175428390503
+        },
+        {
+          "hdr_rmse": 0.06187943948215299,
+          "psnr": 37.683645399764806,
+          "ssim": 0.9801081418991089
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.059708084112620234,
+          "psnr": 37.64937411614908,
+          "ssim": 0.9800171852111816
+        },
+        {
+          "hdr_rmse": 0.061876275916844053,
+          "psnr": 37.68360016976598,
+          "ssim": 0.9801084399223328
+        }
+      ],
+      "geometry_max": {
+        "grid": 5.364418029785156e-07,
+        "valid": 0.0,
+        "center_depth": 1.9073486328125e-06,
+        "visibility": 2.7418136596679688e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 51561358,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/static/staircase-d1-p00__f000016.npz",
+        "sha256": "022532c416704760830fd08495bfd03a44ef0d1d541c0377105d81fe3cd2ea9c"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.056950385956205704,
+          "psnr": 37.64851532843287,
+          "ssim": 0.9798192381858826
+        },
+        {
+          "hdr_rmse": 0.050879074201081176,
+          "psnr": 37.64144148319619,
+          "ssim": 0.9799727201461792
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.05697932875716995,
+          "psnr": 37.64844545596099,
+          "ssim": 0.9798187613487244
+        },
+        {
+          "hdr_rmse": 0.05087180134949398,
+          "psnr": 37.64155566968376,
+          "ssim": 0.979972779750824
+        }
+      ],
+      "geometry_max": {
+        "grid": 5.364418029785156e-07,
+        "valid": 0.0,
+        "center_depth": 1.9073486328125e-06,
+        "visibility": 2.1457672119140625e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 51684599,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p08/static/staircase-d1-p08__f000016.npz",
+        "sha256": "e575a6bf0dd16a7ca29b869acd698ecfef55c2651de5b494bcf4a3040fa0b854"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.5706173865876556,
+          "psnr": 40.3474829811788,
+          "ssim": 0.9815418720245361
+        },
+        {
+          "hdr_rmse": 0.5959690937533733,
+          "psnr": 40.32522374286954,
+          "ssim": 0.9809874296188354
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.5707129419371219,
+          "psnr": 40.34741896921134,
+          "ssim": 0.9815418124198914
+        },
+        {
+          "hdr_rmse": 0.5960783344687071,
+          "psnr": 40.3252717624498,
+          "ssim": 0.9809877872467041
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.0132789611816406e-06,
+        "valid": 0.0,
+        "center_depth": 7.62939453125e-06,
+        "visibility": 2.205371856689453e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 39103740,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p00/static/bathroom2-d1-p00__f000016.npz",
+        "sha256": "8b08ca75cf6d25e726fc46a4fad552aa65925ffa59345e15cce92171b5354532"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.5491565509544749,
+          "psnr": 40.42272014944472,
+          "ssim": 0.9817178249359131
+        },
+        {
+          "hdr_rmse": 0.5748284514154051,
+          "psnr": 40.38637039796288,
+          "ssim": 0.9812948107719421
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.5491997932051634,
+          "psnr": 40.422614617524964,
+          "ssim": 0.9817174673080444
+        },
+        {
+          "hdr_rmse": 0.5747853172861563,
+          "psnr": 40.386433259651426,
+          "ssim": 0.9812953472137451
+        }
+      ],
+      "geometry_max": {
+        "grid": 8.940696716308594e-07,
+        "valid": 0.0,
+        "center_depth": 7.62939453125e-06,
+        "visibility": 2.2649765014648438e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 39254614,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p08/static/bathroom2-d1-p08__f000016.npz",
+        "sha256": "c23093a45d240df3636c48456762d0d2683287a68043dcdfbf442f92b1ad6ec7"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.09990623007614238,
+          "psnr": 36.46392730109109,
+          "ssim": 0.9725390672683716
+        },
+        {
+          "hdr_rmse": 0.09729221628404051,
+          "psnr": 36.04246764223633,
+          "ssim": 0.9716356992721558
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.09990188097929883,
+          "psnr": 36.46390546420501,
+          "ssim": 0.9725396037101746
+        },
+        {
+          "hdr_rmse": 0.0973329470998505,
+          "psnr": 36.04312217262734,
+          "ssim": 0.9716368913650513
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.4901161193847656e-06,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 2.86102294921875e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 52057175,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p00/static/living-room-d1-p00__f000016.npz",
+        "sha256": "aa38048b951a3c3df035232f7beedea6ad74fabc2fe65c357dbd6445c87d7b16"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "variant": "after",
+      "passed": true,
+      "before": [
+        {
+          "hdr_rmse": 0.09508979443603775,
+          "psnr": 36.660633178360186,
+          "ssim": 0.9733707904815674
+        },
+        {
+          "hdr_rmse": 0.0937325684703709,
+          "psnr": 36.171869942581274,
+          "ssim": 0.970982551574707
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.09506203117126324,
+          "psnr": 36.661083146225096,
+          "ssim": 0.9733691215515137
+        },
+        {
+          "hdr_rmse": 0.0936873071050398,
+          "psnr": 36.17246416225903,
+          "ssim": 0.9709817171096802
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.430511474609375e-06,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 3.516674041748047e-06
+      },
+      "valid_mismatch": 0,
+      "visibility_support_mismatch": 0,
+      "target": {
+        "bytes": 52039370,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p08/static/living-room-d1-p08__f000016.npz",
+        "sha256": "34557db403c57f6a4778ee7fa037869d4c2536319fe739cd2ee1b5fb35c51a43"
+      },
+      "camera_identity_checked": true
+    }
+  ],
+  "worst_quality": {
+    "hdr_abs": 0.00010924071533380264,
+    "hdr_rel": 0.0005082107957354864,
+    "psnr": 0.0006545303910101552,
+    "ssim": 1.6689300537109375e-06
+  }
+}

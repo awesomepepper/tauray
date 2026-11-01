@@ -4,9 +4,9 @@ SCF online preparation: explicit experimental SM86 backend (2026-11-01)
 This module is opt-in and inference-only. It does not change training, model
 architecture, checkpoint loading, importance prediction or image exposure.
 Seven-scene live validation is recorded separately in
-research/scf_iterative_optimization_20261101. At initial introduction the
-full acceptance run was still in progress; consult its final report before
-deployment. CPU camera tests and both CUDA builds have passed.
+research/scf_iterative_optimization_20261101. The final GPU-midpoint version
+passes all 14 scene/pose paired checks, both eyes, plus eight actual CPU/CUDA
+camera tests with no skips. Consult its final report and architecture limits.
 
 Build with the actual CUDA toolkit; select a fresh explicit output directory:
   python tools/build_scf_geometry.py --output-dir /data2/syq/BUILD_DIRECTORY
