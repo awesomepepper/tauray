@@ -1,0 +1,45 @@
+SCF online preparation: explicit experimental SM86 backend (2026-11-01)
+====================================================================
+
+This module is opt-in and inference-only. It does not change training, model
+architecture, checkpoint loading, importance prediction or image exposure.
+Seven-scene live validation is recorded separately in
+research/scf_iterative_optimization_20261101. At initial introduction the
+full acceptance run was still in progress; consult its final report before
+deployment. CPU camera tests and both CUDA builds have passed.
+
+Build with the actual CUDA toolkit; select a fresh explicit output directory:
+  python tools/build_scf_geometry.py --output-dir /data2/syq/BUILD_DIRECTORY
+
+API: stereo_oidn.inference_geometry
+  update_camera(preparation, camera_metadata, async_copy=False, storage=None)
+  Visibility('/absolute/build/libvisibility.so')
+  Geometry('/absolute/build/libgeometry.so')
+
+The current kernels are validated only on RTX A6000 / SM86. Constructors reject
+other CUDA architectures. Tensor sizes, dtype, device, strides and matrix shapes
+are checked. Use torch.inference_mode() on the intended current CUDA device.
+Library paths are explicit and binary/source hashes are saved by the builder.
+
+Camera preparation recomputes midpoint pose using CPU SVD and validates every
+frame. No camera, visibility or depth is reused across frames. Optional pinned
+1152-byte transfer/fixed device storage is separately performance-gated. Fixed
+storage may only be updated and consumed in order on one CUDA stream; do not
+overlap frames using the same buffer.
+
+Visibility preserves FP64 unprojection/world geometry, original FP32 world
+position/footprint interface, four-neighbor bilinear weighting, object/material
+keys, normal threshold 0.95, roughness threshold 0.10, and world-space surface
+tolerance. An analytic footprint specializes affine views with perspective
+inverses. General matrices fall back to the full calculation. No --use_fast_math;
+FMA contraction is disabled. Small floating point differences are still possible.
+
+Geometry preserves the distinction between raw depth sample centers and H/4
+feature ray centers (0.5-pixel offset), all validity tests, invalid grid sentinel
+2 and zero depth/support. The kernel uses FP32 as the original reference does.
+This is not a rectified-only disparity approximation and does not simplify masks.
+
+The full live pipeline adapter is an archived experiment harness, not a portable
+replacement for the renderer. Reproduce with its exact checkpoint, AOV layouts,
+canvas padding and matched camera references. Initialization and compilation are
+excluded from steady-state timing; per-frame camera and geometry work is included.
