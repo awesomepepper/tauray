@@ -12,11 +12,12 @@ def routing():
     return Routing(library=os.environ['SCF_ROUTING_LIBRARY'])
 
 @pytest.mark.parametrize('case', ['random','collision','invalid','zero','extreme'])
+@pytest.mark.parametrize('channels', [48,64])
 @torch.inference_mode()
-def test_splat(routing, case):
+def test_splat(routing, case, channels):
     from stereo_oidn.scf_model import importance_splat
     torch.manual_seed(312)
-    f=torch.randn(2,48,32,48,device='cuda').half()
+    f=torch.randn(2,channels,32,48,device='cuda').half()
     g=torch.rand(2,32,48,2,device='cuda')*3-1.5
     v=torch.rand(2,1,32,48,device='cuda');l=(torch.randn_like(v)*5).half()
     if case=='collision':g.zero_()
@@ -34,10 +35,11 @@ def test_splat(routing, case):
 
 @pytest.mark.parametrize('layout',['nchw','nhwc'])
 @pytest.mark.parametrize('mode',[0,1])
+@pytest.mark.parametrize('channels',[96,112])
 @torch.inference_mode()
-def test_gather(routing, layout, mode):
+def test_gather(routing, layout, mode, channels):
     torch.manual_seed(313)
-    center=torch.randn(1,96,32,64,device='cuda').half()
+    center=torch.randn(1,channels,32,64,device='cuda').half()
     cov=torch.rand(1,1,32,64,device='cuda').half()
     if layout=='nhwc':center=center.contiguous(memory_format=torch.channels_last)
     grid=torch.rand(1,2,32,48,2,device='cuda')*3-1.5

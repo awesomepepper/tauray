@@ -78,3 +78,36 @@ class H4RoutingForward:
         decoded=a.fn_h2(joined);mark(8)
         output=a.fn_h1(decoded,f['input'].flatten(0,1));mark(9)
         return output.reshape(b,2,*output.shape[1:])
+
+class H8RoutingForward:
+    """H8->H8 only: 64-channel pool3 splat, 112-channel gather, native H4 tail.
+
+    Wraps the optimized H8 staged adapter, preserving its same learned modules.
+    No H4-grid resize, extra local branch or checkpoint conversion is performed.
+    """
+    def __init__(self,base,routing):
+        if getattr(base,'kind',None)!='h8':raise ValueError('Requires the H8 staged adapter')
+        self.base=base;self.routing=routing
+
+    def __call__(self,x,geo,events=None,*,profile=False):
+        if torch.is_grad_enabled():raise RuntimeError('Inference only')
+        a=self.base;b=x.shape[0];ch,cw=geo.center_size;source=geo.levels[8]
+        assert source.grid.shape==(b,2,x.shape[-2]//8,x.shape[-1]//8,2)
+        def mark(i):
+            if events is not None:events[i].record()
+        def step(name,fn,*args):
+            if not profile:return fn(*args)
+            with torch.profiler.record_function('h8::'+name):return fn(*args)
+        mark(0);front=step('encode',a.encode,x);features=front['pool3'];mark(1)
+        ratio=source.grid.new_tensor((cw/geo.image_size[1],ch/geo.image_size[0]))
+        logits=step('importance',a.importance,source,features,ratio);mark(2)
+        routed,support=step('splat',self.routing.splat,features.flatten(0,1),source.grid.flatten(0,1),source.valid.flatten(0,1),logits,(ch//8,cw//8))
+        routed=routed.reshape(b,2,64,ch//8,cw//8);support=support.reshape(b,2,1,ch//8,cw//8);mark(3)
+        center,coverage=step('fusion',a.fusion,routed,support);mark(4)
+        center=step('center_trunk',a.trunk,center);mark(5)
+        returned=step('gather',self.routing.gather,center,coverage,source.grid,source.valid,features.dtype);mark(6)
+        returned=step('native_h4',a.local_or_h4,returned,front);mark(7)
+        joined=step('join_h2',a.h2.base.join,returned,front['pool1']);mark(8)
+        decoded=step('decode_h2',a.h2,joined);mark(9)
+        output=step('decode_h1',a.tail,decoded,front['input'].flatten(0,1));mark(10)
+        return output.reshape(b,2,*output.shape[1:])

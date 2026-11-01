@@ -1,0 +1,41 @@
+Optimized SCF H8->H8 WideCanvas inference (2026-11-02)
+===================================================
+
+Opt-in H8Inference in stereo_oidn.inference_h8 assembles the accepted SM86
+frontend, cuDNN encoder, native decoder, FP32-accumulated splat and fused gather.
+It consumes the original eval FP16 H8 model with unchanged checkpoint tensors.
+Pass explicit native_library, frontend_library and routing_library paths.
+The original training/model forward remains unchanged and is the quality oracle.
+
+H8 source is pool3, 64 channels. The return has 112 channels after central
+dec_conv4b+ReLU, before native-eye H4/H2/H decoding. This adapter is NOT for
+H8 LocalSkip, H4->H4, H4->H2 or a resized H4 geometry map.
+
+Build geometry/visibility with:
+  python tools/build_scf_geometry.py --output-dir BUILD_DIR --scales 4 8
+
+Visibility(BUILD_DIR/libvisibility_h8.so, scale=8) samples raw pixels 8*x+4,
+8*y+4. Surface matching uses original full-resolution footprints, four taps,
+material keys, normal/roughness/depth tests and FP64 world positions. It does
+not multiply the surface footprint by eight or reuse/downsample H4 visibility.
+Use Geometry with H8 raw-depth samples [4::8,4::8], raw pixel centers at +0.5,
+and feature centers at (x+0.5,y+0.5) on the H8 grid. Camera preparation keeps
+preserve_gpu_midpoint=True. Full-frame/canvas dimensions remain aligned to 16.
+
+All accepted optimizations are reused where applicable: per-frame camera
+validation/packing, fused visibility and projection, native shared exposure,
+PU/aux pack with aligned channels, channels-last fused encoding/pooling,
+batched symmetric fusion, compiled center trunk, single-pass splat, fused gather,
+batched native-eye decoding, fused bias/ReLU, padded output and native inverse PU.
+Rejected CPU-only midpoint, FP32 surface geometry, unsupported fastMath and
+the failed full CUDA Graph candidate are not enabled.
+
+Diagnostics: H8Inference(...)(x,geometry,events,profile=True) adds named profiler
+scopes without changing the computation. Events has 11 CUDA events for 10 stages.
+Normal deployment uses profile=False and events=None. GPU busy sums from traces
+exclude CPU work, synchronization and launch gaps; never call them whole-frame
+latency. Live benchmark uses separate unprofiled frames for the real-frame result.
+
+Initial validation: actual H4/H8 channel routing and camera CUDA tests 28 passed;
+fresh-AOV modern-hall and kitchen quality smoke passed. Full seven-scene results
+are archived separately after completion; do not infer them from this smoke.
