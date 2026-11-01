@@ -1,0 +1,51 @@
+{
+  "training": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101",
+  "status": {
+    "stage": "training",
+    "name": "scf-h8-local-direct-on",
+    "epoch": 1181,
+    "total_epochs": 2000,
+    "step": 28344,
+    "train_loss": 0.002940921733776728,
+    "lr": 2.3568692333813836e-05,
+    "seconds_per_epoch": 33.61588263511658,
+    "total_seconds": 39715.125472545624,
+    "unix": 1793573809.1156244,
+    "checkpoint": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793549932019341437/checkpoints/epoch-1181.pth",
+    "checkpoint_sha256": "1abd20e00405003f9c9ef62f8ed3851fafcc9bedd6c4cec1c7d701c57247f0d9",
+    "model_sha256": "fed1d844643b46447bc668d3413960d0d1ca7d461f5aa24312ce8ce8635b3078",
+    "checkpoint_writer_rank": 0,
+    "world_size": 2,
+    "global_pair_batch": 8,
+    "optimizer_updates": [
+      28331
+    ],
+    "amp_skips": 13,
+    "ranks": [
+      {
+        "rank": 0,
+        "pid": 568907,
+        "model_sha256": "fed1d844643b46447bc668d3413960d0d1ca7d461f5aa24312ce8ce8635b3078",
+        "updates": [
+          28331
+        ],
+        "amp_skips": 13,
+        "peak_gib": 13.691888809204102
+      },
+      {
+        "rank": 1,
+        "pid": 568908,
+        "model_sha256": "fed1d844643b46447bc668d3413960d0d1ca7d461f5aa24312ce8ce8635b3078",
+        "updates": [
+          28331
+        ],
+        "amp_skips": 13,
+        "peak_gib": 13.691888809204102
+      }
+    ]
+  },
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/latest.training.pth",
+    "sha256": "e450881d169e89acfe2e48e2539296750ff7ad39c3309c9619d536e0b9ab4d32"
+  }
+}

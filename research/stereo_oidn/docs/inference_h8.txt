@@ -39,3 +39,13 @@ latency. Live benchmark uses separate unprofiled frames for the real-frame resul
 Initial validation: actual H4/H8 channel routing and camera CUDA tests 28 passed;
 fresh-AOV modern-hall and kitchen quality smoke passed. Full seven-scene results
 are archived separately after completion; do not infer them from this smoke.
+
+Live-suite numerical warning: repeated staircase/p00 checks did not uniformly
+meet the very strict 0.1% absolute HDR RMSE parity guard. One run degraded left
+HDR RMSE by 0.1577%, while sRGB metrics and geometric masks passed. Another run
+exceeded that guard in the improvement direction, as did bathroom2/p08. Original
+eager HDR results also varied across fresh processes on the same saved input.
+Keep every trial; do not use a passing rerun to erase an earlier warning. The
+precise numerical contributor is not conclusively isolated. The adapter stays
+opt-in and is not a bit-identical/default replacement. See the full-frame audit
+in research/scf_h8_optimized_fullframe_20261102 for results and retained failures.

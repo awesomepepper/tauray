@@ -1,0 +1,10 @@
+GPU0 exclusive, actual CUDA execution, no skips:
+SCF_GEOMETRY_TEST_GPU=1
+SCF_ROUTING_LIBRARY=/data2/syq/stereo-oidn-routing-opt-20261101/librepo-routing.so
+CUDA_VISIBLE_DEVICES=GPU-9b007ef7-fb93-d395-3913-b87617b626b3
+PYTHONPATH=research/stereo_oidn:/data2/syq/stereo-oidn-scf-h4-20261020/testdeps
+/data3/syq/mono-oidn-official-20260918/env/bin/python -m pytest -q -p no:cacheprovider research/stereo_oidn/tests/test_inference_routing.py research/stereo_oidn/tests/test_inference_camera.py
+
+28 passed in 4.61s
+Includes 48/64-channel splat (invalid, collision, zero and extreme weights),
+96/112-channel gather in NCHW/NHWC and both kernel modes, and dynamic GPU camera parity.
