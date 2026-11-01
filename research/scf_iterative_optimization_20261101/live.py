@@ -6,7 +6,7 @@ R=Path('/data2/syq/code/tauray-stereo-oidn-rig-replay-data')
 PY='/data3/syq/mono-oidn-official-20260918/env/bin/python'
 UUID='GPU-9b007ef7-fb93-d395-3913-b87617b626b3'
 def write(p,d):p.write_text(json.dumps(d,indent=2)+'\n')
-def task(scene,pose,variant,tag,vis):
+def task(scene,pose,variant,tag,vis,worker_script='live_worker.py'):
     out=P/'live'/f'{tag}-{scene}-{pose}-{variant}'
     if (out/'complete.json').exists():return
     out.mkdir(parents=True,exist_ok=False)
@@ -15,7 +15,7 @@ def task(scene,pose,variant,tag,vis):
     env.pop('TAURAY_SCF_SOCKET',None)
     with (out/'worker.log').open('w') as log:
         try:
-            cmd=[PY,str(P/'live_worker.py'),'--socket',sock,'--output',str(out),'--scene',scene,'--pose',pose,'--variant',variant]
+            cmd=[PY,str(P/worker_script),'--socket',sock,'--output',str(out),'--scene',scene,'--pose',pose,'--variant',variant]
             worker=subprocess.Popen(cmd,env=env,cwd=R,stdout=log,stderr=subprocess.STDOUT)
             for _ in range(1800):
                 if Path(sock).exists():break
@@ -46,10 +46,10 @@ def task(scene,pose,variant,tag,vis):
                 except subprocess.TimeoutExpired:worker.kill();worker.wait()
             Path(sock).unlink(missing_ok=True)
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--scenes',nargs='+',default=['kitchen']);ap.add_argument('--poses',nargs='+',default=['p00']);ap.add_argument('--tag',default='v4');ap.add_argument('--vis',default='libvisibility_v4.so');a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('--scenes',nargs='+',default=['kitchen']);ap.add_argument('--poses',nargs='+',default=['p00']);ap.add_argument('--tag',default='v4');ap.add_argument('--vis',default='libvisibility_v4.so');ap.add_argument('--worker',default='live_worker.py');ap.add_argument('--variants',nargs='+',choices=['before','after']);a=ap.parse_args()
     assert (Path('/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101')/'PAUSE_AFTER_EPOCH').exists()
     for scene in a.scenes:
         for pose in a.poses:
-            for variant in (('before','after') if pose=='p00' else ('after','before')):task(scene,pose,variant,a.tag,a.vis)
+            for variant in (a.variants or (('before','after') if pose=='p00' else ('after','before'))):task(scene,pose,variant,a.tag,a.vis,a.worker)
     print('COMPLETE',flush=True)
 if __name__=='__main__':main()

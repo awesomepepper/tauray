@@ -34,7 +34,7 @@ def _camera_values(p,cameras):
     values64=np.concatenate((ip64.reshape(-1),iv64.reshape(-1),pv64.reshape(-1)))
     return values32,values64
 
-def update_camera(p,cameras,*,async_copy=False,storage=None):
+def update_camera(p,cameras,*,async_copy=False,storage=None,preserve_gpu_midpoint=True):
     """Revalidate/recompute every frame. Optional stream-ordered fixed storage.
 
     p provides h,w,padding,raw_xy,camera_updates and receives camera tensors.
@@ -60,6 +60,17 @@ def update_camera(p,cameras,*,async_copy=False,storage=None):
     p.ip=f[:32].view(1,2,4,4);p.iv=f[32:64].view(1,2,4,4)
     p.cp=f[64:80].view(1,4,4);p.cv=f[80:96].view(1,4,4)
     p.ip64=d[:32].view(2,4,4);p.iv64=d[32:64].view(2,4,4);p.pv64=d[64:96].view(2,4,4)
+    if preserve_gpu_midpoint:
+        # Same GPU arithmetic as the reference, without repeated host readbacks
+        # for validation. _camera_values already validated the current metadata.
+        rotations=p.iv[...,:3,:3].float()
+        u,s,vh=torch.linalg.svd(rotations.mean(1))
+        correction=torch.eye(3,device=u.device).expand(len(u),-1,-1).clone()
+        correction[:,-1,-1]=torch.linalg.det(u@vh)
+        pose=torch.eye(4,device=u.device).expand(len(u),-1,-1).clone()
+        pose[:,:3,:3]=u@correction@vh
+        pose[:,:3,3]=p.iv[:,:,:3,3].float().mean(1)
+        p.cv.copy_(torch.linalg.inv(pose))
     p.camera_updates+=1
 
 class Visibility:

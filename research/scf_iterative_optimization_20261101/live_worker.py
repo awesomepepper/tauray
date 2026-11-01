@@ -78,6 +78,9 @@ def main():
         while (request:=bridge.receive(file)) is not None:
             if frame==14:
                 assert bool((a['color']>0).any()),'black render'
+                if args.variant=='before' and args.pose=='p00' and args.scene in ('modern-hall','staircase','bathroom2'):
+                    np.savez_compressed(out/'raw-aovs.npz',**{k:v.cpu().numpy() for k,v in a.items()})
+                    write(out/'cameras.json',request['cameras'])
                 quality=pipe.quality(a,request['cameras'],args.scene,args.pose);write(out/'quality.json',quality)
                 assert quality['passed'],quality
             m=Meter(frame>=46);ev=[t.cuda.Event(enable_timing=True) for _ in range(4)];start=time.perf_counter()

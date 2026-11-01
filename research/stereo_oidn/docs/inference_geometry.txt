@@ -21,8 +21,12 @@ other CUDA architectures. Tensor sizes, dtype, device, strides and matrix shapes
 are checked. Use torch.inference_mode() on the intended current CUDA device.
 Library paths are explicit and binary/source hashes are saved by the builder.
 
-Camera preparation recomputes midpoint pose using CPU SVD and validates every
-frame. No camera, visibility or depth is reused across frames. Optional pinned
+Camera preparation validates and packs metadata on the CPU every frame, but
+preserves the original GPU SVD/midpoint/inverse arithmetic by default. Pure CPU
+midpoint arithmetic was rejected: living-room/p08 exceeded the strict HDR
+equivalence guard despite a small improvement in HDR RMSE. Do not select
+preserve_gpu_midpoint=False for the validated deployment path.
+No camera, visibility or depth is reused across frames. Optional pinned
 1152-byte transfer/fixed device storage is separately performance-gated. Fixed
 storage may only be updated and consumed in order on one CUDA stream; do not
 overlap frames using the same buffer.

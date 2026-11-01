@@ -4,6 +4,8 @@ import copy
 import numpy as np
 import pytest
 from stereo_oidn.inference_geometry import _camera_values
+import os
+import torch
 
 def fixture():
     p=SimpleNamespace(h=64,w=80,padding=16)
@@ -37,3 +39,22 @@ def test_invalid_camera_rejected(kind):
         c['left']['inverse_view'][0]*=-1;c['left']['inverse_view'][5]*=-1
     elif kind=='size':p.w=0
     with pytest.raises(ValueError):_camera_values(p,c)
+
+@pytest.mark.skipif(os.environ.get('SCF_GEOMETRY_TEST_GPU')!='1',reason='explicit exclusive GPU test required')
+@torch.inference_mode()
+def test_gpu_midpoint_and_async_dynamic_update():
+    from stereo_oidn.inference_geometry import update_camera
+    from stereo_oidn.scf_geometry import midpoint_camera
+    p,c=fixture();p.raw_xy=torch.empty(0,device='cuda');p.camera_updates=0
+    for shift in (0.,.01,-.02):
+        for eye in c:
+            pose=np.array(c[eye]['inverse_view']).reshape(4,4).T.copy();pose[1,3]=shift
+            c[eye]['inverse_view']=pose.T.reshape(-1).tolist();c[eye]['view']=np.linalg.inv(pose).T.reshape(-1).tolist()
+        def pair(key):return torch.stack([torch.tensor(c[e][key],device='cuda',dtype=torch.float32).reshape(4,4).T for e in ('left','right')])[None]
+        projection=pair('projection');iv=pair('inverse_view');cp,cv=midpoint_camera(projection,iv)
+        cp=cp.clone();cp[:,0]*=p.w/(p.w+2*p.padding)
+        update_camera(p,c)
+        assert torch.equal(p.cp,cp) and torch.equal(p.cv,cv)
+        update_camera(p,c,async_copy=True,storage=getattr(p,'camera_storage',None))
+        assert torch.equal(p.cp,cp) and torch.equal(p.cv,cv)
+    assert p.camera_updates==6
