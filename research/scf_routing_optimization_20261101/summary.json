@@ -1,0 +1,323 @@
+{
+  "samples": 14,
+  "eyes": 28,
+  "unit": {
+    "passed": true,
+    "records": [
+      {
+        "stage": "splat",
+        "case": "identity",
+        "max": 0.0,
+        "rmse": 0.0
+      },
+      {
+        "stage": "splat",
+        "case": "random",
+        "max": 4.76837158203125e-07,
+        "rmse": 1.0753986590117393e-09
+      },
+      {
+        "stage": "splat",
+        "case": "collision",
+        "max": 6.103515625e-05,
+        "rmse": 1.3765313156000047e-07
+      },
+      {
+        "stage": "splat",
+        "case": "invalid",
+        "max": 0.000244140625,
+        "rmse": 5.506041134140105e-07
+      },
+      {
+        "stage": "splat",
+        "case": "zero",
+        "max": 0.0,
+        "rmse": 0.0
+      },
+      {
+        "stage": "splat",
+        "case": "extreme",
+        "max": 0.0,
+        "rmse": 0.0
+      },
+      {
+        "stage": "gather",
+        "layout": "nchw",
+        "mode": 0,
+        "max": 6.103515625e-05,
+        "rmse": 1.2566160023652628e-07
+      },
+      {
+        "stage": "gather",
+        "layout": "nchw",
+        "mode": 1,
+        "max": 6.103515625e-05,
+        "rmse": 1.2566160023652628e-07
+      },
+      {
+        "stage": "gather",
+        "layout": "nhwc",
+        "mode": 0,
+        "max": 0.000244140625,
+        "rmse": 6.458793677666108e-07
+      },
+      {
+        "stage": "gather",
+        "layout": "nhwc",
+        "mode": 1,
+        "max": 0.000244140625,
+        "rmse": 6.458793677666108e-07
+      }
+    ]
+  },
+  "model": "SCF H4->H4 WideCanvas reuse-on epoch 2000",
+  "checkpoint_sha256": "4795d0dc355c2f1e2d3799f82847aa009c024f576aa8232f56ab6f8eb2cc2519",
+  "method": "mean of per-sample CUDA-event medians; 10 staged / 20 whole-forward repetitions, 6 warmups",
+  "online_preparation": "unchanged; outside forward timing",
+  "fullframe_measured": false,
+  "stage_ms": {
+    "encode": {
+      "base": 4.393301742417472,
+      "splat": 4.458849140575954,
+      "gather": 4.444558875901358,
+      "both": 4.472139426640102
+    },
+    "importance": {
+      "base": 0.3831965731722968,
+      "splat": 0.3875108574117933,
+      "gather": 0.384882285126618,
+      "both": 0.3913131409457752
+    },
+    "splat": {
+      "base": 5.04060343333653,
+      "splat": 2.17563773053033,
+      "gather": 5.045686875070844,
+      "both": 2.172089168003627
+    },
+    "fusion": {
+      "base": 2.5147257447242737,
+      "splat": 2.528509702001299,
+      "gather": 2.5425554513931274,
+      "both": 2.527738264628819
+    },
+    "center_trunk": {
+      "base": 2.977717706135341,
+      "splat": 4.407662834439959,
+      "gather": 3.014507438455309,
+      "both": 4.405906285558428
+    },
+    "gather": {
+      "base": 4.720785158021109,
+      "splat": 1.2614194282463618,
+      "gather": 3.9773999878338406,
+      "both": 0.26123085618019104
+    },
+    "upsample_join": {
+      "base": 0.8234422973224095,
+      "splat": 0.8239554443529674,
+      "gather": 0.8174091449805668,
+      "both": 0.8189439794846943
+    },
+    "decode_h2": {
+      "base": 3.145179424967085,
+      "splat": 3.202596587794168,
+      "gather": 3.1884068080357144,
+      "both": 3.2104594026293074
+    },
+    "decode_h1": {
+      "base": 13.60420571054731,
+      "splat": 13.821771451405116,
+      "gather": 13.72185492515564,
+      "both": 13.836436544145856
+    }
+  },
+  "forward_ms": {
+    "base": 37.44387803758894,
+    "splat": 33.00289848872593,
+    "gather": 36.886162349155974,
+    "both": 32.12068578175136
+  },
+  "gpu": "NVIDIA RTX A6000, GPU-9b007ef7-fb93-d395-3913-b87617b626b3, 550.78\nNVIDIA RTX A6000, GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625, 550.78\n",
+  "worst_quality_delta": {
+    "hdr_relative": {
+      "scene": "staircase",
+      "pose": "p00",
+      "eye": 1,
+      "hdr_relative": 0.0009232617563709189,
+      "hdr_absolute": 5.763655333138745e-05,
+      "psnr_absolute": 5.548853027903533e-05,
+      "ssim_absolute": 2.384185791015625e-07
+    },
+    "hdr_absolute": {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "eye": 0,
+      "hdr_relative": 0.0001899608242190709,
+      "hdr_absolute": 0.00010785598127327489,
+      "psnr_absolute": 4.75354312996501e-05,
+      "ssim_absolute": 2.384185791015625e-07
+    },
+    "psnr_absolute": {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "eye": 0,
+      "hdr_relative": 2.5838292862845336e-05,
+      "hdr_absolute": 4.555135448627845e-07,
+      "psnr_absolute": 0.00022060905498477723,
+      "ssim_absolute": 5.960464477539063e-08
+    },
+    "ssim_absolute": {
+      "scene": "bathroom",
+      "pose": "p08",
+      "eye": 0,
+      "hdr_relative": 2.110364789920105e-05,
+      "hdr_absolute": 9.615550129737915e-06,
+      "psnr_absolute": 3.7142109732712925e-05,
+      "ssim_absolute": 2.2649765014648438e-06
+    }
+  },
+  "quality_mean": {
+    "base": {
+      "hdr_rmse": 0.19748613582085459,
+      "psnr": 37.91783108559212,
+      "ssim": 0.9710554523127419
+    },
+    "both": {
+      "hdr_rmse": 0.19748904177469326,
+      "psnr": 37.917840568444355,
+      "ssim": 0.9710553394896644
+    }
+  },
+  "scene_ms": {
+    "kitchen": {
+      "splat": {
+        "base": 4.99891197681427,
+        "both": 2.156287968158722
+      },
+      "gather": {
+        "base": 4.812543988227844,
+        "both": 0.2590720057487488
+      },
+      "forward": {
+        "base": 37.38956832885742,
+        "both": 31.859455585479736
+      }
+    },
+    "bathroom": {
+      "splat": {
+        "base": 5.000440001487732,
+        "both": 2.181119918823242
+      },
+      "gather": {
+        "base": 5.229560136795044,
+        "both": 0.26420000195503235
+      },
+      "forward": {
+        "base": 37.88620853424072,
+        "both": 32.10470390319824
+      }
+    },
+    "living-room-2": {
+      "splat": {
+        "base": 5.006848096847534,
+        "both": 2.169856071472168
+      },
+      "gather": {
+        "base": 4.686591982841492,
+        "both": 0.2608640044927597
+      },
+      "forward": {
+        "base": 37.4266881942749,
+        "both": 32.163329124450684
+      }
+    },
+    "modern-hall": {
+      "splat": {
+        "base": 5.029888033866882,
+        "both": 2.1731760501861572
+      },
+      "gather": {
+        "base": 4.867327928543091,
+        "both": 0.2611199915409088
+      },
+      "forward": {
+        "base": 37.60563278198242,
+        "both": 32.210432052612305
+      }
+    },
+    "staircase": {
+      "splat": {
+        "base": 4.981768012046814,
+        "both": 2.172432065010071
+      },
+      "gather": {
+        "base": 4.194559931755066,
+        "both": 0.26239999383687973
+      },
+      "forward": {
+        "base": 36.88141632080078,
+        "both": 32.21504020690918
+      }
+    },
+    "bathroom2": {
+      "splat": {
+        "base": 4.988671898841858,
+        "both": 2.1803600192070007
+      },
+      "gather": {
+        "base": 4.511232018470764,
+        "both": 0.2600959986448288
+      },
+      "forward": {
+        "base": 37.1842565536499,
+        "both": 32.10726356506348
+      }
+    },
+    "living-room": {
+      "splat": {
+        "base": 5.277696013450623,
+        "both": 2.17139208316803
+      },
+      "gather": {
+        "base": 4.743680119514465,
+        "both": 0.2608639970421791
+      },
+      "forward": {
+        "base": 37.733375549316406,
+        "both": 32.1845760345459
+      }
+    }
+  },
+  "source_sha256": {
+    "research/stereo_oidn/stereo_oidn/inference_routing.py": "34622453458a8e1fdb900059fa0a37d4f0117f2f08280a457535029749d31c83",
+    "research/stereo_oidn/stereo_oidn/native_inference/routing.cu": "c1decabbc2d47e340d3e81bae427ecea1ac30842a35db6aebca4a6cc8eb2c8f2",
+    "tools/build_scf_routing.py": "efa68c409538a970ed88e5edd24a0f15aa84e298b68860cdd6eb457f1ab06439"
+  },
+  "build": {
+    "command": [
+      "/usr/local/cuda-12.8/bin/nvcc",
+      "-O3",
+      "--shared",
+      "-std=c++17",
+      "-Xcompiler=-fPIC",
+      "--fmad=false",
+      "-gencode=arch=compute_86,code=sm_86",
+      "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/routing.cu",
+      "-o",
+      "/data2/syq/stereo-oidn-routing-opt-20261101/librepo-routing.so"
+    ],
+    "source": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/routing.cu",
+    "source_sha256": "c1decabbc2d47e340d3e81bae427ecea1ac30842a35db6aebca4a6cc8eb2c8f2",
+    "library_sha256": "0c1a7fea6643974e48eaacd5971e34d93caedf358f99dcdb88593e313b6d7bbf"
+  },
+  "upstream": {
+    "url": "https://github.com/Zachary-Zuo/StereoFG",
+    "commit": "85569503799cc7a632c019db122c2ac87d620e22",
+    "sources": {
+      "src/utils/softsplat.py": "28ba626f7beb9494c72af2377951b7881d99834db2cc3b28ace5355b7b85cd2d",
+      "src/utils/warp_utils.py": "6e4157379cbcf11f60ef08d2fa851a345c0f763744b1df48deaac00684a3387f",
+      "src/models/StereoFG/StereoFG.py": "23f92ea67da4cbaa80ba98cf1a3a8df5f8fa62c889385f01049b5fdf73c31b52",
+      "src/tasks/test.py": "8521bc3bd94b9c622a2b59e1b7369c84c88628b2ad707498dd157d323425e584"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+"""Build opt-in SM86 SCF routing kernels (no fastMath or FMA contraction)."""
+import argparse
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--nvcc', default='/usr/local/cuda-12.8/bin/nvcc')
+    args = parser.parse_args()
+    source = Path(__file__).resolve().parents[1] / 'research/stereo_oidn/stereo_oidn/native_inference/routing.cu'
+    if args.output.exists():
+        raise FileExistsError('Choose a new output; do not overwrite validated libraries')
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    command = [args.nvcc, '-O3', '--shared', '-std=c++17', '-Xcompiler=-fPIC', '--fmad=false',
+               '-gencode=arch=compute_86,code=sm_86', str(source), '-o', str(args.output)]
+    subprocess.run(command, check=True)
+    args.output.with_suffix(args.output.suffix+'.json').write_text(json.dumps(dict(
+        command=command, source=str(source), source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
+        library_sha256=hashlib.sha256(args.output.read_bytes()).hexdigest()), indent=2)+'\n')
+
+if __name__ == '__main__':
+    main()
