@@ -16,9 +16,14 @@ class CPUCameraUpdater(CameraUpdater):
     Same SVD-based definition and current-metadata checks, different backend
     rounding. Never describe this path as bit-identical to GPU SVD/inversion.
     """
-    def __init__(self,device):
+    def __init__(self,device,*,fixed_views=False):
         super().__init__(device,compiled=False,fast_pack=False)
         self.info=torch.zeros(1,device=self.device,dtype=torch.int32)
+        self.fixed_views=fixed_views
+        if fixed_views:
+            self.host32=self.host_array[:384].view(np.float32);self.host64=self.host_array[384:].view(np.float64)
+            f=self.packed[:384].view(torch.float32);d=self.packed[384:].view(torch.float64)
+            self.views=dict(ip=f[:32].view(1,2,4,4),iv=f[32:64].view(1,2,4,4),cp=f[64:80].view(1,4,4),cv=f[80:96].view(1,4,4),ip64=d[:32].view(2,4,4),iv64=d[32:64].view(2,4,4),pv64=d[64:96].view(2,4,4))
     def __call__(self,p,cameras):
         if torch.is_grad_enabled():raise RuntimeError('Inference only')
         if torch.cuda.current_stream(self.device)!=self.stream:raise RuntimeError('Stream mismatch')
@@ -26,19 +31,23 @@ class CPUCameraUpdater(CameraUpdater):
         f,d=_camera_values(p,cameras)
         if not np.isfinite(f).all() or not np.isfinite(d).all():raise ValueError('Nonfinite camera result')
         if self.pending and not self.upload_done.query():self.upload_done.synchronize()
-        self.host_array[:384].view(np.float32)[:]=f;self.host_array[384:].view(np.float64)[:]=d
+        if self.fixed_views:self.host32[:]=f;self.host64[:]=d
+        else:self.host_array[:384].view(np.float32)[:]=f;self.host_array[384:].view(np.float64)[:]=d
         self.packed.copy_(self.host,non_blocking=True);self.upload_done.record(self.stream);self.pending=True
-        f=self.packed[:384].view(torch.float32);d=self.packed[384:].view(torch.float64)
-        p.ip=f[:32].view(1,2,4,4);p.iv=f[32:64].view(1,2,4,4)
-        p.cp=f[64:80].view(1,4,4);p.cv=f[80:96].view(1,4,4)
-        p.ip64=d[:32].view(2,4,4);p.iv64=d[32:64].view(2,4,4);p.pv64=d[64:96].view(2,4,4)
+        if self.fixed_views:
+            for k,v in self.views.items():setattr(p,k,v)
+        else:
+            f=self.packed[:384].view(torch.float32);d=self.packed[384:].view(torch.float64)
+            p.ip=f[:32].view(1,2,4,4);p.iv=f[32:64].view(1,2,4,4)
+            p.cp=f[64:80].view(1,4,4);p.cv=f[80:96].view(1,4,4)
+            p.ip64=d[:32].view(2,4,4);p.iv64=d[32:64].view(2,4,4);p.pv64=d[64:96].view(2,4,4)
         p.camera_info=self.info;p.camera_updates+=1
         return self.info
 
 class ExactCameraCache:
     fields=('ip','iv','cp','cv','ip64','iv64','pv64','camera_info')
-    def __init__(self,device,*,cpu=False):
-        self.updater=CPUCameraUpdater(device) if cpu else CameraUpdater(device,compiled=True,fast_pack=True)
+    def __init__(self,device,*,cpu=False,fixed_views=False):
+        self.updater=CPUCameraUpdater(device,fixed_views=fixed_views) if cpu else CameraUpdater(device,compiled=True,fast_pack=True)
         self.signature=None;self.owner=None;self.values=None;self.hits=0;self.misses=0
     def __call__(self,p,cameras):
         if torch.is_grad_enabled():raise RuntimeError('Inference only')
