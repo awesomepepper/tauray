@@ -1,0 +1,3929 @@
+{
+  "complete": true,
+  "average_p00_seven_scenes": {
+    "baseline": {
+      "frame_ms": 154.06185714285715,
+      "render_ms": 115.3175816,
+      "prepare_ms": 5.644063328419413,
+      "forward_ms": 27.83681833062853,
+      "post_ms": 1.2527332012142454,
+      "display_ms": 0.6834371428571429,
+      "other_ms": 3.32722353973781
+    },
+    "telemetry": {
+      "frame_ms": 150.89013035714285,
+      "render_ms": 115.07576211428571,
+      "prepare_ms": 5.294545761602265,
+      "forward_ms": 26.19776177406311,
+      "post_ms": 0.38828891388007575,
+      "display_ms": 0.6833832571428571,
+      "other_ms": 3.250388536168834
+    }
+  },
+  "main": [
+    {
+      "group": "final",
+      "scene": "bathroom",
+      "pose": "p00",
+      "mode": "baseline",
+      "frames": 80,
+      "frame_ms": 188.996225,
+      "render_ms": 150.076202,
+      "prepare_ms": 5.16290799677372,
+      "forward_ms": 28.37731764316559,
+      "post_ms": 1.3341956049203874,
+      "display_ms": 0.6861512,
+      "other_ms": 3.359450555140303,
+      "p95_ms": 203.03785,
+      "forward_p95_ms": 40.88862838745116,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/bathroom-p00-baseline"
+    },
+    {
+      "group": "final",
+      "scene": "bathroom2",
+      "pose": "p00",
+      "mode": "baseline",
+      "frames": 80,
+      "frame_ms": 153.532075,
+      "render_ms": 114.4012672,
+      "prepare_ms": 5.887032413482666,
+      "forward_ms": 27.915302753448486,
+      "post_ms": 1.2493816040456296,
+      "display_ms": 0.6816884,
+      "other_ms": 3.3974026290232175,
+      "p95_ms": 155.8595,
+      "forward_p95_ms": 28.386304569244384,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/bathroom2-p00-baseline"
+    },
+    {
+      "group": "final",
+      "scene": "kitchen",
+      "pose": "p00",
+      "mode": "baseline",
+      "frames": 80,
+      "frame_ms": 152.0296,
+      "render_ms": 113.5206172,
+      "prepare_ms": 5.78007281422615,
+      "forward_ms": 27.58780119419098,
+      "post_ms": 1.0172939978539943,
+      "display_ms": 0.682488,
+      "other_ms": 3.441326793728876,
+      "p95_ms": 155.5813,
+      "forward_p95_ms": 28.165837287902832,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/kitchen-p00-baseline"
+    },
+    {
+      "group": "final",
+      "scene": "living-room-2",
+      "pose": "p00",
+      "mode": "baseline",
+      "frames": 80,
+      "frame_ms": 144.0837625,
+      "render_ms": 105.65738759999999,
+      "prepare_ms": 5.503670424222946,
+      "forward_ms": 27.87334473133087,
+      "post_ms": 1.2092051967978477,
+      "display_ms": 0.6835568,
+      "other_ms": 3.1565977476483367,
+      "p95_ms": 147.03569999999996,
+      "forward_p95_ms": 28.31544303894043,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/living-room-2-p00-baseline"
+    },
+    {
+      "group": "final",
+      "scene": "living-room",
+      "pose": "p00",
+      "mode": "baseline",
+      "frames": 80,
+      "frame_ms": 151.215025,
+      "render_ms": 113.86127,
+      "prepare_ms": 5.165949216485023,
+      "forward_ms": 27.346329641342162,
+      "post_ms": 1.0189328007400036,
+      "display_ms": 0.6822152,
+      "other_ms": 3.1403281414328066,
+      "p95_ms": 154.2528,
+      "forward_p95_ms": 28.237927055358888,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/living-room-p00-baseline"
+    },
+    {
+      "group": "final",
+      "scene": "modern-hall",
+      "pose": "p00",
+      "mode": "baseline",
+      "frames": 80,
+      "frame_ms": 160.2729375,
+      "render_ms": 120.4004416,
+      "prepare_ms": 6.288366809487343,
+      "forward_ms": 28.366964411735534,
+      "post_ms": 1.2368780001997948,
+      "display_ms": 0.6846388,
+      "other_ms": 3.2956478785773275,
+      "p95_ms": 165.63535000000002,
+      "forward_p95_ms": 31.046912765502928,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/modern-hall-p00-baseline"
+    },
+    {
+      "group": "final",
+      "scene": "staircase",
+      "pose": "p00",
+      "mode": "baseline",
+      "frames": 80,
+      "frame_ms": 128.303375,
+      "render_ms": 89.3058856,
+      "prepare_ms": 5.720443624258041,
+      "forward_ms": 27.390667939186095,
+      "post_ms": 1.7032452039420605,
+      "display_ms": 0.6833216,
+      "other_ms": 3.499811032613803,
+      "p95_ms": 133.56429999999997,
+      "forward_p95_ms": 28.28631038665771,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/staircase-p00-baseline"
+    },
+    {
+      "group": "telemetry-check",
+      "scene": "bathroom",
+      "pose": "p00",
+      "mode": "telemetry",
+      "frames": 80,
+      "frame_ms": 184.95015,
+      "render_ms": 149.39000479999999,
+      "prepare_ms": 5.043975979089737,
+      "forward_ms": 26.06248805522919,
+      "post_ms": 0.3882672008126974,
+      "display_ms": 0.6853168,
+      "other_ms": 3.3800971648683773,
+      "p95_ms": 188.57145,
+      "forward_p95_ms": 26.193305492401123,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/bathroom-p00-telemetry"
+    },
+    {
+      "group": "telemetry-check",
+      "scene": "bathroom2",
+      "pose": "p00",
+      "mode": "telemetry",
+      "frames": 80,
+      "frame_ms": 150.0101125,
+      "render_ms": 114.1608836,
+      "prepare_ms": 5.202957201004028,
+      "forward_ms": 26.50659966468811,
+      "post_ms": 0.3882435992360115,
+      "display_ms": 0.682424,
+      "other_ms": 3.069004435071849,
+      "p95_ms": 155.16755,
+      "forward_p95_ms": 27.679487895965575,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/bathroom2-p00-telemetry"
+    },
+    {
+      "group": "telemetry-check",
+      "scene": "kitchen",
+      "pose": "p00",
+      "mode": "telemetry",
+      "frames": 80,
+      "frame_ms": 150.0380625,
+      "render_ms": 114.0998064,
+      "prepare_ms": 5.672440388798714,
+      "forward_ms": 26.061705136299132,
+      "post_ms": 0.3870860006660223,
+      "display_ms": 0.6826184,
+      "other_ms": 3.1344061742361315,
+      "p95_ms": 152.1943,
+      "forward_p95_ms": 26.191871452331544,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/kitchen-p00-telemetry"
+    },
+    {
+      "group": "telemetry-check",
+      "scene": "living-room-2",
+      "pose": "p00",
+      "mode": "telemetry",
+      "frames": 80,
+      "frame_ms": 141.42015,
+      "render_ms": 105.3222552,
+      "prepare_ms": 5.3620827972888945,
+      "forward_ms": 26.300416445732118,
+      "post_ms": 0.3897635992616415,
+      "display_ms": 0.6857432,
+      "other_ms": 3.359888757717348,
+      "p95_ms": 144.50105000000002,
+      "forward_p95_ms": 26.573823833465575,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/living-room-2-p00-telemetry"
+    },
+    {
+      "group": "telemetry-check",
+      "scene": "living-room",
+      "pose": "p00",
+      "mode": "telemetry",
+      "frames": 80,
+      "frame_ms": 148.80685,
+      "render_ms": 112.639722,
+      "prepare_ms": 5.744556787610054,
+      "forward_ms": 26.182683324813844,
+      "post_ms": 0.38734319880604745,
+      "display_ms": 0.6819772,
+      "other_ms": 3.170567488770055,
+      "p95_ms": 151.97299999999998,
+      "forward_p95_ms": 27.06088933944702,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/living-room-p00-telemetry"
+    },
+    {
+      "group": "telemetry-check",
+      "scene": "modern-hall",
+      "pose": "p00",
+      "mode": "telemetry",
+      "frames": 80,
+      "frame_ms": 155.9022625,
+      "render_ms": 120.724066,
+      "prepare_ms": 4.936763560771942,
+      "forward_ms": 26.09881694316864,
+      "post_ms": 0.3872255995869637,
+      "display_ms": 0.6840492,
+      "other_ms": 3.0713411964724546,
+      "p95_ms": 158.01935,
+      "forward_p95_ms": 26.243789291381837,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/modern-hall-p00-telemetry"
+    },
+    {
+      "group": "telemetry-check",
+      "scene": "staircase",
+      "pose": "p00",
+      "mode": "telemetry",
+      "frames": 80,
+      "frame_ms": 125.103325,
+      "render_ms": 89.1935968,
+      "prepare_ms": 5.099043616652489,
+      "forward_ms": 26.171622848510744,
+      "post_ms": 0.3900931987911463,
+      "display_ms": 0.681554,
+      "other_ms": 3.567414536045622,
+      "p95_ms": 127.39265,
+      "forward_p95_ms": 26.30830125808716,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/staircase-p00-telemetry"
+    }
+  ],
+  "tails": [
+    {
+      "group": "tails",
+      "scene": "kitchen",
+      "pose": "p08",
+      "mode": "baseline",
+      "frames": 80,
+      "frame_ms": 152.68405,
+      "render_ms": 113.531284,
+      "prepare_ms": 6.184471988677979,
+      "forward_ms": 27.995520186424255,
+      "post_ms": 1.0427515983581543,
+      "display_ms": 0.68335,
+      "other_ms": 3.2466722265396113,
+      "p95_ms": 155.75144999999998,
+      "forward_p95_ms": 28.850381660461423,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/tails/kitchen-p08-baseline"
+    },
+    {
+      "group": "tails",
+      "scene": "living-room",
+      "pose": "p08",
+      "mode": "baseline",
+      "frames": 80,
+      "frame_ms": 150.0367375,
+      "render_ms": 113.392394,
+      "prepare_ms": 4.781795617938042,
+      "forward_ms": 27.00524435043335,
+      "post_ms": 1.038503597676754,
+      "display_ms": 0.6840284,
+      "other_ms": 3.134771533951853,
+      "p95_ms": 152.3442,
+      "forward_p95_ms": 27.665766811370847,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/tails/living-room-p08-baseline"
+    },
+    {
+      "group": "telemetry-tails",
+      "scene": "kitchen",
+      "pose": "p08",
+      "mode": "telemetry",
+      "frames": 80,
+      "frame_ms": 149.4399,
+      "render_ms": 113.4187976,
+      "prepare_ms": 5.5607391923666,
+      "forward_ms": 26.19978313446045,
+      "post_ms": 0.3881751991808414,
+      "display_ms": 0.684582,
+      "other_ms": 3.1878228739921086,
+      "p95_ms": 152.98760000000001,
+      "forward_p95_ms": 26.6354172706604,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-tails/kitchen-p08-telemetry"
+    },
+    {
+      "group": "telemetry-tails",
+      "scene": "living-room",
+      "pose": "p08",
+      "mode": "telemetry",
+      "frames": 80,
+      "frame_ms": 150.1738875,
+      "render_ms": 113.836358,
+      "prepare_ms": 5.724043592810631,
+      "forward_ms": 26.454296278953553,
+      "post_ms": 0.3895803980529308,
+      "display_ms": 0.6836248,
+      "other_ms": 3.0859844301828874,
+      "p95_ms": 152.5711,
+      "forward_p95_ms": 26.96038427352905,
+      "gc_events": 0,
+      "path": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-tails/living-room-p08-telemetry"
+    }
+  ],
+  "quality_worst": {
+    "hdr_relative_absolute": 4.496455869329452e-05,
+    "hdr_relative_degradation": 2.098812508122272e-05,
+    "psnr_absolute": 7.447818636308057e-05,
+    "ssim_absolute": 5.960464477539062e-07
+  },
+  "quality": {
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/kitchen-p00-baseline": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.13662556614708316,
+          "psnr": 37.451948091933325,
+          "ssim": 0.9783720970153809
+        },
+        {
+          "hdr_rmse": 0.13386695578731492,
+          "psnr": 37.277953129679645,
+          "ssim": 0.9768126010894775
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.13662918096322813,
+          "psnr": 37.451953012640914,
+          "ssim": 0.978371798992157
+        },
+        {
+          "hdr_rmse": 0.1338692294998044,
+          "psnr": 37.277945363146,
+          "ssim": 0.976813018321991
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 2.6457831040715973e-05,
+          "psnr_delta": 4.920707588951245e-06,
+          "ssim_delta": -2.980232238769531e-07
+        },
+        {
+          "hdr_relative": 1.6984867371450107e-05,
+          "psnr_delta": -7.766533641984097e-06,
+          "ssim_delta": 4.172325134277344e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.13662145869333167,
+            0.13386667365765684
+          ],
+          [
+            0.13662229596381034,
+            0.13386084731778966
+          ],
+          [
+            0.13662277302562037,
+            0.1338677701172611
+          ],
+          [
+            0.1366285941018624,
+            0.1338639655116005
+          ],
+          [
+            0.13662932749748993,
+            0.13386996400016948
+          ],
+          [
+            0.13662226613271117,
+            0.1338687813335198
+          ],
+          [
+            0.1366293283782668,
+            0.1338690081605895
+          ],
+          [
+            0.1366284853835725,
+            0.13386863619993242
+          ]
+        ],
+        "after": [
+          [
+            0.13662901392087412,
+            0.13386916365494722
+          ],
+          [
+            0.1366281022157486,
+            0.13386771782024487
+          ],
+          [
+            0.13662936317348218,
+            0.13386999566722538
+          ],
+          [
+            0.1366291807407097,
+            0.13386878187440293
+          ],
+          [
+            0.13662904964399789,
+            0.13386889946443822
+          ],
+          [
+            0.13662932807055286,
+            0.13386900664267656
+          ],
+          [
+            0.13662843159850688,
+            0.1338677581942518
+          ],
+          [
+            0.1366309783419527,
+            0.1338725126802481
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 46022387,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+        "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/kitchen-p00-all": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.136614870238351,
+          "psnr": 37.451997650743046,
+          "ssim": 0.978371798992157
+        },
+        {
+          "hdr_rmse": 0.13386466459976565,
+          "psnr": 37.27804295233883,
+          "ssim": 0.976813018321991
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.13661480852172891,
+          "psnr": 37.451962854072825,
+          "ssim": 0.9783720374107361
+        },
+        {
+          "hdr_rmse": 0.13386502559359675,
+          "psnr": 37.27806287566158,
+          "ssim": 0.9768131971359253
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -4.517562545158782e-07,
+          "psnr_delta": -3.4796670220771375e-05,
+          "ssim_delta": 2.384185791015625e-07
+        },
+        {
+          "hdr_relative": 2.696707396054876e-06,
+          "psnr_delta": 1.9923322753356842e-05,
+          "ssim_delta": 1.7881393432617188e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.13662249466675858,
+            0.1338624499998305
+          ],
+          [
+            0.13662247813846853,
+            0.1338623250763521
+          ],
+          [
+            0.1366174966173167,
+            0.13385968356216973
+          ],
+          [
+            0.13661519599592392,
+            0.13386749866238445
+          ],
+          [
+            0.1366154466561287,
+            0.13386074824558325
+          ],
+          [
+            0.1365948780369795,
+            0.13387603632500011
+          ],
+          [
+            0.13661513882241344,
+            0.1338605900082307
+          ],
+          [
+            0.13661583297281854,
+            0.1338679849185744
+          ]
+        ],
+        "after": [
+          [
+            0.13661147544728403,
+            0.13386848013324348
+          ],
+          [
+            0.13661551295404034,
+            0.13386070106153347
+          ],
+          [
+            0.13661484094674367,
+            0.1338673659259257
+          ],
+          [
+            0.13661549652632352,
+            0.13386070058000132
+          ],
+          [
+            0.13661542864316456,
+            0.1338608724203113
+          ],
+          [
+            0.13661521388678896,
+            0.13386737896642262
+          ],
+          [
+            0.1366152841321761,
+            0.13386732813642144
+          ],
+          [
+            0.13661521563731005,
+            0.13386737752491476
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 46022387,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+        "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/bathroom-p00-baseline": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.42484453425666535,
+          "psnr": 31.911358307410723,
+          "ssim": 0.9393335580825806
+        },
+        {
+          "hdr_rmse": 0.4744488417666267,
+          "psnr": 31.672449089664095,
+          "ssim": 0.9383683204650879
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.4248387199557302,
+          "psnr": 31.911385001219,
+          "ssim": 0.9393338561058044
+        },
+        {
+          "hdr_rmse": 0.4744498936145142,
+          "psnr": 31.67247175386106,
+          "ssim": 0.9383683204650879
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -1.3685714341016286e-05,
+          "psnr_delta": 2.669380827668988e-05,
+          "ssim_delta": 2.980232238769531e-07
+        },
+        {
+          "hdr_relative": 2.21698905100709e-06,
+          "psnr_delta": 2.2664196965394012e-05,
+          "ssim_delta": 0.0
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.4248512659527185,
+            0.47444682022963025
+          ],
+          [
+            0.4248495090982898,
+            0.474447819776142
+          ],
+          [
+            0.424838802608093,
+            0.4744533346329763
+          ],
+          [
+            0.4248507088249986,
+            0.47444860626922697
+          ],
+          [
+            0.42482181509671246,
+            0.47444760642711326
+          ],
+          [
+            0.4248470012922009,
+            0.4744490957354611
+          ],
+          [
+            0.4248484120583168,
+            0.47444863634743656
+          ],
+          [
+            0.4248487591219931,
+            0.4744488147150275
+          ]
+        ],
+        "after": [
+          [
+            0.4248295584388512,
+            0.47445356407406425
+          ],
+          [
+            0.42484735348650726,
+            0.4744479841161882
+          ],
+          [
+            0.42483442759099094,
+            0.47445305645757146
+          ],
+          [
+            0.42485104918687355,
+            0.47444870745184897
+          ],
+          [
+            0.42482749420500165,
+            0.474452885653049
+          ],
+          [
+            0.424844565566995,
+            0.4744475112140011
+          ],
+          [
+            0.42482462048793684,
+            0.4744469691052253
+          ],
+          [
+            0.4248506906826849,
+            0.47444847084416525
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 50045607,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/static/bathroom-d1-p00__f000016.npz",
+        "sha256": "f6f49402f25b17074145f2b588f2371cea16b162fb8fadc4c84fcecca3c9b911"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/bathroom-p00-all": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.4247638267129692,
+          "psnr": 31.911390497023426,
+          "ssim": 0.939335286617279
+        },
+        {
+          "hdr_rmse": 0.4743814662571162,
+          "psnr": 31.67242419633814,
+          "ssim": 0.9383689165115356
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.4247638331903032,
+          "psnr": 31.911391282138908,
+          "ssim": 0.9393357038497925
+        },
+        {
+          "hdr_rmse": 0.4743831748305418,
+          "psnr": 31.672438314923408,
+          "ssim": 0.9383689761161804
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 1.5249259854854813e-08,
+          "psnr_delta": 7.851154819604744e-07,
+          "ssim_delta": 4.172325134277344e-07
+        },
+        {
+          "hdr_relative": 3.601686716647734e-06,
+          "psnr_delta": 1.4118585266231776e-05,
+          "ssim_delta": 5.960464477539063e-08
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.42476524079347183,
+            0.47439274327655284
+          ],
+          [
+            0.42476821534690995,
+            0.47437358601534063
+          ],
+          [
+            0.4247701070706909,
+            0.4743928209625794
+          ],
+          [
+            0.4247610835303326,
+            0.4743769713683374
+          ],
+          [
+            0.42476465402993824,
+            0.47438133689358775
+          ],
+          [
+            0.4247570130488814,
+            0.47437796697808515
+          ],
+          [
+            0.4247622445741099,
+            0.47437841535302405
+          ],
+          [
+            0.4247620553094186,
+            0.47437788920942203
+          ]
+        ],
+        "after": [
+          [
+            0.42476867749647784,
+            0.4743808697795727
+          ],
+          [
+            0.4247611413167623,
+            0.47438014711462967
+          ],
+          [
+            0.42476162400229617,
+            0.4743770938328401
+          ],
+          [
+            0.42476265662996476,
+            0.4743785270104553
+          ],
+          [
+            0.4247777851682918,
+            0.4744011817675232
+          ],
+          [
+            0.42475918085561537,
+            0.4743903746452676
+          ],
+          [
+            0.42476259177574666,
+            0.47437851416716803
+          ],
+          [
+            0.4247570082772705,
+            0.4743786903268778
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 50045607,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/static/bathroom-d1-p00__f000016.npz",
+        "sha256": "f6f49402f25b17074145f2b588f2371cea16b162fb8fadc4c84fcecca3c9b911"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/living-room-2-p00-baseline": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.057272196735671445,
+          "psnr": 39.62267299785829,
+          "ssim": 0.9696483016014099
+        },
+        {
+          "hdr_rmse": 0.06145498656260127,
+          "psnr": 39.71852204778935,
+          "ssim": 0.9692143797874451
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.05727376468658378,
+          "psnr": 39.62262925405584,
+          "ssim": 0.9696480631828308
+        },
+        {
+          "hdr_rmse": 0.06145667365539545,
+          "psnr": 39.71848710102782,
+          "ssim": 0.9692147970199585
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 2.7377174295795115e-05,
+          "psnr_delta": -4.374380245053544e-05,
+          "ssim_delta": -2.384185791015625e-07
+        },
+        {
+          "hdr_relative": 2.7452496348168154e-05,
+          "psnr_delta": -3.494676153081855e-05,
+          "ssim_delta": 4.172325134277344e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.05727256474933921,
+            0.06145101683197637
+          ],
+          [
+            0.057271846903869744,
+            0.061451243999124376
+          ],
+          [
+            0.057275425056912084,
+            0.061458191805387086
+          ],
+          [
+            0.05727468638980963,
+            0.061449279705286804
+          ],
+          [
+            0.05727117626464464,
+            0.061457940360944006
+          ],
+          [
+            0.05727186402831408,
+            0.06145822474487105
+          ],
+          [
+            0.05726566905573002,
+            0.06145556506016861
+          ],
+          [
+            0.05727434143675215,
+            0.061458429993051865
+          ]
+        ],
+        "after": [
+          [
+            0.05727344917808246,
+            0.06145584421254499
+          ],
+          [
+            0.05727054458052431,
+            0.06145592768607337
+          ],
+          [
+            0.057273461448717894,
+            0.061454234838139464
+          ],
+          [
+            0.05727379196336837,
+            0.061456453376338004
+          ],
+          [
+            0.057274143088223754,
+            0.06145810990131419
+          ],
+          [
+            0.057275528252591745,
+            0.06145816576720467
+          ],
+          [
+            0.057274839253710054,
+            0.061456253872286426
+          ],
+          [
+            0.0572743597274516,
+            0.061458399589262455
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 42074520,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p00/static/living-room-2-d1-p00__f000016.npz",
+        "sha256": "6cea36fe763c52b09b127d5f816256057bef7d6af13478c6073e12dc88d7be59"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/living-room-2-p00-all": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.05727315350859784,
+          "psnr": 39.62261361068377,
+          "ssim": 0.9696482419967651
+        },
+        {
+          "hdr_rmse": 0.061456986746411466,
+          "psnr": 39.718495689612645,
+          "ssim": 0.9692147970199585
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.057272771065496345,
+          "psnr": 39.62259246325185,
+          "ssim": 0.9696474075317383
+        },
+        {
+          "hdr_rmse": 0.061456297732838915,
+          "psnr": 39.71853034028252,
+          "ssim": 0.9692152738571167
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -6.677528266996191e-06,
+          "psnr_delta": -2.1147431922940996e-05,
+          "ssim_delta": -8.344650268554688e-07
+        },
+        {
+          "hdr_relative": -1.1211313945325152e-05,
+          "psnr_delta": 3.4650669874736195e-05,
+          "ssim_delta": 4.76837158203125e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.05727409304477583,
+            0.061456355590001496
+          ],
+          [
+            0.057277967551521265,
+            0.06145799713020551
+          ],
+          [
+            0.057273316256826155,
+            0.0614602167656978
+          ],
+          [
+            0.057274036222805365,
+            0.06145644259078778
+          ],
+          [
+            0.05726898407932292,
+            0.061457937614074976
+          ],
+          [
+            0.05727409743557802,
+            0.06145360694437711
+          ],
+          [
+            0.05726930283107636,
+            0.06145916100671961
+          ],
+          [
+            0.057273430646876754,
+            0.061454176329427415
+          ]
+        ],
+        "after": [
+          [
+            0.05727547872711313,
+            0.0614552353981345
+          ],
+          [
+            0.05727417213582399,
+            0.061458054872381394
+          ],
+          [
+            0.057275112806546444,
+            0.06145999443825692
+          ],
+          [
+            0.05727138096802155,
+            0.06145965204965535
+          ],
+          [
+            0.0572737342245852,
+            0.06145714118871498
+          ],
+          [
+            0.05726947931001233,
+            0.06145058292700172
+          ],
+          [
+            0.05727133807524092,
+            0.061454097564579376
+          ],
+          [
+            0.057271472276627156,
+            0.06145562342398709
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 42074520,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p00/static/living-room-2-d1-p00__f000016.npz",
+        "sha256": "6cea36fe763c52b09b127d5f816256057bef7d6af13478c6073e12dc88d7be59"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/modern-hall-p00-baseline": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.01826210663166415,
+          "psnr": 41.8927618365651,
+          "ssim": 0.982446551322937
+        },
+        {
+          "hdr_rmse": 0.01901042911110079,
+          "psnr": 41.98693032625727,
+          "ssim": 0.9835243225097656
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.018262096057971217,
+          "psnr": 41.89272861210695,
+          "ssim": 0.9824463725090027
+        },
+        {
+          "hdr_rmse": 0.019010459939869842,
+          "psnr": 41.98695878683968,
+          "ssim": 0.9835242033004761
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -5.789963418711963e-07,
+          "psnr_delta": -3.322445815001629e-05,
+          "ssim_delta": -1.7881393432617188e-07
+        },
+        {
+          "hdr_relative": 1.6216766529630888e-06,
+          "psnr_delta": 2.8460582406353296e-05,
+          "ssim_delta": -1.1920928955078125e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.018262272985490026,
+            0.019010210922588658
+          ],
+          [
+            0.018262456658666194,
+            0.01901071857126675
+          ],
+          [
+            0.018261913589251687,
+            0.019010272749478654
+          ],
+          [
+            0.018262145945104568,
+            0.01901070617943601
+          ],
+          [
+            0.018262077095819482,
+            0.019010398315026458
+          ],
+          [
+            0.018261916103326236,
+            0.019010052539184873
+          ],
+          [
+            0.018262207469948864,
+            0.019010739217118704
+          ],
+          [
+            0.018261863205706146,
+            0.019010334394706223
+          ]
+        ],
+        "after": [
+          [
+            0.018262280415501,
+            0.019010748311563862
+          ],
+          [
+            0.018262144336639283,
+            0.01901093987201614
+          ],
+          [
+            0.018262041551687463,
+            0.01901006213936018
+          ],
+          [
+            0.01826186458105522,
+            0.01901009619052448
+          ],
+          [
+            0.01826228983137881,
+            0.019010732541019183
+          ],
+          [
+            0.01826201371539105,
+            0.01901063398036083
+          ],
+          [
+            0.018261828307528448,
+            0.019009964572775272
+          ],
+          [
+            0.01826230572458847,
+            0.019010501911338813
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 45036411,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p00/static/modern-hall-d1-p00__f000016.npz",
+        "sha256": "0279a6f7fd81faf9cfd8e00d651d7f187ac806a66ade08ef93c173b9785e7b51"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/modern-hall-p00-all": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.01826229836868718,
+          "psnr": 41.89284978488712,
+          "ssim": 0.9824458956718445
+        },
+        {
+          "hdr_rmse": 0.0190106016192666,
+          "psnr": 41.98689537492001,
+          "ssim": 0.9835245013237
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.018262222984167624,
+          "psnr": 41.89290157751,
+          "ssim": 0.9824461936950684
+        },
+        {
+          "hdr_rmse": 0.019010626059530765,
+          "psnr": 41.986879397259514,
+          "ssim": 0.9835245609283447
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -4.127876898962768e-06,
+          "psnr_delta": 5.179262288379505e-05,
+          "ssim_delta": 2.980232238769531e-07
+        },
+        {
+          "hdr_relative": 1.2856123470239567e-06,
+          "psnr_delta": -1.5977660495991586e-05,
+          "ssim_delta": 5.960464477539063e-08
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.018262268597230204,
+            0.019011145178945404
+          ],
+          [
+            0.0182624046467033,
+            0.019010368225419867
+          ],
+          [
+            0.018262271107668537,
+            0.0190104508627414
+          ],
+          [
+            0.018261957908833126,
+            0.01901076342983899
+          ],
+          [
+            0.018262348572970176,
+            0.01901047758280771
+          ],
+          [
+            0.018262473325209354,
+            0.019010746799141456
+          ],
+          [
+            0.018262124034060783,
+            0.019010774155182004
+          ],
+          [
+            0.018262538756821954,
+            0.019010086720055958
+          ]
+        ],
+        "after": [
+          [
+            0.018262328094383763,
+            0.019011102910442435
+          ],
+          [
+            0.01826223655811856,
+            0.01901064669110097
+          ],
+          [
+            0.018262144530963385,
+            0.01901014130487925
+          ],
+          [
+            0.018262267606489038,
+            0.019010868828833138
+          ],
+          [
+            0.018262449071670996,
+            0.019010521088299207
+          ],
+          [
+            0.018262315273673297,
+            0.019010551851322225
+          ],
+          [
+            0.018262035728956273,
+            0.019011187010614588
+          ],
+          [
+            0.01826200700908566,
+            0.019009988790754325
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 45036411,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p00/static/modern-hall-d1-p00__f000016.npz",
+        "sha256": "0279a6f7fd81faf9cfd8e00d651d7f187ac806a66ade08ef93c173b9785e7b51"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/staircase-p00-baseline": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.08921519573354755,
+          "psnr": 37.70295337007452,
+          "ssim": 0.9802767634391785
+        },
+        {
+          "hdr_rmse": 0.08892539733472075,
+          "psnr": 37.718904600554325,
+          "ssim": 0.9803433418273926
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.08921472694199756,
+          "psnr": 37.70293549531745,
+          "ssim": 0.9802765250205994
+        },
+        {
+          "hdr_rmse": 0.08892541602826079,
+          "psnr": 37.71888852882612,
+          "ssim": 0.9803435206413269
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -5.254615496164128e-06,
+          "psnr_delta": -1.78747570700466e-05,
+          "ssim_delta": -2.384185791015625e-07
+        },
+        {
+          "hdr_relative": 2.1021598550774456e-07,
+          "psnr_delta": -1.6071728204281044e-05,
+          "ssim_delta": 1.7881393432617188e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.08921391100439992,
+            0.0889254534222518
+          ],
+          [
+            0.08921549646284424,
+            0.08892551811934156
+          ],
+          [
+            0.08921553431675734,
+            0.08892526774821997
+          ],
+          [
+            0.08921391529995139,
+            0.0889257192646664
+          ],
+          [
+            0.08921554537026172,
+            0.08892522582841514
+          ],
+          [
+            0.08921600231168103,
+            0.08892545220047937
+          ],
+          [
+            0.08921559000543032,
+            0.08892528063289175
+          ],
+          [
+            0.08921557109705448,
+            0.08892526146150007
+          ]
+        ],
+        "after": [
+          [
+            0.08921557927171236,
+            0.08892526202146396
+          ],
+          [
+            0.08921391983683166,
+            0.08892541454337012
+          ],
+          [
+            0.08921388177169394,
+            0.08892570451169565
+          ],
+          [
+            0.08921393021158518,
+            0.08892549826952992
+          ],
+          [
+            0.08921550021846678,
+            0.08892531231218676
+          ],
+          [
+            0.08921550998082171,
+            0.08892545625819064
+          ],
+          [
+            0.08921554395875018,
+            0.08892523566761769
+          ],
+          [
+            0.08921395028611864,
+            0.08892544464203148
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 51561358,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/static/staircase-d1-p00__f000016.npz",
+        "sha256": "022532c416704760830fd08495bfd03a44ef0d1d541c0377105d81fe3cd2ea9c"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/staircase-p00-all": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.08921155590812771,
+          "psnr": 37.70297236208451,
+          "ssim": 0.9802762866020203
+        },
+        {
+          "hdr_rmse": 0.08897423069540497,
+          "psnr": 37.71880630231002,
+          "ssim": 0.9803434610366821
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.08919719685866984,
+          "psnr": 37.702913896750815,
+          "ssim": 0.980276346206665
+        },
+        {
+          "hdr_rmse": 0.08897384510853118,
+          "psnr": 37.71877116963693,
+          "ssim": 0.980343222618103
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -0.0001609550389711778,
+          "psnr_delta": -5.846533369435747e-05,
+          "ssim_delta": 5.960464477539063e-08
+        },
+        {
+          "hdr_relative": -4.333691573155107e-06,
+          "psnr_delta": -3.513267309074308e-05,
+          "ssim_delta": -2.384185791015625e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.08931230883329666,
+            0.08897574009841705
+          ],
+          [
+            0.08919676466420495,
+            0.08897514069601675
+          ],
+          [
+            0.08919701282048777,
+            0.08897400454364568
+          ],
+          [
+            0.08919699788162774,
+            0.08897405003023799
+          ],
+          [
+            0.08919744931452708,
+            0.08897363398040153
+          ],
+          [
+            0.08919702269308949,
+            0.08897404032649488
+          ],
+          [
+            0.08919745009282214,
+            0.08897359209481825
+          ],
+          [
+            0.08919744096496579,
+            0.08897364379320767
+          ]
+        ],
+        "after": [
+          [
+            0.08919743655927104,
+            0.08897363827482224
+          ],
+          [
+            0.08919743904422639,
+            0.08897361060742882
+          ],
+          [
+            0.08919745555168203,
+            0.08897358612764393
+          ],
+          [
+            0.08919700042641925,
+            0.0889740224389118
+          ],
+          [
+            0.0891975656083584,
+            0.08897360698466299
+          ],
+          [
+            0.08919688614695824,
+            0.08897407037652688
+          ],
+          [
+            0.08919691915767289,
+            0.08897412419569271
+          ],
+          [
+            0.08919687237477043,
+            0.08897410186256008
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 51561358,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/static/staircase-d1-p00__f000016.npz",
+        "sha256": "022532c416704760830fd08495bfd03a44ef0d1d541c0377105d81fe3cd2ea9c"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/bathroom2-p00-baseline": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.5084416624299384,
+          "psnr": 40.439048196436445,
+          "ssim": 0.9817423820495605
+        },
+        {
+          "hdr_rmse": 0.5704331343817646,
+          "psnr": 40.42173667743407,
+          "ssim": 0.9812357425689697
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.5084395295419675,
+          "psnr": 40.439076514641755,
+          "ssim": 0.9817425012588501
+        },
+        {
+          "hdr_rmse": 0.5704323147526368,
+          "psnr": 40.421703248871594,
+          "ssim": 0.9812356233596802
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -4.194951217617593e-06,
+          "psnr_delta": 2.8318205309574296e-05,
+          "ssim_delta": 1.1920928955078125e-07
+        },
+        {
+          "hdr_relative": -1.4368539945630587e-06,
+          "psnr_delta": -3.3428562474568935e-05,
+          "ssim_delta": -1.1920928955078125e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.5084273280511322,
+            0.5704245196640195
+          ],
+          [
+            0.5084612284445233,
+            0.5704322784715362
+          ],
+          [
+            0.5084436329219764,
+            0.5704439784975845
+          ],
+          [
+            0.5084768914097136,
+            0.5704551719747426
+          ],
+          [
+            0.5084266474491159,
+            0.5704236620120859
+          ],
+          [
+            0.5084272951821068,
+            0.5704221182386027
+          ],
+          [
+            0.5084273239392447,
+            0.5704244979781629
+          ],
+          [
+            0.5084429520416941,
+            0.5704388482173816
+          ]
+        ],
+        "after": [
+          [
+            0.5084429585599624,
+            0.5704373441983125
+          ],
+          [
+            0.5084436125622872,
+            0.5704397314855819
+          ],
+          [
+            0.5084272618082316,
+            0.570422030843336
+          ],
+          [
+            0.5084273187761154,
+            0.5704221136313519
+          ],
+          [
+            0.50842731412935,
+            0.5704221204524602
+          ],
+          [
+            0.5084429145572644,
+            0.5704388792775472
+          ],
+          [
+            0.5084612438991186,
+            0.5704365442814463
+          ],
+          [
+            0.5084436120434098,
+            0.5704397538510585
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 39103740,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p00/static/bathroom2-d1-p00__f000016.npz",
+        "sha256": "8b08ca75cf6d25e726fc46a4fad552aa65925ffa59345e15cce92171b5354532"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/bathroom2-p00-all": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.5084312228850634,
+          "psnr": 40.439044350768484,
+          "ssim": 0.9817425608634949
+        },
+        {
+          "hdr_rmse": 0.5704267294155256,
+          "psnr": 40.421736329218554,
+          "ssim": 0.981235682964325
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.5084362197577037,
+          "psnr": 40.439052741321156,
+          "ssim": 0.9817425608634949
+        },
+        {
+          "hdr_rmse": 0.5704318547127945,
+          "psnr": 40.42170951670745,
+          "ssim": 0.9812354445457458
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 9.828020812729932e-06,
+          "psnr_delta": 8.39055267221056e-06,
+          "ssim_delta": 0.0
+        },
+        {
+          "hdr_relative": 8.98502297408399e-06,
+          "psnr_delta": -2.681251110203675e-05,
+          "ssim_delta": -2.384185791015625e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.508443614501275,
+            0.5704397381771353
+          ],
+          [
+            0.508427261045762,
+            0.570422035676155
+          ],
+          [
+            0.5084266553771164,
+            0.5704236826054653
+          ],
+          [
+            0.5084273290378032,
+            0.5704245151424231
+          ],
+          [
+            0.5084273190620284,
+            0.5704202647917449
+          ],
+          [
+            0.5084436218379116,
+            0.5704397420173736
+          ],
+          [
+            0.5084266349649305,
+            0.5704193658190437
+          ],
+          [
+            0.5084273472536797,
+            0.5704244910948642
+          ]
+        ],
+        "after": [
+          [
+            0.5084273265788479,
+            0.5704245266479739
+          ],
+          [
+            0.5084266339167037,
+            0.5704236385247837
+          ],
+          [
+            0.5084273191726365,
+            0.570424530368149
+          ],
+          [
+            0.5084612452002811,
+            0.5704365267959189
+          ],
+          [
+            0.5084429079121431,
+            0.5704373277447637
+          ],
+          [
+            0.5084273176638657,
+            0.570424531385466
+          ],
+          [
+            0.5084333894451127,
+            0.570439745980158
+          ],
+          [
+            0.5084436181720388,
+            0.5704440102551417
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 39103740,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p00/static/bathroom2-d1-p00__f000016.npz",
+        "sha256": "8b08ca75cf6d25e726fc46a4fad552aa65925ffa59345e15cce92171b5354532"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/living-room-p00-baseline": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.08143676172599965,
+          "psnr": 36.33230022140194,
+          "ssim": 0.9727190732955933
+        },
+        {
+          "hdr_rmse": 0.08827709036064789,
+          "psnr": 35.95180293966016,
+          "ssim": 0.9718419909477234
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.08143752665363495,
+          "psnr": 36.3323186904421,
+          "ssim": 0.972719132900238
+        },
+        {
+          "hdr_rmse": 0.08827615933094202,
+          "psnr": 35.95183976513182,
+          "ssim": 0.9718422889709473
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 9.392903390192942e-06,
+          "psnr_delta": 1.846904016389317e-05,
+          "ssim_delta": 5.960464477539063e-08
+        },
+        {
+          "hdr_relative": -1.0546674137912326e-05,
+          "psnr_delta": 3.682547166050654e-05,
+          "ssim_delta": 2.980232238769531e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.08143412631822954,
+            0.08827704907750848
+          ],
+          [
+            0.08143273014484317,
+            0.08827497058765316
+          ],
+          [
+            0.08144689498939284,
+            0.08827877759360882
+          ],
+          [
+            0.08143342071597864,
+            0.08827766256822864
+          ],
+          [
+            0.08143374893564725,
+            0.08827713995782088
+          ],
+          [
+            0.08143318252603117,
+            0.0882774781899733
+          ],
+          [
+            0.08143269704589597,
+            0.08827564470472905
+          ],
+          [
+            0.08144729313197854,
+            0.08827800020566079
+          ]
+        ],
+        "after": [
+          [
+            0.08143373760727163,
+            0.0882771044197387
+          ],
+          [
+            0.0814470484954988,
+            0.08827906807192379
+          ],
+          [
+            0.08143313810859162,
+            0.08827746625296244
+          ],
+          [
+            0.08143313012683262,
+            0.08827543528427621
+          ],
+          [
+            0.08143562492144878,
+            0.08827410133422241
+          ],
+          [
+            0.08143382247788662,
+            0.08827666412483003
+          ],
+          [
+            0.08143630328850825,
+            0.088270927426152
+          ],
+          [
+            0.08144740820304126,
+            0.08827850773343053
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 52057175,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p00/static/living-room-d1-p00__f000016.npz",
+        "sha256": "aa38048b951a3c3df035232f7beedea6ad74fabc2fe65c357dbd6445c87d7b16"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/final/living-room-p00-all": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.08146179654418267,
+          "psnr": 36.33235807321651,
+          "ssim": 0.9727200269699097
+        },
+        {
+          "hdr_rmse": 0.08828009478243569,
+          "psnr": 35.95180692077718,
+          "ssim": 0.9718418121337891
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.08146452813313013,
+          "psnr": 36.33235807321651,
+          "ssim": 0.9727199077606201
+        },
+        {
+          "hdr_rmse": 0.08827943752219426,
+          "psnr": 35.95177905303469,
+          "ssim": 0.9718419313430786
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 3.35321471331973e-05,
+          "psnr_delta": 0.0,
+          "ssim_delta": -1.1920928955078125e-07
+        },
+        {
+          "hdr_relative": -7.4451691861598945e-06,
+          "psnr_delta": -2.78677424887519e-05,
+          "ssim_delta": 1.1920928955078125e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.08146632970726876,
+            0.08827952668201652
+          ],
+          [
+            0.08146546141994986,
+            0.08828022919748862
+          ],
+          [
+            0.08146616345638528,
+            0.08827999379961655
+          ],
+          [
+            0.08145017991412576,
+            0.08828301107718274
+          ],
+          [
+            0.0814671694477701,
+            0.0882784082160606
+          ],
+          [
+            0.08145060737349719,
+            0.0882821721810253
+          ],
+          [
+            0.08146595438845342,
+            0.08827929528642034
+          ],
+          [
+            0.08146250664601101,
+            0.08827812181967486
+          ]
+        ],
+        "after": [
+          [
+            0.08146667727904694,
+            0.0882791493405038
+          ],
+          [
+            0.081466054851838,
+            0.08827992344872475
+          ],
+          [
+            0.08146580592595445,
+            0.08827984097090924
+          ],
+          [
+            0.08146563267681604,
+            0.08827971375923249
+          ],
+          [
+            0.08145436476857094,
+            0.08827857861736234
+          ],
+          [
+            0.08146591552662506,
+            0.08827919436554311
+          ],
+          [
+            0.08146584686198431,
+            0.0882798511429557
+          ],
+          [
+            0.0814659271742053,
+            0.08827924853232262
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 52057175,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p00/static/living-room-d1-p00__f000016.npz",
+        "sha256": "aa38048b951a3c3df035232f7beedea6ad74fabc2fe65c357dbd6445c87d7b16"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/tails/kitchen-p08-all": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.1493532866470251,
+          "psnr": 37.02996365258354,
+          "ssim": 0.9690279960632324
+        },
+        {
+          "hdr_rmse": 0.14446600654540687,
+          "psnr": 36.84046437013376,
+          "ssim": 0.9660197496414185
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.1493568043254435,
+          "psnr": 37.02998278866627,
+          "ssim": 0.9690276980400085
+        },
+        {
+          "hdr_rmse": 0.14446670241647852,
+          "psnr": 36.84046894989031,
+          "ssim": 0.966019868850708
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 2.355273524501378e-05,
+          "psnr_delta": 1.9136082727300163e-05,
+          "ssim_delta": -2.980232238769531e-07
+        },
+        {
+          "hdr_relative": 4.8168499171552526e-06,
+          "psnr_delta": 4.579756549105696e-06,
+          "ssim_delta": 1.1920928955078125e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.14934789917720215,
+            0.1444667606797745
+          ],
+          [
+            0.1493548568558448,
+            0.14446905337564986
+          ],
+          [
+            0.14935260168658676,
+            0.14445779990333982
+          ],
+          [
+            0.14935588499001418,
+            0.1444577252296369
+          ],
+          [
+            0.14935307757864558,
+            0.14446937918327174
+          ],
+          [
+            0.14935552907817998,
+            0.1444685733857742
+          ],
+          [
+            0.14935321189102257,
+            0.14446938088336192
+          ],
+          [
+            0.1493532319187048,
+            0.14446937972244614
+          ]
+        ],
+        "after": [
+          [
+            0.14935554255326572,
+            0.14445733214942794
+          ],
+          [
+            0.14936723774741253,
+            0.1444630686009356
+          ],
+          [
+            0.14935583074675554,
+            0.14446830600824756
+          ],
+          [
+            0.14935614627253474,
+            0.1444590710347864
+          ],
+          [
+            0.14935435643143205,
+            0.14447840494157946
+          ],
+          [
+            0.14935645633812475,
+            0.14446917131171721
+          ],
+          [
+            0.14935403782790596,
+            0.14446927676534702
+          ],
+          [
+            0.1493548266861166,
+            0.14446898851978707
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 44293478,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/static/kitchen-d1-p08__f000016.npz",
+        "sha256": "922e27fa0fe28c18566c0e07318edd4443c144e124267e5ff997e7d0d7004ed2"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/tails/kitchen-p08-baseline": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.14934986903739744,
+          "psnr": 37.02985712993076,
+          "ssim": 0.9690279960632324
+        },
+        {
+          "hdr_rmse": 0.144461966757093,
+          "psnr": 36.84040788686673,
+          "ssim": 0.9660196304321289
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.14934898990941936,
+          "psnr": 37.02988934159509,
+          "ssim": 0.9690274000167847
+        },
+        {
+          "hdr_rmse": 0.14446051918038583,
+          "psnr": 36.84044421926232,
+          "ssim": 0.9660196304321289
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -5.88636591214442e-06,
+          "psnr_delta": 3.2211664326098344e-05,
+          "ssim_delta": -5.960464477539062e-07
+        },
+        {
+          "hdr_relative": -1.0020469329519166e-05,
+          "psnr_delta": 3.6332395588090094e-05,
+          "ssim_delta": 0.0
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.14934827360479405,
+            0.1444599994640839
+          ],
+          [
+            0.1493478067884612,
+            0.14446665999325176
+          ],
+          [
+            0.14935801320241623,
+            0.14446638647138327
+          ],
+          [
+            0.14934980220286018,
+            0.1444663562345106
+          ],
+          [
+            0.14934185038133385,
+            0.1444528773480936
+          ],
+          [
+            0.14934440973542135,
+            0.14445246296937853
+          ],
+          [
+            0.14934818775534742,
+            0.14446543962995798
+          ],
+          [
+            0.14936060862854525,
+            0.1444655519460844
+          ]
+        ],
+        "after": [
+          [
+            0.14934333507080672,
+            0.14446062599459847
+          ],
+          [
+            0.14934461547041947,
+            0.14445605539955592
+          ],
+          [
+            0.14934679528900363,
+            0.1444519552497975
+          ],
+          [
+            0.14934499098354792,
+            0.14445537540569026
+          ],
+          [
+            0.14935916778809927,
+            0.14445389324451977
+          ],
+          [
+            0.14935558140770194,
+            0.14446880919471772
+          ],
+          [
+            0.14935244308914838,
+            0.14448439701662447
+          ],
+          [
+            0.1493449901766275,
+            0.14445304193758252
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 44293478,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/static/kitchen-d1-p08__f000016.npz",
+        "sha256": "922e27fa0fe28c18566c0e07318edd4443c144e124267e5ff997e7d0d7004ed2"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/tails/living-room-p08-all": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.07495755086236293,
+          "psnr": 36.6456707901882,
+          "ssim": 0.97367924451828
+        },
+        {
+          "hdr_rmse": 0.08657242598601608,
+          "psnr": 36.18662328419753,
+          "ssim": 0.9714950919151306
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.07495832980480602,
+          "psnr": 36.64564043007631,
+          "ssim": 0.97367924451828
+        },
+        {
+          "hdr_rmse": 0.08657430385409626,
+          "psnr": 36.186604111258234,
+          "ssim": 0.9714949131011963
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 1.0391780869589695e-05,
+          "psnr_delta": -3.036011188584098e-05,
+          "ssim_delta": 0.0
+        },
+        {
+          "hdr_relative": 2.1691295568837532e-05,
+          "psnr_delta": -1.9172939296652203e-05,
+          "ssim_delta": -1.7881393432617188e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.07495693744971339,
+            0.08657313179266325
+          ],
+          [
+            0.07496196919134306,
+            0.08657489963938939
+          ],
+          [
+            0.07495208275295567,
+            0.08658332097654098
+          ],
+          [
+            0.07495470241640785,
+            0.08657752579688421
+          ],
+          [
+            0.07495919308965361,
+            0.08657082962762626
+          ],
+          [
+            0.07495910394595162,
+            0.08657094288851684
+          ],
+          [
+            0.0749572843435191,
+            0.0865581515397492
+          ],
+          [
+            0.07495913370935914,
+            0.08657060562675847
+          ]
+        ],
+        "after": [
+          [
+            0.07496310636405408,
+            0.08657171254412865
+          ],
+          [
+            0.07495926453503104,
+            0.08657092624890422
+          ],
+          [
+            0.07495472671728527,
+            0.08657721334108337
+          ],
+          [
+            0.0749570500810192,
+            0.08657321224877151
+          ],
+          [
+            0.07495741404666582,
+            0.08657311810249751
+          ],
+          [
+            0.07496819690933962,
+            0.08656743683656495
+          ],
+          [
+            0.07495196303186463,
+            0.08658324726903426
+          ],
+          [
+            0.07495491675318842,
+            0.08657756424178563
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 52039370,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p08/static/living-room-d1-p08__f000016.npz",
+        "sha256": "34557db403c57f6a4778ee7fa037869d4c2536319fe739cd2ee1b5fb35c51a43"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/tails/living-room-p08-baseline": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.07495692779706936,
+          "psnr": 36.6456448089255,
+          "ssim": 0.9736790060997009
+        },
+        {
+          "hdr_rmse": 0.08657407432840653,
+          "psnr": 36.1866064750407,
+          "ssim": 0.9714950323104858
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.0749588618281652,
+          "psnr": 36.64564714431355,
+          "ssim": 0.97367924451828
+        },
+        {
+          "hdr_rmse": 0.08657445702705807,
+          "psnr": 36.1866093641099,
+          "ssim": 0.9714953303337097
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 2.580189920653453e-05,
+          "psnr_delta": 2.3353880465037946e-06,
+          "ssim_delta": 2.384185791015625e-07
+        },
+        {
+          "hdr_relative": 4.420476389821459e-06,
+          "psnr_delta": 2.889069200762151e-06,
+          "ssim_delta": 2.980232238769531e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.07495682818253097,
+            0.08655897655993144
+          ],
+          [
+            0.07496175545167748,
+            0.08656663266348974
+          ],
+          [
+            0.07495485972982432,
+            0.08657742741971326
+          ],
+          [
+            0.07495482218688404,
+            0.08657731004867192
+          ],
+          [
+            0.07495503180845721,
+            0.08658581210253871
+          ],
+          [
+            0.07495772929096504,
+            0.08656513678978799
+          ],
+          [
+            0.07494746046985931,
+            0.08659039813937727
+          ],
+          [
+            0.07496693525635655,
+            0.08657090090374185
+          ]
+        ],
+        "after": [
+          [
+            0.07495820278412688,
+            0.08656448555451629
+          ],
+          [
+            0.0749590988663647,
+            0.08657102935891073
+          ],
+          [
+            0.07496713414373267,
+            0.08655934770010985
+          ],
+          [
+            0.07494770066727467,
+            0.0865900388862389
+          ],
+          [
+            0.07496156199514477,
+            0.08657485158486343
+          ],
+          [
+            0.07495938342958897,
+            0.08658618371740502
+          ],
+          [
+            0.07495888788880492,
+            0.08657824481495839
+          ],
+          [
+            0.07495892485028408,
+            0.08657147459946195
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 52039370,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p08/static/living-room-d1-p08__f000016.npz",
+        "sha256": "34557db403c57f6a4778ee7fa037869d4c2536319fe739cd2ee1b5fb35c51a43"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/living-room-p00-telemetry": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.08143666468433267,
+          "psnr": 36.3322733327927,
+          "ssim": 0.972719132900238
+        },
+        {
+          "hdr_rmse": 0.08827491250484348,
+          "psnr": 35.95186614032371,
+          "ssim": 0.9718424081802368
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.08143672383507683,
+          "psnr": 36.3322733327927,
+          "ssim": 0.972719132900238
+        },
+        {
+          "hdr_rmse": 0.0882749068788315,
+          "psnr": 35.951826826417005,
+          "ssim": 0.9718422889709473
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 7.263404560031717e-07,
+          "psnr_delta": 0.0,
+          "ssim_delta": 0.0
+        },
+        {
+          "hdr_relative": -6.37328526620351e-08,
+          "psnr_delta": -3.931390670430801e-05,
+          "ssim_delta": -1.1920928955078125e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.08143692135809542,
+            0.08827304621353914
+          ],
+          [
+            0.0814338917608296,
+            0.0882765453087125
+          ],
+          [
+            0.08143380269932726,
+            0.08827657976653605
+          ],
+          [
+            0.08144678605137079,
+            0.08827846985935059
+          ],
+          [
+            0.08143812983006575,
+            0.08826783309018292
+          ],
+          [
+            0.0814339665743199,
+            0.08827661665276726
+          ],
+          [
+            0.08143400746417237,
+            0.08827724452797141
+          ],
+          [
+            0.08143581173648015,
+            0.08827296461968806
+          ]
+        ],
+        "after": [
+          [
+            0.08143379974530682,
+            0.08827496652403137
+          ],
+          [
+            0.08143113256509144,
+            0.08827701081925307
+          ],
+          [
+            0.08143388744610107,
+            0.08827442726284908
+          ],
+          [
+            0.0814379511177833,
+            0.08826808673212275
+          ],
+          [
+            0.08144733526418793,
+            0.08827865463063846
+          ],
+          [
+            0.08143410458979239,
+            0.08827643538626158
+          ],
+          [
+            0.08144151741137265,
+            0.08827316532836953
+          ],
+          [
+            0.08143406254097907,
+            0.08827650834712619
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 52057175,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p00/static/living-room-d1-p00__f000016.npz",
+        "sha256": "aa38048b951a3c3df035232f7beedea6ad74fabc2fe65c357dbd6445c87d7b16"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/kitchen-p00-telemetry": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.13662784307797937,
+          "psnr": 37.45194106236072,
+          "ssim": 0.9783718585968018
+        },
+        {
+          "hdr_rmse": 0.13386985755097736,
+          "psnr": 37.277970688850395,
+          "ssim": 0.9768127799034119
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.13662976028860602,
+          "psnr": 37.451900291064,
+          "ssim": 0.9783717393875122
+        },
+        {
+          "hdr_rmse": 0.13386878376632888,
+          "psnr": 37.27798588434392,
+          "ssim": 0.9768125414848328
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 1.4032356681070723e-05,
+          "psnr_delta": -4.077129671742341e-05,
+          "ssim_delta": -1.1920928955078125e-07
+        },
+        {
+          "hdr_relative": -8.021108471423233e-06,
+          "psnr_delta": 1.5195493524799986e-05,
+          "ssim_delta": -2.384185791015625e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.13662061666537736,
+            0.13386526434936338
+          ],
+          [
+            0.1366264007567471,
+            0.13387024830068478
+          ],
+          [
+            0.13662911541155728,
+            0.1338698815460679
+          ],
+          [
+            0.13663013339472285,
+            0.13387100939391286
+          ],
+          [
+            0.13662986624224005,
+            0.13387174880805883
+          ],
+          [
+            0.13662918085297493,
+            0.13386874307806954
+          ],
+          [
+            0.13662806760485383,
+            0.13387296900894202
+          ],
+          [
+            0.13662936369536147,
+            0.13386899592271942
+          ]
+        ],
+        "after": [
+          [
+            0.1366290117503825,
+            0.13386886083925797
+          ],
+          [
+            0.13662904679999996,
+            0.13386886066292264
+          ],
+          [
+            0.1366285592458626,
+            0.13386923432590195
+          ],
+          [
+            0.13663060940200697,
+            0.1338711670274311
+          ],
+          [
+            0.13662936317986143,
+            0.13386903768627936
+          ],
+          [
+            0.13663049791044363,
+            0.13387097665933004
+          ],
+          [
+            0.13662970667413593,
+            0.13386896186909952
+          ],
+          [
+            0.13663128734615512,
+            0.13386317106040843
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 46022387,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+        "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/bathroom-p00-telemetry": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.4248391271907395,
+          "psnr": 31.91137440218725,
+          "ssim": 0.939333438873291
+        },
+        {
+          "hdr_rmse": 0.47445449048405586,
+          "psnr": 31.67244574577619,
+          "ssim": 0.938368022441864
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.4248408480034268,
+          "psnr": 31.911364588292027,
+          "ssim": 0.9393338561058044
+        },
+        {
+          "hdr_rmse": 0.4744495922688162,
+          "psnr": 31.672446860405206,
+          "ssim": 0.9383679628372192
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 4.050504243124919e-06,
+          "psnr_delta": -9.813895221810753e-06,
+          "ssim_delta": 4.172325134277344e-07
+        },
+        {
+          "hdr_relative": -1.032388846111676e-05,
+          "psnr_delta": 1.1146290148644766e-06,
+          "ssim_delta": -5.960464477539063e-08
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.42483740506585055,
+            0.47445266066489034
+          ],
+          [
+            0.4248356984741692,
+            0.47445100911511945
+          ],
+          [
+            0.4248455392088466,
+            0.47445219478510153
+          ],
+          [
+            0.42484651488538144,
+            0.47445655089481337
+          ],
+          [
+            0.4248350112848623,
+            0.4744622562838822
+          ],
+          [
+            0.42483488235252787,
+            0.4744602392085957
+          ],
+          [
+            0.42484896359293467,
+            0.4744486434449981
+          ],
+          [
+            0.4248290026613435,
+            0.47445236947504615
+          ]
+        ],
+        "after": [
+          [
+            0.42483652446642106,
+            0.474453439968809
+          ],
+          [
+            0.42483618061261774,
+            0.47444790444879553
+          ],
+          [
+            0.4248401251187185,
+            0.4744484515255763
+          ],
+          [
+            0.42485142287444755,
+            0.4744467867760399
+          ],
+          [
+            0.4248349984924013,
+            0.47445106033980333
+          ],
+          [
+            0.424837109441333,
+            0.4744515887390526
+          ],
+          [
+            0.42484843365569736,
+            0.4744487136067602
+          ],
+          [
+            0.4248419893657776,
+            0.47444879274569274
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 50045607,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/static/bathroom-d1-p00__f000016.npz",
+        "sha256": "f6f49402f25b17074145f2b588f2371cea16b162fb8fadc4c84fcecca3c9b911"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/living-room-2-p00-telemetry": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.057274224459823525,
+          "psnr": 39.62254727182467,
+          "ssim": 0.9696478247642517
+        },
+        {
+          "hdr_rmse": 0.06145566090113194,
+          "psnr": 39.718500131990766,
+          "ssim": 0.9692150354385376
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.05727318828100107,
+          "psnr": 39.622585221004314,
+          "ssim": 0.9696480631828308
+        },
+        {
+          "hdr_rmse": 0.061453358440759116,
+          "psnr": 39.71853774430766,
+          "ssim": 0.9692148566246033
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -1.809153824827714e-05,
+          "psnr_delta": 3.7949179642282616e-05,
+          "ssim_delta": 2.384185791015625e-07
+        },
+        {
+          "hdr_relative": -3.74653911302536e-05,
+          "psnr_delta": 3.761231689480837e-05,
+          "ssim_delta": -1.7881393432617188e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.05727442781957814,
+            0.06145601081587046
+          ],
+          [
+            0.05727297962873274,
+            0.06145367088779239
+          ],
+          [
+            0.05727412495258808,
+            0.06145640648206579
+          ],
+          [
+            0.05727498181700771,
+            0.061456285532382485
+          ],
+          [
+            0.05727443122007943,
+            0.06145833009326445
+          ],
+          [
+            0.057277388034845535,
+            0.06145762451992578
+          ],
+          [
+            0.05727515617233907,
+            0.06145514775903088
+          ],
+          [
+            0.05727030603341746,
+            0.06145181111872334
+          ]
+        ],
+        "after": [
+          [
+            0.05727015337920139,
+            0.061452494515466395
+          ],
+          [
+            0.057273361187888665,
+            0.061447847144101404
+          ],
+          [
+            0.05727357821693823,
+            0.06144795320481386
+          ],
+          [
+            0.05727519663381509,
+            0.06146039373036448
+          ],
+          [
+            0.05727424897625253,
+            0.06145837650780102
+          ],
+          [
+            0.05727394018592531,
+            0.0614495675141538
+          ],
+          [
+            0.057269802805522976,
+            0.06145043471318175
+          ],
+          [
+            0.0572752248624644,
+            0.06145980019619022
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 42074520,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p00/static/living-room-2-d1-p00__f000016.npz",
+        "sha256": "6cea36fe763c52b09b127d5f816256057bef7d6af13478c6073e12dc88d7be59"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/modern-hall-p00-telemetry": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.01826217809358868,
+          "psnr": 41.89275646200316,
+          "ssim": 0.9824459552764893
+        },
+        {
+          "hdr_rmse": 0.019010393815308627,
+          "psnr": 41.98688439027211,
+          "ssim": 0.9835243225097656
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.01826205125188346,
+          "psnr": 41.89277551729822,
+          "ssim": 0.982446551322937
+        },
+        {
+          "hdr_rmse": 0.019010368051055587,
+          "psnr": 41.98688988259259,
+          "ssim": 0.9835242033004761
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -6.945595676932648e-06,
+          "psnr_delta": 1.9055295055636634e-05,
+          "ssim_delta": 5.960464477539062e-07
+        },
+        {
+          "hdr_relative": -1.3552719260179202e-06,
+          "psnr_delta": 5.492320482858304e-06,
+          "ssim_delta": -1.1920928955078125e-07
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.018262081874993372,
+            0.019010174000190252
+          ],
+          [
+            0.018262073922722846,
+            0.019010099400861943
+          ],
+          [
+            0.018262057802855964,
+            0.019010105038273505
+          ],
+          [
+            0.01826252466421538,
+            0.0190107544623471
+          ],
+          [
+            0.018262203489530098,
+            0.019010219141846724
+          ],
+          [
+            0.0182620028146811,
+            0.019010423374585642
+          ],
+          [
+            0.018262053363300848,
+            0.019010621347032134
+          ],
+          [
+            0.018262426816409827,
+            0.019010753757331696
+          ]
+        ],
+        "after": [
+          [
+            0.01826186505695954,
+            0.019010200595071573
+          ],
+          [
+            0.01826228480464292,
+            0.01901069047140508
+          ],
+          [
+            0.018261907709024066,
+            0.019010243960390884
+          ],
+          [
+            0.018261957093947158,
+            0.019010008260112156
+          ],
+          [
+            0.018261917591756806,
+            0.01901067208916315
+          ],
+          [
+            0.0182623625756412,
+            0.019010442047332102
+          ],
+          [
+            0.018261857266417405,
+            0.019010183230512245
+          ],
+          [
+            0.018262257916678584,
+            0.019010503754457505
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 45036411,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p00/static/modern-hall-d1-p00__f000016.npz",
+        "sha256": "0279a6f7fd81faf9cfd8e00d651d7f187ac806a66ade08ef93c173b9785e7b51"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/staircase-p00-telemetry": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.08921525271446197,
+          "psnr": 37.702983533893885,
+          "ssim": 0.9802765250205994
+        },
+        {
+          "hdr_rmse": 0.08892638725097825,
+          "psnr": 37.718879184825425,
+          "ssim": 0.9803433418273926
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.0892146323520045,
+          "psnr": 37.70290905570752,
+          "ssim": 0.9802762866020203
+        },
+        {
+          "hdr_rmse": 0.08892628915803893,
+          "psnr": 37.71890534807802,
+          "ssim": 0.9803433418273926
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -6.953547051602449e-06,
+          "psnr_delta": -7.447818636308057e-05,
+          "ssim_delta": -2.384185791015625e-07
+        },
+        {
+          "hdr_relative": -1.1030802256062344e-06,
+          "psnr_delta": 2.616325259197083e-05,
+          "ssim_delta": 0.0
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.08921593461507055,
+            0.08892571564748473
+          ],
+          [
+            0.08921571514784615,
+            0.08893252489311833
+          ],
+          [
+            0.08921547978153894,
+            0.08892548919791758
+          ],
+          [
+            0.08921427656834431,
+            0.08892592914946273
+          ],
+          [
+            0.0892155577765979,
+            0.08892526642835312
+          ],
+          [
+            0.08921400408217067,
+            0.08892540431517912
+          ],
+          [
+            0.08921555678064154,
+            0.08892527816567997
+          ],
+          [
+            0.08921549696348571,
+            0.0889254902106304
+          ]
+        ],
+        "after": [
+          [
+            0.08921390097652128,
+            0.08892544462429615
+          ],
+          [
+            0.08921457326903112,
+            0.08893270274256117
+          ],
+          [
+            0.08921394367390503,
+            0.08892547445877065
+          ],
+          [
+            0.08921395645310337,
+            0.08892546167397038
+          ],
+          [
+            0.08921559950283871,
+            0.08892527883141652
+          ],
+          [
+            0.08921556980933879,
+            0.08892524831024451
+          ],
+          [
+            0.08921392582301753,
+            0.08892542166240107
+          ],
+          [
+            0.08921558930828012,
+            0.088925280960651
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 51561358,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/static/staircase-d1-p00__f000016.npz",
+        "sha256": "022532c416704760830fd08495bfd03a44ef0d1d541c0377105d81fe3cd2ea9c"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-check/bathroom2-p00-telemetry": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.508345970851502,
+          "psnr": 40.43899680460954,
+          "ssim": 0.9817425608634949
+        },
+        {
+          "hdr_rmse": 0.5705153574019315,
+          "psnr": 40.42173737386519,
+          "ssim": 0.9812354445457458
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.508340711974367,
+          "psnr": 40.43897687733008,
+          "ssim": 0.9817423224449158
+        },
+        {
+          "hdr_rmse": 0.570518771441094,
+          "psnr": 40.4217523471613,
+          "ssim": 0.9812355041503906
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -1.0345074883066907e-05,
+          "psnr_delta": -1.9927279460318914e-05,
+          "ssim_delta": -2.384185791015625e-07
+        },
+        {
+          "hdr_relative": 5.984131922431857e-06,
+          "psnr_delta": 1.4973296110554202e-05,
+          "ssim_delta": 5.960464477539063e-08
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.5083405299524143,
+            0.5705150336361485
+          ],
+          [
+            0.5083845546225781,
+            0.5705048191880618
+          ],
+          [
+            0.5083404023239441,
+            0.5705193279575675
+          ],
+          [
+            0.5083405353827511,
+            0.5705150298524406
+          ],
+          [
+            0.5083405163233039,
+            0.5705192993761821
+          ],
+          [
+            0.5083404884902036,
+            0.5705150133000683
+          ],
+          [
+            0.5083404018314229,
+            0.5705193007744044
+          ],
+          [
+            0.5083403378853976,
+            0.5705150351305792
+          ]
+        ],
+        "after": [
+          [
+            0.5083404918439582,
+            0.5705192956729958
+          ],
+          [
+            0.5083410082327735,
+            0.5705193443614022
+          ],
+          [
+            0.5083404990710798,
+            0.5705192897039137
+          ],
+          [
+            0.5083412405645612,
+            0.5705193181842817
+          ],
+          [
+            0.5083411835739339,
+            0.5705193314851844
+          ],
+          [
+            0.5083404121159919,
+            0.5705192891985551
+          ],
+          [
+            0.5083404115023534,
+            0.5705192797610658
+          ],
+          [
+            0.5083404488902837,
+            0.5705150231613539
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 39103740,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p00/static/bathroom2-d1-p00__f000016.npz",
+        "sha256": "8b08ca75cf6d25e726fc46a4fad552aa65925ffa59345e15cce92171b5354532"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-tails/kitchen-p08-telemetry": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.14934792865138524,
+          "psnr": 37.02995727390803,
+          "ssim": 0.9690275192260742
+        },
+        {
+          "hdr_rmse": 0.14446496291812974,
+          "psnr": 36.84044482989341,
+          "ssim": 0.9660199880599976
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.1493510631843924,
+          "psnr": 37.02991262344182,
+          "ssim": 0.9690279960632324
+        },
+        {
+          "hdr_rmse": 0.14446542167345425,
+          "psnr": 36.84049856576593,
+          "ssim": 0.9660199880599976
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": 2.098812508122272e-05,
+          "psnr_delta": -4.465046621504598e-05,
+          "ssim_delta": 4.76837158203125e-07
+        },
+        {
+          "hdr_relative": 3.1755473108852073e-06,
+          "psnr_delta": 5.373587251966683e-05,
+          "ssim_delta": 0.0
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.14934696021580585,
+            0.1444775621329013
+          ],
+          [
+            0.1493482253402034,
+            0.14446812231771758
+          ],
+          [
+            0.1493475127902028,
+            0.14446773623899226
+          ],
+          [
+            0.14934582082071496,
+            0.14446731379780053
+          ],
+          [
+            0.14935119866630045,
+            0.14445965050898393
+          ],
+          [
+            0.14934836426786072,
+            0.1444668279757323
+          ],
+          [
+            0.14934676449164527,
+            0.14445601857013005
+          ],
+          [
+            0.1493485826183485,
+            0.14445647180278004
+          ]
+        ],
+        "after": [
+          [
+            0.14935123705819245,
+            0.14447350996948882
+          ],
+          [
+            0.14935096058083489,
+            0.1444687929339316
+          ],
+          [
+            0.1493496805955264,
+            0.14446857525462253
+          ],
+          [
+            0.1493538380602366,
+            0.14445804456347472
+          ],
+          [
+            0.14935035820332646,
+            0.14446193508630845
+          ],
+          [
+            0.14934845048211726,
+            0.14445644500072868
+          ],
+          [
+            0.14934833399133757,
+            0.1444675105338575
+          ],
+          [
+            0.14935564650356767,
+            0.14446856004522168
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 44293478,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/static/kitchen-d1-p08__f000016.npz",
+        "sha256": "922e27fa0fe28c18566c0e07318edd4443c144e124267e5ff997e7d0d7004ed2"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    },
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/live/telemetry-tails/living-room-p08-telemetry": {
+      "passed": true,
+      "exact": {
+        "input": true,
+        "exposure": true,
+        "cv": true,
+        "cp": true,
+        "grid": true,
+        "valid": true,
+        "center_depth": true,
+        "visibility": true
+      },
+      "scope": "Exact previous-optimized network inputs/geometry; network weights and code unchanged. Previous H8-vs-eager HDR warning remains.",
+      "before": [
+        {
+          "hdr_rmse": 0.07497684976065536,
+          "psnr": 36.6455560651105,
+          "ssim": 0.9736788272857666
+        },
+        {
+          "hdr_rmse": 0.08656987027357677,
+          "psnr": 36.186550269894994,
+          "ssim": 0.9714946746826172
+        }
+      ],
+      "after": [
+        {
+          "hdr_rmse": 0.07497347845969365,
+          "psnr": 36.64561911973993,
+          "ssim": 0.97367924451828
+        },
+        {
+          "hdr_rmse": 0.08656853757856373,
+          "psnr": 36.18650220719316,
+          "ssim": 0.9714946150779724
+        }
+      ],
+      "delta": [
+        {
+          "hdr_relative": -4.496455869329452e-05,
+          "psnr_delta": 6.305462943601015e-05,
+          "ssim_delta": 4.172325134277344e-07
+        },
+        {
+          "hdr_relative": -1.5394443919403145e-05,
+          "psnr_delta": -4.806270183621564e-05,
+          "ssim_delta": -5.960464477539063e-08
+        }
+      ],
+      "repeats": {
+        "before": [
+          [
+            0.07497301926232534,
+            0.08657184591686579
+          ],
+          [
+            0.07497164255643969,
+            0.08657772813684646
+          ],
+          [
+            0.07498804660005728,
+            0.08657284790874693
+          ],
+          [
+            0.07497970816046802,
+            0.08656224549657075
+          ],
+          [
+            0.07496782800669323,
+            0.08657232873931563
+          ],
+          [
+            0.07496889028462106,
+            0.08657370905332055
+          ],
+          [
+            0.07498592554647875,
+            0.08656596562038017
+          ],
+          [
+            0.07497973766815952,
+            0.0865622913165678
+          ]
+        ],
+        "after": [
+          [
+            0.0749739968386627,
+            0.08656297970262536
+          ],
+          [
+            0.07496936701760666,
+            0.08657072904614031
+          ],
+          [
+            0.07497421603296457,
+            0.0865630215409351
+          ],
+          [
+            0.07497382618670843,
+            0.08656615026232778
+          ],
+          [
+            0.07496960546312816,
+            0.08657082355539131
+          ],
+          [
+            0.07496953094646505,
+            0.08657084429943153
+          ],
+          [
+            0.07498221691926578,
+            0.08657370169947423
+          ],
+          [
+            0.07497506827274787,
+            0.08657005052218421
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 52039370,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p08/static/living-room-d1-p08__f000016.npz",
+        "sha256": "34557db403c57f6a4778ee7fa037869d4c2536319fe739cd2ee1b5fb35c51a43"
+      },
+      "camera_identity_checked": true,
+      "strict_hdr_warning": false,
+      "quality_guard_passed": true,
+      "output_writeback_exact": true
+    }
+  },
+  "dynamic_camera": {
+    "compiled=False,fast_pack=False": {
+      "equal": true,
+      "max_difference": 0.0,
+      "wall_ms": 1.265910075744614
+    },
+    "compiled=True,fast_pack=False": {
+      "equal": true,
+      "max_difference": 0.0,
+      "wall_ms": 1.3778967986581847
+    },
+    "compiled=True,fast_pack=True": {
+      "equal": true,
+      "max_difference": 0.0,
+      "wall_ms": 1.189270245959051
+    },
+    "baseline": {
+      "wall_ms": 1.3600515376310796
+    }
+  },
+  "graph_rejected": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"/data2/syq/stereo-oidn-h8-prep-opt-20261102/graph_trial.py\", line 37, in <module>\n    try:main()\n        ^^^^^^\n  File \"/data3/syq/mono-oidn-official-20260918/env/lib/python3.12/site-packages/torch/utils/_contextlib.py\", line 120, in decorate_context\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/data2/syq/stereo-oidn-h8-prep-opt-20261102/graph_trial.py\", line 30, in main\n    assert all(equal.values()) and case['finite'] and delta<=max(1e-4,self_delta*4),case\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'exact_geometry': {'grid': True, 'valid': True, 'center_depth': True, 'visibility': True, 'input': True, 'exposure': True}, 'max_hdr_difference': 0.7834014892578125, 'eager_repeat_difference': 0.008353233337402344, 'finite': True}\n"
+  },
+  "training_resume": {
+    "verified": true,
+    "unix": 1793580570.8137865,
+    "status": {
+      "stage": "training",
+      "name": "scf-h8-local-direct-on",
+      "epoch": 1248,
+      "total_epochs": 2000,
+      "step": 29952,
+      "train_loss": 0.002945486456155777,
+      "lr": 2.0497237737342108e-05,
+      "seconds_per_epoch": 124.7240161895752,
+      "total_seconds": 42131.5746383667,
+      "unix": 1793580541.810286,
+      "checkpoint": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793580416932044391/checkpoints/epoch-1248.pth",
+      "checkpoint_sha256": "c660a8bc158ff34d77aa0366cbd88ea4625daa644e0efdcf63b4bfc909edd36e",
+      "model_sha256": "12e9ccdbfcd397e7012b4beb127e44e1d3fde6ef45e0cb6b0826b9273ff61227",
+      "checkpoint_writer_rank": 0,
+      "world_size": 2,
+      "global_pair_batch": 8,
+      "optimizer_updates": [
+        29939
+      ],
+      "amp_skips": 13,
+      "ranks": [
+        {
+          "rank": 0,
+          "pid": 609082,
+          "model_sha256": "12e9ccdbfcd397e7012b4beb127e44e1d3fde6ef45e0cb6b0826b9273ff61227",
+          "updates": [
+            29939
+          ],
+          "amp_skips": 13,
+          "peak_gib": 13.691888809204102
+        },
+        {
+          "rank": 1,
+          "pid": 609083,
+          "model_sha256": "12e9ccdbfcd397e7012b4beb127e44e1d3fde6ef45e0cb6b0826b9273ff61227",
+          "updates": [
+            29939
+          ],
+          "amp_skips": 13,
+          "peak_gib": 13.691888809204102
+        }
+      ]
+    },
+    "resume": {
+      "epoch": 1247,
+      "own_scf_only": true,
+      "optimizer_scheduler_scaler_exact": true,
+      "ranks_rng_restored": 2
+    },
+    "attempt": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793580416932044391",
+    "restored_from_epoch": 1247,
+    "historical_amp_skips": 13,
+    "new_amp_skips": 0,
+    "tmux": "scf-h8-local-direct-20261101",
+    "launch": "exec env PYTHONDONTWRITEBYTECODE=1 /data3/syq/mono-oidn-official-20260918/env/bin/python -u workflow.py >> logs/worker.log 2>&1",
+    "gpu": "0, GPU-9b007ef7-fb93-d395-3913-b87617b626b3, 96 %, 4784 MiB\n1, GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625, 96 %, 4784 MiB\n",
+    "processes": "279005, [Not Found], 4776 MiB, GPU-9b007ef7-fb93-d395-3913-b87617b626b3\n279006, [Not Found], 4776 MiB, GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625\n",
+    "h1_pause_untouched": true
+  }
+}

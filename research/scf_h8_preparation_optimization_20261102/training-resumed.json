@@ -1,0 +1,63 @@
+{
+  "verified": true,
+  "unix": 1793580570.8137865,
+  "status": {
+    "stage": "training",
+    "name": "scf-h8-local-direct-on",
+    "epoch": 1248,
+    "total_epochs": 2000,
+    "step": 29952,
+    "train_loss": 0.002945486456155777,
+    "lr": 2.0497237737342108e-05,
+    "seconds_per_epoch": 124.7240161895752,
+    "total_seconds": 42131.5746383667,
+    "unix": 1793580541.810286,
+    "checkpoint": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793580416932044391/checkpoints/epoch-1248.pth",
+    "checkpoint_sha256": "c660a8bc158ff34d77aa0366cbd88ea4625daa644e0efdcf63b4bfc909edd36e",
+    "model_sha256": "12e9ccdbfcd397e7012b4beb127e44e1d3fde6ef45e0cb6b0826b9273ff61227",
+    "checkpoint_writer_rank": 0,
+    "world_size": 2,
+    "global_pair_batch": 8,
+    "optimizer_updates": [
+      29939
+    ],
+    "amp_skips": 13,
+    "ranks": [
+      {
+        "rank": 0,
+        "pid": 609082,
+        "model_sha256": "12e9ccdbfcd397e7012b4beb127e44e1d3fde6ef45e0cb6b0826b9273ff61227",
+        "updates": [
+          29939
+        ],
+        "amp_skips": 13,
+        "peak_gib": 13.691888809204102
+      },
+      {
+        "rank": 1,
+        "pid": 609083,
+        "model_sha256": "12e9ccdbfcd397e7012b4beb127e44e1d3fde6ef45e0cb6b0826b9273ff61227",
+        "updates": [
+          29939
+        ],
+        "amp_skips": 13,
+        "peak_gib": 13.691888809204102
+      }
+    ]
+  },
+  "resume": {
+    "epoch": 1247,
+    "own_scf_only": true,
+    "optimizer_scheduler_scaler_exact": true,
+    "ranks_rng_restored": 2
+  },
+  "attempt": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793580416932044391",
+  "restored_from_epoch": 1247,
+  "historical_amp_skips": 13,
+  "new_amp_skips": 0,
+  "tmux": "scf-h8-local-direct-20261101",
+  "launch": "exec env PYTHONDONTWRITEBYTECODE=1 /data3/syq/mono-oidn-official-20260918/env/bin/python -u workflow.py >> logs/worker.log 2>&1",
+  "gpu": "0, GPU-9b007ef7-fb93-d395-3913-b87617b626b3, 96 %, 4784 MiB\n1, GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625, 96 %, 4784 MiB\n",
+  "processes": "279005, [Not Found], 4776 MiB, GPU-9b007ef7-fb93-d395-3913-b87617b626b3\n279006, [Not Found], 4776 MiB, GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625\n",
+  "h1_pause_untouched": true
+}

@@ -1,0 +1,4 @@
+{
+  "passed": false,
+  "error": "Traceback (most recent call last):\n  File \"/data2/syq/stereo-oidn-h8-prep-opt-20261102/graph_trial.py\", line 37, in <module>\n    try:main()\n        ^^^^^^\n  File \"/data3/syq/mono-oidn-official-20260918/env/lib/python3.12/site-packages/torch/utils/_contextlib.py\", line 120, in decorate_context\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/data2/syq/stereo-oidn-h8-prep-opt-20261102/graph_trial.py\", line 30, in main\n    assert all(equal.values()) and case['finite'] and delta<=max(1e-4,self_delta*4),case\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: {'exact_geometry': {'grid': True, 'valid': True, 'center_depth': True, 'visibility': True, 'input': True, 'exposure': True}, 'max_hdr_difference': 0.7834014892578125, 'eager_repeat_difference': 0.008353233337402344, 'finite': True}\n"
+}
