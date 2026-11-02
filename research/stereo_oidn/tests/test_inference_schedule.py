@@ -2,6 +2,7 @@ import os
 import pytest
 import torch
 from stereo_oidn.inference_schedule import FrameWriteback,camera_values_for_gpu
+from stereo_oidn.inference_routing import H8RoutingForward
 from test_inference_camera import fixture
 
 def test_fast_pack_rejects_current_bad_metadata():
@@ -32,3 +33,14 @@ def test_checked_copy_and_rejection(layout):
     src.fill_(float('nan'));op.submit(src,dst,info);torch.cuda.synchronize()
     with pytest.raises(RuntimeError,match='status=3'):op.finish()
     with pytest.raises(RuntimeError,match='No pending'):op.finish()
+
+@pytest.mark.skipif(os.environ.get('SCF_GEOMETRY_TEST_GPU')!='1',reason='explicit GPU test required')
+@torch.inference_mode()
+def test_canvas_constant_reuse_and_shape_invalidation():
+    from types import SimpleNamespace
+    a=H8RoutingForward(SimpleNamespace(kind='h8'),None);src=torch.empty(0,device='cuda')
+    x=a.canvas_ratio(src,(1760,1680),(1760,2704));ptr=x.data_ptr()
+    assert torch.equal(x,src.new_tensor((2704/1680,1.)))
+    assert a.canvas_ratio(src,(1760,1680),(1760,2704)).data_ptr()==ptr
+    y=a.canvas_ratio(src,(64,80),(96,128))
+    assert torch.equal(y,src.new_tensor((128/80,96/64)))

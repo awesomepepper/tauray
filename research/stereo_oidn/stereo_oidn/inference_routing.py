@@ -88,6 +88,17 @@ class H8RoutingForward:
     def __init__(self,base,routing):
         if getattr(base,'kind',None)!='h8':raise ValueError('Requires the H8 staged adapter')
         self.base=base;self.routing=routing
+        self._ratio_key=None;self._ratio_value=None
+
+    def canvas_ratio(self,source,image_size,center_size):
+        # Immutable shape metadata only. No camera/depth/visibility is cached.
+        # Avoid a blocking two-scalar H2D upload after the encoder is queued.
+        key=(source.device,source.dtype,tuple(image_size),tuple(center_size))
+        if key!=self._ratio_key:
+            if torch.cuda.is_current_stream_capturing():raise RuntimeError('Warm up the current canvas shape before capture')
+            self._ratio_value=source.new_tensor((center_size[1]/image_size[1],center_size[0]/image_size[0]))
+            self._ratio_key=key
+        return self._ratio_value
 
     def __call__(self,x,geo,events=None,*,profile=False):
         if torch.is_grad_enabled():raise RuntimeError('Inference only')
@@ -99,7 +110,7 @@ class H8RoutingForward:
             if not profile:return fn(*args)
             with torch.profiler.record_function('h8::'+name):return fn(*args)
         mark(0);front=step('encode',a.encode,x);features=front['pool3'];mark(1)
-        ratio=source.grid.new_tensor((cw/geo.image_size[1],ch/geo.image_size[0]))
+        ratio=self.canvas_ratio(source.grid,geo.image_size,geo.center_size)
         logits=step('importance',a.importance,source,features,ratio);mark(2)
         routed,support=step('splat',self.routing.splat,features.flatten(0,1),source.grid.flatten(0,1),source.valid.flatten(0,1),logits,(ch//8,cw//8))
         routed=routed.reshape(b,2,64,ch//8,cw//8);support=support.reshape(b,2,1,ch//8,cw//8);mark(3)
