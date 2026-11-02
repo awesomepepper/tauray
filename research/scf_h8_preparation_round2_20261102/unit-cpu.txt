@@ -1,0 +1,36 @@
+.F.........                                                              [100%]
+=================================== FAILURES ===================================
+_____________________ test_cpu_camera_midpoint_error_bound _____________________
+
+    @torch.inference_mode()
+    def test_cpu_camera_midpoint_error_bound():
+        from stereo_oidn.inference_schedule import CameraUpdater
+        from stereo_oidn.inference_camera_cache import CPUCameraUpdater
+        p,c=fixture();q=copy.copy(p)
+        for s in (p,q):s.raw_xy=torch.empty(0,device='cuda');s.camera_updates=0
+        old=CameraUpdater(torch.device('cuda',0),compiled=True,fast_pack=True);new=CPUCameraUpdater(torch.device('cuda',0))
+        rng=np.random.default_rng(98)
+        for i in range(64):
+            z=copy.deepcopy(c)
+            for eye in z:
+                a,b=rng.normal(0,.2,2);ca,sa=np.cos(a),np.sin(a);cb,sb=np.cos(b),np.sin(b)
+                pose=np.asarray(z[eye]['inverse_view']).reshape(4,4).T.copy()
+                pose[:3,:3]=np.array([[ca,0,sa],[0,1,0],[-sa,0,ca]])@np.array([[1,0,0],[0,cb,-sb],[0,sb,cb]])
+                pose[:3,3]+=rng.normal(0,.3,3)
+                z[eye]['inverse_view']=pose.T.reshape(-1).tolist();z[eye]['view']=np.linalg.inv(pose).T.reshape(-1).tolist()
+            old(p,z);new(q,z)
+            for field in ('ip','iv','cp','ip64','iv64','pv64'):assert torch.equal(getattr(p,field),getattr(q,field))
+>           assert float((p.cv-q.cv).abs().max())<1e-6
+E           AssertionError: assert 1.1324882507324219e-06 < 1e-06
+E            +  where 1.1324882507324219e-06 = float(tensor(1.1325e-06, device='cuda:0'))
+E            +    where tensor(1.1325e-06, device='cuda:0') = <built-in method max of Tensor object at 0x7f86c97623a0>()
+E            +      where <built-in method max of Tensor object at 0x7f86c97623a0> = tensor([[[9.5367e-07, 9.8720e-08, 1.9372e-07, 5.2154e-08],\n         [2.7940e-09, 5.9605e-08, 2.0862e-07, 2.9802e-08],\n...-07, 2.9802e-08, 1.1325e-06, 1.5646e-07],\n         [0.0000e+00, 0.0000e+00, 0.0000e+00, 0.0000e+00]]], device='cuda:0').max
+E            +        where tensor([[[9.5367e-07, 9.8720e-08, 1.9372e-07, 5.2154e-08],\n         [2.7940e-09, 5.9605e-08, 2.0862e-07, 2.9802e-08],\n...-07, 2.9802e-08, 1.1325e-06, 1.5646e-07],\n         [0.0000e+00, 0.0000e+00, 0.0000e+00, 0.0000e+00]]], device='cuda:0') = <built-in method abs of Tensor object at 0x7f86d1344eb0>()
+E            +          where <built-in method abs of Tensor object at 0x7f86d1344eb0> = (tensor([[[ 0.9879,  0.0167,  0.1540, -0.0699],\n         [ 0.0151,  0.9791, -0.2030,  0.2408],\n         [-0.1541,  0.2029,  0.9670, -0.0900],\n         [ 0.0000,  0.0000,  0.0000,  1.0000]]], device='cuda:0') - tensor([[[ 0.9879,  0.0167,  0.1540, -0.0699],\n         [ 0.0151,  0.9791, -0.2030,  0.2408],\n         [-0.1541,  0.2029,  0.9670, -0.0900],\n         [ 0.0000,  0.0000,  0.0000,  1.0000]]], device='cuda:0')).abs
+E            +            where tensor([[[ 0.9879,  0.0167,  0.1540, -0.0699],\n         [ 0.0151,  0.9791, -0.2030,  0.2408],\n         [-0.1541,  0.2029,  0.9670, -0.0900],\n         [ 0.0000,  0.0000,  0.0000,  1.0000]]], device='cuda:0') = namespace(h=64, w=80, padding=16, raw_xy=tensor([], device='cuda:0'), camera_updates=10, ip=tensor([[[[ 8.3333e-01,  0...  0.4027]]], device='cuda:0',\n       dtype=torch.float64), camera_info=tensor([0], device='cuda:0', dtype=torch.int32)).cv
+E            +            and   tensor([[[ 0.9879,  0.0167,  0.1540, -0.0699],\n         [ 0.0151,  0.9791, -0.2030,  0.2408],\n         [-0.1541,  0.2029,  0.9670, -0.0900],\n         [ 0.0000,  0.0000,  0.0000,  1.0000]]], device='cuda:0') = namespace(h=64, w=80, padding=16, raw_xy=tensor([], device='cuda:0'), camera_updates=10, ip=tensor([[[[ 8.3333e-01,  0...  0.4027]]], device='cuda:0',\n       dtype=torch.float64), camera_info=tensor([0], device='cuda:0', dtype=torch.int32)).cv
+
+research/stereo_oidn/tests/test_inference_preparation.py:58: AssertionError
+=========================== short test summary info ============================
+FAILED research/stereo_oidn/tests/test_inference_preparation.py::test_cpu_camera_midpoint_error_bound
+1 failed, 10 passed in 6.83s

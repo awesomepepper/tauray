@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "unusual_inverse": false,
+      "invalid_inputs": false,
+      "max_difference": 0.0,
+      "support_mismatch": 0
+    },
+    {
+      "unusual_inverse": false,
+      "invalid_inputs": true,
+      "max_difference": 0.0,
+      "support_mismatch": 0
+    },
+    {
+      "unusual_inverse": true,
+      "invalid_inputs": false,
+      "max_difference": 0.0,
+      "support_mismatch": 0
+    },
+    {
+      "unusual_inverse": true,
+      "invalid_inputs": true,
+      "max_difference": 0.0,
+      "support_mismatch": 0
+    }
+  ]
+}
