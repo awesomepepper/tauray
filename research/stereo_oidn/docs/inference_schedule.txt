@@ -1,0 +1,22 @@
+Opt-in H8 scheduling experiments, 2026-11-02
+==========================================
+
+CameraUpdater validates every frame's current metadata; it does not reuse a
+stale pose, depth, surface visibility, exposure, projection map or network output.
+Pinned host storage reuse is guarded by an upload-completion event. GPU work is
+bound to one stream. The GPU midpoint retains SVD/determinant/inverse arithmetic;
+inv_ex avoids an immediate host error check, but its status MUST be checked at
+the existing frame-completion fence. Fast CPU packing omits only the CPU pose
+and inverse that the GPU would immediately overwrite, not camera validation.
+
+FrameWriteback fuses output copying and finite-value detection. submit() queues
+the copy and a small pinned-host status transfer. finish() must run AFTER the
+existing frame-completion synchronization and BEFORE renderer acknowledgement.
+It rejects nonfinite outputs or nonzero camera inverse status. Invalid data may
+already be in the shared destination, so the renderer must not consume it until
+the acknowledgement succeeds. One outstanding frame, one stream. Never remove
+the error check to make a benchmark look faster.
+
+Build: python tools/build_scf_writeback.py --output FRESH_PATH/libwriteback.so
+No fastMath or precision reduction. No training-path changes. Candidate APIs
+are not enabled by default; live-loop acceptance is recorded separately.
