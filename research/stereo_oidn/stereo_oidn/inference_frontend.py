@@ -37,6 +37,15 @@ class Front:
         rc=self.lib.pack(color.data_ptr(),albedo.data_ptr(),normal.data_ptr(),exposure.data_ptr(),out.data_ptr(),h,w,st,self.scale,self.pc,torch.cuda.current_stream().cuda_stream)
         if rc:raise RuntimeError(rc)
         return out.unsqueeze(0)
+class RawFront(Front):
+    """Opt-in cleaning fused into exposure and pack; accepts raw HDR color."""
+    def __init__(self,scale,padded=False,library=None):
+        super().__init__(scale,padded,library)
+        self.lib.exposure_raw.argtypes=self.lib.exposure.argtypes
+        self.lib.pack_raw.argtypes=self.lib.pack.argtypes
+        self.lib.exposure=self.lib.exposure_raw
+        self.lib.pack=self.lib.pack_raw
+
 class Encoder:
     def __init__(self,base,padded=False,fused_pool=True):
         self.base=base;self.fused_pool=fused_pool;self.padded=padded

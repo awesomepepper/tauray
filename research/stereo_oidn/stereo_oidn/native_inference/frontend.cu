@@ -3,11 +3,15 @@
 #include <cmath>
 struct Strides {long long n,c,h,w;};
 __device__ float rd(const float* x,Strides s,int e,int c,int y,int w){return x[e*s.n+c*s.c+y*s.h+w*s.w];}
+__device__ float clean_color(float x){return !isfinite(x)||x<=0.f?0.f:x;}
 // Input color has already passed the unchanged clean-color policy.
+template<bool raw=false>
 __global__ void bins_kernel(const float* x,Strides s,float* bins,int h,int w){
   int bin=blockIdx.x,eye=blockIdx.y,t=threadIdx.x,bw=w/16;
   int y=(bin/bw)*16+t/16,px=(bin%bw)*16+t%16;
-  float l=__fadd_rn(__fadd_rn(__fmul_rn(rd(x,s,eye,0,y,px),.212671f),__fmul_rn(rd(x,s,eye,1,y,px),.715160f)),__fmul_rn(rd(x,s,eye,2,y,px),.072169f));
+  float r=rd(x,s,eye,0,y,px),g=rd(x,s,eye,1,y,px),b=rd(x,s,eye,2,y,px);
+  if(raw){r=clean_color(r);g=clean_color(g);b=clean_color(b);}
+  float l=__fadd_rn(__fadd_rn(__fmul_rn(r,.212671f),__fmul_rn(g,.715160f)),__fmul_rn(b,.072169f));
   __shared__ float sum[256];sum[t]=l;__syncthreads();
   for(int d=128;d;d/=2){if(t<d)sum[t]+=sum[t+d];__syncthreads();}
   if(t==0)bins[eye*(h/16)*bw+bin]=sum[0]/256.f;
@@ -22,7 +26,7 @@ __global__ void reduce_kernel(const float* bins,float* eyes,int n){
 __global__ void shared_kernel(const float* eyes,float* out){*out=expf((logf(eyes[0])+logf(eyes[1]))*.5f);}
 extern "C" int exposure(void* x,void* bins,void* eyes,void* out,int h,int w,const long long* st,void* stream){
   auto s=(cudaStream_t)stream;int n=(h/16)*(w/16);Strides strides{st[0],st[1],st[2],st[3]};
-  bins_kernel<<<dim3(n,2),256,0,s>>>((float*)x,strides,(float*)bins,h,w);
+  bins_kernel<false><<<dim3(n,2),256,0,s>>>((float*)x,strides,(float*)bins,h,w);
   reduce_kernel<<<2,256,0,s>>>((float*)bins,(float*)eyes,n);shared_kernel<<<1,1,0,s>>>((float*)eyes,(float*)out);
   return cudaGetLastError();
 }
@@ -36,12 +40,13 @@ __device__ float pu(float v,float scale){
 }
 // Pixel-oriented reads, subgroup transpose to packed NHWC16. Nine meaningful
 // channels plus exact zero padding, accepted by zero-padded first-layer weights.
+template<bool raw=false>
 __global__ void pack_kernel(const float* color,const float* alb,const float* norm,const float* ex,half* out,int h,int w,Strides cs,Strides as,Strides ns,float scale,int pc){
   int pix=blockIdx.x*blockDim.x+threadIdx.x,total=2*h*w;
   int eye=pix/(h*w),p=pix%(h*w),y=p/w,x=p%w;
   float v[16]={};
   if(pix<total){
-    for(int c=0;c<3;++c){v[c]=pu(__fmul_rn(rd(color,cs,eye,c,y,x),*ex),scale);
+    for(int c=0;c<3;++c){float col=rd(color,cs,eye,c,y,x);if(raw)col=clean_color(col);v[c]=pu(__fmul_rn(col,*ex),scale);
       v[c+3]=fminf(fmaxf(clean(rd(alb,as,eye,c,y,x)),0.f),1.f);
       v[c+6]=__fadd_rn(__fmul_rn(fminf(fmaxf(clean(rd(norm,ns,eye,c,y,x)),-1.f),1.f),.5f),.5f);}
   }
@@ -56,7 +61,20 @@ __global__ void pack_kernel(const float* color,const float* alb,const float* nor
 }
 extern "C" int pack(void* c,void* a,void* n,void* e,void* out,int h,int w,const long long* st,float scale,int pc,void* stream){
   Strides cs{st[0],st[1],st[2],st[3]},as{st[4],st[5],st[6],st[7]},ns{st[8],st[9],st[10],st[11]};
-  pack_kernel<<<(2*h*w+255)/256,256,0,(cudaStream_t)stream>>>((float*)c,(float*)a,(float*)n,(float*)e,(half*)out,h,w,cs,as,ns,scale,pc);
+  pack_kernel<false><<<(2*h*w+255)/256,256,0,(cudaStream_t)stream>>>((float*)c,(float*)a,(float*)n,(float*)e,(half*)out,h,w,cs,as,ns,scale,pc);
   return cudaGetLastError();
 }
 
+// Opt-in raw-input entry points: identical cleaning at both consumers, no
+// separate full-frame clean-color allocation or pass. No fastMath.
+extern "C" int exposure_raw(void* x,void* bins,void* eyes,void* out,int h,int w,const long long* st,void* stream){
+  auto s=(cudaStream_t)stream;int n=(h/16)*(w/16);Strides strides{st[0],st[1],st[2],st[3]};
+  bins_kernel<true><<<dim3(n,2),256,0,s>>>((float*)x,strides,(float*)bins,h,w);
+  reduce_kernel<<<2,256,0,s>>>((float*)bins,(float*)eyes,n);shared_kernel<<<1,1,0,s>>>((float*)eyes,(float*)out);
+  return cudaGetLastError();
+}
+extern "C" int pack_raw(void* c,void* a,void* n,void* e,void* out,int h,int w,const long long* st,float scale,int pc,void* stream){
+  Strides cs{st[0],st[1],st[2],st[3]},as{st[4],st[5],st[6],st[7]},ns{st[8],st[9],st[10],st[11]};
+  pack_kernel<true><<<(2*h*w+255)/256,256,0,(cudaStream_t)stream>>>((float*)c,(float*)a,(float*)n,(float*)e,(half*)out,h,w,cs,as,ns,scale,pc);
+  return cudaGetLastError();
+}
