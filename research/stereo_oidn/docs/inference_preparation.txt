@@ -46,3 +46,13 @@ Regression tests include nonstandard inverse projection and NaN guard storage.
 
 Results, failed candidates, build hashes, real renderer commands and exact
 training restoration evidence: research/scf_h8_preparation_round2_20261102.
+
+Round-2 selection: cpufresh (CPU midpoint recomputed each frame, raw frontend,
+original camera->geometry->input ordering). Keep fixed_views=False and
+fast_pack=False for the measured selected path. Static metadata reuse is a
+separate option, reported separately, not a proxy for moving-headset latency.
+The fixed-view/single-parse alternatives are numerically identical to the CPU
+reference but did not establish additional full-frame benefit in screening.
+The frontend-first ordering was mixed across repeated scenes; do not choose
+different orders per scene just to improve a report. Visibility launch sizes64
+and256 lost to128 in the isolated real-AOV diagnostic; default128 is retained.
