@@ -38,14 +38,15 @@ def test_exact_camera_cache_dynamic_and_invalid_inputs():
     opt(q,c);assert opt.misses==65
 
 @pytest.mark.parametrize('fixed_views',[False,True])
+@pytest.mark.parametrize('fast_pack',[False,True])
 @torch.inference_mode()
-def test_cpu_camera_implements_numpy_reference(fixed_views):
+def test_cpu_camera_implements_numpy_reference(fixed_views,fast_pack):
     from stereo_oidn.inference_schedule import CameraUpdater
     from stereo_oidn.inference_camera_cache import CPUCameraUpdater
     from stereo_oidn.inference_geometry import _camera_values
     p,c=fixture();q=copy.copy(p)
     for s in (p,q):s.raw_xy=torch.empty(0,device='cuda');s.camera_updates=0
-    old=CameraUpdater(torch.device('cuda',0),compiled=True,fast_pack=True);new=CPUCameraUpdater(torch.device('cuda',0),fixed_views=fixed_views)
+    old=CameraUpdater(torch.device('cuda',0),compiled=True,fast_pack=True);new=CPUCameraUpdater(torch.device('cuda',0),fixed_views=fixed_views,fast_pack=fast_pack)
     rng=np.random.default_rng(98);differences=[]
     for i in range(64):
         z=copy.deepcopy(c)

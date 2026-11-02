@@ -2,6 +2,9 @@
 // Independent fused implementation of sparse_confidence. No fastMath.
 #include <cuda_runtime.h>
 #include <cmath>
+#ifndef SCF_VIS_THREADS
+#define SCF_VIS_THREADS 128
+#endif
 struct V4 { double x[4]; };
 struct W {float x,y,z,fp;bool valid;};
 struct S {long long n,c,h,w;};
@@ -85,6 +88,6 @@ __global__ void confidence(const float* depth,const float* normal,const float* m
 extern "C" int scf_confidence_h8(void* depth,void* normal,void* material,void* key,void* ip,void* iv,void* pv,void* out,int h,int w,const long long* strides,void* stream){
  S ds{strides[0],strides[1],strides[2],strides[3]},ns{strides[4],strides[5],strides[6],strides[7]},ms{strides[8],strides[9],strides[10],strides[11]},ks{strides[12],strides[13],strides[14],strides[15]};
  int size=2*(h/8)*(w/8);
- confidence<<<(size+127)/128,128,0,(cudaStream_t)stream>>>((float*)depth,(float*)normal,(float*)material,(int*)key,(double*)ip,(double*)iv,(double*)pv,(float*)out,h,w,ds,ns,ms,ks);
+ confidence<<<(size+SCF_VIS_THREADS-1)/SCF_VIS_THREADS,SCF_VIS_THREADS,0,(cudaStream_t)stream>>>((float*)depth,(float*)normal,(float*)material,(int*)key,(double*)ip,(double*)iv,(double*)pv,(float*)out,h,w,ds,ns,ms,ks);
  return cudaGetLastError();
 }
