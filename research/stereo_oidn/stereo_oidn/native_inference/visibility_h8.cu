@@ -48,7 +48,7 @@ __global__ void confidence(const float* depth,const float* normal,const float* m
  __shared__ double footprint[2];
  if(threadIdx.x<2){int eye=threadIdx.x;const double* a=ip+eye*16;const double* b=iv+eye*16;
    double sx=0,sy=0;
-   for(int k=0;k<3;++k){double dx=((b[k*4]*a[0]+b[k*4+1]*a[4])+b[k*8+4]*a[8])*(2./w);double dy=((b[k*4]*a[1]+b[k*4+1]*a[5])+b[k*8+4]*a[9])*(-2./h);sx+=dx*dx;sy+=dy*dy;}
+   for(int k=0;k<3;++k){double dx=((b[k*4]*a[0]+b[k*4+1]*a[4])+b[k*4+2]*a[8])*(2./w);double dy=((b[k*4]*a[1]+b[k*4+1]*a[5])+b[k*4+2]*a[9])*(-2./h);sx+=dx*dx;sy+=dy*dy;}
    footprint[eye]=(a[12]==0&&a[13]==0&&b[12]==0&&b[13]==0&&b[14]==0&&b[15]==1)?fmax(sqrt(sx),sqrt(sy)):NAN;
  }
  __syncthreads();
