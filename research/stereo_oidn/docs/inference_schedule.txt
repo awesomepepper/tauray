@@ -20,3 +20,22 @@ the error check to make a benchmark look faster.
 Build: python tools/build_scf_writeback.py --output FRESH_PATH/libwriteback.so
 No fastMath or precision reduction. No training-path changes. Candidate APIs
 are not enabled by default; live-loop acceptance is recorded separately.
+
+Accepted renderer-loop ordering (single outstanding frame):
+  read current AOV/camera -> prepare -> forward -> inverse -> submit writeback
+  -> record/synchronize frame event -> finish/check status -> acknowledge
+  -> collect event times, format and flush telemetry -> read next request.
+Acknowledgement must not move ahead of GPU completion or error validation.
+The next renderer frame may overwrite the shared buffer after acknowledgement;
+therefore no image/geometry consumer may read that buffer in the telemetry tail.
+CUDA-event queries and logging use completed-frame event/scalar data only.
+
+H8RoutingForward also caches the immutable canvas-ratio tensor per shape/device/
+dtype, avoiding a two-scalar host upload halfway through every forward. Camera,
+depth, masks and other frame-dependent inputs are never cached. Warm the current
+shape before graph capture; this does not authorize the rejected whole-pipeline
+CUDA Graph experiment.
+
+Reproducible opt-in integration, build/source hashes, per-scene quality and real
+frame measurements are in research/scf_h8_preparation_optimization_20261102.
+Existing renderer launchers are not silently redirected to the new worker.

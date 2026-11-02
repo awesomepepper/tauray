@@ -5,10 +5,16 @@ from stereo_oidn.inference_schedule import FrameWriteback,camera_values_for_gpu
 from stereo_oidn.inference_routing import H8RoutingForward
 from test_inference_camera import fixture
 
-def test_fast_pack_rejects_current_bad_metadata():
+@pytest.mark.parametrize('kind',['nan','inverse','scale','reflection','ambiguous','size'])
+def test_fast_pack_rejects_current_bad_metadata(kind):
     p,c=fixture();f,d=camera_values_for_gpu(p,c)
     assert f.shape==d.shape==(96,)
-    c['left']['view'][0]=float('nan')
+    if kind=='nan':c['left']['view'][0]=float('nan')
+    elif kind=='inverse':c['left']['projection'][0]*=2
+    elif kind=='scale':c['left']['inverse_view'][0]*=2
+    elif kind=='reflection':c['left']['inverse_view'][0]*=-1
+    elif kind=='ambiguous':c['left']['inverse_view'][0]*=-1;c['left']['inverse_view'][5]*=-1
+    elif kind=='size':p.w=0
     with pytest.raises(ValueError):camera_values_for_gpu(p,c)
 
 @pytest.mark.skipif(os.environ.get('SCF_GEOMETRY_TEST_GPU')!='1',reason='explicit GPU test required')
