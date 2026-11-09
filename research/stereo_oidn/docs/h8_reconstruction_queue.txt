@@ -1,0 +1,71 @@
+H8 LocalSkip-Direct reconstruction-head queue (2026-11-06 Asia/Shanghai)
+
+Approved sequence, one model using BOTH GPUs at a time:
+1. Continue GS32 (100->32->12) to epoch 2000, preserving full training state.
+2. Hybrid16: H2 feature computation and narrow full-resolution refinement.
+3. Full32: full-resolution 73->32->32->3.
+4. Guided wide64: H2 100->64->12, PixelShuffle2 RGB output.
+5. Guided deep64-32: H2 100->64->32->12, PixelShuffle2 RGB output.
+No H16 formal training is queued.
+
+All models retain H8->H8 WideCanvas, LocalSkip-Direct, the native decoder
+through H2, reuse-on data, full-frame training, shared-eye exposure,
+official l1_msssim loss, 2000 epochs, global batch 8 stereo pairs,
+2-rank DDP, microbatch 1 pair/rank, accumulation 4, all parameters trainable.
+
+Hybrid16 implementation:
+  H2x64 feature + PixelUnshuffle2(native9) -> H2x100
+  3x3 conv 100->64, ReLU, PixelShuffle2 -> full-resolution x16 FEATURES
+  concatenate native9 -> full-resolution x25
+  3x3 conv 25->16, ReLU; 3x3 conv 16->3, signed PU RGB
+The final shuffle is of FEATURES, not RGB. Full-resolution refinement
+sees raw per-eye inputs as well as learned upsampled features.
+
+Full32 implementation:
+  nearest upsample H2x64 + native9 -> full-resolution x73
+  3x3 conv 73->32, ReLU; 3x3 conv 32->32, ReLU
+  3x3 conv 32->3, signed PU RGB
+
+New heads: stereo_oidn.scf_reconstruction_heads
+  H8LocalReconstructionOIDN(variant='hybrid16' or 'full32')
+  from_local_checkpoint_network(source, variant=..., seed=20261105)
+  Each inherits exactly the same 38 non-tail tensors from the trained
+  native-tail H8 LocalSkip-Direct epoch-2000 checkpoint. New head weights
+  are independently initialized; optimizer states are fresh. Hybrid16's
+  100->64 shuffle-producing convolution now uses ICNR (Kaiming normal
+  fan-in/ReLU base filters repeated in 4*c+phase order, zero bias). These
+  phase filters remain independently trainable. Other heads and the
+  hybrid16 refinement/project layers retain their original initialization.
+  This initialization-only change does not increase inference computation.
+  Models are
+  NOT initialized from the preceding ablation's trained checkpoint.
+
+Checks:
+  tests/test_reconstruction_heads.py (unittest): forward/backward and
+  optimizer update, signed outputs, malformed input rejection, strict
+  parent copy, deterministic initialization, full-network gradients and
+  left/right swap equivariance.
+  Frozen server runtime additionally verifies the actual epoch-2000
+  parent checksum and model hash. Before EACH new formal run, the queue
+  requires real full-frame two-GPU smoke epoch1 and exact resume to epoch2,
+  matching rank weights, finite losses, real optimizer updates and a
+  single rank0 checkpoint writer. Failures stop, not skip, the queue.
+
+Server controller and plan:
+  /data3/syq/stereo-oidn-h8-reconstruction-20261106/supervisor.py
+  /data3/syq/stereo-oidn-h8-reconstruction-20261106/plan.json
+  tmux: scf-h8-reconstruction-20261106
+  Python: /data3/syq/mono-oidn-official-20260918/env/bin/python
+  Logs: controller root/supervisor.log and per-variant/results-<variant>.log
+  New results: controller root/{hybrid16,full32}/results/<config name>
+
+The running GS32 and queued wide/deep runtimes are immutable snapshots.
+The revised controller uses their train() functions without launching
+their superseded main() loops. A safe epoch-boundary handoff backs up
+GS32 latest.training.pth and resumes optimizer/scheduler/scaler/rank RNG.
+Configuration, output and checkpoint paths of GS32/wide64/deep64-32 remain
+unchanged. The new models have separate configurations and output roots.
+
+GS32-specific optimized inference kernels do NOT support these new heads.
+Do not quote GS32 performance or inherited-parent quality as new-model
+measurements; trained quality and optimized inference require evaluation.

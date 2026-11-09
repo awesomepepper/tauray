@@ -1,0 +1,62 @@
+SCF H2 -> H2 WideCanvas inference adapter
+=======================================
+
+Module: stereo_oidn.inference_h2.H2Inference
+Opt-in inference only; the training forward, checkpoint format and model
+parameters are not modified. Requires eval FP16 weights, CUDA SM86 and the
+explicit native, frontend and routing library paths used by H8/H16 inference.
+
+Preserved architecture
+----------------------
+Per-eye pool1: 32 channels, H/2.
+Importance, depth-constrained forward splat and symmetric central fusion:
+the same trained H2 modules and masks. No extra LocalSkip branch.
+Central encoder/trunk: H/2 -> H/16 -> H/2; central pool1 is its H/2 skip.
+Gather: 64 channels at H/2, then the per-eye full-resolution decoder.
+Never substitute an interpolated H4/H8 grid for freshly sampled H2 geometry.
+
+Reused optimizations
+-------------------
+Fused raw exposure/PU/input packing with 9 useful channels padded to16;
+channels-last fused encoder convolution/bias/ReLU and pool;
+compiled importance and symmetric fusion; native FP32-accumulating splat;
+native gather/support gate; fused central convolutions and upsample/concat;
+native CUTLASS H/2 decoder and aligned full-resolution decoder;
+native output inverse transform and checked writeback in the live worker.
+Only shape ratios are cached. Camera, depth, visibility and central geometry
+are updated each frame. No fastMath or reduction of visibility FP64 precision.
+
+Call under torch.inference_mode() and CUDA FP16 autocast. Input is
+[B,2,16,H,W] with zero-filled padding; output is [B,2,3,H,W]. Geometry contains
+levels[2], the image size and the actual center size. Both image and center
+dimensions must be divisible by16. Optional timing events match NAMES+1.
+
+Build scale-specific geometry with:
+  python tools/build_scf_geometry.py --output-dir <data-disk-build> --scales 2
+Reuse the existing explicitly validated native/frontend/routing libraries.
+
+Validation and live benchmark
+-----------------------------
+test_inference_h2.py covers ordinary and wide canvases, invalid/out-of-bounds
+routing, central-skip semantics and output equivalence; routing tests include
+32-channel splat and64-channel gather. GPU tests require explicit library env
+variables; skipped tests are not acceptance.
+
+2026-11-05 experiment directory:
+  /data3/syq/stereo-oidn-h2-inference-opt-20261105
+It contains a seven-scene, matched-six-model live renderer benchmark, a quality
+gate against each model's frozen original implementation, and paired H2
+original/optimized forward timing. Check status.json and audit.json: do not
+interpret partial case data as a completed comparison. TABLES.txt is emitted
+only after all42 cases pass and the interrupted training is verified resumed.
+
+Interpretation
+--------------
+RT execution includes its internal automatic exposure and input/output
+transforms. SCF forward excludes those transforms. Internal detailed timings
+use separate CUPTI samples for every model, while headline full-frame latency
+uses unprofiled renderer frames. Do not sum CUPTI activity durations and claim
+they are the unprofiled wall-clock latency.
+H2 center_trunk includes its deeper encoder and all central decoding down to
+H/2. It is not the same scope as the H16/RT bottleneck-only trunk. The H/2
+decoder exists in H2 but is central, not a separate post-gather per-eye stage.

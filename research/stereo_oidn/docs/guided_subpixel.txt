@@ -1,0 +1,84 @@
+H8/H16 LocalSkip-Direct GuidedSubpixel
+===================================
+
+These are NEW ARCHITECTURES, not numerically equivalent replacements for a
+trained LocalSkip-Direct model. The output head must be trained before judging
+denoising quality. The2026-11-05 measurements use inherited trained reuse-on
+weights through H2 and a deterministic random new head, for performance only.
+
+Constructors (stereo_oidn.scf_guided_subpixel):
+  H8LocalGuidedSubpixelOIDN
+  H16LocalGuidedSubpixelOIDN
+  from_local_checkpoint_network(loaded_local_direct_network, seed=20261105)
+
+IDs:
+  centered-trunk-h8-h8-scf-local-direct-guided-subpixel-splat
+  centered-trunk-h16-h16-scf-local-direct-guided-subpixel-splat
+
+The copy helper validates all checkpoint keys/shapes, copies all compatible
+tensors, and explicitly replaces only mono.dec_conv1a/dec_conv1b/dec_conv0
+(six weight/bias tensors) with guided_head.conv/project (four tensors).
+It does not import optimizer state or pretend that the new head is trained.
+Old models/checkpoints are unchanged. Constructors are independent of the
+legacy ABC CLI; use these constructors/copy helper explicitly.
+
+Head per native eye:
+  H2x64 + PixelUnshuffle2(native Hx9) -> H2x100
+  Conv3x3 100->32 + ReLU
+  Conv1x1 32->12 (signed)
+  PixelShuffle2 -> Hx3 in normalized OIDN PU domain
+All stereo routing, central canvas, source importance, LocalSkip-Direct and
+native decoding through H2 remain unchanged. Both eyes share head weights.
+The high-resolution raw guide is already preprocessed noisy PU RGB/albedo/
+normal, not display sRGB, and not padded16 channels in the training model.
+Unshuffle ordering is channel*4 + dy*2 + dx; no averaging is performed.
+
+Training implementation supports autograd and activation checkpointing in
+the existing trunk/tail. Default new head initialization is PyTorch Conv2d
+initialization; a fixed seed makes performance prototypes reproducible.
+Official32-tensor initialization validators for the OLD architecture do not
+apply unchanged to this architecture with its replaced tail.
+
+Inference adapter (stereo_oidn.inference_guided_subpixel):
+  H8LocalGuidedInference / H16LocalGuidedInference
+  Same explicit native/frontend/routing library arguments as H8/H16 inference.
+  head_options selects only implementation, never weights or architecture.
+  Input: zero-padded [B,2,16,H,W], inference_mode + FP16 CUDA autocast, SM86.
+  Raw guide accesses only the first9 channels; padding channels are ignored.
+
+Measured optimized implementation:
+  Fused unshuffle/concat/zero padding into channels-last H2x104.
+  Original100 input-channel weights plus4 zero-weight channels.
+  CUTLASS FP16-input/FP32-accumulation3x3+bias+ReLU, tile0.
+  Triton tensor-core1x1+bias+PixelShuffle directly writes contiguous Hx3.
+  No intermediate H2x12 image or full-resolution wide feature map.
+  Projection tile64, linear pack. Alternative tiled packs were slower.
+CuDNN100/104/128, CUTLASS104/112/128 and3 convolution tile choices,
+separate/fused projection, projection32/64/128, tiled pack and torch.compile
+were compared. Selected options are stored, not autotuned during live frames.
+
+Validation:
+  test_guided_subpixel.py: phase ordering, exact source-weight preservation,
+  independent eyes, both scale networks, gradients/updates, strict reload.
+  test_inference_guided_subpixel.py: both models, empty/wide routing,
+  signed local features, NCHW/NHWC/strided guides and fused-head equivalence.
+Numerical equivalence is against the SAME NEW architecture in eager PyTorch,
+not against the old trained model's image. Do not interpret that as a denoising
+quality result. No training or new reference generation is part of this run.
+
+Experiment and reproducibility records:
+  /data3/syq/stereo-oidn-guided-subpixel-20261105
+  head-options.json, micro.json, refine.json, cpu-tests.log, gpu-tests.log
+  live/*/metadata.json: parent checkpoint/hash, untrained-head seed/state hash
+  live/*/quality.json: numerical equivalence and explicit head_trained=false
+  live/*/exclusivity.json: second-GPU monitor; contaminated cases are rejected
+  TABLES.txt: generated after all35 cases and verified training resume
+
+Performance caveats:
+  Fresh single-GPU tests use identical seven scenes, p00, rendering flags,
+  cameras, random seeds, resolution and writeback policy. Native RT Balanced
+  still includes its internal exposure/input/output transforms in RT execute.
+  Detailed timings use separate CUPTI samples; headline frame timing is
+  unprofiled. Guided head sub-stages are included in decode_h1 total.
+  Retrain and remeasure before a final quality/performance claim, especially
+  for data-dependent inverse PU processing and output-image distribution.

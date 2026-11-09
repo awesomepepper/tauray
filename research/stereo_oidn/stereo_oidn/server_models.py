@@ -7,12 +7,13 @@ from pathlib import Path
 import torch
 from torch import nn
 from .models import OIDNBalancedUNet, PreActivationH4H2CenteredTrunkStereoOIDN, CompactH4H2CenteredTrunkStereoOIDN
-from .pa_variants import PAAblation
 from .scf_model import StereoCenterFusionOIDN
 from .scf_h4_model import H4ReturnStereoCenterFusionOIDN
+from .scf_h4_localskip_model import H4LocalSkipDirectOIDN, H4LocalSkipResidualOIDN
 from .scf_h2_model import H2StereoCenterFusionOIDN
-from .warp_concat import WarpConcatOIDN
-from .direct_concat import DirectConcat6OIDN
+from .scf_h1_model import H1StereoCenterFusionOIDN
+from .scf_h8_model import H8StereoCenterFusionOIDN
+from .scf_2slot_model import TwoSlotStereoCenterFusionOIDN, build_official_two_slot
 from .oidn_weights import apply_official_mono_weights
 from .geometry import GeometryBundle, materialize_geometry_pyramid
 
@@ -25,7 +26,12 @@ MODEL_IDS = {
     'pa-vw': 'centered-trunk-h4-h2-pa-vw-splat',
     'scf': 'centered-trunk-h4-h2-scf-splat',
     'scf-h4': 'centered-trunk-h4-h4-scf-splat',
+    'scf-h4-local-direct': 'centered-trunk-h4-h4-scf-local-direct-splat',
+    'scf-h4-local-residual': 'centered-trunk-h4-h4-scf-local-residual-splat',
     'scf-h2': 'centered-trunk-h2-h2-scf-splat',
+    'scf-h1': 'centered-trunk-h1-h1-scf-splat',
+    'scf-h8': 'centered-trunk-h8-h8-scf-splat',
+    'scf-2slot': 'centered-trunk-h4-h4-scf-2slot-wide-splat',
     'wc': 'warp-concat-oidn',
     'dc6': 'direct-concat-6ch-oidn',
 }
@@ -50,9 +56,11 @@ class ServerPair(nn.Module):
             if not isinstance(geometry, GeometryBundle):
                 raise TypeError('PA/C require their own GeometryBundle, not SCF or WC geometry')
             geometry = materialize_geometry_pyramid(geometry, scales=(1,2,4,8,16))
-        if self.kind in ('scf', 'scf-h4', 'scf-h2') and isinstance(geometry, dict):
+        if self.kind in ('scf', 'scf-h4', 'scf-h2', 'scf-h1', 'scf-h8', 'scf-2slot', 'scf-h4-local-direct', 'scf-h4-local-residual') and isinstance(geometry, dict):
             from .scf_geometry import SCFGeometry, SCFLevel
-            scales = (2,) if self.kind == 'scf-h2' else ((4,) if self.kind == 'scf-h4' else (2,4))
+            scales = (1,) if self.kind == 'scf-h1' else (2,) if self.kind == 'scf-h2' else ((4,) if self.kind in ('scf-h4', 'scf-2slot') else (2,4))
+            if self.kind == 'scf-h8': scales = (8,)
+            if self.kind in ('scf-h4-local-direct', 'scf-h4-local-residual'): scales = (4,)
             levels = {s: SCFLevel(*(geometry[f'{s}_{k}'] for k in
                       ('grid', 'valid', 'center_depth', 'visibility'))) for s in scales}
             geometry = SCFGeometry(levels, tuple(value.shape[-2:]))
@@ -72,7 +80,14 @@ def build_server_model(kind, *, weights=None, random_init=False, seed=20260919):
         raise ValueError('Choose official weights or explicit random_init, not both')
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(seed)
-        if kind in ('mono-ft','wc','dc6'):
+        if kind == 'scf-2slot':
+            if random_init:
+                network, info = TwoSlotStereoCenterFusionOIDN(), {'random_init': True}
+            else:
+                network, info = build_official_two_slot(weights)
+        elif kind in ('mono-ft','wc','dc6'):
+            from .warp_concat import WarpConcatOIDN
+            from .direct_concat import DirectConcat6OIDN
             mono = OIDNBalancedUNet()
             info = {'random_init': True} if random_init else apply_official_mono_weights(mono, weights)
             network = {'mono-ft': lambda: mono, 'wc': lambda: WarpConcatOIDN(mono),
@@ -82,8 +97,16 @@ def build_server_model(kind, *, weights=None, random_init=False, seed=20260919):
                          'c': CompactH4H2CenteredTrunkStereoOIDN,
                          'scf': StereoCenterFusionOIDN,
                          'scf-h2': H2StereoCenterFusionOIDN,
+                         'scf-h1': H1StereoCenterFusionOIDN,
+                         'scf-h8': H8StereoCenterFusionOIDN,
                          'scf-h4': H4ReturnStereoCenterFusionOIDN}
-            network = factories[kind]() if kind in factories else PAAblation(kind)
+            factories.update({'scf-h4-local-direct': H4LocalSkipDirectOIDN,
+                              'scf-h4-local-residual': H4LocalSkipResidualOIDN})
+            if kind in factories:
+                network = factories[kind]()
+            else:
+                from .pa_variants import PAAblation
+                network = PAAblation(kind)
             info = {'random_init': True} if random_init else apply_official_mono_weights(network, weights)
     return ServerPair(kind, network, info)
 

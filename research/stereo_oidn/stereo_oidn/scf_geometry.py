@@ -25,17 +25,18 @@ class SCFGeometry:
     levels: dict[int, SCFLevel]
     image_size: tuple[int, int]
     schema: str = "scf-physical-center-v1"
+    center_size: tuple[int, int] | None = None
 
     def swapped(self):
         return SCFGeometry({s: SCFLevel(*(getattr(v, k).flip(1) for k in
                             ('grid', 'valid', 'center_depth', 'visibility')))
-                            for s, v in self.levels.items()}, self.image_size)
+                            for s, v in self.levels.items()}, self.image_size, self.schema, self.center_size)
 
     def to(self, device):
         # Geometry intentionally stays FP32 even under mixed precision.
         return SCFGeometry({s: SCFLevel(*(getattr(v, k).to(device=device, dtype=torch.float32)
                             for k in ('grid', 'valid', 'center_depth', 'visibility')))
-                            for s, v in self.levels.items()}, self.image_size)
+                            for s, v in self.levels.items()}, self.image_size, self.schema, self.center_size)
 
 
 def midpoint_camera(projections: Tensor, inverse_views: Tensor):
@@ -67,7 +68,7 @@ def midpoint_camera(projections: Tensor, inverse_views: Tensor):
 
 
 def geometry_from_capture(view_depth: Tensor, cameras: dict, *, visibility=None,
-                          surface_valid=None) -> SCFGeometry:
+                          surface_valid=None, scales=(2, 4), canvas_padding=(0, 0), clip_to_canvas=True) -> SCFGeometry:
     """Single recorded stereo pair -> geometry, using actual capture matrices.
 
     cameras is the capture-manifest {'left': ..., 'right': ...} camera record;
@@ -91,11 +92,12 @@ def geometry_from_capture(view_depth: Tensor, cameras: dict, *, visibility=None,
         raise ValueError('recorded projection and inverse_projection disagree')
     cp, cv = midpoint_camera(projection, pose)
     return build_scf_geometry(view_depth, ip, pose, cp, cv,
-                              visibility=visibility, surface_valid=surface_valid)
+                              visibility=visibility, surface_valid=surface_valid, scales=scales,
+                              canvas_padding=canvas_padding, clip_to_canvas=clip_to_canvas)
 
 
 @torch.no_grad()
-def geometry_from_ndc_capture(ndc_depth: Tensor, cameras: dict, *, visibility=None) -> SCFGeometry:
+def geometry_from_ndc_capture(ndc_depth: Tensor, cameras: dict, *, visibility=None, scales=(2, 4), canvas_padding=(0, 0), clip_to_canvas=True) -> SCFGeometry:
     """Preferred raw-capture adapter: excludes sky/background at NDC depth 1.
 
     The raw depth AOV is Vulkan NDC Z in [0,1), not the processed NPZ linear
@@ -121,14 +123,15 @@ def geometry_from_ndc_capture(ndc_depth: Tensor, cameras: dict, *, visibility=No
         linear = -view[:, :, 2:3] / torch.where(denominator.abs() > 1e-8, denominator, 1)
         linear = torch.where(valid & (linear > 0), linear, 0)
     return geometry_from_capture(linear, cameras, visibility=visibility,
-                                 surface_valid=valid.float())
+                                 surface_valid=valid.float(), scales=scales,
+                                 canvas_padding=canvas_padding, clip_to_canvas=clip_to_canvas)
 
 
 @torch.no_grad()
 def build_scf_geometry(view_depth: Tensor, inverse_projections: Tensor,
                        inverse_views: Tensor, center_projection: Tensor,
                        center_view: Tensor, *, visibility: Tensor | None = None,
-                       surface_valid: Tensor | None = None) -> SCFGeometry:
+                       surface_valid: Tensor | None = None, scales=(2, 4), canvas_padding=(0, 0), clip_to_canvas=True) -> SCFGeometry:
     """Build H2/H4 maps directly from depth and cameras, including monocular areas.
 
     surface_valid, if supplied, denotes an actual source surface/depth validity
@@ -150,6 +153,15 @@ def build_scf_geometry(view_depth: Tensor, inverse_projections: Tensor,
     ip = camera(inverse_projections, (b, 2, 4, 4))
     iv = camera(inverse_views, (b, 2, 4, 4))
     cp = camera(center_projection, (b, 4, 4))
+    py, px = canvas_padding
+    if any(not isinstance(v, int) or v < 0 or v % 16 for v in (py, px)):
+        raise ValueError('canvas padding must be nonnegative multiples of 16')
+    ch, cw = h + 2*py, w + 2*px
+    # Opt-in WideCanvas: preserve legacy default projection and schema.
+    if py or px:
+        cp = cp.clone()
+        cp[:, 0] *= w/cw
+        cp[:, 1] *= h/ch
     cv = camera(center_view, (b, 4, 4))
     projections = torch.linalg.inv(ip)
     for p in (projections.flatten(0, 1), cp):
@@ -165,7 +177,7 @@ def build_scf_geometry(view_depth: Tensor, inverse_projections: Tensor,
     visibility = torch.zeros_like(view_depth) if visibility is None else visibility
     levels = {}
     with torch.autocast(device_type=device.type, enabled=False):
-        for scale in (2, 4):
+        for scale in scales:
             sh, sw = h // scale, w // scale
             def down(x):
                 return F.interpolate(x.float().flatten(0, 1), size=(sh, sw), mode='nearest-exact').reshape(b, 2, 1, sh, sw)
@@ -189,9 +201,13 @@ def build_scf_geometry(view_depth: Tensor, inverse_projections: Tensor,
             ndc = projected[:, :, :3] / torch.where(denom.abs() > 1e-8, denom, 1)
             z = -center[:, :, 2:3]
             valid &= torch.isfinite(ndc).all(2) & (denom[:, :, 0] > 1e-8) & (z[:, :, 0] > 0)
-            valid &= (ndc[:, :, :2].abs() <= 1).all(2) & (ndc[:, :, 2] >= 0) & (ndc[:, :, 2] <= 1)
+            valid &= (ndc[:, :, 2] >= 0) & (ndc[:, :, 2] <= 1)
+            if clip_to_canvas:
+                valid &= (ndc[:, :, :2].abs() <= 1).all(2)
             grid = torch.stack((ndc[:, :, 0], -ndc[:, :, 1]), -1)
             grid = torch.where(valid[..., None], grid, 2.)
             levels[scale] = SCFLevel(grid, valid[:, :, None].float(),
                                     torch.where(valid[:, :, None], z, 0.), down(visibility))
+    if py or px:
+        return SCFGeometry(levels, (h, w), 'scf-wide-canvas-v2', (ch, cw))
     return SCFGeometry(levels, (h, w))

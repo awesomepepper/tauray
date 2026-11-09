@@ -1,5 +1,11 @@
 # Tauray Stereo OIDN research pipeline
 
+服务器迁移前请先读：[代码同步与训练／测试复现边界（2026-11-09）](docs/server_sync_20261109.md)。
+最新 Git 源码不包含全部实验运行脚本、数据、权重和部署环境。
+
+中文总览：[降噪方法、Unicode 流程图、训练与推理优化](docs/denoising_methods_overview_zh.md)
+（2026-11-05 源码／实验记录快照；包含后续服务器实验，历史协议请与下文区分）。
+
 This directory is the reproducible Python side of the Stereo OIDN study and
 its controlled architecture ablations. It keeps renderer sample
 reuse and denoiser coupling as two independent factors, so every report

@@ -402,6 +402,7 @@ _STEREO_STATE_COUNTS = {
     "centered_trunk_h4_h2": 15,
     "centered_trunk_h4_h2_pa": 13,
     "centered_trunk_h4_h2_scf": 8,
+    "centered_trunk_h4_local_scf": 12,
     "centered_trunk_h4_h2_compact": 17,
 }
 
@@ -411,7 +412,28 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
     if not components:
         return "OIDNBalancedUNet", "", 0
     if centered_trunk_split_scale(model_id) is not None:
-        if model_id == "centered-trunk-h2-h2-scf-splat":
+        if model_id == "centered-trunk-h4-h4-scf-local-direct-splat":
+            target_class = "H4LocalSkipDirectOIDN"
+            state_key = "centered_trunk_h4_local_scf"
+        elif model_id == "centered-trunk-h4-h4-scf-local-residual-splat":
+            target_class = "H4LocalSkipResidualOIDN"
+            state_key = "centered_trunk_h4_local_scf"
+        elif model_id == "centered-trunk-h8-h8-scf-local-direct-splat":
+            target_class = "H8LocalSkipDirectOIDN"
+            state_key = "centered_trunk_h4_local_scf"
+        elif model_id == "centered-trunk-h16-h16-scf-local-direct-splat":
+            target_class = "H16LocalSkipDirectOIDN"
+            state_key = "centered_trunk_h4_local_scf"
+        elif model_id == "centered-trunk-h16-h16-scf-splat":
+            target_class = "H16StereoCenterFusionOIDN"
+            state_key = "centered_trunk_h4_h2_scf"
+        elif model_id == "centered-trunk-h8-h8-scf-splat":
+            target_class = "H8StereoCenterFusionOIDN"
+            state_key = "centered_trunk_h4_h2_scf"
+        elif model_id == "centered-trunk-h1-h1-scf-splat":
+            target_class = "H1StereoCenterFusionOIDN"
+            state_key = "centered_trunk_h4_h2_scf"
+        elif model_id == "centered-trunk-h2-h2-scf-splat":
             target_class = "H2StereoCenterFusionOIDN"
             state_key = "centered_trunk_h4_h2_scf"
         elif model_id == "centered-trunk-h4-h4-scf-splat":

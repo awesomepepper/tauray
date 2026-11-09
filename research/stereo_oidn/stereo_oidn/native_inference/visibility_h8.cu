@@ -1,5 +1,12 @@
-// H8 specialization: sample raw pixels (8*x+4, 8*y+4), never resized H4 maps.
+// H8 by default, or H16 via build defines: sample raw pixels at s*x+s/2.
+// Only sampling stride changes; the original one-pixel surface footprint does not.
 // Independent fused implementation of sparse_confidence. No fastMath.
+#ifndef SCF_VIS_SCALE
+#define SCF_VIS_SCALE 8
+#endif
+#ifndef SCF_VIS_ENTRY
+#define SCF_VIS_ENTRY scf_confidence_h8
+#endif
 #include <cuda_runtime.h>
 #include <cmath>
 #ifndef SCF_VIS_THREADS
@@ -55,8 +62,8 @@ __global__ void confidence(const float* depth,const float* normal,const float* m
    footprint[eye]=(a[12]==0&&a[13]==0&&b[12]==0&&b[13]==0&&b[14]==0&&b[15]==1)?fmax(sqrt(sx),sqrt(sy)):NAN;
  }
  __syncthreads();
- int n=blockIdx.x*blockDim.x+threadIdx.x,hh=h/8,ww=w/8,hw=hh*ww;if(n>=2*hw)return;
- int target=n/hw,source=1-target,x=(n%ww)*8+4,y=(n%hw/ww)*8+4;
+ int n=blockIdx.x*blockDim.x+threadIdx.x,hh=h/SCF_VIS_SCALE,ww=w/SCF_VIS_SCALE,hw=hh*ww;if(n>=2*hw)return;
+ int target=n/hw,source=1-target,x=(n%ww)*SCF_VIS_SCALE+SCF_VIS_SCALE/2,y=(n%hw/ww)*SCF_VIS_SCALE+SCF_VIS_SCALE/2;
  W tw=world(load(depth,ds,target,0,y,x),x,y,ip+target*16,iv+target*16,h,w,footprint[target]);
  out[n]=0;if(!tw.valid)return;
  V4 clip=transform(pv+source*16,V4{{tw.x,tw.y,tw.z,1.}});
@@ -85,9 +92,9 @@ __global__ void confidence(const float* depth,const float* normal,const float* m
    total+=weight*quality;
  }out[n]=total;
 }
-extern "C" int scf_confidence_h8(void* depth,void* normal,void* material,void* key,void* ip,void* iv,void* pv,void* out,int h,int w,const long long* strides,void* stream){
+extern "C" int SCF_VIS_ENTRY(void* depth,void* normal,void* material,void* key,void* ip,void* iv,void* pv,void* out,int h,int w,const long long* strides,void* stream){
  S ds{strides[0],strides[1],strides[2],strides[3]},ns{strides[4],strides[5],strides[6],strides[7]},ms{strides[8],strides[9],strides[10],strides[11]},ks{strides[12],strides[13],strides[14],strides[15]};
- int size=2*(h/8)*(w/8);
+ int size=2*(h/SCF_VIS_SCALE)*(w/SCF_VIS_SCALE);
  confidence<<<(size+SCF_VIS_THREADS-1)/SCF_VIS_THREADS,SCF_VIS_THREADS,0,(cudaStream_t)stream>>>((float*)depth,(float*)normal,(float*)material,(int*)key,(double*)ip,(double*)iv,(double*)pv,(float*)out,h,w,ds,ns,ms,ks);
  return cudaGetLastError();
 }

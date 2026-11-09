@@ -12,7 +12,7 @@ def routing():
     return Routing(library=os.environ['SCF_ROUTING_LIBRARY'])
 
 @pytest.mark.parametrize('case', ['random','collision','invalid','zero','extreme'])
-@pytest.mark.parametrize('channels', [48,64])
+@pytest.mark.parametrize('channels', [32,48,64,80])
 @torch.inference_mode()
 def test_splat(routing, case, channels):
     from stereo_oidn.scf_model import importance_splat
@@ -35,7 +35,7 @@ def test_splat(routing, case, channels):
 
 @pytest.mark.parametrize('layout',['nchw','nhwc'])
 @pytest.mark.parametrize('mode',[0,1])
-@pytest.mark.parametrize('channels',[96,112])
+@pytest.mark.parametrize('channels',[64,96,112])
 @torch.inference_mode()
 def test_gather(routing, layout, mode, channels):
     torch.manual_seed(313)

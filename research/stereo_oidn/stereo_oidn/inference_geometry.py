@@ -75,11 +75,11 @@ def update_camera(p,cameras,*,async_copy=False,storage=None,preserve_gpu_midpoin
 
 class Visibility:
     def __init__(self,library,*,scale=4):
-        if scale not in (4,8):raise ValueError('Validated sampling scales are H4 and H8')
+        if scale not in (2,4,8,16):raise ValueError('Supported sampling scales are H2, H4, H8 and H16')
         self.scale=scale
         if torch.cuda.get_device_capability()!=(8,6):raise ValueError('Validated for SM86 only')
         self.lib=C.CDLL(str(Path(library).resolve(strict=True)))
-        self.fn=getattr(self.lib,'scf_confidence' if scale==4 else 'scf_confidence_h8')
+        self.fn=getattr(self.lib,'scf_confidence' if scale==4 else f'scf_confidence_h{scale}')
         self.fn.argtypes=[C.c_void_p]*8+[C.c_int]*2+[C.POINTER(C.c_longlong),C.c_void_p]
     def __call__(self,depth,normal,material,key,ip,iv,pv,xx=None,yy=None):
         assert not torch.is_grad_enabled()

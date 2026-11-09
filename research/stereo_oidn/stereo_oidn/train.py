@@ -183,7 +183,9 @@ _TRAIN_STATIC_FIELDS = frozenset({"target"})
 def training_geometry_fields(model_id: str) -> frozenset[str]:
     """Return the exact forward/loss geometry closure for a model."""
 
-    if model_id in ("centered-trunk-h4-h2-scf-splat", "centered-trunk-h4-h4-scf-splat", "centered-trunk-h2-h2-scf-splat"):
+    if model_id in ("centered-trunk-h16-h16-scf-splat", "centered-trunk-h16-h16-scf-local-direct-splat"):
+        raise PipelineError("SCF-H16 requires a depth/camera-aware SCFGeometry loader")
+    if model_id in ("centered-trunk-h4-h4-scf-local-direct-splat", "centered-trunk-h4-h4-scf-local-residual-splat", "centered-trunk-h8-h8-scf-splat", "centered-trunk-h8-h8-scf-local-direct-splat", "centered-trunk-h1-h1-scf-splat", "centered-trunk-h4-h2-scf-splat", "centered-trunk-h4-h4-scf-splat", "centered-trunk-h2-h2-scf-splat"):
         raise PipelineError(
             "SCF-OIDN requires a depth/camera-aware loader building SCFGeometry; "
             "the legacy PA NPZ geometry loader is not compatible"
@@ -499,6 +501,13 @@ def validate_checkpoint_model_config(
     """
 
     required = model_id in {
+        "centered-trunk-h16-h16-scf-local-direct-splat",
+        "centered-trunk-h16-h16-scf-splat",
+        "centered-trunk-h4-h4-scf-local-direct-splat",
+        "centered-trunk-h4-h4-scf-local-residual-splat",
+        "centered-trunk-h8-h8-scf-splat",
+        "centered-trunk-h8-h8-scf-local-direct-splat",
+        "centered-trunk-h1-h1-scf-splat",
         "centered-trunk-h2-h2-scf-splat",
         "centered-trunk-h4-h2-scf-splat",
         "centered-trunk-h4-fast-splat",
@@ -635,6 +644,54 @@ def build_model(model_id: str) -> tuple[Any, dict[str, Any]]:
         raise PipelineError(f"unknown model id {model_id!r}; expected one of {MODEL_IDS}")
     from . import models
 
+    if model_id in ("centered-trunk-h4-h4-scf-local-direct-splat", "centered-trunk-h4-h4-scf-local-residual-splat"):
+        from .scf_h4_localskip_model import H4LocalSkipDirectOIDN, H4LocalSkipResidualOIDN, DIRECT_ID
+        cls = H4LocalSkipDirectOIDN if model_id == DIRECT_ID else H4LocalSkipResidualOIDN
+        return cls(), dict(model_id=model_id, architecture="scf-h4-local-skip-v1", route_mode="splat",
+                          geometry_contract="scf-physical-center-v1", centering_scale=4, branching_scale=4,
+                          native_skip="pool2,pool1,raw-input", fusion="144-96-96", residual=cls.residual,
+                          private_deep_trunks=0)
+    if model_id == "centered-trunk-h8-h8-scf-local-direct-splat":
+        from .scf_h8_localskip_model import H8LocalSkipDirectOIDN
+        return H8LocalSkipDirectOIDN(), dict(
+            model_id=model_id, architecture="scf-h8-local-direct-v1", route_mode="splat",
+            geometry_contract="scf-physical-center-v1", centering_scale=8, branching_scale=8,
+            source_channels=64, return_channels=112, native_skip="pool3,pool2,pool1,raw-input",
+            fusion="176-112-112", residual=False, private_deep_trunks=0)
+    if model_id == "centered-trunk-h16-h16-scf-local-direct-splat":
+        from .scf_h16_localskip_model import H16LocalSkipDirectOIDN
+        return H16LocalSkipDirectOIDN(), dict(
+            model_id=model_id, architecture="scf-h16-local-direct-v1", route_mode="splat",
+            geometry_contract="scf-physical-center-v1", centering_scale=16, branching_scale=16,
+            source_channels=80, return_channels=96, native_skip="pool4,pool3,pool2,pool1,raw-input",
+            fusion="176-96-96", residual=False, private_deep_trunks=0)
+    if model_id == "centered-trunk-h16-h16-scf-splat":
+        from .scf_h16_model import H16StereoCenterFusionOIDN
+        return H16StereoCenterFusionOIDN(), dict(
+            model_id=model_id, architecture="scf-h16-parallel-return-v1", route_mode="splat",
+            geometry_contract="scf-physical-center-v1", centering_scale=16, branching_scale=16,
+            source_channels=80, return_channels=96, center_skip=None,
+            native_skip="pool3,pool2,pool1,raw-input", private_deep_trunks=0,
+            gather_after="enc_conv5b_relu", upsample_space="native-eye")
+    if model_id == "centered-trunk-h8-h8-scf-splat":
+        from .scf_h8_model import H8StereoCenterFusionOIDN
+        return H8StereoCenterFusionOIDN(), {
+            "model_id": model_id, "architecture": "scf-h8-parallel-return-v1",
+            "route_mode": "splat", "geometry_contract": "scf-physical-center-v1",
+            "centering_scale": 8, "branching_scale": 8,
+            "source_channels": 64, "return_channels": 112,
+            "center_skip": "fused-pool3-64ch", "native_skip": "pool2,pool1,raw-input",
+            "private_deep_trunks": 0,
+        }
+    if model_id == "centered-trunk-h1-h1-scf-splat":
+        from .scf_h1_model import H1StereoCenterFusionOIDN
+        return H1StereoCenterFusionOIDN(), {
+            "model_id": model_id, "architecture": "scf-h-full-resolution-v1",
+            "route_mode": "splat", "geometry_contract": "scf-physical-center-v1",
+            "centering_scale": 1, "branching_scale": 1,
+            "source_channels": 32, "return_channels": 64,
+            "native_skip": "raw-input-9ch", "private_deep_trunks": 0,
+        }
     if model_id == "centered-trunk-h2-h2-scf-splat":
         from .scf_h2_model import H2StereoCenterFusionOIDN
         return H2StereoCenterFusionOIDN(), {
@@ -931,7 +988,10 @@ def _forward_network_aligned(
 ) -> Any:
     """Pad the public tensor/geometry contract, run the core, then crop it."""
 
-    if model_id in ("centered-trunk-h4-h2-scf-splat", "centered-trunk-h4-h4-scf-splat", "centered-trunk-h2-h2-scf-splat"):
+    if model_id in ("centered-trunk-h16-h16-scf-splat", "centered-trunk-h16-h16-scf-local-direct-splat"):
+        return _forward_network(model, model_id, value, geometry,
+                                return_debug=return_debug, network_kwargs=network_kwargs)
+    if model_id in ("centered-trunk-h4-h4-scf-local-direct-splat", "centered-trunk-h4-h4-scf-local-residual-splat", "centered-trunk-h8-h8-scf-splat", "centered-trunk-h8-h8-scf-local-direct-splat", "centered-trunk-h1-h1-scf-splat", "centered-trunk-h4-h2-scf-splat", "centered-trunk-h4-h4-scf-splat", "centered-trunk-h2-h2-scf-splat"):
         # SCF has independently reconstructed geometry. Never downsample or
         # silently reinterpret a PA GeometryBundle as its projection validity.
         return _forward_network(model, model_id, value, geometry,

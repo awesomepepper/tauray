@@ -1,0 +1,57 @@
+SCF H16 / H16 LocalSkip inference adapters (2026-11-04)
+
+Opt-in evaluation only. Original model.forward, training, state dict and trained
+weights are unchanged. Target: RTX A6000 / SM86, FP16 features, FP32 convolution
+accumulation, FP64 surface visibility. No fastMath or CUDA Graph is enabled.
+
+inference_h16.H16Inference accepts the trained H16->H16 model and the
+H16LocalSkipDirect model. Libraries must be explicitly supplied using
+native_library, frontend_library, routing_library. The official OIDN PU object
+is also required. The model must already be CUDA FP16 and eval().
+
+Input is [B,2,16,H,W]: nine real channels plus seven zero channels, created by
+the validated padded Front/RawFront. The original forward oracle instead takes
+[B,2,9,H,W]. H/W and expanded canvas dimensions must be divisible by16.
+Geometry must contain actual H16 samples, never resized H4/H8 maps. Build with:
+  python tools/build_scf_geometry.py --scales 16 --output-dir <fresh-directory>
+Use Visibility(libvisibility_h16.so,scale=16) and Geometry(libgeometry.so).
+Sampling: raw index16*i+8; the one-pixel surface footprint is NOT scaled by16.
+
+Execution:
+  fused/padded frontend and cuDNN encode -> native pool4(80ch)
+  importance -> native FP32-accumulating splat -> symmetric center fusion
+  original learned H16 center trunk -> native 96ch gather
+  optional trained LocalSkip-Direct(176->96->96), final output SIGNED
+  native-space H8/H4 decoder -> fused H2 decoder -> aligned native full-res tail
+The local branch has neither a new residual addition nor a final ReLU.
+Nearest upsampling plus skip concatenation uses the existing fused NHWC kernel.
+
+inference_same_scale contains matched H4, H8/LocalSkip, and Mono adapters using
+the same primitives for comparison. H4 LocalSkip Direct and Residual preserve
+their own learned semantics. Mono operates independently on two eyes as batch2;
+there is no geometry preparation or splat/gather for Mono. Its shared exposure
+convention is unchanged. All new adapters require fresh per-model quality gates.
+
+NAMES defines12 event intervals; supply13 CUDA timing events when requested.
+Inapplicable stages are empty intervals, NOT model operations. Event intervals
+include host dispatch gaps. Do not label them kernel-only or add them to a
+separately measured unprofiled total. Original inference remains the oracle.
+
+Online preparation reuses accepted RawFront and the optional CPU midpoint path.
+CPU SVD/inversion differs slightly from GPU arithmetic: it is NOT bit-identical.
+The accepted native exposure reduction is also not universally bit-identical
+to the original PyTorch avg_pool/sum tree: a one-FP32-ULP difference was observed
+on bathroom with identical FP16 input. RawFront itself remains exactly equal to
+the accepted clean-color + native Front path. Keep original-bitwise diagnostics
+and end-to-end image-quality checks; do not silently label this path exact.
+The deployed comparison recomputes camera constants every frame, with no static
+pose cache advantage, then recomputes visibility/geometry from that frame's AOVs.
+Validation requires actual per-eye quality and geometry checks, not merely a
+successful forward. Keep the original GPU midpoint path for stricter parity.
+
+Acceptance suite and full-frame renderer harness:
+  /data2/syq/stereo-oidn-h16-inference-opt-20261104
+Uses frozen trained code as oracle, checks epoch2000 checkpoint SHA256 and model
+state hash, asserts same cameras and reference archive hash, tests HDR RMSE,
+sRGB PSNR/SSIM and checked output writeback. GPU0 only; GPU1 training is not
+paused. Report concurrent-load limitations, not isolated-GPU performance.

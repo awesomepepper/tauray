@@ -14,6 +14,10 @@ MODEL_ID = "centered-trunk-h4-h4-scf-splat"
 
 
 class H4ReturnStereoCenterFusionOIDN(StereoCenterFusionOIDN):
+    def _fuse_native_h4(self, returned_h4, local_pool2):
+        """Default identity; experimental subclasses may add a native H4 skip."""
+        return returned_h4
+
     def forward(self, value, geometry=None, *, return_debug=False, route_mode="splat"):
         if route_mode != "splat":
             raise ValueError("SCF-H4->H4 requires splat routing")
@@ -64,6 +68,7 @@ class H4ReturnStereoCenterFusionOIDN(StereoCenterFusionOIDN):
                 return_support.append(s)
         # Only changed ordering: native-eye H4 gather -> existing upsample -> H2.
         returned_h4 = torch.stack(returned, 1).to(local.dtype)
+        returned_h4 = self._fuse_native_h4(returned_h4, features)
         returned_h2 = self.mono._upsample(returned_h4.flatten(0, 1))
         returned_h2 = returned_h2.reshape(b, 2, 96, *local.shape[-2:])
         joined = torch.cat((returned_h2, local), 2).flatten(0, 1)
