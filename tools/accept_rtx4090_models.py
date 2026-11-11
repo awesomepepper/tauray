@@ -116,6 +116,8 @@ def probe(args):
             saved = torch.load(smoke, map_location='cpu', weights_only=True)
             net.load_state_dict(saved['model_state'], strict=True)
             optimizer.load_state_dict(saved['optimizer'])
+            scaler.load_state_dict(saved['scaler'])
+            assert scaler.state_dict() == saved['scaler']
             assert c.state_hash(net) == after
             for key, value in optimizer.state_dict()['state'].items():
                 for field, tensor in value.items():

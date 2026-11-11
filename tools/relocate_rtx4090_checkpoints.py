@@ -63,6 +63,9 @@ def main():
         source = a.deployment / full['path'].lstrip('/')
         assert hashlib.sha256(source.read_bytes()).hexdigest() == full['sha256']
         saved = torch.load(source, map_location='cpu', weights_only=False)
+        weights = torch.load(a.deployment / row['checkpoint'].lstrip('/'),
+                             map_location='cpu', weights_only=True)
+        assert tensor_hash(saved['model_state']) == tensor_hash(weights['model_state'])
         before = tensor_hash(saved)
         migrated = relocate(saved)
         cfg = migrated['config']
@@ -83,6 +86,7 @@ def main():
                             original_sha256=full['sha256'], tensor_state_sha256=before,
                             saved_sha256=hashlib.sha256(target.read_bytes()).hexdigest(),
                             all_tensors_unchanged=True, global_pair_batch=batch,
+                            model_matches_final_checkpoint=True,
                             original_world_size=saved['config']['world_size'], world_size=1,
                             original_ranks=list(saved['ranks']) if isinstance(saved['ranks'], dict) else len(saved['ranks'])))
         print(row['name'], 'tensor-preserving migration PASS', flush=True)
