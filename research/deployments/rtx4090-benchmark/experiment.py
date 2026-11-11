@@ -159,7 +159,9 @@ class LargeInference:
   def mark(i):
    if events:events[i].record()
   def stage(name):return t.profiler.record_function('high::'+name) if profile else contextlib.nullcontext()
-  n=self.net;raw=x[0,:,:9].contiguous();mark(0)
+  n=self.net
+  with stage('input_layout'):raw=x[0,:,:9].contiguous()
+  mark(0)
   with stage('encode'):
    z=F.relu(n.enc_conv1a(raw),inplace=True);z=F.relu(n.enc_conv1b(z),inplace=True);p1=F.max_pool2d(z,2,2)
    z=F.relu(n.enc_conv2a(p1),inplace=True);z=F.relu(n.enc_conv2b(z),inplace=True);p2=F.max_pool2d(z,2,2)

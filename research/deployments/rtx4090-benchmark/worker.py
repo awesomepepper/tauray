@@ -87,7 +87,7 @@ def main():
       assert t.equal(result,inputs['color'])
       write(out/'output-check.json',dict(finite=True,writeback_exact=True))
       if native:
-       manifest,_=c.cohort('kitchen');sample=next(v for v in read(manifest)['samples'] if v['scene']=='kitchen' and v['pose_id']=='p00');ref=sample['static_archive'];assert sha(ref['path'])==ref['sha256']
+       manifest,_=c.cohort('kitchen' if a.scene=='kitchen' else 'oldnoise');sample=next(v for v in read(manifest)['samples'] if v['scene']==a.scene and v['pose_id']=='p00');ref=sample['static_archive'];assert sha(ref['path'])==ref['sha256']
        with np.load(ref['path']) as z:target=t.from_numpy(z['target'].copy()).cuda().float().clamp_min(0)
        write(out/'quality.json',dict(model=a.model,metrics=metrics(result,target),target=ref,finite=True,scope='unmodified official RT API; no optimized-vs-original network comparison'))
      row=dict(frame=frame,worker_wall_ms=(time.perf_counter()-start)*1000,prepare_gpu_ms=events[0].elapsed_time(events[1]),network_gpu_ms=events[1].elapsed_time(events[2]),inverse_write_gpu_ms=events[2].elapsed_time(events[3]),stages=m.values())

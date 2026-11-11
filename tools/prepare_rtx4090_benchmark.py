@@ -87,7 +87,9 @@ class LargeInference:
   def mark(i):
    if events:events[i].record()
   def stage(name):return t.profiler.record_function('high::'+name) if profile else contextlib.nullcontext()
-  n=self.net;raw=x[0,:,:9].contiguous();mark(0)
+  n=self.net
+  with stage('input_layout'):raw=x[0,:,:9].contiguous()
+  mark(0)
   with stage('encode'):
    z=F.relu(n.enc_conv1a(raw),inplace=True);z=F.relu(n.enc_conv1b(z),inplace=True);p1=F.max_pool2d(z,2,2)
    z=F.relu(n.enc_conv2a(p1),inplace=True);z=F.relu(n.enc_conv2b(z),inplace=True);p2=F.max_pool2d(z,2,2)
@@ -117,7 +119,7 @@ class LargeInference:
  worker=worker.replace("pipe=None if native", "if a.model=='rt-fast':\n  for filt in native.filters:native.lib.oidnSetFilterInt(filt,b'quality',4);native.lib.oidnCommitFilter(filt);native.check()\n  native.metadata['quality']='rt-fast'\n pipe=None if native")
  worker=worker.replace("     if pipe:\n      q=", "     if pipe:\n      from tune_rtx4090_convolutions import tune_native\n      tune_native(pipe,inputs,request['cameras'],out,Meter)\n      q=")
  worker=worker.replace("      assert q['quality_guard_passed'],'quality gate failed'", "      assert q['quality_guard_passed'],'quality gate failed'\n      tune_record=read(out/'convolution-tuning.json');tune_record['full_model_quality_gate_pending']=False;tune_record['full_model_quality_gate_passed']=True;write(out/'convolution-tuning.json',tune_record)")
- worker=worker.replace("      write(out/'output-check.json',dict(finite=True,writeback_exact=True))","      write(out/'output-check.json',dict(finite=True,writeback_exact=True))\n      if native:\n       manifest,_=c.cohort('kitchen');sample=next(v for v in read(manifest)['samples'] if v['scene']=='kitchen' and v['pose_id']=='p00');ref=sample['static_archive'];assert sha(ref['path'])==ref['sha256']\n       with np.load(ref['path']) as z:target=t.from_numpy(z['target'].copy()).cuda().float().clamp_min(0)\n       write(out/'quality.json',dict(model=a.model,metrics=metrics(result,target),target=ref,finite=True,scope='unmodified official RT API; no optimized-vs-original network comparison'))")
+ worker=worker.replace("      write(out/'output-check.json',dict(finite=True,writeback_exact=True))","      write(out/'output-check.json',dict(finite=True,writeback_exact=True))\n      if native:\n       manifest,_=c.cohort('kitchen' if a.scene=='kitchen' else 'oldnoise');sample=next(v for v in read(manifest)['samples'] if v['scene']==a.scene and v['pose_id']=='p00');ref=sample['static_archive'];assert sha(ref['path'])==ref['sha256']\n       with np.load(ref['path']) as z:target=t.from_numpy(z['target'].copy()).cuda().float().clamp_min(0)\n       write(out/'quality.json',dict(model=a.model,metrics=metrics(result,target),target=ref,finite=True,scope='unmodified official RT API; no optimized-vs-original network comparison'))")
  worker=worker.replace("postprocessing='same FrameWriteback for all six models'","postprocessing='same FrameWriteback for all migrated methods'")
  (DEST/'worker.py').write_text(worker)
  (DEST/'.gitignore').write_text('**/__pycache__/\n')
