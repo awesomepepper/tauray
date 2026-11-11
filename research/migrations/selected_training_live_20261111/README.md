@@ -102,6 +102,9 @@ python3 repo/tools/package_training_migration.py export \
 
 单张 4090 训练时重新设置 world size／梯度累积以保持全局 batch；验证显存和
 完整优化器状态恢复。DDP 卡数变化不能宣称逐位一致续训。
+完整训练状态 `.pth` 内嵌的配置／checkpoint 绝对路径不会被文本导出工具改写。
+续训时需要另存迁移副本并审查恢复逻辑，记录路径／world size 的变化，校验模型
+及优化器张量保持一致；不要覆盖原始状态或直接绕过配置一致性断言。
 
 bundle 是初始化快照，不是可写 Git 服务。推荐私有 Git 远端：
 
