@@ -41,7 +41,10 @@ Small tests only
   All variants retain the same weights, input, geometry and tuned conv tiles.
   The original HDR/PSNR/SSIM quality gates and 116-frame protocol are retained.
 
-  Report, always with matched kitchen RT Balanced baseline:
+  Both timing tables must always show all seven SCF models plus RT Balanced.
+  Reuse matched kitchen results for models not retested in this iteration,
+  explicitly labelling their origin; never mix them with seven-scene means.
+  Report, with the matched kitchen references:
     python tools/report_rtx4090_performance.py \
       ../outputs/scf-h4-layout-opt-20261111/kitchen
     python research/deployments/scf-h4-layout-opt-20261111/report.py

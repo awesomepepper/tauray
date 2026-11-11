@@ -1,14 +1,15 @@
-"""Summarize only the three kitchen checks; retain the matched RT reference."""
+"""Always show seven SCF models plus RT, with matched-scene provenance."""
 import hashlib,json,statistics
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
 OUT=ROOT/'outputs/scf-h4-layout-opt-20261111'
 MODELS=['scf-h4-on','scf-h4-local-direct-on','scf-h4-local-residual-on']
-LABELS=['H4','H4 LS-D','H4 LS-R','RT Balanced']
+REUSED_MODELS=['scf-h8-on','scf-h8-local-direct-on','scf-h16-on','scf-h16-local-direct-on']
+LABELS=['H4','H4 LS-D','H4 LS-R','H8','H8 LS-D','H16','H16 LS-D','RT Balanced']
 def read(p):return json.loads(p.read_text())
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def table(rows):
-    lines=['| 阶段 | '+' | '.join(LABELS)+' |','|---|'+'---:|'*4]
+    lines=['| 阶段 | '+' | '.join(LABELS)+' |','|---|'+'---:|'*len(LABELS)]
     for label,values in rows:
         lines.append('| '+label+' | '+' | '.join(v if isinstance(v,str) else f'{v:.3f}' for v in values)+' |')
     return '\n'.join(lines)
@@ -46,11 +47,22 @@ def main():
     assert read(first/'cameras.json')==read(rt_dir/'cameras.json')
     full={r['model']:r for r in new['fullframe']}
     func={r['model']:r for r in new['functional']}
+    previous_results=read(previous/'results.json')
+    assert previous_results['protocol']==new['protocol']==old['protocol']
+    for model in REUSED_MODELS:
+        source=previous/('kitchen-p00-'+model)
+        assert read(first/'input-hashes.json')==read(source/'input-hashes.json')
+        assert read(first/'cameras.json')==read(source/'cameras.json')
+        command=read(source/'command.json')
+        assert all(command[k]==ca[k] for k in ['gpu_uuid','renderer_sha256','protocol','reuse'])
+        assert normalize(command['command'])==normalize(ca['command'])
+        full[model]=next(r for r in previous_results['fullframe'] if r['scene']=='kitchen' and r['model']==model)
+        func[model]=next(r for r in previous_results['functional'] if r['scene']=='kitchen' and r['model']==model)
     full['rt-balanced']=next(r for r in old['fullframe'] if r['scene']=='kitchen' and r['model']=='rt-balanced')
     rt=dict(next(r for r in old['functional'] if r['scene']=='kitchen' and r['model']=='rt-balanced'))
     rt.update(native_h8_ms=rt['decode_h8_ms'],native_h4_ms=rt['decode_h4_ms'],join_h2_ms=0)
     func['rt-balanced']=rt
-    models=MODELS+['rt-balanced']
+    models=MODELS+REUSED_MODELS+['rt-balanced']
     rows=[(label,[full[m][k] for m in models]) for label,k in [('渲染','render_ms'),('API 外部在线准备','prepare_ms'),
         ('网络前向／RT 执行','forward_or_rt_api_ms'),('外部逆变换、检查及写回','inverse_write_ms'),
         ('色调映射及拷贝','tonemap_copy_ms'),('桥接、同步及其他','bridge_other_ms'),('真实整帧','frame_ms'),('整帧 P95','frame_p95_ms')]]
@@ -65,10 +77,13 @@ def main():
     result=dict(complete=True,scope='three H4 variants, kitchen only; not seven-scene final acceptance',ablations=ablations,audits=audits,
         quality=[dict(model=q['model'],passed=q['quality_guard_passed'],delta=q['delta']) for q in new['quality']],
         source_hashes=manifest,rt_reference='previous matched kitchen RT Balanced baseline, not rerun',
+        reused_scf_reference=dict(models=REUSED_MODELS,source=str(previous),scene='kitchen',rerun=False),
         fullframe=list(full.values()),functional=list(func.values()))
-    (OUT/'comparison.json').write_text(json.dumps(result,indent=2)+'\n')
+    (OUT/'comparison-all-models.json').write_text(json.dumps(result,indent=2)+'\n')
     text='H4 布局优化：仅 kitchen 三个模型的小范围验证\n单位：ms／双目帧；每眼 1680×1760，reuse on。\n'
     text+='RT Balanced 引自此前同卡、同 kitchen、同协议基线，本次未重跑。\n'
+    text+='H4 三个变体采用最新布局优化结果；H8/H8 LS-D/H16/H16 LS-D 引用上一轮优化后的 kitchen 结果，本次未重跑。\n'
+    text+='两张表固定包含七个 SCF 模型和 RT Balanced；所有列均为 kitchen 单场景，不混用七场景平均。\n'
     text+='RT 执行含内部曝光及输入／输出变换；比较完整降噪过程应看最后一行。\n\n'
     text+='同输入交替 A/B（reference 为已启用上一轮本眼解码拼接优化的版本）：\n'
     for r in ablations:text+=r['model']+': '+json.dumps(r['mean_ms'])+f"; 减少 {r['saved_ms']:.3f} ms，{r['reduction_percent']:.2f}%\n"
