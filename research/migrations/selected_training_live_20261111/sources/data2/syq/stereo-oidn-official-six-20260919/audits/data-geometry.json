@@ -1,0 +1,98 @@
+{
+  "complete": true,
+  "full_frame": true,
+  "coverage": {
+    "bathroom": {
+      "states": 16,
+      "original_mask_means": {
+        "eye_to_center_splat_mask": 0.4400006774812937,
+        "center_to_eye_mask": 0.4400006774812937,
+        "stereo_safe_mask": 0.4004516378045082
+      },
+      "original_correspondence_retention": 1.0
+    },
+    "living-room-2": {
+      "states": 16,
+      "original_mask_means": {
+        "eye_to_center_splat_mask": 0.3456350415945053,
+        "center_to_eye_mask": 0.3456350415945053,
+        "stereo_safe_mask": 0.3454993348568678
+      },
+      "original_correspondence_retention": 1.0
+    },
+    "modern-hall": {
+      "states": 16,
+      "original_mask_means": {
+        "eye_to_center_splat_mask": 0.4438079297542572,
+        "center_to_eye_mask": 0.4438079297542572,
+        "stereo_safe_mask": 0.44326669722795486
+      },
+      "original_correspondence_retention": 1.0
+    },
+    "staircase": {
+      "states": 16,
+      "original_mask_means": {
+        "eye_to_center_splat_mask": 0.486222468316555,
+        "center_to_eye_mask": 0.486222468316555,
+        "stereo_safe_mask": 0.48622204177081585
+      },
+      "original_correspondence_retention": 1.0
+    },
+    "bathroom2": {
+      "states": 16,
+      "original_mask_means": {
+        "eye_to_center_splat_mask": 0.386497987434268,
+        "center_to_eye_mask": 0.386497987434268,
+        "stereo_safe_mask": 0.3813617955893278
+      },
+      "original_correspondence_retention": 1.0
+    },
+    "living-room": {
+      "states": 16,
+      "original_mask_means": {
+        "eye_to_center_splat_mask": 0.32379421778023243,
+        "center_to_eye_mask": 0.32379421778023243,
+        "stereo_safe_mask": 0.32018351927399635
+      },
+      "original_correspondence_retention": 1.0
+    }
+  },
+  "parity": [
+    {
+      "scene": "bathroom",
+      "retained_augmentation_ops_exact": true,
+      "official_fp16_preprocess_exact": true
+    },
+    {
+      "scene": "bathroom2",
+      "retained_augmentation_ops_exact": true,
+      "official_fp16_preprocess_exact": true
+    },
+    {
+      "scene": "living-room-2",
+      "retained_augmentation_ops_exact": true,
+      "official_fp16_preprocess_exact": true
+    },
+    {
+      "scene": "living-room",
+      "retained_augmentation_ops_exact": true,
+      "official_fp16_preprocess_exact": true
+    },
+    {
+      "scene": "modern-hall",
+      "retained_augmentation_ops_exact": true,
+      "official_fp16_preprocess_exact": true
+    },
+    {
+      "scene": "staircase",
+      "retained_augmentation_ops_exact": true,
+      "official_fp16_preprocess_exact": true
+    }
+  ],
+  "train_only": true,
+  "adaptations": [
+    "no random crop",
+    "no crop-linked zero padding",
+    "other official augmentation types retained and synchronized"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "stage": "failed",
+  "error": "FileNotFoundError(2, 'No such file or directory')",
+  "traceback": "Traceback (most recent call last):\n  File \"/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/finish.py\", line 106, in <module>\n    try:main()\n        ^^^^^^\n  File \"/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/finish.py\", line 91, in main\n    write(ROOT/'status.json',dict(stage='acceptance',unix=time.time()));accept()\n                                                                        ^^^^^^^^\n  File \"/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/finish.py\", line 27, in accept\n    if r['path'] not in verified:assert sha(r['path'])==r['sha256'];verified[r['path']]=r\n                                        ^^^^^^^^^^^^^^\n  File \"/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/prepare.py\", line 20, in sha\n    with Path(p).open('rb') as f:\n         ^^^^^^^^^^^^^^^^^^\n  File \"/data2/syq/envs/stereo-oidn/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'static/bathroom2-d1-p00__f000016.npz'\n",
+  "unix": 1790165133.100327
+}

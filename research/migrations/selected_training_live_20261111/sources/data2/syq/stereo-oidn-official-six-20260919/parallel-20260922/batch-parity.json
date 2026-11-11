@@ -1,0 +1,15 @@
+{
+  "complete": true,
+  "global_batches_preserved": true,
+  "checked_epochs": [
+    1,
+    10,
+    11,
+    1000,
+    2000
+  ],
+  "loss": 0.8347256183624268,
+  "accumulated_loss": 0.8347256779670715,
+  "gradient_max_difference": 1.9554136088117957e-11,
+  "bitwise_training_trajectory_equivalence_claimed": false
+}

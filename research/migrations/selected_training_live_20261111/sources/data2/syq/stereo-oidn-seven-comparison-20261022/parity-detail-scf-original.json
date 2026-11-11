@@ -1,0 +1,80 @@
+{
+  "metadata": {
+    "checkpoint": "/data2/syq/stereo-oidn-scf-20261008/results/scf-on/attempts/1791437906215170751/checkpoints/epoch-2000.pth",
+    "sha256": "85aafcacc6ef3e54b5222881e73ace6fb85ed0bfeefb163a32943c68ab541005",
+    "epoch": 2000,
+    "model": "StereoCenterFusionOIDN",
+    "inputScale": "official per-eye estimate, geometric-mean shared pair exposure",
+    "precision": "FP16 NCHW eager",
+    "canvas_padding": [
+      0,
+      0
+    ],
+    "camera_policy": "force fresh camera constants each frame; pixel coordinates cached; all depth and visibility fresh"
+  },
+  "finite": true,
+  "cudnn_deterministic": true,
+  "geometry": {
+    "4": {
+      "grid": 0.0,
+      "valid": 0.0,
+      "center_depth": 0.0,
+      "visibility": 3.3974647521972656e-06
+    },
+    "2": {
+      "grid": 0.0,
+      "valid": 0.0,
+      "center_depth": 0.0
+    }
+  },
+  "output_max_abs": 0.5494308471679688,
+  "output_rmse": 0.0008915017242543399,
+  "repeat_rmse": 0.0008905996801331639,
+  "metric_deltas": {
+    "hdr_rmse": 2.7932427408838834e-06,
+    "psnr": 1.589209730212815e-05,
+    "ssim": 1.1920928955078125e-07
+  },
+  "baseline_metrics": [
+    {
+      "eye": 0,
+      "hdr_rmse": 1.4921589436077576,
+      "psnr": 15.806851985136392,
+      "ssim": 0.6727933883666992
+    },
+    {
+      "eye": 1,
+      "hdr_rmse": 1.450817713311987,
+      "psnr": 15.529032943039805,
+      "ssim": 0.6862167716026306
+    }
+  ],
+  "optimized_metrics": [
+    {
+      "eye": 0,
+      "hdr_rmse": 1.4921561503650167,
+      "psnr": 15.806864306541677,
+      "ssim": 0.6727932691574097
+    },
+    {
+      "eye": 1,
+      "hdr_rmse": 1.450820234682342,
+      "psnr": 15.529048835137107,
+      "ssim": 0.6862168312072754
+    }
+  ],
+  "repeat_metrics": [
+    {
+      "eye": 0,
+      "hdr_rmse": 1.4921561509628651,
+      "psnr": 15.806857221729365,
+      "ssim": 0.6727936267852783
+    },
+    {
+      "eye": 1,
+      "hdr_rmse": 1.4508202508721204,
+      "psnr": 15.529041033554801,
+      "ssim": 0.6862170100212097
+    }
+  ]
+}

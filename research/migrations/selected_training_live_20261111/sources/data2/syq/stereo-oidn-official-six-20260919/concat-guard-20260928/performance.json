@@ -1,0 +1,42 @@
+{
+  "sequential": {
+    "median_ms": 78.73882260173559,
+    "min_ms": 78.60575802624226,
+    "max_ms": 82.75877870619297,
+    "repetitions": 15,
+    "peak_allocated_mib": 2937.978515625,
+    "peak_extra_mib": 2493.42431640625
+  },
+  "batch2": {
+    "median_ms": 78.30264046788216,
+    "min_ms": 78.22901103645563,
+    "max_ms": 78.5648375749588,
+    "repetitions": 15,
+    "peak_allocated_mib": 5396.990234375,
+    "peak_extra_mib": 4952.43603515625
+  },
+  "gap0": {
+    "median_ms": 78.47277168184519,
+    "min_ms": 78.34005635231733,
+    "max_ms": 78.60648352652788,
+    "repetitions": 15,
+    "peak_allocated_mib": 5498.50390625,
+    "peak_extra_mib": 5053.94970703125
+  },
+  "gap256": {
+    "median_ms": 84.10716149955988,
+    "min_ms": 83.97638890892267,
+    "max_ms": 84.30769015103579,
+    "repetitions": 15,
+    "peak_allocated_mib": 5890.501953125,
+    "peak_extra_mib": 5445.94775390625
+  },
+  "gap512": {
+    "median_ms": 89.81382101774216,
+    "min_ms": 89.74554855376482,
+    "max_ms": 90.08840564638376,
+    "repetitions": 15,
+    "peak_allocated_mib": 6283.71435546875,
+    "peak_extra_mib": 5839.16015625
+  }
+}

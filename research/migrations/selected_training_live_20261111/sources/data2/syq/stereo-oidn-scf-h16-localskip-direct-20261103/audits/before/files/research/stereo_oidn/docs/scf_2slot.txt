@@ -1,0 +1,47 @@
+SCF-2Slot WideCanvas (H4 -> H4)
+================================
+Model ID: centered-trunk-h4-h4-scf-2slot-wide-splat
+Server factory key: scf-2slot
+Source: stereo_oidn/scf_2slot_model.py
+
+Per-eye pool2 features are 48ch. The original geometry-conditioned importance
+head remains. A shared source-dependent allocation head (features48 + geometry4,
+Conv52->16->2, both convolutions in FP32) produces two bounded FP32 softmax probabilities. Initialization
+uses nonidentical final weights, not constant allocation biases. These are
+learned slots, NOT supervised or guaranteed foreground/background layers.
+
+Each eye separately accumulates two normalized splats with
+  w(i,q,k) = bilinear(i,q) * exp(importance(i)) * allocation(i,k).
+Slot support sums bilinear*allocation, excludes importance, and is clamped to1.
+Union support uses geometric coverage, independent of allocation. All routing
+accumulation is FP32. Invalid contributors are sanitized before scatter.
+
+Each slot fuses its left/right features with the same SymmetricConcatFusion
+weights. Fused slots concatenate to96ch. There is no intervening96->48 adapter.
+Central enc_conv3 consumes96ch and outputs64ch. The matching pool2 skip expands
+dec_conv3a input160->208ch, output remains96ch. Other trunk widths are unchanged.
+One joint central trunk is run, not two deep trunks. H4 gather uses the original
+H4 source grid. Native-eye upsample and decoder are unchanged.
+
+Initialization: strictly validate/load the official Balanced RT HDR cleanAux
+TZA into a vanilla32-tensor backbone, then widen the two input blocks with
+half-weight copies.30 tensors remain bitwise equal;2 weight tensors are adapted.
+Duplicated slots reproduce the original central trunk up to rounding. This does
+not claim the whole dual-slot network initially equals the old SCF model.
+Use build_official_two_slot(weights) or build_server_model('scf-2slot',weights=...).
+Do NOT call the legacy strict32-shape initializer on the already widened model.
+All parameters trainable; no old stereo checkpoint or warm-start is used.
+
+Training: isolated /data3/syq/stereo-oidn-scf-2slot-20261027, reuse-on only,
+same six training scenes/192 pairs, full1760x1680 frames, shared official exposure,
+official l1_msssim, Adam, maxLR5e-5,2000 epochs, no validation/model selection.
+Two-rank DDP, microbatch1 pair/rank, accumulation4: global8 pairs/16eyes.
+No auxiliary slot balancing/depth loss. Monitor occupancy, assignment entropy,
+and feature difference; two slots may collapse or fail to separate surfaces.
+Changing only channel count is not equivalent to this separate accumulation.
+
+Tests: tests/test_scf_2slot.py (real official archive, no Windows-path skips),
+real full-frame optimizer probe, then mandatory GPU/DDP and exact-resume smoke.
+Frozen experiment uses the established WideCanvas geometry snapshot; live-repo
+legacy geometry differs. For production evaluation use the isolated snapshot
+and its recorded geometry index, not an unrelated live training environment.

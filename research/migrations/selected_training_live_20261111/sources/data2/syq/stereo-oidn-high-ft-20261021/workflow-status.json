@@ -1,0 +1,50 @@
+{
+  "stage": "complete",
+  "pid": 97853,
+  "unix": 1792638248.4890776,
+  "training": {
+    "stage": "complete",
+    "name": "high-ft-on",
+    "epoch": 2000,
+    "total_epochs": 2000,
+    "step": 48000,
+    "train_loss": 0.00251644104719162,
+    "lr": 1.9999999999999998e-10,
+    "seconds_per_epoch": 31.14573049545288,
+    "total_seconds": 62288.69619345665,
+    "unix": 1792638243.6666512,
+    "checkpoint": "/data2/syq/stereo-oidn-high-ft-20261021/results/high-ft-on/attempts/1792587279482882608/checkpoints/epoch-2000.pth",
+    "checkpoint_sha256": "bc18a6ef38feac71862668152ecc1184191208c1a5db03fc072f73cde510a640",
+    "model_sha256": "e45ad54668a66dc2357df58c58ca7300536d16171fda91a14a1fe9fd1ce77535",
+    "checkpoint_writer_rank": 0,
+    "world_size": 2,
+    "global_pair_batch": 8,
+    "optimizer_updates": [
+      47985
+    ],
+    "amp_skips": 15,
+    "ranks": [
+      {
+        "rank": 0,
+        "pid": 97923,
+        "model_sha256": "e45ad54668a66dc2357df58c58ca7300536d16171fda91a14a1fe9fd1ce77535",
+        "updates": [
+          47985
+        ],
+        "amp_skips": 15,
+        "peak_gib": 15.667725563049316
+      },
+      {
+        "rank": 1,
+        "pid": 97924,
+        "model_sha256": "e45ad54668a66dc2357df58c58ca7300536d16171fda91a14a1fe9fd1ce77535",
+        "updates": [
+          47985
+        ],
+        "amp_skips": 15,
+        "peak_gib": 15.667725563049316
+      }
+    ]
+  },
+  "pa_queue_resumed": true
+}

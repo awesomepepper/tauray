@@ -1,0 +1,27 @@
+{
+  "sample": "living-room-2-d1-n00__s710201__f000016__reuse-off",
+  "scene": "living-room-2",
+  "model": "scf-h8-off",
+  "reuse": "off",
+  "layer": "newpose",
+  "metrics": [
+    {
+      "eye": 0,
+      "hdr_mse": 0.0036941097192758994,
+      "hdr_rmse": 0.06077918820843118,
+      "psnr": 39.437492901341244,
+      "ssim": 0.9692950248718262
+    },
+    {
+      "eye": 1,
+      "hdr_mse": 0.0036973864174514467,
+      "hdr_rmse": 0.06080613799158311,
+      "psnr": 39.48758258369034,
+      "ssim": 0.96885085105896
+    }
+  ],
+  "forward_ms_pair": 85.10819263756275,
+  "rank": 0,
+  "logical_shard": 0,
+  "checkpoint_sha256": "e3ce4000bb47b30caa888b46b8da01d7571b7a3c17e18cfe760fe9bbf6c31f3e"
+}

@@ -1,0 +1,879 @@
+{
+  "complete": true,
+  "training_only": true,
+  "scales": [
+    8
+  ],
+  "padding_yx": [
+    0,
+    512
+  ],
+  "unique": 96,
+  "outside": 0,
+  "rows": [
+    {
+      "sample": "bathroom-d1-p00__s330001__f000016__reuse-on",
+      "valid_sources": 92394,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8601585030555725,
+        0.9954692125320435
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p01__s330001__f000016__reuse-on",
+      "valid_sources": 92385,
+      "outside": 0,
+      "max_abs_xy": [
+        0.9032773375511169,
+        0.995472252368927
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p02__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8086890578269958,
+        0.9954641461372375
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p03__s330001__f000016__reuse-on",
+      "valid_sources": 92398,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8601114749908447,
+        0.9954694509506226
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p04__s330001__f000016__reuse-on",
+      "valid_sources": 92394,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8652065396308899,
+        0.9954696297645569
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p05__s330001__f000016__reuse-on",
+      "valid_sources": 92398,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7931348085403442,
+        0.9954613447189331
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p06__s330001__f000016__reuse-on",
+      "valid_sources": 92398,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8152737617492676,
+        0.9954641461372375
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p07__s330001__f000016__reuse-on",
+      "valid_sources": 92394,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7818392515182495,
+        0.9954563975334167
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p08__s330001__f000016__reuse-on",
+      "valid_sources": 92394,
+      "outside": 0,
+      "max_abs_xy": [
+        0.943933367729187,
+        0.9954853653907776
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p09__s330001__f000016__reuse-on",
+      "valid_sources": 92394,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8735608458518982,
+        0.9954726099967957
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p10__s330001__f000016__reuse-on",
+      "valid_sources": 92395,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8811184167861938,
+        0.995503306388855
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p11__s330001__f000016__reuse-on",
+      "valid_sources": 92394,
+      "outside": 0,
+      "max_abs_xy": [
+        0.864332914352417,
+        0.9954692721366882
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p12__s330001__f000016__reuse-on",
+      "valid_sources": 92396,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8708865642547607,
+        0.9955021142959595
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p13__s330001__f000016__reuse-on",
+      "valid_sources": 92395,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8200214505195618,
+        0.995481014251709
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p14__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8039689660072327,
+        0.9954642057418823
+      ]
+    },
+    {
+      "sample": "bathroom-d1-p15__s330001__f000016__reuse-on",
+      "valid_sources": 92398,
+      "outside": 0,
+      "max_abs_xy": [
+        0.8287172913551331,
+        0.9954671859741211
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p00__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7462757229804993,
+        0.9954556226730347
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p01__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7464302778244019,
+        0.9954557418823242
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p02__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7466675639152527,
+        0.9954556226730347
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p03__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7463188171386719,
+        0.995455801486969
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p04__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7462323904037476,
+        0.9954556822776794
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p05__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7461302280426025,
+        0.9954559206962585
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p06__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7462021112442017,
+        0.9954559206962585
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p07__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7483540177345276,
+        0.9954556226730347
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p08__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7438361644744873,
+        0.9954565763473511
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p09__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7464507818222046,
+        0.9954556226730347
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p10__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7461103200912476,
+        0.9954555034637451
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p11__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7465337514877319,
+        0.995455801486969
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p12__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7469150424003601,
+        0.9954556226730347
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p13__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7467353343963623,
+        0.9954571723937988
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p14__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7455800175666809,
+        0.9954553246498108
+      ]
+    },
+    {
+      "sample": "bathroom2-d1-p15__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7454103231430054,
+        0.9954556226730347
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p00__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7482722997665405,
+        0.9954559803009033
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p01__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7488330602645874,
+        0.9954557418823242
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p02__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7486352920532227,
+        0.9954565763473511
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p03__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7485626935958862,
+        0.995456874370575
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p04__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7479885220527649,
+        0.9954562783241272
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p05__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7472878694534302,
+        0.9954553842544556
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p06__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7477681040763855,
+        0.9954556822776794
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p07__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7531151175498962,
+        0.9954558610916138
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p08__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7433580756187439,
+        0.995456337928772
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p09__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7493286728858948,
+        0.9954572916030884
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p10__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7484360933303833,
+        0.9954557418823242
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p11__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7484595775604248,
+        0.9954555630683899
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p12__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7492422461509705,
+        0.9954569339752197
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p13__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7495733499526978,
+        0.9954555034637451
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p14__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7461521625518799,
+        0.9954577684402466
+      ]
+    },
+    {
+      "sample": "living-room-2-d1-p15__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7454149723052979,
+        0.9954570531845093
+      ]
+    },
+    {
+      "sample": "living-room-d1-p00__s330001__f000016__reuse-on",
+      "valid_sources": 90181,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7531083822250366,
+        0.9954598546028137
+      ]
+    },
+    {
+      "sample": "living-room-d1-p01__s330001__f000016__reuse-on",
+      "valid_sources": 90049,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7531896829605103,
+        0.9954701066017151
+      ]
+    },
+    {
+      "sample": "living-room-d1-p02__s330001__f000016__reuse-on",
+      "valid_sources": 90193,
+      "outside": 0,
+      "max_abs_xy": [
+        0.753197193145752,
+        0.9954603314399719
+      ]
+    },
+    {
+      "sample": "living-room-d1-p03__s330001__f000016__reuse-on",
+      "valid_sources": 90164,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7523121237754822,
+        0.9954603910446167
+      ]
+    },
+    {
+      "sample": "living-room-d1-p04__s330001__f000016__reuse-on",
+      "valid_sources": 90191,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7539883255958557,
+        0.9954593181610107
+      ]
+    },
+    {
+      "sample": "living-room-d1-p05__s330001__f000016__reuse-on",
+      "valid_sources": 90042,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7528815269470215,
+        0.9954595565795898
+      ]
+    },
+    {
+      "sample": "living-room-d1-p06__s330001__f000016__reuse-on",
+      "valid_sources": 90105,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7529945373535156,
+        0.9954597353935242
+      ]
+    },
+    {
+      "sample": "living-room-d1-p07__s330001__f000016__reuse-on",
+      "valid_sources": 90225,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7534995675086975,
+        0.9954609274864197
+      ]
+    },
+    {
+      "sample": "living-room-d1-p08__s330001__f000016__reuse-on",
+      "valid_sources": 90216,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7534992694854736,
+        0.9954595565795898
+      ]
+    },
+    {
+      "sample": "living-room-d1-p09__s330001__f000016__reuse-on",
+      "valid_sources": 89982,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7553179264068604,
+        0.9954609274864197
+      ]
+    },
+    {
+      "sample": "living-room-d1-p10__s330001__f000016__reuse-on",
+      "valid_sources": 90201,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7507064342498779,
+        0.9954583644866943
+      ]
+    },
+    {
+      "sample": "living-room-d1-p11__s330001__f000016__reuse-on",
+      "valid_sources": 90124,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7546480298042297,
+        0.9954605102539062
+      ]
+    },
+    {
+      "sample": "living-room-d1-p12__s330001__f000016__reuse-on",
+      "valid_sources": 90099,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7546593546867371,
+        0.9954696893692017
+      ]
+    },
+    {
+      "sample": "living-room-d1-p13__s330001__f000016__reuse-on",
+      "valid_sources": 89790,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7541089057922363,
+        0.9954604506492615
+      ]
+    },
+    {
+      "sample": "living-room-d1-p14__s330001__f000016__reuse-on",
+      "valid_sources": 90038,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7541081309318542,
+        0.9954596161842346
+      ]
+    },
+    {
+      "sample": "living-room-d1-p15__s330001__f000016__reuse-on",
+      "valid_sources": 90053,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7512240409851074,
+        0.9954603910446167
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p00__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7418152689933777,
+        0.9954569339752197
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p01__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7418150305747986,
+        0.995457112789154
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p02__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7418150305747986,
+        0.9954569935798645
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p03__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7417093515396118,
+        0.9954574704170227
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p04__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7419189214706421,
+        0.9954567551612854
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p05__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7418153882026672,
+        0.995457112789154
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p06__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7418149709701538,
+        0.995457112789154
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p07__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7418150901794434,
+        0.9954564571380615
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p08__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7418155074119568,
+        0.9954569935798645
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p09__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7428588271141052,
+        0.9954574108123779
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p10__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7406657338142395,
+        0.9954565763473511
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p11__s330001__f000016__reuse-on",
+      "valid_sources": 92398,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7425949573516846,
+        0.9954566359519958
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p12__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7425978183746338,
+        0.9954566359519958
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p13__s330001__f000016__reuse-on",
+      "valid_sources": 92399,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7422453761100769,
+        0.9954564571380615
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p14__s330001__f000016__reuse-on",
+      "valid_sources": 92398,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7422454953193665,
+        0.9954570531845093
+      ]
+    },
+    {
+      "sample": "modern-hall-d1-p15__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.74113929271698,
+        0.9954570531845093
+      ]
+    },
+    {
+      "sample": "staircase-d1-p00__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7392798066139221,
+        0.9954547882080078
+      ]
+    },
+    {
+      "sample": "staircase-d1-p01__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7393041849136353,
+        0.995454728603363
+      ]
+    },
+    {
+      "sample": "staircase-d1-p02__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7393041253089905,
+        0.9954549670219421
+      ]
+    },
+    {
+      "sample": "staircase-d1-p03__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7392676472663879,
+        0.9954543113708496
+      ]
+    },
+    {
+      "sample": "staircase-d1-p04__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.739284098148346,
+        0.9954549074172974
+      ]
+    },
+    {
+      "sample": "staircase-d1-p05__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7392524480819702,
+        0.9954549074172974
+      ]
+    },
+    {
+      "sample": "staircase-d1-p06__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7392660975456238,
+        0.9954549074172974
+      ]
+    },
+    {
+      "sample": "staircase-d1-p07__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7393818497657776,
+        0.9954548478126526
+      ]
+    },
+    {
+      "sample": "staircase-d1-p08__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7393816113471985,
+        0.9954555034637451
+      ]
+    },
+    {
+      "sample": "staircase-d1-p09__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7402182221412659,
+        0.9954552054405212
+      ]
+    },
+    {
+      "sample": "staircase-d1-p10__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7382547855377197,
+        0.9954554438591003
+      ]
+    },
+    {
+      "sample": "staircase-d1-p11__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7399452924728394,
+        0.9954547882080078
+      ]
+    },
+    {
+      "sample": "staircase-d1-p12__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7399442791938782,
+        0.9954545497894287
+      ]
+    },
+    {
+      "sample": "staircase-d1-p13__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7397111058235168,
+        0.9954549670219421
+      ]
+    },
+    {
+      "sample": "staircase-d1-p14__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.739710807800293,
+        0.9954547882080078
+      ]
+    },
+    {
+      "sample": "staircase-d1-p15__s330001__f000016__reuse-on",
+      "valid_sources": 92400,
+      "outside": 0,
+      "max_abs_xy": [
+        0.7387426495552063,
+        0.9954552054405212
+      ]
+    }
+  ]
+}

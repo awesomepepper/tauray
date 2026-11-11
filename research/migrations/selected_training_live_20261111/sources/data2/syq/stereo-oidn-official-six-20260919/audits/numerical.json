@@ -1,0 +1,66 @@
+{
+  "complete": true,
+  "checks": [
+    {
+      "module": "model",
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py",
+      "sha256": "d53bca547e146b1de30e25c4a0916b4d3182ce1a007522f7d648c45ee23b837f"
+    },
+    {
+      "module": "loss",
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/loss.py",
+      "sha256": "1b0df175590d17cc94dacb2a4019b4376d692265a914027ca22396d76d7ee0d8"
+    },
+    {
+      "module": "ssim",
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/ssim.py",
+      "sha256": "91d2ec335cd66024581d949535a4f6bc6fafe429256b224d98a19ba5d3d57d95"
+    },
+    {
+      "module": "dataset",
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/dataset.py",
+      "sha256": "0da38973607c43c3c6ce0bcb1587b6707888f4edd0f8e4dee6a685b6b7c10360"
+    },
+    {
+      "module": "color",
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/color.py",
+      "sha256": "8927567047f8efc3f58cd5ff74cc7e4749d9e47834079255c0569a7b5b203d6a"
+    },
+    {
+      "module": "image",
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/image.py",
+      "sha256": "8af0eb4f2256d9445b1e3364b7f515fa4bb550cafa4f5509b96216eb454e66de"
+    },
+    {
+      "module": "tza",
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/tza.py",
+      "sha256": "4cf3be0758065c9e110d588ef78b5700c626af6a8147eb9516accfafd679a25a"
+    },
+    {
+      "device": "cpu",
+      "official_loss": 0.8437009453773499,
+      "gradient_parity": true
+    },
+    {
+      "device": "cuda:0",
+      "official_loss": 0.8334586024284363,
+      "gradient_parity": true
+    },
+    {
+      "device": "cuda:1",
+      "official_loss": 0.8334586024284363,
+      "gradient_parity": true
+    },
+    {
+      "official_mono_graph_parity_max_abs": 0.0,
+      "eye_independent": true
+    },
+    {
+      "geometry_identity_displacement_flips_transpose_padding": true
+    },
+    {
+      "full_rectangular_geometry_all_transforms_exact_inverse": true
+    }
+  ],
+  "torch": "2.8.0+cu126"
+}

@@ -1,0 +1,7 @@
+{
+  "complete": true,
+  "checkpoint": "/data2/syq/stereo-oidn-scf-h4-localskip-20261028/residual/results/scf-h4-local-residual-on/attempts/1793297359787242632/checkpoints/epoch-2000.pth",
+  "checkpoint_sha256": "1696f530dd156a05fbd1ad2ffc4ae7064601bf2db59f5587a7f199372c975868",
+  "report": "/data2/syq/stereo-oidn-scf-h4-localskip-20261028/residual/RESULTS.txt",
+  "unix": 1793344908.506797
+}

@@ -1,0 +1,33 @@
+{
+  "backend": {
+    "library": "/data2/syq/residual-experts-oidn-test-20260915-jh0kuvyb/deps/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so.2.5.1",
+    "sha256": "8f8b88740eb4bec96c0d0aa84ad54758b3732ed4529ee77af7892e7df618ef79",
+    "version": 20501,
+    "quality": "rt-balanced",
+    "device": "CUDA 0, same PyTorch CUDA stream",
+    "hdr": true,
+    "cleanAux": true,
+    "inputScale": "same official noisy-only per-eye estimator, geometric-mean pair exposure; oidnSetFilterFloat for both eyes each frame",
+    "weights": {
+      "path": "/data2/syq/stereo-oidn-native-ft-20261021/weights/mono-ft-on-epoch2000.tza",
+      "sha256": "fe53f2fbf18e642ff7e047bb02b0f3d2f5544a99cf6973fd99669dcab6fd43fc"
+    },
+    "eyes": "two independent RT filters, sequential on one GPU",
+    "source_checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+    "source_checkpoint_sha256": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+    "quality_note": "custom archive determines architecture; quality also controls native fastMath",
+    "source": "43a0c15320e11d0667df90e1ae1ffa8358188d4311848fb69cca8e37733b92d2"
+  },
+  "previous_protocol": {
+    "path": "/data2/syq/stereo-oidn-rt-comparison-20261021/quality/protocol.json",
+    "sha256": "6a526a8d86a2a0d4ee61494feb34ed049672ce4725b7be499ecee813f99ccb72",
+    "bytes": 3627
+  },
+  "metrics_source": {
+    "path": "/data2/syq/stereo-oidn-rt-comparison-20261021/quality.py",
+    "sha256": "2a4e9ac487eec568b668ce532a9ad7cbf99c4b899c57a5b877a9038c0aa7b0ef",
+    "bytes": 3308
+  },
+  "only_new_method": true,
+  "quality_only": true
+}

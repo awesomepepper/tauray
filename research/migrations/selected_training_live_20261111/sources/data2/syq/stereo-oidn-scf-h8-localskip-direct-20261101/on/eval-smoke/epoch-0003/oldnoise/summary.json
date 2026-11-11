@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "results": {
+    "scf-h8-local-direct-on": {
+      "hdr_rmse": 0.8255805653632755,
+      "psnr": 27.741361190630933,
+      "ssim": 0.8955761045217514,
+      "pairs": 2,
+      "eye_images": 4,
+      "median_forward_ms_pair": 92.65631483867764
+    }
+  },
+  "samples": [
+    "bathroom-d1-p00__s330001__f000016__reuse-on",
+    "bathroom-d1-p00__s330002__f000016__reuse-on"
+  ],
+  "ranks": [
+    0,
+    1
+  ],
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/smoke/scf-h8-local-direct-on/attempts/1793530246106661275/checkpoints/epoch-0003.pth",
+    "sha256": "e350bd43fc216e6d13d112535d5bf2cbf3343ee369f632d43fcaabf8eaf41abc",
+    "bytes": 5308699
+  },
+  "by_scene": {
+    "bathroom": {
+      "hdr_rmse": 0.8255805653632755,
+      "psnr": 27.741361190630933,
+      "ssim": 0.8955761045217514,
+      "pairs": 2,
+      "eye_images": 4,
+      "median_forward_ms_pair": 92.65631483867764
+    }
+  }
+}

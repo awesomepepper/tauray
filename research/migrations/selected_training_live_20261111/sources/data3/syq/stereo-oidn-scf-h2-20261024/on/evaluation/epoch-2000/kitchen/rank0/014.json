@@ -1,0 +1,26 @@
+{
+  "sample": "kitchen-d1-p07__s330001__f000016__reuse-on",
+  "scene": "kitchen",
+  "model": "scf-h2-on",
+  "reuse": "on",
+  "layer": "kitchen",
+  "metrics": [
+    {
+      "eye": 0,
+      "hdr_mse": 0.025059198039552394,
+      "hdr_rmse": 0.15830097295832515,
+      "psnr": 37.222665695921144,
+      "ssim": 0.9771072268486023
+    },
+    {
+      "eye": 1,
+      "hdr_mse": 0.023540049463541244,
+      "hdr_rmse": 0.15342766850715436,
+      "psnr": 37.350240290055304,
+      "ssim": 0.9772189855575562
+    }
+  ],
+  "forward_ms_pair": 124.8495765030384,
+  "rank": 0,
+  "checkpoint_sha256": "0ae9aed1918e033f29fe3f739d9b138432501b00ba3de22ac31a8e7e10823cd3"
+}

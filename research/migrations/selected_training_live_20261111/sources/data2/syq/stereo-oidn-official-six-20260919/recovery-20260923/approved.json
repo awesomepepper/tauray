@@ -1,0 +1,8 @@
+{
+  "complete": true,
+  "files": {
+    "parallel-20260922/single_train.py": "9a554a71657ae9e3e3f32e2694b3e2ea956ccab153ccea36b8d254b52673de06",
+    "recovery-20260923/resume_pa.py": "475baf75d7092b1191f9acb6a2df2981e8194cd626f4769532a1f415b72faeec",
+    "recovery-20260923/config/pa-on-recovery-20260923.json": "b365983b3e2f7864e3df9a833976b0bca6abb816e43f507f7544d34075737b66"
+  }
+}

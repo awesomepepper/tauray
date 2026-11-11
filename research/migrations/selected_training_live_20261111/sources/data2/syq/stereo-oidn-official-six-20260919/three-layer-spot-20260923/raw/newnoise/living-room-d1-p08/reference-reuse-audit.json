@@ -1,0 +1,150 @@
+{
+  "source": [
+    [
+      {
+        "bytes": 47308800,
+        "path": "/data3/syq/stereo-oidn-living-reference-32768-gpu1-20260916/merged/prepared/living-room-d1-p08/reference-0/frame_000016/eye_0_0.raw",
+        "sha256": "69cbb2ca81629c9ecf7d9b78ad94d26b135ea49f4277f923046e04d23d0d5fed"
+      },
+      {
+        "bytes": 47308800,
+        "path": "/data3/syq/stereo-oidn-living-reference-32768-gpu1-20260916/merged/prepared/living-room-d1-p08/reference-0/frame_000016/eye_1_0.raw",
+        "sha256": "a910c1c744692bb61e2179e4c554d2dbb8faa9b2688db390d122d90b5c0842e9"
+      }
+    ],
+    [
+      {
+        "bytes": 47308800,
+        "path": "/data3/syq/stereo-oidn-living-reference-32768-gpu1-20260916/merged/prepared/living-room-d1-p08/reference-1/frame_000016/eye_0_0.raw",
+        "sha256": "b13f5e3e61eccf0a0882100d4e134eecf66549aa7956c784448fd2914d8e3a64"
+      },
+      {
+        "bytes": 47308800,
+        "path": "/data3/syq/stereo-oidn-living-reference-32768-gpu1-20260916/merged/prepared/living-room-d1-p08/reference-1/frame_000016/eye_1_0.raw",
+        "sha256": "fc26b375d815b793f5d2141fc57b9eb815f3ee67daa1c691dc7acb4f400bf3a5"
+      }
+    ]
+  ],
+  "audit": {
+    "audits": [
+      {
+        "asinh_robust_range_p001_p999": 6.859301850995441,
+        "asinh_scale": 0.03824954821914434,
+        "estimated_mean_psnr_asinh": 42.805371249903345,
+        "estimated_mean_rmse_asinh": 0.04966053024568344,
+        "p99_absolute_half_difference_asinh": 0.14635170338004605,
+        "p99_relative_half_difference": 0.02133623895831426,
+        "passed": false,
+        "reference_spp_per_seed": 4096,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      {
+        "asinh_robust_range_p001_p999": 6.860598617023911,
+        "asinh_scale": 0.038155730143468826,
+        "estimated_mean_psnr_asinh": 45.80171486493821,
+        "estimated_mean_rmse_asinh": 0.03517841501775277,
+        "p99_absolute_half_difference_asinh": 0.1034747074483967,
+        "p99_relative_half_difference": 0.015082460470961562,
+        "passed": false,
+        "reference_spp_per_seed": 8192,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      {
+        "asinh_robust_range_p001_p999": 6.862316901854407,
+        "asinh_scale": 0.03808081687567755,
+        "estimated_mean_psnr_asinh": 48.81161560766764,
+        "estimated_mean_rmse_asinh": 0.02488226949448501,
+        "p99_absolute_half_difference_asinh": 0.07297112653373934,
+        "p99_relative_half_difference": 0.010633599056613128,
+        "passed": false,
+        "reference_spp_per_seed": 16384,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      {
+        "asinh_robust_range_p001_p999": 6.863049729128235,
+        "asinh_scale": 0.03805430255103857,
+        "estimated_mean_psnr_asinh": 51.79909274876812,
+        "estimated_mean_rmse_asinh": 0.01764259677411187,
+        "p99_absolute_half_difference_asinh": 0.05185070924434701,
+        "p99_relative_half_difference": 0.007555053699273317,
+        "passed": true,
+        "reference_spp_per_seed": 32768,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      }
+    ],
+    "exhausted_maximum": false,
+    "final_spp_per_seed": 32768,
+    "frame": 16,
+    "passed": true,
+    "pose_id": "p08",
+    "reference_branches": [
+      {
+        "construction": "weighted_independent_chunks",
+        "reference_seed_index": 0,
+        "streams": [
+          {
+            "seed": 940001,
+            "spp": 4096
+          },
+          {
+            "seed": 169962219,
+            "spp": 4096
+          },
+          {
+            "seed": 2093309565,
+            "spp": 8192
+          },
+          {
+            "seed": 1217289795,
+            "spp": 16384
+          }
+        ]
+      },
+      {
+        "construction": "weighted_independent_chunks",
+        "reference_seed_index": 1,
+        "streams": [
+          {
+            "seed": 940002,
+            "spp": 4096
+          },
+          {
+            "seed": 970151068,
+            "spp": 4096
+          },
+          {
+            "seed": 1486937929,
+            "spp": 8192
+          },
+          {
+            "seed": 380526819,
+            "spp": 16384
+          }
+        ]
+      }
+    ],
+    "scene": "living-room-d1-p08",
+    "scene_family": "living-room"
+  },
+  "replay": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newnoise/living-room/p08.json",
+    "sha256": "6c7f10aacc5a9b6c03aa997997c513ba5dd1f57bf04ca624cc8c679f3d92260c",
+    "bytes": 30107
+  }
+}

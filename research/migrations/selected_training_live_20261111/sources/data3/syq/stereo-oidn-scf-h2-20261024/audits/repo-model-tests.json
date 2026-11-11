@@ -1,0 +1,75 @@
+{
+  "complete": true,
+  "skipped": 0,
+  "tests": [
+    "official_balanced_32_tensors_loaded_and_identity_validated_no_skip",
+    "repository_cli_and_server_registry_reject_legacy_geometry",
+    "identical_eyes_identity_projection_matches_official_mono",
+    "true_H2_32ch_splat_single_center_trunk_64ch_return",
+    "central_H2_decoder_then_gather_before_native_H_upsample_and_raw_skip",
+    "H4_geometry_unused_and_eye_swap_equivariant",
+    "finite_backward_and_optimizer_updates_each_branch",
+    "invalid_depth_empty_support_and_bfloat16_finite"
+  ],
+  "official": {
+    "schema": "tauray.stereo-oidn.oidn-initialization.v1",
+    "status": "applied",
+    "source": {
+      "kind": "official-oidn-tza",
+      "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "filename": "rt_hdr_calb_cnrm.tza",
+      "expected_filename": "rt_hdr_calb_cnrm.tza",
+      "size_bytes": 1841160,
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "url": "https://media.githubusercontent.com/media/RenderKit/oidn-weights/28883d1769d5930e13cf7f1676dd852bd81ed9e7/rt_hdr_calb_cnrm.tza"
+    },
+    "oidn": {
+      "version": "2.5.1",
+      "source_commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+      "weights_commit": "28883d1769d5930e13cf7f1676dd852bd81ed9e7",
+      "filter": "RT",
+      "features": [
+        "hdr",
+        "clean_albedo",
+        "clean_normal"
+      ]
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/RenderKit/oidn-weights/blob/28883d1769d5930e13cf7f1676dd852bd81ed9e7/LICENSE.txt"
+    },
+    "archive": {
+      "format": "TZA",
+      "version": [
+        2,
+        0
+      ],
+      "tensor_count": 32,
+      "matched_tensor_count": 32,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "source_dtype": "float16",
+      "weight_layout": "oihw",
+      "bias_layout": "x"
+    },
+    "application": {
+      "target_class": "H2StereoCenterFusionOIDN",
+      "target_prefix": "mono.",
+      "target_tensor_count": 32,
+      "matched_tensor_count": 32,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "source_dtype": "float16",
+      "target_dtypes": [
+        "torch.float32"
+      ],
+      "stereo_tensor_count": 8,
+      "stereo_state_preserved_bitwise": true
+    }
+  },
+  "parameters": 948196,
+  "package": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn",
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "unix": 1792787244.051129
+}

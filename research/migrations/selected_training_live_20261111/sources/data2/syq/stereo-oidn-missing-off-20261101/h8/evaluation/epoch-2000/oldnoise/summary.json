@@ -1,0 +1,101 @@
+{
+  "complete": true,
+  "results": {
+    "scf-h8-off": {
+      "hdr_rmse": 0.2107308632310163,
+      "psnr": 37.90614088066725,
+      "ssim": 0.9706915467977524,
+      "pairs": 24,
+      "eye_images": 48,
+      "median_forward_ms_pair": 85.38288250565529
+    }
+  },
+  "samples": [
+    "bathroom-d1-p00__s330001__f000016__reuse-off",
+    "bathroom-d1-p00__s330002__f000016__reuse-off",
+    "bathroom-d1-p08__s330001__f000016__reuse-off",
+    "bathroom-d1-p08__s330002__f000016__reuse-off",
+    "bathroom2-d1-p00__s330001__f000016__reuse-off",
+    "bathroom2-d1-p00__s330002__f000016__reuse-off",
+    "bathroom2-d1-p08__s330001__f000016__reuse-off",
+    "bathroom2-d1-p08__s330002__f000016__reuse-off",
+    "living-room-d1-p00__s330001__f000016__reuse-off",
+    "living-room-d1-p00__s330002__f000016__reuse-off",
+    "living-room-d1-p08__s330001__f000016__reuse-off",
+    "living-room-d1-p08__s330002__f000016__reuse-off",
+    "living-room-2-d1-p00__s330001__f000016__reuse-off",
+    "living-room-2-d1-p00__s330002__f000016__reuse-off",
+    "living-room-2-d1-p08__s330001__f000016__reuse-off",
+    "living-room-2-d1-p08__s330002__f000016__reuse-off",
+    "modern-hall-d1-p00__s330001__f000016__reuse-off",
+    "modern-hall-d1-p00__s330002__f000016__reuse-off",
+    "modern-hall-d1-p08__s330001__f000016__reuse-off",
+    "modern-hall-d1-p08__s330002__f000016__reuse-off",
+    "staircase-d1-p00__s330001__f000016__reuse-off",
+    "staircase-d1-p00__s330002__f000016__reuse-off",
+    "staircase-d1-p08__s330001__f000016__reuse-off",
+    "staircase-d1-p08__s330002__f000016__reuse-off"
+  ],
+  "ranks": [
+    0
+  ],
+  "logical_shards": [
+    0,
+    1
+  ],
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-missing-off-20261101/h8/results/scf-h8-off/attempts/1794155388264948411/checkpoints/epoch-2000.pth",
+    "sha256": "e3ce4000bb47b30caa888b46b8da01d7571b7a3c17e18cfe760fe9bbf6c31f3e",
+    "bytes": 4144815
+  },
+  "by_scene": {
+    "bathroom": {
+      "hdr_rmse": 0.4821515185669631,
+      "psnr": 31.820203067185485,
+      "ssim": 0.9384483471512794,
+      "pairs": 4,
+      "eye_images": 8,
+      "median_forward_ms_pair": 85.26130905374885
+    },
+    "bathroom2": {
+      "hdr_rmse": 0.542008091939213,
+      "psnr": 40.37899611188657,
+      "ssim": 0.9815047979354858,
+      "pairs": 4,
+      "eye_images": 8,
+      "median_forward_ms_pair": 85.20040987059474
+    },
+    "living-room": {
+      "hdr_rmse": 0.0847792054001926,
+      "psnr": 36.26211194939485,
+      "ssim": 0.9722294881939888,
+      "pairs": 4,
+      "eye_images": 8,
+      "median_forward_ms_pair": 85.13798052445054
+    },
+    "living-room-2": {
+      "hdr_rmse": 0.06206142097682386,
+      "psnr": 39.62303428997112,
+      "ssim": 0.9691213816404343,
+      "pairs": 4,
+      "eye_images": 8,
+      "median_forward_ms_pair": 86.01700561121106
+    },
+    "modern-hall": {
+      "hdr_rmse": 0.01905848118306751,
+      "psnr": 41.702616895774,
+      "ssim": 0.9827443584799767,
+      "pairs": 4,
+      "eye_images": 8,
+      "median_forward_ms_pair": 85.73947893455625
+    },
+    "staircase": {
+      "hdr_rmse": 0.07432646131983792,
+      "psnr": 37.64988296979148,
+      "ssim": 0.9801009073853493,
+      "pairs": 4,
+      "eye_images": 8,
+      "median_forward_ms_pair": 85.73516272008419
+    }
+  }
+}

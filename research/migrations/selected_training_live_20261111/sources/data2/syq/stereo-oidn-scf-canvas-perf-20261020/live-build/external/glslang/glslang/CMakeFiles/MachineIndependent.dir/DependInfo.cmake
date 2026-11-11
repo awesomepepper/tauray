@@ -1,0 +1,49 @@
+
+# Consider dependencies only in project.
+set(CMAKE_DEPENDS_IN_PROJECT_ONLY OFF)
+
+# The set of languages for which implicit dependencies are needed:
+set(CMAKE_DEPENDS_LANGUAGES
+  )
+
+# The set of dependency files which are needed:
+set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/Constant.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Constant.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Constant.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/InfoSink.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/InfoSink.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/InfoSink.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/Initialize.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Initialize.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Initialize.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/IntermTraverse.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/IntermTraverse.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/IntermTraverse.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/Intermediate.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Intermediate.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Intermediate.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/ParseContextBase.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/ParseContextBase.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/ParseContextBase.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/ParseHelper.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/ParseHelper.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/ParseHelper.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/PoolAlloc.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/PoolAlloc.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/PoolAlloc.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/RemoveTree.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/RemoveTree.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/RemoveTree.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/Scan.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Scan.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Scan.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/ShaderLang.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/ShaderLang.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/ShaderLang.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/SpirvIntrinsics.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/SpirvIntrinsics.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/SpirvIntrinsics.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/SymbolTable.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/SymbolTable.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/SymbolTable.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/Versions.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Versions.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/Versions.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/attribute.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/attribute.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/attribute.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/glslang_tab.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/glslang_tab.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/glslang_tab.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/intermOut.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/intermOut.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/intermOut.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/iomapper.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/iomapper.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/iomapper.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/limits.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/limits.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/limits.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/linkValidate.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/linkValidate.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/linkValidate.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/parseConst.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/parseConst.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/parseConst.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/preprocessor/Pp.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/Pp.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/Pp.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/preprocessor/PpAtom.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/PpAtom.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/PpAtom.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/preprocessor/PpContext.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/PpContext.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/PpContext.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/preprocessor/PpScanner.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/PpScanner.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/PpScanner.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/preprocessor/PpTokens.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/PpTokens.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/preprocessor/PpTokens.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/propagateNoContraction.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/propagateNoContraction.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/propagateNoContraction.cpp.o.d"
+  "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/external/glslang/glslang/MachineIndependent/reflection.cpp" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/reflection.cpp.o" "gcc" "external/glslang/glslang/CMakeFiles/MachineIndependent.dir/MachineIndependent/reflection.cpp.o.d"
+  )
+
+# Targets to which this target links.
+set(CMAKE_TARGET_LINKED_INFO_FILES
+  "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live-build/external/glslang/OGLCompilersDLL/CMakeFiles/OGLCompiler.dir/DependInfo.cmake"
+  "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live-build/external/glslang/glslang/OSDependent/Unix/CMakeFiles/OSDependent.dir/DependInfo.cmake"
+  "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live-build/external/glslang/glslang/CMakeFiles/GenericCodeGen.dir/DependInfo.cmake"
+  )
+
+# Fortran module output directory.
+set(CMAKE_Fortran_TARGET_MODULE_DIR "")

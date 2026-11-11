@@ -1,0 +1,70 @@
+{
+  "complete": true,
+  "reuse": "off",
+  "missing": [],
+  "results": {
+    "noisy": {
+      "psnr": 20.227075305041986,
+      "ssim": 0.31617705523967743,
+      "msssim": 0.7434831857681274,
+      "msssim_rt_weights": 0.6689085066318512,
+      "pairs": 1,
+      "eye_images": 2,
+      "median_forward_ms_pair": null
+    },
+    "mono-ft-off": {
+      "psnr": 31.791496398639307,
+      "ssim": 0.9384378790855408,
+      "msssim": 0.9846788048744202,
+      "msssim_rt_weights": 0.97847118973732,
+      "pairs": 1,
+      "eye_images": 2,
+      "median_forward_ms_pair": 78.95804569125175
+    },
+    "pa-off": {
+      "psnr": 30.705611087444726,
+      "ssim": 0.9287160634994507,
+      "msssim": 0.9777790009975433,
+      "msssim_rt_weights": 0.9714937806129456,
+      "pairs": 1,
+      "eye_images": 2,
+      "median_forward_ms_pair": 106.87927668914199
+    },
+    "c-off": {
+      "psnr": 29.872679310235434,
+      "ssim": 0.9187147617340088,
+      "msssim": 0.9706810414791107,
+      "msssim_rt_weights": 0.9645534753799438,
+      "pairs": 1,
+      "eye_images": 2,
+      "median_forward_ms_pair": 94.54197902232409
+    },
+    "official-weight": {
+      "psnr": 27.528205172903448,
+      "ssim": 0.8932754397392273,
+      "msssim": 0.9675885736942291,
+      "msssim_rt_weights": 0.9579439759254456,
+      "pairs": 1,
+      "eye_images": 2,
+      "median_forward_ms_pair": 78.66987120360136
+    }
+  },
+  "verified": [
+    {
+      "bytes": 88908849,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/samples/bathroom-d1-p00__s330001__f000016__reuse-off.npz",
+      "sha256": "2e7e2755245aacb4c22c26100ec7d3c4f234ff70d0415e9fc7d43839761f9568"
+    },
+    {
+      "bytes": 50045607,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/static/bathroom-d1-p00__f000016.npz",
+      "sha256": "f6f49402f25b17074145f2b588f2371cea16b162fb8fadc4c84fcecca3c9b911"
+    },
+    {
+      "bytes": 162765952,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/geometry/bathroom-d1-p00__f000016.npz",
+      "sha256": "0de92a395d31a68b554af11632c5beff29045b5ccb19fc3c0b0f4d404cbd37df"
+    }
+  ],
+  "seconds": 6.5997912883758545
+}

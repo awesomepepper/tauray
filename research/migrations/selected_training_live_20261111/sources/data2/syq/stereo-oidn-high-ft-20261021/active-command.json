@@ -1,0 +1,10 @@
+{
+  "command": [
+    "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+    "/data2/syq/stereo-oidn-continuation-20261021/chain.py"
+  ],
+  "pid": 105386,
+  "workflow_pid": 97853,
+  "started": 1792638248.1612601,
+  "log": "/data2/syq/stereo-oidn-high-ft-20261021/logs/resume-pa.log"
+}

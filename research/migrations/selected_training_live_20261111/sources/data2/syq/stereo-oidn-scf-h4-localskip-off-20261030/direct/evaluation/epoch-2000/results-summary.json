@@ -1,0 +1,361 @@
+{
+  "complete": true,
+  "epoch": 2000,
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-localskip-off-20261030/direct/results/scf-h4-local-direct-off/attempts/1793362365339265936/checkpoints/epoch-2000.pth",
+    "sha256": "6d38c0689d1715408a0cf2c870727140553356c8c0443ec832c4100338f8f275",
+    "bytes": 4781723
+  },
+  "results": {
+    "kitchen": {
+      "noisy": {
+        "psnr": 24.14768669861988,
+        "ssim": 0.34808408096432686,
+        "msssim": 0.7960953461006284,
+        "msssim_rt_weights": 0.7125120367854834,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": null,
+        "hdr_rmse": 0.1814737838878357,
+        "hdr_rmse_global": 0.18149496768105952,
+        "prior_psnr_difference": 0.0,
+        "prior_ssim_difference": 0.0
+      },
+      "mono-ft-off": {
+        "psnr": 36.985110366967504,
+        "ssim": 0.9737094612792134,
+        "msssim": 0.9920393209904432,
+        "msssim_rt_weights": 0.9895392498001456,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 78.98930530063808,
+        "hdr_rmse": 0.1360712611403807,
+        "hdr_rmse_global": 0.13610142173969894,
+        "prior_psnr_difference": -1.1661683615216134e-05,
+        "prior_ssim_difference": 1.4994293451309204e-07
+      },
+      "pa-off": {
+        "psnr": 36.81456104965345,
+        "ssim": 0.9708752045407891,
+        "msssim": 0.9892393937334418,
+        "msssim_rt_weights": 0.9869127068668604,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 101.38748958706856,
+        "hdr_rmse": 0.15659587980792525,
+        "hdr_rmse_global": 0.15662273389081338,
+        "prior_psnr_difference": -2.375635581586266e-06,
+        "prior_ssim_difference": -5.122274160385132e-08
+      },
+      "c-off": {
+        "psnr": 36.07947377886294,
+        "ssim": 0.9641032442450523,
+        "msssim": 0.9836299177259207,
+        "msssim_rt_weights": 0.9816553927958012,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 92.83998748287559,
+        "hdr_rmse": 0.16384609097179598,
+        "hdr_rmse_global": 0.1638840043409236,
+        "prior_psnr_difference": -1.9766132908216605e-07,
+        "prior_ssim_difference": -6.612390279769897e-08
+      },
+      "official-weight": {
+        "psnr": 36.52049324958746,
+        "ssim": 0.9715820336714387,
+        "msssim": 0.9906022679060698,
+        "msssim_rt_weights": 0.9881882034242153,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 78.52359092794359,
+        "hdr_rmse": 0.14473514373563895,
+        "hdr_rmse_global": 0.1448133797741854,
+        "prior_psnr_difference": -4.066898291910093e-06,
+        "prior_ssim_difference": -6.05359673500061e-08
+      },
+      "scf-h4-local-direct-off": {
+        "hdr_rmse": 0.14369072099769437,
+        "psnr": 37.10582627454189,
+        "ssim": 0.9740166906267405,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 101.35515918955207
+      },
+      "scf-off": {
+        "hdr_rmse": 0.1673093451622038,
+        "psnr": 37.03224695361393,
+        "ssim": 0.9732865644618869,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 113.5666249319911
+      },
+      "wc-off": {
+        "hdr_rmse": 0.14090409597226747,
+        "psnr": 37.13568230253772,
+        "ssim": 0.9742073295637965,
+        "pairs": 32,
+        "eye_images": 64
+      },
+      "scf-wide-off": {
+        "hdr_rmse": 0.13850480856228725,
+        "psnr": 37.284925603752534,
+        "ssim": 0.9740858608856797,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 121.32579367607832
+      },
+      "scf-h4-off": {
+        "hdr_rmse": 0.13326116279621916,
+        "psnr": 37.234911525983215,
+        "ssim": 0.9739688578993082,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 97.69855346530676
+      }
+    },
+    "oldnoise": {
+      "c-off": {
+        "hdr_rmse": 0.27171165338485004,
+        "psnr": 34.928866616615835,
+        "ssim": 0.9557994243999323,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3902780613182268
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.20338297249836534,
+        "psnr": 37.855667235413314,
+        "ssim": 0.9705597994228204,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.2925829366148696
+      },
+      "noisy": {
+        "hdr_rmse": 0.29899347144127936,
+        "psnr": 23.90013716834614,
+        "ssim": 0.4071640403320392,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.372739324134058
+      },
+      "official-weight": {
+        "hdr_rmse": 0.287378239305852,
+        "psnr": 33.89839808041154,
+        "ssim": 0.9524713233113289,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42252106950382334
+      },
+      "pa-off": {
+        "hdr_rmse": 0.2475156327207356,
+        "psnr": 36.322661540938185,
+        "ssim": 0.9640019896129767,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.358981334639462
+      },
+      "scf-h4-local-direct-off": {
+        "hdr_rmse": 0.21007127028717815,
+        "psnr": 38.061024750479966,
+        "ssim": 0.9709922273953756,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 101.37182241305709
+      },
+      "scf-off": {
+        "hdr_rmse": 0.21303538991420087,
+        "psnr": 37.80250471713599,
+        "ssim": 0.9701222529013952,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 113.41615254059434
+      },
+      "wc-off": {
+        "hdr_rmse": 0.21788743731906574,
+        "psnr": 37.93986727924013,
+        "ssim": 0.9706900902092457,
+        "pairs": 24,
+        "eye_images": 48
+      },
+      "scf-wide-off": {
+        "hdr_rmse": 0.2088341896432139,
+        "psnr": 37.96189523997813,
+        "ssim": 0.9706621579825878,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 121.38612614944577
+      },
+      "scf-h4-off": {
+        "hdr_rmse": 0.21339766390196033,
+        "psnr": 37.95547570265437,
+        "ssim": 0.970597393810749,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 97.7568794041872
+      }
+    },
+    "newnoise": {
+      "c-off": {
+        "hdr_rmse": 0.27196604921391065,
+        "psnr": 34.93552049304962,
+        "ssim": 0.9558095186948776,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.39043567935793755
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.20330425574586894,
+        "psnr": 37.821037935521055,
+        "ssim": 0.970500203470389,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.2921443580407948
+      },
+      "noisy": {
+        "hdr_rmse": 0.29878636487696014,
+        "psnr": 23.904006756134926,
+        "ssim": 0.4070506114512682,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.37281949248737006
+      },
+      "official-weight": {
+        "hdr_rmse": 0.28779091497172304,
+        "psnr": 33.91201575185866,
+        "ssim": 0.9524613097310066,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42297174310079233
+      },
+      "pa-off": {
+        "hdr_rmse": 0.24807104768578214,
+        "psnr": 36.32475060657795,
+        "ssim": 0.9639917152623335,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.35965385184457993
+      },
+      "scf-h4-local-direct-off": {
+        "hdr_rmse": 0.21106044192530657,
+        "psnr": 38.02496341986537,
+        "ssim": 0.9709258650739988,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 101.24032199382782
+      },
+      "scf-off": {
+        "hdr_rmse": 0.21315996842183896,
+        "psnr": 37.77752020500334,
+        "ssim": 0.9700568256278833,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 113.33842063322663
+      },
+      "wc-off": {
+        "hdr_rmse": 0.2173897808897469,
+        "psnr": 37.91213271215015,
+        "ssim": 0.9706383968393008,
+        "pairs": 24,
+        "eye_images": 48
+      },
+      "scf-wide-off": {
+        "hdr_rmse": 0.20943542006179366,
+        "psnr": 37.925802241587164,
+        "ssim": 0.970584021260341,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 121.57936254516244
+      },
+      "scf-h4-off": {
+        "hdr_rmse": 0.213771092336998,
+        "psnr": 37.92394147024237,
+        "ssim": 0.9705317157010237,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 97.6282749325037
+      }
+    },
+    "newpose": {
+      "c-off": {
+        "hdr_rmse": 0.27415181335291416,
+        "psnr": 34.912682905885546,
+        "ssim": 0.9556122856835524,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3942665814918635
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.2079004496239898,
+        "psnr": 37.76842314730591,
+        "ssim": 0.9703338481485844,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3026409627764759
+      },
+      "noisy": {
+        "hdr_rmse": 0.29738002922294515,
+        "psnr": 23.87950959310115,
+        "ssim": 0.4045101559410493,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3707266870183638
+      },
+      "official-weight": {
+        "hdr_rmse": 0.28889123084899154,
+        "psnr": 33.84539610663094,
+        "ssim": 0.9522071021298567,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42408293756285853
+      },
+      "pa-off": {
+        "hdr_rmse": 0.24370886892941548,
+        "psnr": 36.28491278959679,
+        "ssim": 0.9638457174102465,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.35448602783127675
+      },
+      "scf-h4-local-direct-off": {
+        "hdr_rmse": 0.21147208101122475,
+        "psnr": 37.975324747176224,
+        "ssim": 0.9707983992993832,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 101.23580507934093
+      },
+      "scf-off": {
+        "hdr_rmse": 0.2161892530874933,
+        "psnr": 37.73675658544983,
+        "ssim": 0.9699617065489292,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 113.45823248848319
+      },
+      "wc-off": {
+        "hdr_rmse": 0.2227619369491738,
+        "psnr": 37.86320016256996,
+        "ssim": 0.9704975336790085,
+        "pairs": 24,
+        "eye_images": 48
+      },
+      "scf-wide-off": {
+        "hdr_rmse": 0.20946768010555253,
+        "psnr": 37.89067282389286,
+        "ssim": 0.9704499704142412,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 121.73051852732897
+      },
+      "scf-h4-off": {
+        "hdr_rmse": 0.2104222332365347,
+        "psnr": 37.882103626335386,
+        "ssim": 0.9703895623485247,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 97.93372917920351
+      }
+    }
+  },
+  "unix": 1793410070.7244015
+}

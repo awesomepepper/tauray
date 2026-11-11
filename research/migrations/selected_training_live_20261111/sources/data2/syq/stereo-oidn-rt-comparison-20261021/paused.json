@@ -1,0 +1,88 @@
+{
+  "pa-vw-on": {
+    "job": {
+      "task": "train:pa-vw-on",
+      "gpu": "GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625",
+      "attempt": 2,
+      "pid": 47988,
+      "stage": "running",
+      "started": 1792569002.134021,
+      "log": "/data2/syq/stereo-oidn-pa-ablation-20261007/logs/train-pa-vw-on-attempt2.log",
+      "command": [
+        "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+        "/data2/syq/stereo-oidn-pa-ablation-20261007/train_variant.py",
+        "pa-vw-on"
+      ]
+    },
+    "status": {
+      "stage": "training",
+      "name": "pa-vw-on",
+      "epoch": 95,
+      "total_epochs": 2000,
+      "step": 2280,
+      "train_loss": 0.0044799670577049255,
+      "lr": 1.2784485973536781e-05,
+      "optimizer_updates": [
+        2280
+      ],
+      "amp_skips": 0,
+      "model_sha256": "4d260da4b532c064bf223e8a928454d20b34dbf1fb44d09e003342752f69f494",
+      "checkpoint": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-on/attempts/1792569005380870636/checkpoints/epoch-0095.pth",
+      "checkpoint_sha256": "e95f1d786986a0d8fa78e4e889ecd18cd2d2b432d3b0cddf8865f65c3efd73ae",
+      "seconds_per_epoch": 264.6108193397522,
+      "total_seconds": 6642.130313396454,
+      "unix": 1792569676.704765,
+      "gpu": "GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625",
+      "pid": 47989,
+      "global_pair_batch": 8,
+      "world_size": 1,
+      "peak_allocated_gib": 17.616944789886475,
+      "attempt": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-on/attempts/1792569005380870636"
+    },
+    "pgid": 47988,
+    "unix": 1792569676.7160385
+  },
+  "pa-vw-off": {
+    "job": {
+      "task": "train:pa-vw-off",
+      "gpu": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3",
+      "attempt": 2,
+      "pid": 47844,
+      "stage": "running",
+      "started": 1792568715.3625565,
+      "log": "/data2/syq/stereo-oidn-pa-ablation-20261007/logs/train-pa-vw-off-attempt2.log",
+      "command": [
+        "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+        "/data2/syq/stereo-oidn-pa-ablation-20261007/train_variant.py",
+        "pa-vw-off"
+      ]
+    },
+    "status": {
+      "stage": "training",
+      "name": "pa-vw-off",
+      "epoch": 108,
+      "total_epochs": 2000,
+      "step": 2592,
+      "train_loss": 0.0045214494069417315,
+      "lr": 1.563550136200027e-05,
+      "optimizer_updates": [
+        2592
+      ],
+      "amp_skips": 0,
+      "model_sha256": "5034b0238e2c7232ed19021250f13f80b2cb77ff7387790e5315362282e7a6bf",
+      "checkpoint": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-off/attempts/1792568718557777060/checkpoints/epoch-0108.pth",
+      "checkpoint_sha256": "00ab2595557fcf2efa4267f042077cd149f8fe6ec12fed5b38ca9827e4a0fca1",
+      "seconds_per_epoch": 313.23255133628845,
+      "total_seconds": 7587.467795610428,
+      "unix": 1792569681.207527,
+      "gpu": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3",
+      "pid": 47845,
+      "global_pair_batch": 8,
+      "world_size": 1,
+      "peak_allocated_gib": 17.613532066345215,
+      "attempt": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-off/attempts/1792568718557777060"
+    },
+    "pgid": 47844,
+    "unix": 1792569681.2352138
+  }
+}

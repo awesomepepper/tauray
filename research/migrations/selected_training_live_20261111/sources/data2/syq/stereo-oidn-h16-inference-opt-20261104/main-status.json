@@ -1,0 +1,32 @@
+{
+  "complete": false,
+  "finished": true,
+  "total": 56,
+  "failures": [
+    [
+      "bathroom",
+      "h8-local",
+      "optimized"
+    ],
+    [
+      "bathroom",
+      "h8",
+      "optimized"
+    ],
+    [
+      "bathroom",
+      "h4-local-residual",
+      "optimized"
+    ],
+    [
+      "bathroom",
+      "h4-local-direct",
+      "optimized"
+    ],
+    [
+      "bathroom",
+      "h4",
+      "optimized"
+    ]
+  ]
+}

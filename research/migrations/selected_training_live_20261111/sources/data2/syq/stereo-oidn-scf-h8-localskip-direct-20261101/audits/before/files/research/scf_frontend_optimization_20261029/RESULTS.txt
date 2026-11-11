@@ -1,0 +1,51 @@
+SCF H4-return WideCanvas frontend optimization (2026-10-29)
+7 scenes x 2 poses, reuse-on, same RTX A6000 GPU0; 1680x1760 each eye; fixed epoch2000 H4-return WideCanvas checkpoint; before=previous final native-v2 backend. 16 warmup +30 unprofiled +16 event +4 CUPTI frames per task. Common stages use kernel busy time for both SCF and RT. Quality uses fixed real input archives, HDR RMSE and sRGB PSNR/SSIM, both eyes.
+
+Complete: True; quality: 14 stereo pairs / 28 eyes.
+
+Common functional stages: matched CUPTI GPU kernel time, milliseconds per stereo frame.
+Stage	Before	After	RT Balanced
+exposure	0.7364	0.1187	0.1315
+input	1.0614	0.6030	0.6035
+encoder	4.8666	4.0465	4.6818
+trunk	2.8680	2.8647	4.3002
+h2	3.8552	3.8486	4.2046
+h1	13.1874	13.2499	13.2531
+output	0.1627	0.1620	0.2440
+total	26.7376	24.8934	27.4187
+
+Unprofiled renderer frame means, not sums of instrumented kernel times.
+Stage	Before	After	RT Balanced
+render_ms	114.4213	114.2840	114.0734
+prepare_ms	10.5256	9.3467	1.9708
+forward_ms	37.8088	37.0213	27.3435
+inverse_write_ms	1.1770	1.1329	1.0891
+display_ms	0.6844	0.6845	0.6839
+bridge_other_ms	3.4184	3.4021	3.4804
+frame_ms	168.0354	165.8716	148.6411
+
+Per scene real-frame means (2 poses, 60 timed frames per method)
+Scene	Before	After	RT Balanced
+kitchen	166.2639	164.3295	147.2974
+bathroom	205.5484	204.1603	185.6436
+living-room-2	160.0963	155.6088	138.7721
+modern-hall	170.9457	170.1236	153.0684
+staircase	141.7806	138.8371	123.0258
+bathroom2	166.0623	162.7854	146.5794
+living-room	165.5508	165.2564	146.1011
+
+Per-scene quality: mean over two poses and both eyes; same frozen inputs/targets.
+Scene	HDR RMSE before	HDR RMSE after	PSNR before	PSNR after	SSIM before	SSIM after
+kitchen	0.137553144	0.137553683	37.410138585	37.410131766	0.972989663	0.972989768
+bathroom	0.442040709	0.442025876	31.853305919	31.853322884	0.938561797	0.938561603
+living-room-2	0.060559727	0.060559694	39.785306855	39.785331355	0.969353408	0.969353363
+modern-hall	0.018740614	0.018740587	41.835725005	41.835752865	0.982689247	0.982689604
+staircase	0.057584117	0.057596426	37.668447436	37.668441125	0.979996547	0.979996711
+bathroom2	0.570320166	0.570337634	40.396370772	40.396352890	0.981401369	0.981401324
+living-room	0.095598882	0.095594489	36.475483963	36.475460834	0.972396284	0.972396895
+
+Worst absolute / relative per-eye quality changes: {"hdr_absolute": 7.817845694280123e-05, "hdr_relative": 0.0007766571028367607, "psnr": 0.00016189397504717817, "ssim": 1.430511474609375e-06}
+Acceptance: abs HDR RMSE difference < max(1e-5, baseline*0.001); abs PSNR difference <0.01 dB; abs SSIM difference <0.0001.
+Exposure keeps shared geometric mean but changes reduction ordering. Zero channel padding changes convolution algorithm/rounding. Not bitwise equivalent.
+No training/checkpoint/geometry/central-routing changes. Frontend and pooling are opt-in inference adapters.
+

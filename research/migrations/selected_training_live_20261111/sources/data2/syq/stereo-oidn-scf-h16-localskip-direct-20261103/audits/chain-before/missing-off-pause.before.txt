@@ -1,0 +1,1 @@
+Hold deferred queue while H8 LocalSkip-Direct trains; preserve H1 -> H8-off -> 2slot-off plan.

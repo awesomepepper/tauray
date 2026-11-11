@@ -1,0 +1,22 @@
+{
+  "complete": true,
+  "jobs": {
+    "pa-vw-on": {
+      "paused_epoch": 95,
+      "resumed_epoch": 96,
+      "pid": 47989,
+      "amp_skips": 0,
+      "checkpoint": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-on/attempts/1792569005380870636/checkpoints/epoch-0096.pth",
+      "checkpoint_sha256": "48e83b0046fabd4db2e4220aafec7ca4f372dc092b665d36ffd41e36a31b4eb3"
+    },
+    "pa-vw-off": {
+      "paused_epoch": 108,
+      "resumed_epoch": 109,
+      "pid": 47845,
+      "amp_skips": 0,
+      "checkpoint": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-off/attempts/1792568718557777060/checkpoints/epoch-0109.pth",
+      "checkpoint_sha256": "c4755030df954bd2dc1d74e790a4e5a802aa7eacf667546b823e502222b05ee5"
+    }
+  },
+  "unix": 1792571542.2683134
+}

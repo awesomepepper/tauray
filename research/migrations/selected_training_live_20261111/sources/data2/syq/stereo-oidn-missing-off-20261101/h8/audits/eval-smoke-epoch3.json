@@ -1,0 +1,12 @@
+{
+  "complete": true,
+  "world_size": 1,
+  "pairs": 2,
+  "epoch": 3,
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-missing-off-20261101/h8/smoke/scf-h8-off/attempts/1793823594123671948/checkpoints/epoch-0003.pth",
+    "sha256": "d8f155257e677cc14e8665d9e03d1ae9889a5786d0061b0fcab907bc53823260",
+    "bytes": 4144815
+  },
+  "seconds": 10.824193716049194
+}

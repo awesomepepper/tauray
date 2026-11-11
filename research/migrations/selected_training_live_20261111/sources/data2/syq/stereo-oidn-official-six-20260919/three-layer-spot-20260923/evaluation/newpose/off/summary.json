@@ -1,0 +1,544 @@
+{
+  "complete": true,
+  "layer": "newpose",
+  "reuse": "off",
+  "results": {
+    "c-off": {
+      "hdr_rmse": 0.27415181335291416,
+      "psnr": 34.912682905885546,
+      "ssim": 0.9556122856835524,
+      "pairs": 24,
+      "eye_images": 48,
+      "hdr_rmse_global": 0.3942665814918635
+    },
+    "mono-ft-off": {
+      "hdr_rmse": 0.2079004496239898,
+      "psnr": 37.76842314730591,
+      "ssim": 0.9703338481485844,
+      "pairs": 24,
+      "eye_images": 48,
+      "hdr_rmse_global": 0.3026409627764759
+    },
+    "noisy": {
+      "hdr_rmse": 0.29738002922294515,
+      "psnr": 23.87950959310115,
+      "ssim": 0.4045101559410493,
+      "pairs": 24,
+      "eye_images": 48,
+      "hdr_rmse_global": 0.3707266870183638
+    },
+    "official-weight": {
+      "hdr_rmse": 0.28889123084899154,
+      "psnr": 33.84539610663094,
+      "ssim": 0.9522071021298567,
+      "pairs": 24,
+      "eye_images": 48,
+      "hdr_rmse_global": 0.42408293756285853
+    },
+    "pa-off": {
+      "hdr_rmse": 0.24370886892941548,
+      "psnr": 36.28491278959679,
+      "ssim": 0.9638457174102465,
+      "pairs": 24,
+      "eye_images": 48,
+      "hdr_rmse_global": 0.35448602783127675
+    }
+  },
+  "by_scene": {
+    "bathroom": {
+      "c-off": {
+        "hdr_rmse": 0.644392543365438,
+        "psnr": 29.95717578471757,
+        "ssim": 0.918682299554348,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.6444488723243893
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.4670612538230628,
+        "psnr": 31.7968880628599,
+        "ssim": 0.9380641281604767,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.46710856935902195
+      },
+      "noisy": {
+        "hdr_rmse": 0.5201890716043593,
+        "psnr": 20.24366440025564,
+        "ssim": 0.31050579249858856,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.5202623743038317
+      },
+      "official-weight": {
+        "hdr_rmse": 0.8361088381472632,
+        "psnr": 27.559467340858,
+        "ssim": 0.8945416137576103,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.83628492964238
+      },
+      "pa-off": {
+        "hdr_rmse": 0.5494120842993946,
+        "psnr": 30.76088522791272,
+        "ssim": 0.9285817667841911,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.5494574815414116
+      }
+    },
+    "living-room-2": {
+      "c-off": {
+        "hdr_rmse": 0.08592950547271924,
+        "psnr": 36.81305257736468,
+        "ssim": 0.9525574371218681,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.08593703000294652
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.05904479693087695,
+        "psnr": 39.40506886918468,
+        "ssim": 0.9687625914812088,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.05907665991715191
+      },
+      "noisy": {
+        "hdr_rmse": 0.1594203846771858,
+        "psnr": 24.543129237761473,
+        "ssim": 0.38724538683891296,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.15944806450294063
+      },
+      "official-weight": {
+        "hdr_rmse": 0.08299589486967911,
+        "psnr": 36.693810768605104,
+        "ssim": 0.9568699300289154,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.08301494483195425
+      },
+      "pa-off": {
+        "hdr_rmse": 0.07295514576967252,
+        "psnr": 37.997042115420086,
+        "ssim": 0.9621003046631813,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.07299282656610838
+      }
+    },
+    "modern-hall": {
+      "c-off": {
+        "hdr_rmse": 0.034694947838615084,
+        "psnr": 37.26501772424222,
+        "ssim": 0.9723864644765854,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.03473755081354258
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.019936662495666873,
+        "psnr": 41.652778741051186,
+        "ssim": 0.9827842861413956,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.019955771451198687
+      },
+      "noisy": {
+        "hdr_rmse": 0.1467135994791795,
+        "psnr": 24.243245193585267,
+        "ssim": 0.3283822052180767,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.1467493601458597
+      },
+      "official-weight": {
+        "hdr_rmse": 0.028392666548890222,
+        "psnr": 36.38676459607543,
+        "ssim": 0.9763752967119217,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.028401087793894858
+      },
+      "pa-off": {
+        "hdr_rmse": 0.02555244103274,
+        "psnr": 39.766273538758966,
+        "ssim": 0.9791668727993965,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.025577228797502023
+      }
+    },
+    "staircase": {
+      "c-off": {
+        "hdr_rmse": 0.06613196209983228,
+        "psnr": 35.998225440173485,
+        "ssim": 0.9714052081108093,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.0663069103558092
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.05741431144473223,
+        "psnr": 37.60688125917518,
+        "ssim": 0.9798542484641075,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.05800844871256272
+      },
+      "noisy": {
+        "hdr_rmse": 0.08256862840736413,
+        "psnr": 27.526222699771182,
+        "ssim": 0.5791379064321518,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.08261364904516139
+      },
+      "official-weight": {
+        "hdr_rmse": 0.061758914288014825,
+        "psnr": 34.930670648413866,
+        "ssim": 0.9593886360526085,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.061936618594904375
+      },
+      "pa-off": {
+        "hdr_rmse": 0.057473381563309354,
+        "psnr": 36.90935254606445,
+        "ssim": 0.9761236682534218,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.057647748221322084
+      }
+    },
+    "bathroom2": {
+      "c-off": {
+        "hdr_rmse": 0.7008072047884739,
+        "psnr": 37.594812160831324,
+        "ssim": 0.972880057990551,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.7011470966579223
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.5622931240054536,
+        "psnr": 40.25276037111485,
+        "ssim": 0.9811102896928787,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.5634080870411236
+      },
+      "noisy": {
+        "hdr_rmse": 0.6791480163170543,
+        "psnr": 25.91144111933914,
+        "ssim": 0.5297380536794662,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.6794404515788681
+      },
+      "official-weight": {
+        "hdr_rmse": 0.5919528233408297,
+        "psnr": 38.30213836701307,
+        "ssim": 0.9753449633717537,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.5922052194097717
+      },
+      "pa-off": {
+        "hdr_rmse": 0.6568162222318749,
+        "psnr": 38.88639868986565,
+        "ssim": 0.9777384102344513,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.6578296540072897
+      }
+    },
+    "living-room": {
+      "c-off": {
+        "hdr_rmse": 0.11295471655240631,
+        "psnr": 31.847813747983984,
+        "ssim": 0.9457622468471527,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.11299002864185162
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.08165254904414619,
+        "psnr": 35.89616158044964,
+        "ssim": 0.9714275449514389,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.08171267531078491
+      },
+      "noisy": {
+        "hdr_rmse": 0.19624047485252782,
+        "psnr": 20.80935490789421,
+        "ssim": 0.2920515909790993,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.19629905364571812
+      },
+      "official-weight": {
+        "hdr_rmse": 0.13213824789927217,
+        "psnr": 29.199524918820188,
+        "ssim": 0.9507221728563309,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.1321524671439187
+      },
+      "pa-off": {
+        "hdr_rmse": 0.10004393867950155,
+        "psnr": 33.389524619558856,
+        "ssim": 0.9593632817268372,
+        "pairs": 4,
+        "eye_images": 8,
+        "hdr_rmse_global": 0.10006635605607189
+      }
+    }
+  },
+  "verified": [
+    {
+      "bytes": 90387773,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/samples/bathroom-d1-n00__s710201__f000016__reuse-off.npz",
+      "sha256": "2210d591ae57a437e7082cbe8e18a357f2bcf9221189154a1ff72da387b61d0c"
+    },
+    {
+      "bytes": 50006290,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/static/bathroom-d1-n00__f000016.npz",
+      "sha256": "08dcaa66a49bbbe83975e940c60f1a72ed6aafa36755db307a6fd38782101eda"
+    },
+    {
+      "bytes": 168470406,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/geometry/bathroom-d1-n00__f000016.npz",
+      "sha256": "a256e62bdc5675eb8ce463f0e91a05f48f6f65ef5d549b3c3315e7ee2d6cca71"
+    },
+    {
+      "bytes": 90385085,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/samples/bathroom-d1-n00__s710202__f000016__reuse-off.npz",
+      "sha256": "40ed1d3ebd14d57babd967b09f6de453dbdb73f70b4e8381b81f424705c73f22"
+    },
+    {
+      "bytes": 92434813,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/samples/bathroom-d1-n06__s710201__f000016__reuse-off.npz",
+      "sha256": "2a350cd408ada32d38d01293cece9c388b7c2f8e65b5ed646de6db32d0f4b1d0"
+    },
+    {
+      "bytes": 49838097,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/static/bathroom-d1-n06__f000016.npz",
+      "sha256": "3a9baf8fe56c92e86cfbb610034d2b2060ac73cfbcdb387c37792a72440b9bf2"
+    },
+    {
+      "bytes": 165853376,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/geometry/bathroom-d1-n06__f000016.npz",
+      "sha256": "db75063014dea98d7cf39ea9a3b759023546b4a871c286d375e5ff9d093cd885"
+    },
+    {
+      "bytes": 92435978,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/samples/bathroom-d1-n06__s710202__f000016__reuse-off.npz",
+      "sha256": "44fb74e5292ac081fb28c2d995ab892c4dfcb8b3015c4373116bf3335ecc49de"
+    },
+    {
+      "bytes": 61783152,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/samples/bathroom2-d1-n00__s710201__f000016__reuse-off.npz",
+      "sha256": "c23214fc0656ac5828f607be8f881c5bef7d017646539f15d54442ad9a4c396b"
+    },
+    {
+      "bytes": 39088357,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/static/bathroom2-d1-n00__f000016.npz",
+      "sha256": "653e747187d8846698096ff68086652c668126ba3d92381f878b2ff8847a7db9"
+    },
+    {
+      "bytes": 174459451,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/geometry/bathroom2-d1-n00__f000016.npz",
+      "sha256": "3d253c129fdb043c91ff7a2bd714636b02ab9e257f771f461cba955e8a29e89c"
+    },
+    {
+      "bytes": 61782488,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/samples/bathroom2-d1-n00__s710202__f000016__reuse-off.npz",
+      "sha256": "8de42bf15b69569e9b9c26f73fe107490fd4f15fc36f76d982f946e2b0fe5468"
+    },
+    {
+      "bytes": 63577172,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/samples/bathroom2-d1-n06__s710201__f000016__reuse-off.npz",
+      "sha256": "608a567076b63a9b012a726c2581f4146643960f8699a84e95945a53018b924e"
+    },
+    {
+      "bytes": 39113394,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/static/bathroom2-d1-n06__f000016.npz",
+      "sha256": "71c2d54da2affa243ec19791bb515316c9cc81c5db12e4e57e79ef599c902e13"
+    },
+    {
+      "bytes": 175993532,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/geometry/bathroom2-d1-n06__f000016.npz",
+      "sha256": "17fd880c2e14166ef94e93df33c217cc0e3b5fb366ee535e8f73bfaa68830913"
+    },
+    {
+      "bytes": 63574987,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/samples/bathroom2-d1-n06__s710202__f000016__reuse-off.npz",
+      "sha256": "984ad1479e086bd64cc13304a821b4a9d29be10340a60b88c789bdb553982a4f"
+    },
+    {
+      "bytes": 79017785,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/samples/living-room-d1-n00__s710201__f000016__reuse-off.npz",
+      "sha256": "7a5b034364da16ca0760d12630bb8a44bde9cce9d8434973b5dc9fd2c53d76e0"
+    },
+    {
+      "bytes": 52046635,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/static/living-room-d1-n00__f000016.npz",
+      "sha256": "b0b4c3774d239c184b0dbaccda29b9aac5ebb56639001d2136e05e2e4c001f95"
+    },
+    {
+      "bytes": 160255223,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/geometry/living-room-d1-n00__f000016.npz",
+      "sha256": "c3f3e537050cf822e51c98f5c62c422178d388d115c510355839d0886eca2ad0"
+    },
+    {
+      "bytes": 79027177,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/samples/living-room-d1-n00__s710202__f000016__reuse-off.npz",
+      "sha256": "711b5fd03f248ca6ed16c18a79bad503d0b128af8e50f75bd9ea30956e7149ec"
+    },
+    {
+      "bytes": 80316905,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/samples/living-room-d1-n06__s710201__f000016__reuse-off.npz",
+      "sha256": "350fbdf7d828ea901a7b04d756bc357c56aca63f9375e381a864ad7563b787e1"
+    },
+    {
+      "bytes": 52130079,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/static/living-room-d1-n06__f000016.npz",
+      "sha256": "6b02824c6eaf2b949662af5bd15672185e371135bfbe0eb647ab3800609f53e1"
+    },
+    {
+      "bytes": 166513066,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/geometry/living-room-d1-n06__f000016.npz",
+      "sha256": "8093fc3776930f33dff6654249f3bb6d2a631ecd50223efa968ffbcf6e00f61b"
+    },
+    {
+      "bytes": 80333012,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/samples/living-room-d1-n06__s710202__f000016__reuse-off.npz",
+      "sha256": "09da3b404c64da75c87c2c93ad34eb49c40d262f98109cea624475760cb63600"
+    },
+    {
+      "bytes": 80003018,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/samples/living-room-2-d1-n00__s710201__f000016__reuse-off.npz",
+      "sha256": "2dadfc83e32e5840a272bad0615b3cc8338941289ba6c277e9a9f155bac44ad6"
+    },
+    {
+      "bytes": 42057922,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/static/living-room-2-d1-n00__f000016.npz",
+      "sha256": "315cb995427aac79747fd24605388df56eccb965e257c676ca1967f0066ec1b7"
+    },
+    {
+      "bytes": 163039119,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/geometry/living-room-2-d1-n00__f000016.npz",
+      "sha256": "193cd7fbe70d57c3a6a3fa1b626909462df665b921924eac66dd814953ce7fab"
+    },
+    {
+      "bytes": 79993240,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/samples/living-room-2-d1-n00__s710202__f000016__reuse-off.npz",
+      "sha256": "4dccdf69f6b8391a498807cbf715f320aad6e9dfa01467d2ed976ad0b43c940a"
+    },
+    {
+      "bytes": 79595361,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/samples/living-room-2-d1-n06__s710201__f000016__reuse-off.npz",
+      "sha256": "1b53875b2732df6c6855c351f5c18e69a579d05abb207edc8cc489d8000fc2a7"
+    },
+    {
+      "bytes": 41915009,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/static/living-room-2-d1-n06__f000016.npz",
+      "sha256": "56d3b01be484f18cff5fe6c5edb029094ff66978c5f4498148f33d0e9afcc3e1"
+    },
+    {
+      "bytes": 167911873,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/geometry/living-room-2-d1-n06__f000016.npz",
+      "sha256": "9f3d42a4dff422d0b3ad2bb233ebf165a19245c14cd200a911f6f6ec1d4d73c7"
+    },
+    {
+      "bytes": 79591819,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/samples/living-room-2-d1-n06__s710202__f000016__reuse-off.npz",
+      "sha256": "a84cfcd4bfab9263a45e5320d50252352080da36fe3077cbe35122a5fbe81aef"
+    },
+    {
+      "bytes": 50437575,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/samples/modern-hall-d1-n00__s710201__f000016__reuse-off.npz",
+      "sha256": "4ff48ab6b03666d10ece04731b16d63da12e32fb850faa6b0e5834da0b3ca684"
+    },
+    {
+      "bytes": 44994354,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/static/modern-hall-d1-n00__f000016.npz",
+      "sha256": "74da99a64c2d6c0506132189b75b6694ab4206fdccd231e68c8e642e7bfdeec2"
+    },
+    {
+      "bytes": 126493416,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/geometry/modern-hall-d1-n00__f000016.npz",
+      "sha256": "ba14844eedcc2b30d82c3cc705c9b2ecad058bec058746093122e4584b3b114b"
+    },
+    {
+      "bytes": 50435253,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/samples/modern-hall-d1-n00__s710202__f000016__reuse-off.npz",
+      "sha256": "60047cfd53e918ddd6f9aa1bcc626add18a6ac5cf6828b9a7dbf5466c289edd3"
+    },
+    {
+      "bytes": 64305887,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/samples/modern-hall-d1-n06__s710201__f000016__reuse-off.npz",
+      "sha256": "4b46f8c3ff8aaca58659001a9f9c9d4f18e0977e1b8781d3c7082c8961a26bce"
+    },
+    {
+      "bytes": 45095559,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/static/modern-hall-d1-n06__f000016.npz",
+      "sha256": "b60cbc1f3d46082ded86f390dafdb5bddcb24c532548104cc7e5429e62eb4280"
+    },
+    {
+      "bytes": 155098257,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/geometry/modern-hall-d1-n06__f000016.npz",
+      "sha256": "712a7e48df91d76acdb8e5e699ebf9dee74697abd35bb007112d4190e684877f"
+    },
+    {
+      "bytes": 64300817,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/samples/modern-hall-d1-n06__s710202__f000016__reuse-off.npz",
+      "sha256": "5c2f24f9f9e4894719f02712d490435a42f7d670bca98780d51ab919daecb78c"
+    },
+    {
+      "bytes": 78640110,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/samples/staircase-d1-n00__s710201__f000016__reuse-off.npz",
+      "sha256": "ab6395a42290636f684c88211cebb9ef984b5133e8508705dcc6208e8e47e298"
+    },
+    {
+      "bytes": 51563022,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/static/staircase-d1-n00__f000016.npz",
+      "sha256": "fbf0e9a3ed747a54e2be301ceb1f6939070b3ed275fc1fd73ee4d8a8639bab03"
+    },
+    {
+      "bytes": 161741356,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/geometry/staircase-d1-n00__f000016.npz",
+      "sha256": "be4335babab74c438a2286ded8fe441361bd0161bb9161672c97275e1cde348b"
+    },
+    {
+      "bytes": 78643180,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/samples/staircase-d1-n00__s710202__f000016__reuse-off.npz",
+      "sha256": "b0a9057afafc16142b7913ba3a9dcd14548d4129b0ceb98dedd4ae556053392b"
+    },
+    {
+      "bytes": 81790359,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/samples/staircase-d1-n06__s710201__f000016__reuse-off.npz",
+      "sha256": "842a8ffb6de3ed20c599b34cf289e3374fc24d2562f5fc841743596a7a6e9245"
+    },
+    {
+      "bytes": 51537515,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/static/staircase-d1-n06__f000016.npz",
+      "sha256": "1638c1dff02f581b90bf4e9d7e3675cffa7d2abb5175acc23593dbc16c8b8373"
+    },
+    {
+      "bytes": 172149505,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/geometry/staircase-d1-n06__f000016.npz",
+      "sha256": "3a861379d5a7f2837bcedd0875d785977a562f3c39748417381e98347e5e25f5"
+    },
+    {
+      "bytes": 81789190,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/samples/staircase-d1-n06__s710202__f000016__reuse-off.npz",
+      "sha256": "21698ffc355a30cbae4c706ba0f7848283efd0468a07dd345f3c28d3644a192b"
+    }
+  ],
+  "seconds": 87.76681423187256
+}

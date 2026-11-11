@@ -1,0 +1,44 @@
+[
+  {
+    "library": "/data2/syq/stereo-oidn-scf-native-equivalence-20261028/native-v2.so",
+    "source": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/kernels.cu",
+    "sha256": "8bbb183c9bcffda720102711d56a946eed9338099817d4ce17f9acfd1dc1d7a2",
+    "snapshot": "native_sources/8bbb183c9bcffda720102711d56a946eed9338099817d4ce17f9acfd1dc1d7a2-kernels.cu",
+    "revision": "working-tree"
+  },
+  {
+    "library": "/data2/syq/stereo-oidn-h8-prep-round2-20261102/build/libfrontend.so",
+    "source": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/frontend.cu",
+    "sha256": "9371d352af3175de4e3d43d50756d7ac9fd558a13fa05873e6d409372b4656ff",
+    "snapshot": "native_sources/9371d352af3175de4e3d43d50756d7ac9fd558a13fa05873e6d409372b4656ff-frontend.cu",
+    "revision": "working-tree"
+  },
+  {
+    "library": "/data2/syq/stereo-oidn-routing-opt-20261101/librepo-routing.so",
+    "source": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/routing.cu",
+    "sha256": "c1decabbc2d47e340d3e81bae427ecea1ac30842a35db6aebca4a6cc8eb2c8f2",
+    "snapshot": "native_sources/c1decabbc2d47e340d3e81bae427ecea1ac30842a35db6aebca4a6cc8eb2c8f2-routing.cu",
+    "revision": "working-tree"
+  },
+  {
+    "library": "/data2/syq/stereo-oidn-h8-prep-opt-20261102/build/libwriteback.so",
+    "source": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/frame_writeback.cu",
+    "sha256": "987ff37850abd2a015f21df0ba24fbc65352e2dc18bd9bd5ab55a86a92f3cb07",
+    "snapshot": "native_sources/987ff37850abd2a015f21df0ba24fbc65352e2dc18bd9bd5ab55a86a92f3cb07-frame_writeback.cu",
+    "revision": "working-tree"
+  },
+  {
+    "library": "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build/libgeometry.so",
+    "source": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/geometry.cu",
+    "sha256": "e63bcf591d7f2c7cec2ec3c494a74c9f4846382158f32272cdaf4cf5a8448abf",
+    "snapshot": "native_sources/e63bcf591d7f2c7cec2ec3c494a74c9f4846382158f32272cdaf4cf5a8448abf-geometry.cu",
+    "revision": "working-tree"
+  },
+  {
+    "library": "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build-comparison/libvisibility_h8.so",
+    "source": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/visibility_h8.cu",
+    "sha256": "a6b768ccd3f5a9ce50a26daddb3994f64d8a0990260700ec362452ec8e5a962c",
+    "snapshot": "native_sources/a6b768ccd3f5a9ce50a26daddb3994f64d8a0990260700ec362452ec8e5a962c-visibility_h8.cu",
+    "revision": "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build-source/visibility_h8.cu"
+  }
+]

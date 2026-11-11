@@ -1,0 +1,56 @@
+{
+  "complete": true,
+  "statuses": {
+    "pa-vw-on": {
+      "stage": "training",
+      "name": "pa-vw-on",
+      "epoch": 258,
+      "total_epochs": 2000,
+      "step": 6192,
+      "train_loss": 0.0036212621877590814,
+      "lr": 4.77007942643532e-05,
+      "optimizer_updates": [
+        6192
+      ],
+      "amp_skips": 0,
+      "model_sha256": "4e33c75267c0994588113583788d0e35c331c3d3898ed530280073829af86c26",
+      "checkpoint": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-on/attempts/1792638252397474098/checkpoints/epoch-0258.pth",
+      "checkpoint_sha256": "717c71801792759b392edf6c6a99def0528afcb1f15c54504ddebf1052d31660",
+      "seconds_per_epoch": 9931.797236442566,
+      "total_seconds": 28391.92118525505,
+      "unix": 1792655968.5429766,
+      "gpu": "GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625",
+      "pid": 105411,
+      "global_pair_batch": 8,
+      "world_size": 1,
+      "peak_allocated_gib": 17.613532066345215,
+      "attempt": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-on/attempts/1792638252397474098"
+    },
+    "pa-vw-off": {
+      "stage": "training",
+      "name": "pa-vw-off",
+      "epoch": 271,
+      "total_epochs": 2000,
+      "step": 6504,
+      "train_loss": 0.003619618403414885,
+      "lr": 4.889446658360806e-05,
+      "optimizer_updates": [
+        6504
+      ],
+      "amp_skips": 0,
+      "model_sha256": "c06d00c8071922b773f9c1c289451ac88c29a704f35105a3e11dace08f5a1f14",
+      "checkpoint": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-off/attempts/1792638252397357913/checkpoints/epoch-0271.pth",
+      "checkpoint_sha256": "dfcd8036bc03cd1d1ceaa76566d3821f599522b3eaecdc1f163587b54a710b8c",
+      "seconds_per_epoch": 9932.033880710602,
+      "total_seconds": 29338.850135564804,
+      "unix": 1792655970.1124332,
+      "gpu": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3",
+      "pid": 105410,
+      "global_pair_batch": 8,
+      "world_size": 1,
+      "peak_allocated_gib": 17.616944789886475,
+      "attempt": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-off/attempts/1792638252397357913"
+    }
+  },
+  "unix": 1792655974.7960556
+}

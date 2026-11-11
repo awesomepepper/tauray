@@ -1,0 +1,22 @@
+{
+  "checkpoint": {
+    "path": "/data3/syq/stereo-oidn-high-ft-off-20261022/results/high-ft-off/attempts/1792742009362742289/checkpoints/epoch-2000.pth",
+    "sha256": "876d983b4c6b4bc5f41194b795ab97008e8dd2773490f9aea1e2e53f8f1829cb",
+    "bytes": 15410009
+  },
+  "manifest": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-off.json",
+    "sha256": "88ed546ba68382ff02c308674714c3f7aafc12c89f91570abfddbd684adf53ed",
+    "bytes": 35013
+  },
+  "geometry": null,
+  "exposure": "shared geometric-mean pair, noisy-offly inference",
+  "metrics": "official Hable display exposure1 + sRGB PSNR/SSIM; linear HDR RMSE",
+  "world_size": 2,
+  "sharding": "sample index modulo2; disjoint rank files",
+  "source": {
+    "path": "/data2/syq/stereo-oidn-high-ft-off-20261022/evaluate.py",
+    "sha256": "e586bdc80ac68c82b95a88657946221bcd57126323653859e3e2d6e591391a33",
+    "bytes": 8894
+  }
+}

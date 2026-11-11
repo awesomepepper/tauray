@@ -1,0 +1,44 @@
+{
+  "script": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/run.py",
+    "sha256": "e2cec727020d162a5a4e0849fc5c8364f164e9d8082502105d271b5da01e8a98",
+    "bytes": 6152
+  },
+  "inference": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-20260923/evaluate.py",
+    "sha256": "58952e91fcd62049f1a9b38cf78127931ccb252142f9619f6e2f114c56d9c0b6",
+    "bytes": 7035
+  },
+  "sources": {
+    "mono-ft-off": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-off/checkpoints/epoch-2000.pth",
+      "sha256": "9fd9b4b4b85b31025be15ddce76f836c17e464f5f343ffa1771d25a18a16df56",
+      "bytes": 3692597
+    },
+    "pa-off": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-off/checkpoints/epoch-2000.pth",
+      "sha256": "381368e5c13fcc3452c325577ff1a3a48ace5f180b761a294360c6d8947e6ed0",
+      "bytes": 4021237
+    },
+    "c-off": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/c-off/checkpoints/epoch-2000.pth",
+      "sha256": "8d32d278be069bf170b1b0db23d17841950b05ead943a5d263907e355e209b13",
+      "bytes": 4039285
+    },
+    "official-weight": {
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "bytes": 1841160
+    }
+  },
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "torch": "2.8.0+cu126",
+  "gpu": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+  "inference_policy": "Identical to final kitchen: full-frame FP16 convolutions/FP32 geometry, shared noisy-only exposure, official PU inverse.",
+  "hdr_rmse": "Original linear radiance; per-eye RGB/pixel RMSE then eye average; no highlight clipping or mask.",
+  "srgb": "Official Hable tonemap exposure1 then sRGB; official compare_images PSNR and SSIM.",
+  "aggregation": "48 eye images per reuse, balanced six scenes; also per-scene results.",
+  "training_changed": false,
+  "source_data_changed": false,
+  "new_rendering": false
+}

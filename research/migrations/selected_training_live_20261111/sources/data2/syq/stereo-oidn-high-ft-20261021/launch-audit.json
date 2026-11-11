@@ -1,0 +1,64 @@
+{
+  "complete": true,
+  "formal": {
+    "stage": "training",
+    "name": "high-ft-on",
+    "epoch": 2,
+    "total_epochs": 2000,
+    "step": 48,
+    "train_loss": 0.005795365820328395,
+    "lr": 2.0013247521083938e-06,
+    "seconds_per_epoch": 31.15050482749939,
+    "total_seconds": 126.40848445892334,
+    "unix": 1792574663.8035002,
+    "checkpoint": "/data2/syq/stereo-oidn-high-ft-20261021/results/high-ft-on/attempts/1792574534276376250/checkpoints/epoch-0002.pth",
+    "checkpoint_sha256": "3a9dd2f02df1575eeb72e0fd71e3a9d0c8ac866da5ef016b51fd65c600523316",
+    "model_sha256": "e091991544939fec2f8dbfccb897caf1d932d6179972b9b11f5a76de0f9b2a17",
+    "checkpoint_writer_rank": 0,
+    "world_size": 2,
+    "global_pair_batch": 8,
+    "optimizer_updates": [
+      48
+    ],
+    "amp_skips": 0,
+    "ranks": [
+      {
+        "rank": 0,
+        "pid": 84633,
+        "model_sha256": "e091991544939fec2f8dbfccb897caf1d932d6179972b9b11f5a76de0f9b2a17",
+        "updates": [
+          48
+        ],
+        "amp_skips": 0,
+        "peak_gib": 15.638625621795654
+      },
+      {
+        "rank": 1,
+        "pid": 84634,
+        "model_sha256": "e091991544939fec2f8dbfccb897caf1d932d6179972b9b11f5a76de0f9b2a17",
+        "updates": [
+          48
+        ],
+        "amp_skips": 0,
+        "peak_gib": 15.638625621795654
+      }
+    ]
+  },
+  "official_initialization": {
+    "path": "/data2/syq/stereo-oidn-native-ft-20261021/weights/rt_hdr_calb_cnrm_large.tza",
+    "sha256": "08130cdc4f33b7a513d0073757f089ac830f900613bb5bad72ca42c52b934465",
+    "symbol": "_ZN4oidn5blobs7weights22rt_hdr_calb_cnrm_largeE",
+    "bytes": 7698439,
+    "tensors": 38,
+    "parameters": 3848387,
+    "exact_load": true,
+    "architecture": "official UNetLarge(9,3)",
+    "imported_model": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py"
+  },
+  "full_state_epoch": 2,
+  "source_hashes_verified": true,
+  "pa_backups_verified": true,
+  "approved": "/data2/syq/stereo-oidn-high-ft-20261021/approved.json",
+  "launch": "/data2/syq/stereo-oidn-high-ft-20261021/launch.json",
+  "unix": 1792574672.6621723
+}

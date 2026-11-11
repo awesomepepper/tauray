@@ -1,0 +1,73 @@
+{
+  "complete": true,
+  "methods": {
+    "rt-balanced": {
+      "equal_raw_aovs": true,
+      "changed_hdr_rmse": 2.707962553300393,
+      "output_sha256": "89647a2d9f2fd093d2b0de05ca279fca2479c3fd325b67dc718bbbd7418b5718",
+      "renderer_output": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "conversion": "positive HDR -> rgba16f round toward zero -> linear tonemap -> EXR",
+        "exact_equal": true,
+        "shape": [
+          2,
+          3,
+          336,
+          320
+        ]
+      }
+    },
+    "rt-high": {
+      "equal_raw_aovs": true,
+      "changed_hdr_rmse": 2.1715884881164587,
+      "output_sha256": "a802bba6ae42308ae70fa48967326ff7108233c946061cc08e94e7a06f61e14c",
+      "renderer_output": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "conversion": "positive HDR -> rgba16f round toward zero -> linear tonemap -> EXR",
+        "exact_equal": true,
+        "shape": [
+          2,
+          3,
+          336,
+          320
+        ]
+      }
+    },
+    "mono-ft": {
+      "equal_raw_aovs": true,
+      "changed_hdr_rmse": 1.792879743072495,
+      "output_sha256": "d07d549d54af13e46e3819e8744de4055a6ef7e14beb9075b83cfcd32c5197af",
+      "renderer_output": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "conversion": "positive HDR -> rgba16f round toward zero -> linear tonemap -> EXR",
+        "exact_equal": true,
+        "shape": [
+          2,
+          3,
+          336,
+          320
+        ]
+      }
+    },
+    "scf-h4-wide": {
+      "equal_raw_aovs": true,
+      "changed_hdr_rmse": 1.6954395982548938,
+      "output_sha256": "44fb31eb455c2193b04af8d05ef4ba85bf63488419e416c47316ecf3c1c92e71",
+      "renderer_output": {
+        "max_abs": 0.0,
+        "rmse": 0.0,
+        "conversion": "positive HDR -> rgba16f round toward zero -> linear tonemap -> EXR",
+        "exact_equal": true,
+        "shape": [
+          2,
+          3,
+          336,
+          320
+        ]
+      }
+    }
+  }
+}

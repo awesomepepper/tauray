@@ -1,0 +1,157 @@
+{
+  "complete": true,
+  "completed_utc": "2026-09-23T11:26:26.543075+00:00",
+  "counts_by_final_spp": {
+    "16384": 0,
+    "32768": 1,
+    "4096": 0,
+    "65536": 0,
+    "8192": 0
+  },
+  "policy": {
+    "decision_source": "independent_reference_seed_disagreement",
+    "levels": [
+      4096,
+      8192,
+      16384,
+      32768,
+      65536
+    ],
+    "lower_spp_samples_reused": true,
+    "maximum_p99_relative_error": 0.02,
+    "minimum_psnr_asinh": 50.0,
+    "model_outputs_used": false,
+    "pixel_stride": 16,
+    "refinement": "weighted_independent_supplemental_chunks"
+  },
+  "profile": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/profiles/newpose/living-room-d1-n00.json",
+    "sha256": "362e3d086ea2c0096852b36cc5cdcd12656739abdd090c4a713c7a5477402751"
+  },
+  "schema": "tauray.stereo-oidn.adaptive-reference.v1",
+  "state_count": 1,
+  "states": [
+    {
+      "audits": [
+        {
+          "asinh_robust_range_p001_p999": 6.829003086764707,
+          "asinh_scale": 0.03919236717429012,
+          "estimated_mean_psnr_asinh": 42.743372261860415,
+          "estimated_mean_rmse_asinh": 0.049795339297461015,
+          "p99_absolute_half_difference_asinh": 0.14510490431360537,
+          "p99_relative_half_difference": 0.021248328997659004,
+          "passed": false,
+          "reference_spp_per_seed": 4096,
+          "sampled_pixel_count": 369600,
+          "thresholds": {
+            "maximum_p99_relative_error": 0.02,
+            "minimum_psnr_asinh": 50.0
+          }
+        },
+        {
+          "asinh_robust_range_p001_p999": 6.831478273447427,
+          "asinh_scale": 0.03904637132892384,
+          "estimated_mean_psnr_asinh": 45.731747856873746,
+          "estimated_mean_rmse_asinh": 0.03531240514821231,
+          "p99_absolute_half_difference_asinh": 0.10271751625083292,
+          "p99_relative_half_difference": 0.015035913478650017,
+          "passed": false,
+          "reference_spp_per_seed": 8192,
+          "sampled_pixel_count": 369600,
+          "thresholds": {
+            "maximum_p99_relative_error": 0.02,
+            "minimum_psnr_asinh": 50.0
+          }
+        },
+        {
+          "asinh_robust_range_p001_p999": 6.835222359179245,
+          "asinh_scale": 0.03891421846682206,
+          "estimated_mean_psnr_asinh": 48.74154976169731,
+          "estimated_mean_rmse_asinh": 0.024984758689291453,
+          "p99_absolute_half_difference_asinh": 0.07233309583720941,
+          "p99_relative_half_difference": 0.01058240566820345,
+          "passed": false,
+          "reference_spp_per_seed": 16384,
+          "sampled_pixel_count": 369600,
+          "thresholds": {
+            "maximum_p99_relative_error": 0.02,
+            "minimum_psnr_asinh": 50.0
+          }
+        },
+        {
+          "asinh_robust_range_p001_p999": 6.83674889096597,
+          "asinh_scale": 0.038843595685344186,
+          "estimated_mean_psnr_asinh": 51.75326147541078,
+          "estimated_mean_rmse_asinh": 0.017667966010228252,
+          "p99_absolute_half_difference_asinh": 0.0513330686703253,
+          "p99_relative_half_difference": 0.007508403407671801,
+          "passed": true,
+          "reference_spp_per_seed": 32768,
+          "sampled_pixel_count": 369600,
+          "thresholds": {
+            "maximum_p99_relative_error": 0.02,
+            "minimum_psnr_asinh": 50.0
+          }
+        }
+      ],
+      "exhausted_maximum": false,
+      "final_spp_per_seed": 32768,
+      "frame": 16,
+      "passed": true,
+      "pose_id": "n00",
+      "reference_branches": [
+        {
+          "construction": "weighted_independent_chunks",
+          "reference_seed_index": 0,
+          "streams": [
+            {
+              "seed": 950101,
+              "spp": 4096
+            },
+            {
+              "seed": 3288836848,
+              "spp": 4096
+            },
+            {
+              "seed": 3675010501,
+              "spp": 8192
+            },
+            {
+              "seed": 3717246855,
+              "spp": 16384
+            }
+          ]
+        },
+        {
+          "construction": "weighted_independent_chunks",
+          "reference_seed_index": 1,
+          "streams": [
+            {
+              "seed": 950102,
+              "spp": 4096
+            },
+            {
+              "seed": 1353239057,
+              "spp": 4096
+            },
+            {
+              "seed": 2625754545,
+              "spp": 8192
+            },
+            {
+              "seed": 23560103,
+              "spp": 16384
+            }
+          ]
+        }
+      ],
+      "scene": "living-room-d1-n00",
+      "scene_family": "living-room"
+    }
+  ],
+  "tauray": {
+    "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+    "sha256": "372aa4e431fd6ac9895df234b09346388f454c704ff0f9ae17a8fe4345196713"
+  },
+  "updated_utc": "2026-09-23T11:26:26.542598+00:00"
+}

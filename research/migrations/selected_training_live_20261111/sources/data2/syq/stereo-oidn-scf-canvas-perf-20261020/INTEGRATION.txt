@@ -1,0 +1,74 @@
+Experimental live SCF integration / 2026-10-20
+
+Renderer repository:
+  /data2/syq/code/tauray-stereo-oidn-rig-replay-data
+Independent binary:
+  live-build/tauray
+Worker:
+  live_worker.py
+Bounded test launcher:
+  live_run.py
+
+The normal renderer is unchanged unless TAURAY_SCF_SOCKET is explicitly set.
+The Linux adapter exports a dedicated device-local Vulkan storage buffer as an
+OPAQUE_FD and passes it over a user-only Unix socket. The PyTorch worker imports
+the same allocation through CUDA external memory, checks the Vulkan/CUDA device
+UUIDs, and accesses it without copying images through host RAM.
+
+Each real frame:
+  Stereo ReSTIR PT v2.1 -> capture-format GPU AOV packing
+  -> host timeline wait + small camera metadata message
+  -> GPU 4-tap correspondence confidence, SCF H2/H4 geometry and shared exposure
+  -> explicit NCHW FP16 SCF forward -> inverse PU/exposure -> shared-buffer write
+  -> CUDA completion acknowledgement -> Vulkan acquire/unpack
+  -> existing linear tonemap and final GPU image completion.
+
+The worker reproduces the offline invalid-AOV cleanup (including NaN albedo),
+official per-eye exposure estimation + geometric-mean stereo exposure, and
+validated correspondence thresholds. It uses actual per-frame camera matrices,
+depth, normals, material and surface keys, not stored NPZ geometry or reference.
+It rejects non-finite model outputs rather than silently treating them as valid.
+
+TAURAY_FRAME_TIMING enables opt-in serialized completed-frame wall timing.
+This includes render work, GPU handoffs, CPU/GPU synchronization, live geometry,
+denoising, tonemap and final device completion. It excludes scene/model loading,
+disk image output and physical display scanout. No standalone times are added
+to manufacture the completed-frame measurement.
+
+The adapter deliberately uses host synchronization for this first correctness
+implementation. It is NOT an optimized production CUDA/Vulkan semaphore engine.
+Geometry is an eager PyTorch port with reference-matching FP64 unprojection;
+both model variants currently compute the same H2/H4 geometry for a controlled
+comparison. Do not interpret this preparation cost as unavoidable model cost.
+
+Tests:
+  identity-preflight: Vulkan validation enabled; imported and returned pixels
+    match final EXRs exactly.
+  h2-small-preflight-v2 / h4-small-preflight: online/offline geometry and exposure,
+    both model paths, and exact final EXR agreement after rgba16f RTZ conversion.
+  h2-full-preflight: full 1680x1760 geometry/exposure/output parity.
+  perf-nchw-bathroom-h4-h2-narrow / perf-nchw-bathroom-h4-h4-wide:
+    repeat full-resolution parity with explicit NCHW packing.
+First-frame verification and autotuning are excluded from performance results.
+
+The first live pass inherited channels-last inputs from interleaved Vulkan AOVs.
+Its artifacts remain in live/perf-*. Final reported model timings use the
+repeated live/perf-nchw-* runs. Renderer-only baselines do not involve tensor
+layout and are reused. Every final input layout is recorded and checked.
+
+All variants use the same original SCF reuse-on epoch-2000 checkpoint to isolate
+architecture and canvas cost. This is not a quality evaluation of trained H4.
+The frozen training source snapshot was not edited. The temporary pause is
+restored only after both benchmark suites, report generation, checkpoint and
+source-hash verification have succeeded.
+
+Representative bounded command (requires the training PAUSED marker and an
+otherwise idle GPU0; --name must be a NEW output name):
+  /data3/syq/mono-oidn-official-20260918/env/bin/python \
+    /data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py \
+    --name user-chosen-unique-name --scene bathroom --model h4-h4 --wide --frames 40
+
+Final reports: RESULTS.txt (standalone), LIVE-RESULTS.txt (integrated).
+Raw protocols/results: protocol.json, live-nchw-protocol.json, live-results.json.
+Source/binary and validation audit: final-audit.json, integration.patch.
+Training restoration record: resume.json.

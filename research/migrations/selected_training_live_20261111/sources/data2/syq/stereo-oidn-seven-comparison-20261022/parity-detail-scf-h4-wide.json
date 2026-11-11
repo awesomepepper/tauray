@@ -1,0 +1,75 @@
+{
+  "metadata": {
+    "checkpoint": "/data2/syq/stereo-oidn-scf-h4-20261020/on/results/scf-h4-on/attempts/1792503937948933671/checkpoints/epoch-2000.pth",
+    "sha256": "4795d0dc355c2f1e2d3799f82847aa009c024f576aa8232f56ab6f8eb2cc2519",
+    "epoch": 2000,
+    "model": "H4ReturnStereoCenterFusionOIDN",
+    "inputScale": "official per-eye estimate, geometric-mean shared pair exposure",
+    "precision": "FP16 NCHW eager",
+    "canvas_padding": [
+      0,
+      512
+    ],
+    "camera_policy": "force fresh camera constants each frame; pixel coordinates cached; all depth and visibility fresh"
+  },
+  "finite": true,
+  "cudnn_deterministic": true,
+  "geometry": {
+    "4": {
+      "grid": 0.0,
+      "valid": 0.0,
+      "center_depth": 0.0,
+      "visibility": 3.3974647521972656e-06
+    }
+  },
+  "output_max_abs": 0.036292076110839844,
+  "output_rmse": 8.612530655227602e-05,
+  "repeat_rmse": 8.074733341345564e-05,
+  "metric_deltas": {
+    "hdr_rmse": 1.0417197016110435e-07,
+    "psnr": 7.692651799118266e-06,
+    "ssim": 5.960464477539063e-08
+  },
+  "baseline_metrics": [
+    {
+      "eye": 0,
+      "hdr_rmse": 1.0221179404272573,
+      "psnr": 15.310039913313375,
+      "ssim": 0.5476455688476562
+    },
+    {
+      "eye": 1,
+      "hdr_rmse": 1.046180040255157,
+      "psnr": 14.721714326676924,
+      "ssim": 0.5442099571228027
+    }
+  ],
+  "optimized_metrics": [
+    {
+      "eye": 0,
+      "hdr_rmse": 1.0221179801791915,
+      "psnr": 15.310032220661576,
+      "ssim": 0.5476455092430115
+    },
+    {
+      "eye": 1,
+      "hdr_rmse": 1.046179936083187,
+      "psnr": 14.721707128761084,
+      "ssim": 0.5442099571228027
+    }
+  ],
+  "repeat_metrics": [
+    {
+      "eye": 0,
+      "hdr_rmse": 1.0221179724725087,
+      "psnr": 15.310039089100032,
+      "ssim": 0.5476456880569458
+    },
+    {
+      "eye": 1,
+      "hdr_rmse": 1.0461799282388475,
+      "psnr": 14.72171048778699,
+      "ssim": 0.5442097187042236
+    }
+  ]
+}

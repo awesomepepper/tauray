@@ -1,0 +1,8 @@
+{
+  "pid": 73439,
+  "started": 1792573783.436378,
+  "command": [
+    "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+    "/data2/syq/stereo-oidn-high-ft-20261021/workflow.py"
+  ]
+}

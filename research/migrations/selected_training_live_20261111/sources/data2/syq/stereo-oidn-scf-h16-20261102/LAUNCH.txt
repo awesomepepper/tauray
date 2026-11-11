@@ -1,0 +1,15 @@
+Persistent session: scf-h16-on-20261102
+Command (executed from /data2/syq/stereo-oidn-scf-h16-20261102):
+tmux new-session -d -s scf-h16-on-20261102 -c /data2/syq/stereo-oidn-scf-h16-20261102 'exec env PYTHONDONTWRITEBYTECODE=1 NUMPY_MADVISE_HUGEPAGE=0 /data3/syq/mono-oidn-official-20260918/env/bin/python -u /data2/syq/stereo-oidn-scf-h16-20261102/workflow.py >> /data2/syq/stereo-oidn-scf-h16-20261102/logs/worker.log 2>&1'
+
+Workflow: two epochs of full-frame DDP smoke; exact full-state resume for
+one further epoch; two-sample evaluation smoke; formal fresh official init
+for 2000 epochs; final four-cohort evaluation (104 pairs).
+Each GPU runs one rank; global batch8 stereo pairs through accumulation4.
+GPU UUIDs:
+GPU-9b007ef7-fb93-d395-3913-b87617b626b3
+GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625
+Neither smoke weights nor earlier experiment checkpoints initialize formal.
+On failure the worker records blocked status; it does not blindly restart.
+Completion handoff is handled by the preexisting two-minute cron at
+/data2/syq/stereo-oidn-resume-chain-20261102/dispatch.py.

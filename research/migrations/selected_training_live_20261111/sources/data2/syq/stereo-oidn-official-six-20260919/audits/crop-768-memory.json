@@ -1,0 +1,41 @@
+{
+  "diagnostic_only": true,
+  "results": [
+    {
+      "kind": "mono-ft",
+      "tile": 768,
+      "per_gpu_pairs": 4,
+      "loss": 0.013563618063926697,
+      "peak_allocated_gib": 6.120497703552246,
+      "peak_reserved_gib": 8.560546875,
+      "seconds": 1.4400689601898193,
+      "optimizer_steps": [
+        1
+      ]
+    },
+    {
+      "kind": "pa",
+      "tile": 768,
+      "per_gpu_pairs": 4,
+      "loss": 0.02302398905158043,
+      "peak_allocated_gib": 7.252632141113281,
+      "peak_reserved_gib": 9.697265625,
+      "seconds": 0.8602578639984131,
+      "optimizer_steps": [
+        1
+      ]
+    },
+    {
+      "kind": "c",
+      "tile": 768,
+      "per_gpu_pairs": 4,
+      "loss": 0.06932274997234344,
+      "peak_allocated_gib": 6.603025436401367,
+      "peak_reserved_gib": 8.9921875,
+      "seconds": 0.4364185333251953,
+      "optimizer_steps": [
+        1
+      ]
+    }
+  ]
+}

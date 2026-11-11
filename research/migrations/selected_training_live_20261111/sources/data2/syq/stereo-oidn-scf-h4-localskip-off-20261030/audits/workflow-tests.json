@@ -1,0 +1,15 @@
+{
+  "complete": true,
+  "tests": [
+    "missing_H8_outputs_wait",
+    "training_complete_but_H8_tests_running_wait",
+    "H8_training_and_tests_checkpoint_verified",
+    "mismatched_H8_checkpoint_rejected",
+    "tick_never_launches_before_dependency",
+    "busy_GPU_not_interrupted",
+    "ready_dispatches_persistent_tmux",
+    "blocked_state_latched",
+    "serial_direct_then_residual"
+  ],
+  "no_GPU_or_external_process_launched": true
+}

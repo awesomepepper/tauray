@@ -1,0 +1,44 @@
+{
+  "stage": "complete",
+  "name": "high-ft-off",
+  "epoch": 2000,
+  "total_epochs": 2000,
+  "step": 48000,
+  "train_loss": 0.0025619015408058963,
+  "lr": 1.9999999999999998e-10,
+  "seconds_per_epoch": 31.01618456840515,
+  "total_seconds": 62281.85110235214,
+  "unix": 1792781048.3664193,
+  "checkpoint": "/data3/syq/stereo-oidn-high-ft-off-20261022/results/high-ft-off/attempts/1792742009362742289/checkpoints/epoch-2000.pth",
+  "checkpoint_sha256": "876d983b4c6b4bc5f41194b795ab97008e8dd2773490f9aea1e2e53f8f1829cb",
+  "model_sha256": "47cc3b02ef97cfba1cefe87d076ac9d564f317cc5e86464c4846929ba8207de1",
+  "checkpoint_writer_rank": 0,
+  "world_size": 2,
+  "global_pair_batch": 8,
+  "optimizer_updates": [
+    47986
+  ],
+  "amp_skips": 14,
+  "ranks": [
+    {
+      "rank": 0,
+      "pid": 191892,
+      "model_sha256": "47cc3b02ef97cfba1cefe87d076ac9d564f317cc5e86464c4846929ba8207de1",
+      "updates": [
+        47986
+      ],
+      "amp_skips": 14,
+      "peak_gib": 15.674374103546143
+    },
+    {
+      "rank": 1,
+      "pid": 191893,
+      "model_sha256": "47cc3b02ef97cfba1cefe87d076ac9d564f317cc5e86464c4846929ba8207de1",
+      "updates": [
+        47986
+      ],
+      "amp_skips": 14,
+      "peak_gib": 15.674374103546143
+    }
+  ]
+}

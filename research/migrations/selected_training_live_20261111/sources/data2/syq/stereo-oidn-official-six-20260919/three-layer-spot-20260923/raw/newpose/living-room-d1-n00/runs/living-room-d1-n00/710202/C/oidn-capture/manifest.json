@@ -1,0 +1,396 @@
+{
+  "camera_sequence": {
+    "frame_ids": [
+      "living-room-n00-warmup-00",
+      "living-room-n00-warmup-01",
+      "living-room-n00-warmup-02",
+      "living-room-n00-warmup-03",
+      "living-room-n00-warmup-04",
+      "living-room-n00-warmup-05",
+      "living-room-n00-warmup-06",
+      "living-room-n00-warmup-07",
+      "living-room-n00-warmup-08",
+      "living-room-n00-warmup-09",
+      "living-room-n00-warmup-10",
+      "living-room-n00-warmup-11",
+      "living-room-n00-warmup-12",
+      "living-room-n00-warmup-13",
+      "living-room-n00-warmup-14",
+      "living-room-n00-warmup-15",
+      "living-room-n00-measure"
+    ],
+    "render_mode": "stereo",
+    "rig_id": "quest3-resolution-matched-synthetic-63mm-v1",
+    "scene_time_seconds": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "schema": "tauray.stereo-camera-replay.v1",
+    "selected_frame": null,
+    "source_path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newpose/living-room/n00.json",
+    "trajectory_id": "living-room-independent-newpose-n00"
+  },
+  "capture": {
+    "aovs": [
+      {
+        "channels": 3,
+        "name": "beauty",
+        "source_format": "rgba16_sfloat",
+        "storage": "lossless_fp32_exr"
+      },
+      {
+        "channels": 3,
+        "name": "albedo",
+        "source_format": "rgba16_sfloat",
+        "storage": "lossless_fp32_exr"
+      },
+      {
+        "channels": 3,
+        "name": "shading_normal",
+        "source_format": "rg16_snorm_octahedral",
+        "storage": "lossless_fp32_exr"
+      },
+      {
+        "channels": 3,
+        "name": "flat_normal",
+        "source_format": "rg16_snorm_octahedral",
+        "storage": "lossless_fp32_exr"
+      },
+      {
+        "channels": 1,
+        "name": "depth",
+        "source_format": "d32_sfloat",
+        "storage": "lossless_fp32_exr"
+      },
+      {
+        "channels": 4,
+        "name": "material",
+        "source_format": "rgba8_unorm",
+        "storage": "lossless_fp32_exr"
+      },
+      {
+        "channels": 2,
+        "name": "surface_key",
+        "source_format": "rg32_uint",
+        "storage": "raw_u32_little_endian"
+      },
+      {
+        "channels": 1,
+        "name": "confidence",
+        "source_format": "r16_sfloat",
+        "storage": "lossless_fp32_exr"
+      }
+    ],
+    "empty_selection_means_all_displayed_frames": true,
+    "eyes": [
+      "left",
+      "right"
+    ],
+    "geometry_and_encoding": {
+      "clip_space": "vulkan_ndc_xy_minus1_1_z_0_1",
+      "confidence_semantic": "fused_total_on_valid_fusion_else_native",
+      "fp32_exr_semantic": "lossless_storage_of_decoded_source_texels",
+      "material_channels": [
+        "metallic",
+        "roughness",
+        "ior_ratio_times_0.25",
+        "transmittance"
+      ],
+      "material_quantization": "rgba8_unorm",
+      "matrix_layout": "glm_column_major_flattened",
+      "normal_space": "world",
+      "pixel_centers": "half_integer_align_corners_false"
+    },
+    "pipeline_position": "after_stereo_reuse_before_wskp_tonemap",
+    "selected_frames": [
+      16
+    ],
+    "surface_key_header": {
+      "byte_order": "little_endian",
+      "bytes": 96,
+      "channels": [
+        "instance_id",
+        "primitive_id"
+      ],
+      "magic": "TRSKEY1",
+      "scalar_type": "uint32",
+      "version": 1
+    }
+  },
+  "center_job": {
+    "requested": false,
+    "runtime_camera_created": false,
+    "state": "not_requested"
+  },
+  "frames": [
+    {
+      "camera_sequence_id": "living-room-n00-measure",
+      "camera_sequence_index": 16,
+      "cameras": {
+        "left": {
+          "inverse_projection": [
+            1.2140741348266602,
+            0.0,
+            -0.0,
+            0.0,
+            0.0,
+            1.1106126308441162,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -17.99100112915039,
+            -0.2140740007162094,
+            -0.00021034327801316977,
+            -1.0,
+            18.0
+          ],
+          "inverse_view": [
+            -0.247475266456604,
+            -0.0012949444353580475,
+            -0.96889328956604,
+            0.0,
+            0.07175765931606293,
+            0.9972283244132996,
+            -0.019661203026771545,
+            0.0,
+            0.9662332534790039,
+            -0.0743911862373352,
+            -0.24669647216796875,
+            0.0,
+            5.117513179779053,
+            0.7311110496520996,
+            -2.270583152770996,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            5.117513179779053,
+            0.7311110496520996,
+            -2.270583152770996
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            -0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.055583346635103226,
+            0.0
+          ],
+          "view": [
+            -0.24747535586357117,
+            0.07175766676664352,
+            0.9662333726882935,
+            -0.0,
+            -0.0012949464144185185,
+            0.9972282648086548,
+            -0.0743911862373352,
+            0.0,
+            -0.9688934087753296,
+            -0.019661199301481247,
+            -0.24669645726680756,
+            -0.0,
+            -0.9325480461120605,
+            -1.1409478187561035,
+            -5.45046854019165,
+            1.0
+          ],
+          "view_projection": [
+            -0.37421178817749023,
+            0.06442788988351822,
+            -0.9667167067527771,
+            -0.9662333726882935,
+            0.012050560675561428,
+            0.8979223966598511,
+            0.07442839443683624,
+            0.0743911862373352,
+            -0.7545521259307861,
+            -0.017656300216913223,
+            0.2468198537826538,
+            0.24669645726680756,
+            0.19295001029968262,
+            -1.0262818336486816,
+            5.397611618041992,
+            5.45046854019165
+          ]
+        },
+        "right": {
+          "inverse_projection": [
+            1.2140741348266602,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.1106126308441162,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -17.99100112915039,
+            0.2140740007162094,
+            -0.00021034327801316977,
+            -1.0,
+            18.0
+          ],
+          "inverse_view": [
+            -0.247475266456604,
+            -0.0012949444353580475,
+            -0.96889328956604,
+            0.0,
+            0.07175765931606293,
+            0.9972283244132996,
+            -0.019661203026771545,
+            0.0,
+            0.9662332534790039,
+            -0.0743911862373352,
+            -0.24669647216796875,
+            0.0,
+            5.100196361541748,
+            0.7310202121734619,
+            -2.338407278060913,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            5.100196361541748,
+            0.7310202121734619,
+            -2.338407278060913
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.055583346635103226,
+            0.0
+          ],
+          "view": [
+            -0.24747535586357117,
+            0.07175766676664352,
+            0.9662333726882935,
+            -0.0,
+            -0.0012949464144185185,
+            0.9972282648086548,
+            -0.0743911862373352,
+            0.0,
+            -0.9688934087753296,
+            -0.019661199301481247,
+            -0.24669645726680756,
+            -0.0,
+            -1.0025478601455688,
+            -1.1409480571746826,
+            -5.450474739074707,
+            1.0
+          ],
+          "view_projection": [
+            -0.033465757966041565,
+            0.06442788988351822,
+            -0.9667167067527771,
+            -0.9662333726882935,
+            -0.01418378483504057,
+            0.8979223966598511,
+            0.07442839443683624,
+            0.0743911862373352,
+            -0.8415505886077881,
+            -0.017656300216913223,
+            0.2468198537826538,
+            0.24669645726680756,
+            -1.7868373394012451,
+            -1.0262819528579712,
+            5.397617816925049,
+            5.450474739074707
+          ]
+        }
+      },
+      "files": {
+        "left": {
+          "albedo": "left/albedo/albedo_000016.exr",
+          "beauty": "left/beauty/beauty_000016.exr",
+          "confidence": "left/confidence/confidence_000016.exr",
+          "depth": "left/depth/depth_000016.exr",
+          "flat_normal": "left/flat_normal/flat_normal_000016.exr",
+          "material": "left/material/material_000016.exr",
+          "shading_normal": "left/shading_normal/shading_normal_000016.exr",
+          "surface_key": "left/surface_key/surface_key_000016.u32"
+        },
+        "right": {
+          "albedo": "right/albedo/albedo_000016.exr",
+          "beauty": "right/beauty/beauty_000016.exr",
+          "confidence": "right/confidence/confidence_000016.exr",
+          "depth": "right/depth/depth_000016.exr",
+          "flat_normal": "right/flat_normal/flat_normal_000016.exr",
+          "material": "right/material/material_000016.exr",
+          "shading_normal": "right/shading_normal/shading_normal_000016.exr",
+          "surface_key": "right/surface_key/surface_key_000016.u32"
+        }
+      },
+      "frame": 16,
+      "ipd": 0.06999994069337845
+    }
+  ],
+  "git_commit": "401683459c6abec3fb34bf8f6c2ea1f4fb8f9345",
+  "git_dirty_at_configure": true,
+  "renderer": {
+    "global_seed": 710202,
+    "height": 1760,
+    "name": "stereo-restir-v2.1",
+    "recentering_distance": "infinity",
+    "restir": {
+      "canonical_samples": 1,
+      "max_bounces": 7,
+      "native_passes": 1,
+      "shift_mapping": "hybrid-shift",
+      "spatial_samples": 2,
+      "temporal_reuse": true
+    },
+    "samples_per_pixel": 1,
+    "stereo_reuse": true,
+    "taa_enabled_after_capture": false,
+    "width": 1680,
+    "wskp_enabled_after_capture": false
+  },
+  "schema": "tauray.stereo_oidn_capture.v1"
+}

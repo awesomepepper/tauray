@@ -1,0 +1,11 @@
+{
+  "/data2/syq/stereo-oidn-rt-comparison-20261021/pause.py": "357bdb99cdaea6504cefa1483de72e2a64572933226ff85d8c4d982609013e70",
+  "/data2/syq/stereo-oidn-rt-comparison-20261021/worker.py": "2de6b51b8e2ea13901d2c9eb41a89d30ef46434b633099525036550cd3ce25c0",
+  "/data2/syq/stereo-oidn-rt-comparison-20261021/live_run.py": "7192242ddc5453c56248e4d14a31f51b2545cd0dd1aa26dcc588873e23b7c794",
+  "/data2/syq/stereo-oidn-rt-comparison-20261021/quality.py": "2a4e9ac487eec568b668ce532a9ad7cbf99c4b899c57a5b877a9038c0aa7b0ef",
+  "/data2/syq/stereo-oidn-rt-comparison-20261021/suite_common.py": "f60a97728e60c40aa4d32f67be66ffb2d76287f653fc2756cb74e067aa45aa8b",
+  "/data2/syq/stereo-oidn-rt-comparison-20261021/report.py": "1d86e0715441ae68377c2690727b6c567d40c7ac2cd6c5b760d0fdc318786c54",
+  "/data2/syq/stereo-oidn-rt-comparison-20261021/runner.py": "45154991a2e174a27e9326e3290a6f165d145970d4217ef37abf7604202f7637",
+  "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_worker.py": "4e74f59bef731cce3346b71b2d99376879b5ffd5b2f02a32589029fe2c0ebc53",
+  "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live-build/tauray": "93b5ba67f0feb8f5e94f77bf2b73d1ab88b60d66932f6f83c1188536b4ebf19f"
+}

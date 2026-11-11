@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/usr/local/cuda-12.8/bin/nvcc",
+    "-O3",
+    "--shared",
+    "-std=c++17",
+    "-Xcompiler=-fPIC",
+    "--fmad=false",
+    "-gencode=arch=compute_86,code=sm_86",
+    "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/frontend.cu",
+    "-o",
+    "/data2/syq/stereo-oidn-h8-prep-round2-20261102/build/libfrontend.so"
+  ],
+  "source_sha256": "9371d352af3175de4e3d43d50756d7ac9fd558a13fa05873e6d409372b4656ff",
+  "library_sha256": "f5b3ef9e977cf96593c0110509397d82e78a0235815d4e17bcbd44b736e26e5b"
+}

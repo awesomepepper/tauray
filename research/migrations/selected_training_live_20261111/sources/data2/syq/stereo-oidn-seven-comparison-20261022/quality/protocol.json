@@ -1,0 +1,111 @@
+{
+  "models": {
+    "rt-balanced": {
+      "library": "/data2/syq/residual-experts-oidn-test-20260915-jh0kuvyb/deps/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so.2.5.1",
+      "sha256": "8f8b88740eb4bec96c0d0aa84ad54758b3732ed4529ee77af7892e7df618ef79",
+      "version": 20501,
+      "quality": "rt-balanced",
+      "device": "CUDA 0, same PyTorch CUDA stream",
+      "hdr": true,
+      "cleanAux": true,
+      "inputScale": "native default per-eye autoexposure",
+      "weights": "embedded official RT weights, not custom TZA",
+      "eyes": "two independent RT filters, sequential on one GPU"
+    },
+    "rt-high": {
+      "library": "/data2/syq/residual-experts-oidn-test-20260915-jh0kuvyb/deps/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so.2.5.1",
+      "sha256": "8f8b88740eb4bec96c0d0aa84ad54758b3732ed4529ee77af7892e7df618ef79",
+      "version": 20501,
+      "quality": "rt-high",
+      "device": "CUDA 0, same PyTorch CUDA stream",
+      "hdr": true,
+      "cleanAux": true,
+      "inputScale": "native default per-eye autoexposure",
+      "weights": "embedded official RT weights, not custom TZA",
+      "eyes": "two independent RT filters, sequential on one GPU"
+    },
+    "mono-ft": {
+      "checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+      "sha256": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+      "epoch": 2000,
+      "model": "UNet",
+      "inputScale": "official per-eye estimate, geometric-mean shared pair exposure",
+      "precision": "FP16 NCHW eager",
+      "canvas_padding": null,
+      "camera_policy": "force fresh camera constants each frame; pixel coordinates cached; all depth and visibility fresh"
+    },
+    "high-ft": {
+      "checkpoint": "/data2/syq/stereo-oidn-high-ft-20261021/results/high-ft-on/attempts/1792587279482882608/checkpoints/epoch-2000.pth",
+      "sha256": "bc18a6ef38feac71862668152ecc1184191208c1a5db03fc072f73cde510a640",
+      "epoch": 2000,
+      "model": "UNetLarge",
+      "inputScale": "official per-eye estimate, geometric-mean shared pair exposure",
+      "precision": "FP16 NCHW eager",
+      "canvas_padding": null,
+      "camera_policy": "force fresh camera constants each frame; pixel coordinates cached; all depth and visibility fresh"
+    },
+    "scf-original": {
+      "checkpoint": "/data2/syq/stereo-oidn-scf-20261008/results/scf-on/attempts/1791437906215170751/checkpoints/epoch-2000.pth",
+      "sha256": "85aafcacc6ef3e54b5222881e73ace6fb85ed0bfeefb163a32943c68ab541005",
+      "epoch": 2000,
+      "model": "StereoCenterFusionOIDN",
+      "inputScale": "official per-eye estimate, geometric-mean shared pair exposure",
+      "precision": "FP16 NCHW eager",
+      "canvas_padding": [
+        0,
+        0
+      ],
+      "camera_policy": "force fresh camera constants each frame; pixel coordinates cached; all depth and visibility fresh"
+    },
+    "scf-h2-wide": {
+      "checkpoint": "/data2/syq/stereo-oidn-scf-wide-20261018/on/results/scf-wide-on/attempts/1792329943026182151/checkpoints/epoch-2000.pth",
+      "sha256": "246317d434733f2a48f485fe5d5b15b216aebb3ccf72d1ceca4617afe53644c1",
+      "epoch": 2000,
+      "model": "StereoCenterFusionOIDN",
+      "inputScale": "official per-eye estimate, geometric-mean shared pair exposure",
+      "precision": "FP16 NCHW eager",
+      "canvas_padding": [
+        0,
+        512
+      ],
+      "camera_policy": "force fresh camera constants each frame; pixel coordinates cached; all depth and visibility fresh"
+    },
+    "scf-h4-wide": {
+      "checkpoint": "/data2/syq/stereo-oidn-scf-h4-20261020/on/results/scf-h4-on/attempts/1792503937948933671/checkpoints/epoch-2000.pth",
+      "sha256": "4795d0dc355c2f1e2d3799f82847aa009c024f576aa8232f56ab6f8eb2cc2519",
+      "epoch": 2000,
+      "model": "H4ReturnStereoCenterFusionOIDN",
+      "inputScale": "official per-eye estimate, geometric-mean shared pair exposure",
+      "precision": "FP16 NCHW eager",
+      "canvas_padding": [
+        0,
+        512
+      ],
+      "camera_policy": "force fresh camera constants each frame; pixel coordinates cached; all depth and visibility fresh"
+    }
+  },
+  "metrics": "unchanged official Hable exposure1 then sRGB PSNR/SSIM; linear HDR RMSE; arithmetic per-eye means",
+  "manifests": {
+    "kitchen": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-on.json",
+      "sha256": "b65523ab5edb8146ea97b4591f3187a26fed837d3ed8cde3c87ef8c9d15faaef",
+      "bytes": 44436
+    },
+    "oldnoise": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/on/manifest.json",
+      "sha256": "1a858e404c8b00fb40174884a589b7671da25a0878d04e40804c973bd7bebc85",
+      "bytes": 34517
+    },
+    "newnoise": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newnoise-on.json",
+      "sha256": "f8eeaab26c903e3ea16ee82da18ebe4a66d6b34108f4c40f5108598b00e2b2e1",
+      "bytes": 34989
+    },
+    "newpose": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-on.json",
+      "sha256": "1225b605757599de169132379c353adec8e13d68e51b5d55117ebf296f3f2660",
+      "bytes": 34940
+    }
+  },
+  "geometry": "validated immutable geometry caches for quality only; online latency recomputes from current AOVs"
+}

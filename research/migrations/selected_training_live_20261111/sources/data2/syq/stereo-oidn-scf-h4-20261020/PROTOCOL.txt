@@ -1,0 +1,32 @@
+SCF-H4->H4 / reuse-on / 2026-10-20
+
+Independent model ID: centered-trunk-h4-h4-scf-splat.
+Baseline is completed SCF-WideCanvas H4->H2, not the narrow legacy canvas.
+Identical W2704 H1760 central canvas, symmetric512px horizontal extension,
+same pixel pitch and pooling phase; transpose augmentation swaps canvas axes.
+Only operator order changes: H4 splat -> unchanged center fusion/trunk ->
+H4 gather using the same source H4 grid/validity -> native-eye nearest upsample
+to H2 -> unchanged concat with native pool1 and official decoder.
+No H2 geometry used by model. No new parameters. Not a lossless/inverse warp.
+No new masks, fallback branches, losses, depth selection or private deep trunks.
+Geometry cache reused read-only from WideCanvas; raw data/NPZ untouched.
+
+Fresh official Balanced rt_hdr_calb_cnrm.tza initialization, never resume SCF
+or diagnostic/smoke weights into formal. All parameters train.
+Same original six training scenes,192reuse-on pairs, full-frame1680x1760,
+2000epochs, official l1_msssim(weights .2x5), Adam, LRmax5e-5,
+OneCycle .15warmup, shared noisy-only pair exposure/PU. No validation selection.
+Two A6000 GPUs DDP, global8pairs, micro1pair/rank, accumulation4, compile default.
+Rank0 writes atomic per-epoch weights; full state latest and every10epochs.
+Own full state only for interruption recovery.
+
+Queue: reuse-on train2000 -> two-GPU four-cohort evaluation of104pairs:
+kitchen, old pose+old noise, old pose+new noise, new pose+new noise.
+HDR RMSE, official display sRGB PSNR/SSIM. Existing matched baselines reused,
+including completed SCF-WideCanvas H4->H2. Forward timing in evaluator is
+diagnostic and not a controlled deployment benchmark.
+Unknown failures block. PAUSED / PAUSE_AFTER_EPOCH prevent new phases.
+The FWC-PT job is paused at an epoch boundary with full state, not discarded.
+
+Python /data3/syq/mono-oidn-official-20260918/env/bin/python.
+Source/hashes/preflight/launch commands in audits/. No NAS or container-root data.

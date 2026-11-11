@@ -1,0 +1,88 @@
+{
+  "complete": true,
+  "initialization": {
+    "path": "/data2/syq/stereo-oidn-native-ft-20261021/weights/rt_hdr_calb_cnrm_large.tza",
+    "sha256": "08130cdc4f33b7a513d0073757f089ac830f900613bb5bad72ca42c52b934465",
+    "symbol": "_ZN4oidn5blobs7weights22rt_hdr_calb_cnrm_largeE",
+    "bytes": 7698439,
+    "tensors": 38,
+    "parameters": 3848387,
+    "exact_load": true,
+    "architecture": "official UNetLarge(9,3)",
+    "imported_model": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py"
+  },
+  "initial_sha256": "99c9672ed5f7470b547844449339314e77cd67746d0765e27c698879c7ce414e",
+  "parameters": 3848387,
+  "augmentation_parity": [
+    {
+      "epoch": 1,
+      "index": 0,
+      "sample": "bathroom-d1-p00__s330001__f000016__reuse-on",
+      "shape": [
+        2,
+        9,
+        1760,
+        1680
+      ],
+      "exact": true
+    },
+    {
+      "epoch": 1,
+      "index": 33,
+      "sample": "bathroom2-d1-p00__s330002__f000016__reuse-on",
+      "shape": [
+        2,
+        9,
+        1760,
+        1680
+      ],
+      "exact": true
+    },
+    {
+      "epoch": 57,
+      "index": 191,
+      "sample": "staircase-d1-p15__s330002__f000016__reuse-on",
+      "shape": [
+        2,
+        9,
+        1760,
+        1680
+      ],
+      "exact": true
+    }
+  ],
+  "train_samples": 192,
+  "train_families": [
+    "bathroom",
+    "living-room-2",
+    "modern-hall",
+    "staircase",
+    "bathroom2",
+    "living-room"
+  ],
+  "train_manifest": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/config/train-on.json",
+    "sha256": "2705c7d8b9088a6f66797656fe225d1e4573fa155f4b91ad29fd1c4c02bd731b",
+    "bytes": 272854
+  },
+  "test_manifest": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-on.json",
+    "sha256": "b65523ab5edb8146ea97b4591f3187a26fed837d3ed8cde3c87ef8c9d15faaef",
+    "bytes": 44436
+  },
+  "loss_source": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/loss.py",
+    "sha256": "1b0df175590d17cc94dacb2a4019b4376d692265a914027ca22396d76d7ee0d8",
+    "bytes": 2863
+  },
+  "model_source": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py",
+    "sha256": "d53bca547e146b1de30e25c4a0916b4d3182ce1a007522f7d648c45ee23b837f",
+    "bytes": 7726
+  },
+  "pending": [
+    "GPU forward/backward/optimizer",
+    "full-frame DDP smoke",
+    "formal launch"
+  ]
+}

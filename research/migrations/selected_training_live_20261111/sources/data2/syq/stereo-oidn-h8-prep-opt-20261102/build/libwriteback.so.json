@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/usr/local/cuda-12.8/bin/nvcc",
+    "-O3",
+    "--shared",
+    "-std=c++17",
+    "-Xcompiler=-fPIC",
+    "--fmad=false",
+    "-gencode=arch=compute_86,code=sm_86",
+    "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/frame_writeback.cu",
+    "-o",
+    "/data2/syq/stereo-oidn-h8-prep-opt-20261102/build/libwriteback.so"
+  ],
+  "source_sha256": "987ff37850abd2a015f21df0ba24fbc65352e2dc18bd9bd5ab55a86a92f3cb07",
+  "library_sha256": "a7fec23b2fdfeb290ce4e7f1c2e7e2052a31ee7ae6758163beb02644c18aa296"
+}

@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG CMakeFiles/stereo-v21-metrics.dir/tools/stereo_v21_metrics.cc.o -o stereo-v21-metrics 

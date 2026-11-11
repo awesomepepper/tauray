@@ -1,0 +1,14 @@
+[
+  {
+    "approval": "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live-protocol.json",
+    "file": "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_worker.py",
+    "expected": "5bbd5795f4f75b91f00a0b356286c5b88250ffd751eeadf0722f5f2a7e570b92",
+    "current": "4e74f59bef731cce3346b71b2d99376879b5ffd5b2f02a32589029fe2c0ebc53"
+  },
+  {
+    "approval": "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live-protocol.json",
+    "file": "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+    "expected": "8a741c1a6c28346e48bfb4f1c672adbd8e7a99ea3da263d0b82550f77342be41",
+    "current": "a494e81950f5ea4c9b1c4a4a8abf9194c8ca421b67eedf05567455b882ea374a"
+  }
+]

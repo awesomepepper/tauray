@@ -1,0 +1,71 @@
+{
+  "complete": true,
+  "checks": [
+    {
+      "kind": "mono-ft",
+      "reuse": "off",
+      "losses": [
+        0.014393206685781479,
+        0.014352458529174328
+      ],
+      "fp32_mixed_mean_abs": 0.00013680961274076253,
+      "effective_stereo_valid": null,
+      "updated": true
+    },
+    {
+      "kind": "mono-ft",
+      "reuse": "on",
+      "losses": [
+        0.01396558340638876,
+        0.013927035965025425
+      ],
+      "fp32_mixed_mean_abs": 0.0001306950143771246,
+      "effective_stereo_valid": null,
+      "updated": true
+    },
+    {
+      "kind": "pa",
+      "reuse": "off",
+      "losses": [
+        0.021095454692840576,
+        0.02102816104888916
+      ],
+      "fp32_mixed_mean_abs": 8.092378993751481e-05,
+      "effective_stereo_valid": 0.2063795030117035,
+      "updated": true
+    },
+    {
+      "kind": "pa",
+      "reuse": "on",
+      "losses": [
+        0.019370026886463165,
+        0.01931135728955269
+      ],
+      "fp32_mixed_mean_abs": 8.08129261713475e-05,
+      "effective_stereo_valid": 0.2063795030117035,
+      "updated": true
+    },
+    {
+      "kind": "c",
+      "reuse": "off",
+      "losses": [
+        0.03880951553583145,
+        0.038743920624256134
+      ],
+      "fp32_mixed_mean_abs": 8.836552296997979e-05,
+      "effective_stereo_valid": 0.2063795030117035,
+      "updated": true
+    },
+    {
+      "kind": "c",
+      "reuse": "on",
+      "losses": [
+        0.03622352331876755,
+        0.03616343438625336
+      ],
+      "fp32_mixed_mean_abs": 8.926845475798473e-05,
+      "effective_stereo_valid": 0.2063795030117035,
+      "updated": true
+    }
+  ]
+}

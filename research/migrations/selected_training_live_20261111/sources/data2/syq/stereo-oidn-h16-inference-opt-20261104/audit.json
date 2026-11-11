@@ -1,0 +1,212 @@
+{
+  "head": "5eda1d41eb85d5c66a50f2b382324d13b2566b55",
+  "preexisting_files": {
+    "docs/scf_h16.txt": {
+      "before": "3135a21f0ef387dc83957d5c04534c03250c67af46068a7a55dd9a704883cc3a",
+      "after": "3135a21f0ef387dc83957d5c04534c03250c67af46068a7a55dd9a704883cc3a"
+    },
+    "docs/scf_h16_localskip.txt": {
+      "before": "b57caa75cf29674619b01db26079f326a96fd639fe484f5fcf869888ef0e2cdf",
+      "after": "b57caa75cf29674619b01db26079f326a96fd639fe484f5fcf869888ef0e2cdf"
+    },
+    "research/stereo_oidn/docs/scf_2slot.txt": {
+      "before": "194a158db716f7deaf140534fe63991d62c169cc1603861766dd4c17957e2482",
+      "after": "194a158db716f7deaf140534fe63991d62c169cc1603861766dd4c17957e2482"
+    },
+    "research/stereo_oidn/docs/scf_h8.txt": {
+      "before": "e4be4594441fedfa262a82bb65106b1ba20f9dd944d3045f9a39b49c30bce7e1",
+      "after": "e4be4594441fedfa262a82bb65106b1ba20f9dd944d3045f9a39b49c30bce7e1"
+    },
+    "research/stereo_oidn/docs/scf_h8_localskip.md": {
+      "before": "b50cef3418653ab11d7ab549cf5e69640c0c3632f5282e388a967ae823af0806",
+      "after": "b50cef3418653ab11d7ab549cf5e69640c0c3632f5282e388a967ae823af0806"
+    },
+    "research/stereo_oidn/docs/scf_h_full_resolution.md": {
+      "before": "8f2e297bf1809743b55f3a2097ec448c4d15c7e1425016680fda9166e5ffa23a",
+      "after": "8f2e297bf1809743b55f3a2097ec448c4d15c7e1425016680fda9166e5ffa23a"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_2slot_model.py": {
+      "before": "93a7b1d5d9e88b93ecad038b2352a1c491c2b98b8082b5ca242f2478e87abe6c",
+      "after": "93a7b1d5d9e88b93ecad038b2352a1c491c2b98b8082b5ca242f2478e87abe6c"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_h16_localskip_model.py": {
+      "before": "fd38bebbed79b7c4e41e659f70b9fa8aaf66b7cfae0fade1cfa3601ecfa4a795",
+      "after": "fd38bebbed79b7c4e41e659f70b9fa8aaf66b7cfae0fade1cfa3601ecfa4a795"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_h16_model.py": {
+      "before": "97d229ec7c5aafd212e099293912326b1fbe36c2d64345dd54948f46c793c437",
+      "after": "97d229ec7c5aafd212e099293912326b1fbe36c2d64345dd54948f46c793c437"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_h1_model.py": {
+      "before": "446e6e6ad29b36f257fa671c383c0553801a7fed0ce3d8cb8b8fa080c42b838a",
+      "after": "446e6e6ad29b36f257fa671c383c0553801a7fed0ce3d8cb8b8fa080c42b838a"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_h4_localskip_model.py": {
+      "before": "855d3b007ea582d94f1631355aee223ee9f7a59175fa112f66bee0173ab9645b",
+      "after": "855d3b007ea582d94f1631355aee223ee9f7a59175fa112f66bee0173ab9645b"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_h8_localskip_model.py": {
+      "before": "81883d6cd427b02717ad6114c68fb0b957ef0200e7a1500de55a1f4467cfa8b4",
+      "after": "81883d6cd427b02717ad6114c68fb0b957ef0200e7a1500de55a1f4467cfa8b4"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_h8_model.py": {
+      "before": "3ec3ee0481eeb83958119ade159227d7e8c39c0a6b577b7e5ebec3808d9dad98",
+      "after": "3ec3ee0481eeb83958119ade159227d7e8c39c0a6b577b7e5ebec3808d9dad98"
+    },
+    "research/stereo_oidn/tests/test_scf_2slot.py": {
+      "before": "65aad45181bc99be2a2694e8d495deb51a56dfa8a72f075de58e543cd84c484b",
+      "after": "65aad45181bc99be2a2694e8d495deb51a56dfa8a72f075de58e543cd84c484b"
+    },
+    "research/stereo_oidn/tests/test_scf_h16_localskip.py": {
+      "before": "ea391d32f453ec8a4868596a796f060b63cc7c17da46e0424d908af45364b610",
+      "after": "ea391d32f453ec8a4868596a796f060b63cc7c17da46e0424d908af45364b610"
+    },
+    "research/stereo_oidn/tests/test_scf_h16_oidn.py": {
+      "before": "baff247df25fe7c88d8f04e3f63f8bfe4157e6f20ddacfe8b95be0bf5dfd639d",
+      "after": "baff247df25fe7c88d8f04e3f63f8bfe4157e6f20ddacfe8b95be0bf5dfd639d"
+    },
+    "research/stereo_oidn/tests/test_scf_h1_oidn.py": {
+      "before": "a6665468dba1e14c8e35512e4e0a342135b13ef3624cd19494a2139fd8b2127c",
+      "after": "a6665468dba1e14c8e35512e4e0a342135b13ef3624cd19494a2139fd8b2127c"
+    },
+    "research/stereo_oidn/tests/test_scf_h4_localskip.py": {
+      "before": "0f987a98fb27d46a3593ba7a263a0862d21d37a571785808febbbb58b8ec2f2e",
+      "after": "0f987a98fb27d46a3593ba7a263a0862d21d37a571785808febbbb58b8ec2f2e"
+    },
+    "research/stereo_oidn/tests/test_scf_h8_localskip.py": {
+      "before": "3f75bc7b4d524a308f1eb0596fa4e94b8bb6842e6236e1ab9546ad379dbdc1a7",
+      "after": "3f75bc7b4d524a308f1eb0596fa4e94b8bb6842e6236e1ab9546ad379dbdc1a7"
+    },
+    "research/stereo_oidn/tests/test_scf_h8_oidn.py": {
+      "before": "a504b688ae69d7491b1c125c3d310b3b8fd6e37a8423fb1878179cbd343865d3",
+      "after": "a504b688ae69d7491b1c125c3d310b3b8fd6e37a8423fb1878179cbd343865d3"
+    },
+    "research/stereo_oidn/stereo_oidn/__init__.py": {
+      "before": "7f6204226c3a1cc56ab27a69c94013c2c7360a14997de735ecbb5e86652608d0",
+      "after": "7f6204226c3a1cc56ab27a69c94013c2c7360a14997de735ecbb5e86652608d0"
+    },
+    "research/stereo_oidn/stereo_oidn/oidn_weights.py": {
+      "before": "f81dd493c6777314ff1906d112e368ed735b595a0eb878eff469a63101a05f7b",
+      "after": "f81dd493c6777314ff1906d112e368ed735b595a0eb878eff469a63101a05f7b"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_geometry.py": {
+      "before": "742b4e18baaf13629b9efd05dbcdd58fb10b9387206c02742691ecbcc96ac228",
+      "after": "742b4e18baaf13629b9efd05dbcdd58fb10b9387206c02742691ecbcc96ac228"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_h4_model.py": {
+      "before": "af693d5dcc1a7c317475dfd501f1fe38f7a521ad2b09ebac99170c9b50f5a36e",
+      "after": "af693d5dcc1a7c317475dfd501f1fe38f7a521ad2b09ebac99170c9b50f5a36e"
+    },
+    "research/stereo_oidn/stereo_oidn/scf_model.py": {
+      "before": "5e983dfaa45a7a451662bea6df92c8b5b4d2578baf1e2f5c6d2f544f05251ac5",
+      "after": "5e983dfaa45a7a451662bea6df92c8b5b4d2578baf1e2f5c6d2f544f05251ac5"
+    },
+    "research/stereo_oidn/stereo_oidn/server_models.py": {
+      "before": "32f7a39b17e4c1d632ccc9a432f4edbf456a2463eba306b9e47c0fadcf8b6ac4",
+      "after": "32f7a39b17e4c1d632ccc9a432f4edbf456a2463eba306b9e47c0fadcf8b6ac4"
+    },
+    "research/stereo_oidn/stereo_oidn/train.py": {
+      "before": "92a8a805d20df4b54567789a7c843c0889a07fc1eef9d40085c064c0dc2bfcce",
+      "after": "92a8a805d20df4b54567789a7c843c0889a07fc1eef9d40085c064c0dc2bfcce"
+    }
+  },
+  "builds": {
+    "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build/libgeometry.so.json": {
+      "command": [
+        "/usr/local/cuda-12.8/bin/nvcc",
+        "-O3",
+        "--shared",
+        "-std=c++17",
+        "-Xcompiler=-fPIC",
+        "--fmad=false",
+        "-gencode=arch=compute_86,code=sm_86",
+        "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/geometry.cu",
+        "-o",
+        "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build/libgeometry.so"
+      ],
+      "source_sha256": "e63bcf591d7f2c7cec2ec3c494a74c9f4846382158f32272cdaf4cf5a8448abf",
+      "library_sha256": "02c154ab72b8623dc39333b4042035569685fd1d18396e86b4e8ce5d273b3cfd"
+    },
+    "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build/libvisibility_h16.so.json": {
+      "command": [
+        "/usr/local/cuda-12.8/bin/nvcc",
+        "-O3",
+        "--shared",
+        "-std=c++17",
+        "-Xcompiler=-fPIC",
+        "--fmad=false",
+        "-gencode=arch=compute_86,code=sm_86",
+        "-DSCF_VIS_SCALE=16",
+        "-DSCF_VIS_ENTRY=scf_confidence_h16",
+        "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/visibility_h8.cu",
+        "-o",
+        "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build/libvisibility_h16.so"
+      ],
+      "source_sha256": "a6b768ccd3f5a9ce50a26daddb3994f64d8a0990260700ec362452ec8e5a962c",
+      "library_sha256": "adbd432a979d75c8b9a932eaa5ed48ab89621d827ab08d35be4019f908711341"
+    },
+    "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build-comparison/libgeometry.so.json": {
+      "command": [
+        "/usr/local/cuda-12.8/bin/nvcc",
+        "-O3",
+        "--shared",
+        "-std=c++17",
+        "-Xcompiler=-fPIC",
+        "--fmad=false",
+        "-gencode=arch=compute_86,code=sm_86",
+        "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/geometry.cu",
+        "-o",
+        "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build-comparison/libgeometry.so"
+      ],
+      "source_sha256": "e63bcf591d7f2c7cec2ec3c494a74c9f4846382158f32272cdaf4cf5a8448abf",
+      "library_sha256": "91814f922fdce301e0515bea08ac38155dd606a5ec33de6bfc74646c7142b419"
+    },
+    "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build-comparison/libvisibility.so.json": {
+      "command": [
+        "/usr/local/cuda-12.8/bin/nvcc",
+        "-O3",
+        "--shared",
+        "-std=c++17",
+        "-Xcompiler=-fPIC",
+        "--fmad=false",
+        "-gencode=arch=compute_86,code=sm_86",
+        "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/visibility.cu",
+        "-o",
+        "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build-comparison/libvisibility.so"
+      ],
+      "source_sha256": "f212060b1fc4dc05b54dfe7c6e4a12a866bf69396a200bde9805cec7d31cd677",
+      "library_sha256": "33ea8b80cc8d9541259d5f1ed625eade113b60b71c0ecec6074acf83cb71a0a1"
+    },
+    "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build-comparison/libvisibility_h8.so.json": {
+      "command": [
+        "/usr/local/cuda-12.8/bin/nvcc",
+        "-O3",
+        "--shared",
+        "-std=c++17",
+        "-Xcompiler=-fPIC",
+        "--fmad=false",
+        "-gencode=arch=compute_86,code=sm_86",
+        "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/visibility_h8.cu",
+        "-o",
+        "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build-comparison/libvisibility_h8.so"
+      ],
+      "source_sha256": "a6b768ccd3f5a9ce50a26daddb3994f64d8a0990260700ec362452ec8e5a962c",
+      "library_sha256": "df52c9360ca8d8f20bd3742fb40501239a7615ab4899342343c20d649fbb824d"
+    }
+  },
+  "harness": {
+    "experiment.py": "0a6bc25ef47c275984cc4095ab25dcab5903ecf58e14d7cb969b6cab6bb23cb6",
+    "worker.py": "d001bfdc6f79a93bbda35e19e87e0eae1823377dc016f8eac2509fa47ec83711",
+    "run.py": "e79d4b12c531c4b27d49dd1520af3ead9e5cc3dd075e09229b5f5edcc9c24d3b",
+    "report.py": "37a59bbc5f4c7e998f16f2a0eefe91cc7fa63c6fb4485f5e48c5f39ea20f8088",
+    "finalize.py": "9dabfc0dd331d33a42973f4bb3dc7a4e51287996511d2a90117490bd26527837",
+    "finish_queue.py": "7df6c4dec1408391801bd7fe5c887077f5922176e7a566a11d1ac72ccab13111"
+  },
+  "gpu1_training_not_paused": true,
+  "unit_h16": "..                                                                       [100%]\n2 passed in 21.25s\n",
+  "unit_final": "...........................                                              [100%]\n27 passed in 10.27s\n",
+  "optimization_patch": {
+    "path": "/data2/syq/stereo-oidn-h16-inference-opt-20261104/optimization.patch",
+    "sha256": "e032eff1762f60ba8892628d22ab01eb9e23c492d0b8a7ba85c6f75f46307f6f"
+  }
+}

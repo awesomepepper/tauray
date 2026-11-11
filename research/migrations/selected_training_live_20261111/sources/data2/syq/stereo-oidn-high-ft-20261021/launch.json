@@ -1,0 +1,21 @@
+{
+  "command": [
+    "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+    "-m",
+    "torch.distributed.run",
+    "--standalone",
+    "--nproc_per_node=2",
+    "/data2/syq/stereo-oidn-high-ft-20261021/train.py"
+  ],
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3,GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625",
+    "TMPDIR": "/data2/syq/stereo-oidn-high-ft-20261021/tmp",
+    "XDG_CACHE_HOME": "/data2/syq/stereo-oidn-high-ft-20261021/cache",
+    "TORCHINDUCTOR_CACHE_DIR": "/data2/syq/stereo-oidn-high-ft-20261021/cache/inductor"
+  },
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "unix": 1792587273.3852658,
+  "global_pair_batch": 8,
+  "world_size": 2,
+  "official_init": "/data2/syq/stereo-oidn-native-ft-20261021/weights/rt_hdr_calb_cnrm_large.tza"
+}

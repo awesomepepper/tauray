@@ -1,0 +1,22 @@
+{
+  "sample": "staircase-d1-p08__s710101__f000016__reuse-on",
+  "scene": "staircase",
+  "pose": "p08",
+  "layer": "newnoise",
+  "results": {
+    "mono-ft-native": [
+      {
+        "eye": 0,
+        "hdr_rmse": 0.06462065547676142,
+        "psnr": 37.6528978426351,
+        "ssim": 0.9797212481498718
+      },
+      {
+        "eye": 1,
+        "hdr_rmse": 0.057296657465391004,
+        "psnr": 37.63193781990917,
+        "ssim": 0.9798914194107056
+      }
+    ]
+  }
+}

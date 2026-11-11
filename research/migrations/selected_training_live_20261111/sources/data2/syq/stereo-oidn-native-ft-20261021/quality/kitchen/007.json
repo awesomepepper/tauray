@@ -1,0 +1,22 @@
+{
+  "sample": "kitchen-d1-p03__s330002__f000016__reuse-on",
+  "scene": "kitchen",
+  "pose": "p03",
+  "layer": "kitchen",
+  "results": {
+    "mono-ft-native": [
+      {
+        "eye": 0,
+        "hdr_rmse": 0.13297465627457286,
+        "psnr": 37.28546277218454,
+        "ssim": 0.9779062271118164
+      },
+      {
+        "eye": 1,
+        "hdr_rmse": 0.13126979338838418,
+        "psnr": 37.01768293688656,
+        "ssim": 0.9762428998947144
+      }
+    ]
+  }
+}

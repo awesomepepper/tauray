@@ -1,0 +1,22 @@
+{
+  "user_authorized": "2026-09-19: full-frame formal training and runtime estimate",
+  "frame_wh": [1680, 1760],
+  "global_pair_batch": 8,
+  "micro_pair_batch_per_rank": 1,
+  "accumulation": 4,
+  "world_size": 2,
+  "epochs_per_model": 2000,
+  "updates_per_epoch": 24,
+  "official_loss_accumulation_cpu_parity": {
+    "full_loss": 0.8430721163749695,
+    "accumulated_loss": 0.8430720567703247,
+    "maximum_gradient_difference": 4.3655745685100555e-11
+  },
+  "removed_augmentations": ["random crop", "crop-linked edge removal and zero padding"],
+  "preserved_augmentations": ["shared color/albedo permutation", "normal permutation", "vertical flip", "horizontal flip", "transpose", "1% black input and target"],
+  "prior_code_and_smoke_backup": "backups/before-full-frame-20260919",
+  "session": "stereo-six-fullframe-20260919",
+  "queue_launch_command": "env NUMPY_MADVISE_HUGEPAGE=0 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 /data3/syq/mono-oidn-official-20260918/env/bin/python -B -u run_pipeline.py > logs/pipeline-fullframe.log 2>&1",
+  "per_run_launch_commands": "logs/formal-<model>-<reuse>.command.json",
+  "final_code_hashes_gate": "audits/approved.json"
+}

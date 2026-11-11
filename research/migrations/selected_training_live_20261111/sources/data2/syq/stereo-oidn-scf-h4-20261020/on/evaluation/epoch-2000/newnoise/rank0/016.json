@@ -1,0 +1,26 @@
+{
+  "sample": "modern-hall-d1-p00__s710101__f000016__reuse-on",
+  "scene": "modern-hall",
+  "model": "scf-h4-on",
+  "reuse": "on",
+  "layer": "newnoise",
+  "metrics": [
+    {
+      "eye": 0,
+      "hdr_mse": 0.0003234208349708008,
+      "hdr_rmse": 0.01798390488661461,
+      "psnr": 41.839802131074826,
+      "ssim": 0.9822971224784851
+    },
+    {
+      "eye": 1,
+      "hdr_mse": 0.0003961184480450293,
+      "hdr_rmse": 0.019902724638727966,
+      "psnr": 41.92182287252807,
+      "ssim": 0.983270525932312
+    }
+  ],
+  "forward_ms_pair": 97.11353667080402,
+  "rank": 0,
+  "checkpoint_sha256": "4795d0dc355c2f1e2d3799f82847aa009c024f576aa8232f56ab6f8eb2cc2519"
+}

@@ -1,0 +1,24 @@
+{
+  "as_of_utc": "2026-09-19T13:02:42Z",
+  "formal_name": "mono-ft-off",
+  "completed_epoch_at_measurement": 4,
+  "optimizer_updates": 96,
+  "amp_skips": 0,
+  "excluded_first_epoch_seconds": 90.51977396011353,
+  "steady_formal_epoch_seconds": [28.499003887176514, 29.847596406936646, 28.678905487060547],
+  "median_steady_epoch_seconds": 28.678905487060547,
+  "method": "2000 epochs times formal steady median, scaled by each model/reuse smoke epoch-2 duration relative to mono-ft-off. Other models have not begun formal training; these are projections, not measurements of their formal epochs.",
+  "central_per_model_hours": {
+    "mono-ft-off": 15.932725270589193,
+    "mono-ft-on": 15.163375120104673,
+    "pa-off": 15.796553235245602,
+    "pa-on": 16.195378817697325,
+    "c-off": 15.749363524380218,
+    "c-on": 15.933186963775105
+  },
+  "central_total_hours": 94.77058293179212,
+  "planning_total_days": [4, 5],
+  "planning_per_model_hours": [16, 20],
+  "assumptions": ["both GPUs continuously available", "six models run sequentially", "no external storage or CPU contention increase", "no interrupted runs or restart cost", "not including later kitchen evaluation"],
+  "estimated_completion_utc_dates": ["2026-09-23", "2026-09-24"]
+}

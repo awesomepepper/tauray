@@ -1,0 +1,64 @@
+{
+  "manifest": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-off.json",
+    "sha256": "f6a0e32842e92140a23ec458970e1500ee78071185a8f590a4674d8384ec9aba",
+    "bytes": 44532
+  },
+  "sources": {
+    "mono-ft-off": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-off/checkpoints/epoch-2000.pth",
+      "sha256": "9fd9b4b4b85b31025be15ddce76f836c17e464f5f343ffa1771d25a18a16df56",
+      "bytes": 3692597
+    },
+    "pa-off": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-off/checkpoints/epoch-2000.pth",
+      "sha256": "381368e5c13fcc3452c325577ff1a3a48ace5f180b761a294360c6d8947e6ed0",
+      "bytes": 4021237
+    },
+    "c-off": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/c-off/checkpoints/epoch-2000.pth",
+      "sha256": "8d32d278be069bf170b1b0db23d17841950b05ead943a5d263907e355e209b13",
+      "bytes": 4039285
+    },
+    "official-weight": {
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "bytes": 1841160
+    }
+  },
+  "missing": [],
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "torch": "2.8.0+cu126",
+  "gpu": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+  "code": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-20260923/evaluate.py",
+    "sha256": "58952e91fcd62049f1a9b38cf78127931ccb252142f9619f6e2f114c56d9c0b6",
+    "bytes": 7035
+  },
+  "upstream": {
+    "upstream/training/color.py": "8927567047f8efc3f58cd5ff74cc7e4749d9e47834079255c0569a7b5b203d6a",
+    "upstream/training/compare_image.py": "8e816dd1ce81a46cd6446d83b3d3154c17eda6f4661c3e08a8aef74d8ceeabb4",
+    "upstream/training/config.py": "fbb6d28ade43b99808f2b47a56923c52ae307c1f3e41e25bdad1a7a5cb506268",
+    "upstream/training/convert_image.py": "5a91a298da561eafb12ebcca9049c7f5893379e8fb5d7446a1932e435c785a85",
+    "upstream/training/dataset.py": "0da38973607c43c3c6ce0bcb1587b6707888f4edd0f8e4dee6a685b6b7c10360",
+    "upstream/training/export.py": "f19fc50dc0e67a3bf8f7e3443d03808f0b7092dd2b86bc12fbdfb61ec0d695fa",
+    "upstream/training/find_lr.py": "601ed15cb29498bc0d10fa13e619ae1baf585cd7dc1746838aed4b90689d1936",
+    "upstream/training/image.py": "8af0eb4f2256d9445b1e3364b7f515fa4bb550cafa4f5509b96216eb454e66de",
+    "upstream/training/infer.py": "f1874612f17893b5736ce231eb8963def2f68bc4fe5906eea10e683fff380814",
+    "upstream/training/loss.py": "1b0df175590d17cc94dacb2a4019b4376d692265a914027ca22396d76d7ee0d8",
+    "upstream/training/model.py": "d53bca547e146b1de30e25c4a0916b4d3182ce1a007522f7d648c45ee23b837f",
+    "upstream/training/preprocess.py": "443f8e7563db7f0e84c68d2988ba5022ebd836c6ac90b10a2b84be073bfea710",
+    "upstream/training/result.py": "8ac6d2c491f57f0b81b4d63159cfe04383d19956c80fbdb0e07519b6421a2cb2",
+    "upstream/training/split_exr.py": "ae9848c774704f8f797e9c8560868010fc339aa350ce445c3e9461fa6a57b6f8",
+    "upstream/training/ssim.py": "91d2ec335cd66024581d949535a4f6bc6fafe429256b224d98a19ba5d3d57d95",
+    "upstream/training/train.py": "551ed0cb1d1a3659adbaeef3bd03a5922066725af5bacaff02adaf8221ca66b1",
+    "upstream/training/tza.py": "4cf3be0758065c9e110d588ef78b5700c626af6a8147eb9516accfafd679a25a",
+    "upstream/training/util.py": "8897563e9b482e3d4bd4df03df193d718850540165e34b6b11b7f579adc8573b",
+    "upstream/training/visualize.py": "9d216979a93aaf9275bd56883f67ef25feeca9d2444afd371776f937eb8b8de0"
+  },
+  "inference": "full-frame half weights+FP16 autocast, FP32 geometry, noisy-only geometric-mean pair autoexposure, official PU forward/inverse",
+  "metrics": "unmodified official compare_images: Hable+sRGB, display exposure=1; additional ms_ssim RT weights [.2]*5",
+  "aggregation": "arithmetic mean over all 64 eye images per reuse; no masks or crops",
+  "official_weight": "official UNet and TZA, shared pair exposure; NOT native OIDN RT API",
+  "timings": "eager GPU forward+inversePU only, synchronized; not optimized deployment benchmarks"
+}

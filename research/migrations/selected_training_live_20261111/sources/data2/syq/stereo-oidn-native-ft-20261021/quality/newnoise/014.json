@@ -1,0 +1,22 @@
+{
+  "sample": "living-room-2-d1-p08__s710101__f000016__reuse-on",
+  "scene": "living-room-2",
+  "pose": "p08",
+  "layer": "newnoise",
+  "results": {
+    "mono-ft-native": [
+      {
+        "eye": 0,
+        "hdr_rmse": 0.05786229926055145,
+        "psnr": 40.01384136988263,
+        "ssim": 0.9700044393539429
+      },
+      {
+        "eye": 1,
+        "hdr_rmse": 0.06130148735276275,
+        "psnr": 39.41491153992235,
+        "ssim": 0.9674119353294373
+      }
+    ]
+  }
+}

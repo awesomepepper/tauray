@@ -1,0 +1,18 @@
+{
+  "complete": true,
+  "workers": [
+    {
+      "shard": 0,
+      "pid": 129284,
+      "start_ticks": "628514493"
+    },
+    {
+      "shard": 1,
+      "pid": 129285,
+      "start_ticks": "628514493"
+    }
+  ],
+  "quality_rows": 104,
+  "exit_evidence": "both processes exited; both post-synchronize completion reports present; all 104 results validated",
+  "unix": 1792657707.2347775
+}

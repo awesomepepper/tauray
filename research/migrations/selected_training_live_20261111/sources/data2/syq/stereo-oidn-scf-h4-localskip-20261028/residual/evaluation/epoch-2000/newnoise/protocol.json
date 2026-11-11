@@ -1,0 +1,26 @@
+{
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-localskip-20261028/residual/results/scf-h4-local-residual-on/attempts/1793297359787242632/checkpoints/epoch-2000.pth",
+    "sha256": "1696f530dd156a05fbd1ad2ffc4ae7064601bf2db59f5587a7f199372c975868",
+    "bytes": 4781723
+  },
+  "manifest": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newnoise-on.json",
+    "sha256": "f8eeaab26c903e3ea16ee82da18ebe4a66d6b34108f4c40f5108598b00e2b2e1",
+    "bytes": 34989
+  },
+  "geometry_index": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-localskip-20261028/residual/geometry-index.json",
+    "sha256": "c316c1ed33ed4ecb812b05c25f9896057b67c1a6abc95a644ba8f38a4db88826",
+    "bytes": 216347
+  },
+  "exposure": "shared geometric-mean pair, noisy-only inference",
+  "metrics": "official Hable display exposure1 + sRGB PSNR/SSIM; linear HDR RMSE",
+  "world_size": 2,
+  "sharding": "sample index modulo2; disjoint rank files",
+  "source": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-localskip-20261028/residual/evaluate.py",
+    "sha256": "7029a11c9887ee40c0977f7d44295b1170c4f1800cf715c9127ce30c36c57677",
+    "bytes": 8593
+  }
+}

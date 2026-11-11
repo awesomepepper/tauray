@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "unix": 1790036141.2392476,
+  "smoke": {
+    "mono-ft-on": {
+      "pid": 3583255,
+      "exit_code": 0,
+      "log": "/data2/syq/stereo-oidn-official-six-20260919/logs/parallel-smoke-mono-ft-on-20260922.log",
+      "gpu_uuid": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6"
+    },
+    "pa-on": {
+      "pid": 3583256,
+      "exit_code": 0,
+      "log": "/data2/syq/stereo-oidn-official-six-20260919/logs/parallel-smoke-pa-on-20260922.log",
+      "gpu_uuid": "GPU-7edb6ed7-7d31-fd39-bc64-ffed654d327f"
+    },
+    "c-on": {
+      "pid": 3583257,
+      "exit_code": 0,
+      "log": "/data2/syq/stereo-oidn-official-six-20260919/logs/parallel-smoke-c-on-20260922.log",
+      "gpu_uuid": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc"
+    }
+  },
+  "files": {
+    "parallel-20260922/single_train.py": "9a554a71657ae9e3e3f32e2694b3e2ea956ccab153ccea36b8d254b52673de06",
+    "parallel-20260922/launch_parallel.py": "f761ec083d4fbb6a6d6caf540ded44324deaf88146fa9f1fbcd39af16ca148fc",
+    "parallel-20260922/config/mono-ft-on.json": "248894450e75b6c87d971d70cec0a0056cfb544582f016798131317cfa8f83e0",
+    "parallel-20260922/config/pa-on.json": "0eb00c559bf1f93cdd9c50a14ad280c6fca2b7f8e2fb583ccb9aa654dd6cb593",
+    "parallel-20260922/config/c-on.json": "29c747c0f7d912dd6cf7ce7b5393dcbde00835dabe0e0026030ec6bc56eb7c2f"
+  },
+  "batch_parity": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/parallel-20260922/batch-parity.json",
+    "sha256": "830257cf3691f1c95b5b8daa5cbf6cc196fd3c951ea99f65e2ce802cc0d93515",
+    "bytes": 313
+  }
+}

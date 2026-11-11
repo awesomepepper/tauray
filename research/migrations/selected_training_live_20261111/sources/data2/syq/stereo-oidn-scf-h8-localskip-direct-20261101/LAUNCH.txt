@@ -1,0 +1,13 @@
+SCF H8 LocalSkip-Direct / reuse-on
+Created 2026-11-01 UTC. Fresh official Balanced initialization, not checkpoint fine-tuning.
+
+tmux new-session -d -s scf-h8-local-direct-20261101 -c /data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101 'exec env PYTHONDONTWRITEBYTECODE=1 /data3/syq/mono-oidn-official-20260918/env/bin/python -u workflow.py >> logs/worker.log 2>&1'
+
+Workflow: full-frame two-rank smoke epochs1-2 -> exact resume to3 ->
+two-rank eval smoke -> approval -> fresh formal epochs1-2000 -> automatic
+four-cohort final evaluation. All commands, PIDs and actual logs: status.json.
+Two RTX A6000 GPUs; global batch8 stereo pairs, per-rank4 accumulated microbatches.
+Frozen code/config/data hashes: audits/frozen.json.
+Prior dirty repository backup: audits/before/.
+H1 paused at complete epoch1308 with full optimizer/scheduler/scaler/RNG checkpoint.
+H1 and missing-off queue PAUSE_AFTER_EPOCH remain set; no automatic H1 resume.

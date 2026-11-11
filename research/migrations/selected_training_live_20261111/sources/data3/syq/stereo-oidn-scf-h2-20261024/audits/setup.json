@@ -1,0 +1,16 @@
+{
+  "parent_files": {
+    "/data2/syq/stereo-oidn-scf-h4-20261020/on/common.py": "8634789cf3fd97c06271ed518744f4e49ab41bc4ac29e6cca16023abcdd501f0",
+    "/data2/syq/stereo-oidn-scf-h4-20261020/on/train.py": "41f163c270966c9606d4f0f36af4b1600c82b0313d019662add56160246b69c6",
+    "/data2/syq/stereo-oidn-scf-h4-20261020/on/evaluate.py": "954177d7bfa47106e3be3a8902367f7b3de5535e8d9d4f967d250f1cd292ec3b",
+    "/data2/syq/stereo-oidn-scf-h4-20261020/on/check_data.py": "6e730e0d0c42f19cf983901a68dc23874d60f656e218cb973893296b4d3a92d5",
+    "/data2/syq/stereo-oidn-scf-h4-off-20261022/off/common.py": "7bec29c5650a69616fdd306c6b7eac20d45282918d6844bcce85122c77daebec",
+    "/data2/syq/stereo-oidn-scf-h4-off-20261022/off/train.py": "da7e628fe475a17ad0c460705fd4197fa1e6f8b0d498552ad197a6c3d933b92f",
+    "/data2/syq/stereo-oidn-scf-h4-off-20261022/off/evaluate.py": "536a482ee803ec3a0e0e7053cb38f06f8989176ad33e2beb5f70080f7f3bb370",
+    "/data2/syq/stereo-oidn-scf-h4-off-20261022/off/check_data.py": "1939ed5963589fbe737f16131a2c1aa518c4c2c02622376485473d2d86aff835"
+  },
+  "model_source_sha256": "e52326d47294b76678ff4a7d129b43faeb25e3c99a023fd1875fd6e2f8e9e299",
+  "template": "/data2/syq/stereo-oidn-scf-h4-20261020",
+  "off_template": "/data2/syq/stereo-oidn-scf-h4-off-20261022",
+  "unix": 1792786710.8747044
+}

@@ -1,0 +1,60 @@
+{
+  "complete": true,
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-warp-concat-20261010/results/wc-off/attempts/1791642512198895265/checkpoints/epoch-2000.pth",
+    "sha256": "408a385d3dc5f63b2047262e6f213e8d2ddfeb9a1b622ae917abc69ad6d8417a",
+    "bytes": 3727565
+  },
+  "results": {
+    "wc-off": {
+      "hdr_rmse": 0.14090409597226747,
+      "psnr": 37.13568230253772,
+      "ssim": 0.9742073295637965,
+      "pairs": 32,
+      "eye_images": 64
+    }
+  },
+  "by_scene": {
+    "kitchen": {
+      "hdr_rmse": 0.14090409597226747,
+      "psnr": 37.13568230253772,
+      "ssim": 0.9742073295637965,
+      "pairs": 32,
+      "eye_images": 64
+    }
+  },
+  "samples": [
+    "kitchen-d1-p00__s330001__f000016__reuse-off",
+    "kitchen-d1-p00__s330002__f000016__reuse-off",
+    "kitchen-d1-p01__s330001__f000016__reuse-off",
+    "kitchen-d1-p01__s330002__f000016__reuse-off",
+    "kitchen-d1-p02__s330001__f000016__reuse-off",
+    "kitchen-d1-p02__s330002__f000016__reuse-off",
+    "kitchen-d1-p03__s330001__f000016__reuse-off",
+    "kitchen-d1-p03__s330002__f000016__reuse-off",
+    "kitchen-d1-p04__s330001__f000016__reuse-off",
+    "kitchen-d1-p04__s330002__f000016__reuse-off",
+    "kitchen-d1-p05__s330001__f000016__reuse-off",
+    "kitchen-d1-p05__s330002__f000016__reuse-off",
+    "kitchen-d1-p06__s330001__f000016__reuse-off",
+    "kitchen-d1-p06__s330002__f000016__reuse-off",
+    "kitchen-d1-p07__s330001__f000016__reuse-off",
+    "kitchen-d1-p07__s330002__f000016__reuse-off",
+    "kitchen-d1-p08__s330001__f000016__reuse-off",
+    "kitchen-d1-p08__s330002__f000016__reuse-off",
+    "kitchen-d1-p09__s330001__f000016__reuse-off",
+    "kitchen-d1-p09__s330002__f000016__reuse-off",
+    "kitchen-d1-p10__s330001__f000016__reuse-off",
+    "kitchen-d1-p10__s330002__f000016__reuse-off",
+    "kitchen-d1-p11__s330001__f000016__reuse-off",
+    "kitchen-d1-p11__s330002__f000016__reuse-off",
+    "kitchen-d1-p12__s330001__f000016__reuse-off",
+    "kitchen-d1-p12__s330002__f000016__reuse-off",
+    "kitchen-d1-p13__s330001__f000016__reuse-off",
+    "kitchen-d1-p13__s330002__f000016__reuse-off",
+    "kitchen-d1-p14__s330001__f000016__reuse-off",
+    "kitchen-d1-p14__s330002__f000016__reuse-off",
+    "kitchen-d1-p15__s330001__f000016__reuse-off",
+    "kitchen-d1-p15__s330002__f000016__reuse-off"
+  ]
+}

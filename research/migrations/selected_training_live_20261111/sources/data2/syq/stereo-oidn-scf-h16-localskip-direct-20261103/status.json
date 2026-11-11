@@ -1,0 +1,8 @@
+{
+  "stage": "complete",
+  "unix": 1793786783.697997,
+  "pid": 700052,
+  "recovery": "/data2/syq/stereo-oidn-h16-local-eval-recovery-20261104",
+  "report": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/RESULTS.txt",
+  "local_report": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/local-test/index.html"
+}

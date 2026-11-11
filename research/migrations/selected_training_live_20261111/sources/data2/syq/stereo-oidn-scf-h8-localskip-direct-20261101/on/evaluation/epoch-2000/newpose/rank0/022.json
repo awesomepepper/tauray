@@ -1,0 +1,26 @@
+{
+  "sample": "staircase-d1-n06__s710201__f000016__reuse-on",
+  "scene": "staircase",
+  "model": "scf-h8-local-direct-on",
+  "reuse": "on",
+  "layer": "newpose",
+  "metrics": [
+    {
+      "eye": 0,
+      "hdr_mse": 0.002039770130565484,
+      "hdr_rmse": 0.045163814393444274,
+      "psnr": 37.82014386042339,
+      "ssim": 0.9803406000137329
+    },
+    {
+      "eye": 1,
+      "hdr_mse": 0.002689051171648477,
+      "hdr_rmse": 0.05185606205303751,
+      "psnr": 37.86101962248677,
+      "ssim": 0.9803701639175415
+    }
+  ],
+  "forward_ms_pair": 86.63115464150906,
+  "rank": 0,
+  "checkpoint_sha256": "67702b844fed0b484cf867fbf0c6d2bae4c2fe431dcd57a90f35478e76a8b8b7"
+}

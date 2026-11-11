@@ -1,0 +1,177 @@
+{
+  "complete": true,
+  "files": {
+    "/data2/syq/stereo-oidn-high-ft-20261021/high_common.py": "c36773ef1dbe3c97f228aea4f4d9bb0932c61dfbebc8e67f32ed8af0d6d8af5c",
+    "/data2/syq/stereo-oidn-high-ft-20261021/train.py": "9e111e7f06948b511f1a35819c87188847e1d88f3fdb1c8657200082c71dded3",
+    "/data2/syq/stereo-oidn-high-ft-20261021/preflight_cpu.py": "a4119bccfd27cd06f1a85b55349324e72765f88389ac7d671b510e8e90122dce",
+    "/data2/syq/stereo-oidn-high-ft-20261021/release_pa.py": "014986d01d3db70bf4f2ffed763bceb0e9a8054661d35600ece62f8fd412d1d8",
+    "/data2/syq/stereo-oidn-high-ft-20261021/workflow.py": "3cf98bfec059abe63e3725ba57c3c852a01742f946f02e9b36654c519b3b316f",
+    "/data2/syq/stereo-oidn-high-ft-20261021/launch_audit.py": "644bd0b3d95e17b4ce231d8b9ef5a74dd7c2a60182ebcffdd61d29b87a9e012e",
+    "/data2/syq/stereo-oidn-high-ft-20261021/config/high-ft-on.json": "415b091c5e3d753b84e82e4d8b63bb562e72f623bc16b1bf7cd22bef88b056a5",
+    "/data2/syq/stereo-oidn-official-six-20260919/core.py": "0a36815e30ab9750a783607d02a2476a51e8050850b23991d3b5bd42a1690c59",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/color.py": "8927567047f8efc3f58cd5ff74cc7e4749d9e47834079255c0569a7b5b203d6a",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/compare_image.py": "8e816dd1ce81a46cd6446d83b3d3154c17eda6f4661c3e08a8aef74d8ceeabb4",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/config.py": "fbb6d28ade43b99808f2b47a56923c52ae307c1f3e41e25bdad1a7a5cb506268",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/convert_image.py": "5a91a298da561eafb12ebcca9049c7f5893379e8fb5d7446a1932e435c785a85",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/dataset.py": "0da38973607c43c3c6ce0bcb1587b6707888f4edd0f8e4dee6a685b6b7c10360",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/export.py": "f19fc50dc0e67a3bf8f7e3443d03808f0b7092dd2b86bc12fbdfb61ec0d695fa",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/find_lr.py": "601ed15cb29498bc0d10fa13e619ae1baf585cd7dc1746838aed4b90689d1936",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/image.py": "8af0eb4f2256d9445b1e3364b7f515fa4bb550cafa4f5509b96216eb454e66de",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/infer.py": "f1874612f17893b5736ce231eb8963def2f68bc4fe5906eea10e683fff380814",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/loss.py": "1b0df175590d17cc94dacb2a4019b4376d692265a914027ca22396d76d7ee0d8",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py": "d53bca547e146b1de30e25c4a0916b4d3182ce1a007522f7d648c45ee23b837f",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/preprocess.py": "443f8e7563db7f0e84c68d2988ba5022ebd836c6ac90b10a2b84be073bfea710",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/result.py": "8ac6d2c491f57f0b81b4d63159cfe04383d19956c80fbdb0e07519b6421a2cb2",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/split_exr.py": "ae9848c774704f8f797e9c8560868010fc339aa350ce445c3e9461fa6a57b6f8",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/ssim.py": "91d2ec335cd66024581d949535a4f6bc6fafe429256b224d98a19ba5d3d57d95",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/train.py": "551ed0cb1d1a3659adbaeef3bd03a5922066725af5bacaff02adaf8221ca66b1",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/tza.py": "4cf3be0758065c9e110d588ef78b5700c626af6a8147eb9516accfafd679a25a",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/util.py": "8897563e9b482e3d4bd4df03df193d718850540165e34b6b11b7f579adc8573b",
+    "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/visualize.py": "9d216979a93aaf9275bd56883f67ef25feeca9d2444afd371776f937eb8b8de0",
+    "/data2/syq/stereo-oidn-native-ft-20261021/weights/rt_hdr_calb_cnrm_large.tza": "08130cdc4f33b7a513d0073757f089ac830f900613bb5bad72ca42c52b934465",
+    "/data2/syq/stereo-oidn-official-six-20260919/config/train-on.json": "2705c7d8b9088a6f66797656fe225d1e4573fa155f4b91ad29fd1c4c02bd731b",
+    "/data2/syq/stereo-oidn-official-six-20260919/config/test-on.json": "b65523ab5edb8146ea97b4591f3187a26fed837d3ed8cde3c87ef8c9d15faaef"
+  },
+  "cpu": {
+    "complete": true,
+    "initialization": {
+      "path": "/data2/syq/stereo-oidn-native-ft-20261021/weights/rt_hdr_calb_cnrm_large.tza",
+      "sha256": "08130cdc4f33b7a513d0073757f089ac830f900613bb5bad72ca42c52b934465",
+      "symbol": "_ZN4oidn5blobs7weights22rt_hdr_calb_cnrm_largeE",
+      "bytes": 7698439,
+      "tensors": 38,
+      "parameters": 3848387,
+      "exact_load": true,
+      "architecture": "official UNetLarge(9,3)",
+      "imported_model": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py"
+    },
+    "initial_sha256": "99c9672ed5f7470b547844449339314e77cd67746d0765e27c698879c7ce414e",
+    "parameters": 3848387,
+    "augmentation_parity": [
+      {
+        "epoch": 1,
+        "index": 0,
+        "sample": "bathroom-d1-p00__s330001__f000016__reuse-on",
+        "shape": [
+          2,
+          9,
+          1760,
+          1680
+        ],
+        "exact": true
+      },
+      {
+        "epoch": 1,
+        "index": 33,
+        "sample": "bathroom2-d1-p00__s330002__f000016__reuse-on",
+        "shape": [
+          2,
+          9,
+          1760,
+          1680
+        ],
+        "exact": true
+      },
+      {
+        "epoch": 57,
+        "index": 191,
+        "sample": "staircase-d1-p15__s330002__f000016__reuse-on",
+        "shape": [
+          2,
+          9,
+          1760,
+          1680
+        ],
+        "exact": true
+      }
+    ],
+    "train_samples": 192,
+    "train_families": [
+      "bathroom",
+      "living-room-2",
+      "modern-hall",
+      "staircase",
+      "bathroom2",
+      "living-room"
+    ],
+    "train_manifest": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/train-on.json",
+      "sha256": "2705c7d8b9088a6f66797656fe225d1e4573fa155f4b91ad29fd1c4c02bd731b",
+      "bytes": 272854
+    },
+    "test_manifest": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-on.json",
+      "sha256": "b65523ab5edb8146ea97b4591f3187a26fed837d3ed8cde3c87ef8c9d15faaef",
+      "bytes": 44436
+    },
+    "loss_source": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/loss.py",
+      "sha256": "1b0df175590d17cc94dacb2a4019b4376d692265a914027ca22396d76d7ee0d8",
+      "bytes": 2863
+    },
+    "model_source": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py",
+      "sha256": "d53bca547e146b1de30e25c4a0916b4d3182ce1a007522f7d648c45ee23b837f",
+      "bytes": 7726
+    },
+    "pending": [
+      "GPU forward/backward/optimizer",
+      "full-frame DDP smoke",
+      "formal launch"
+    ]
+  },
+  "smoke": {
+    "stage": "complete",
+    "name": "high-ft-on",
+    "epoch": 2,
+    "total_epochs": 2,
+    "step": 2,
+    "train_loss": 0.01290109008550644,
+    "lr": 2.0013247521083938e-06,
+    "seconds_per_epoch": 57.04422903060913,
+    "total_seconds": 204.90367603302002,
+    "unix": 1792574525.212783,
+    "checkpoint": "/data2/syq/stereo-oidn-high-ft-20261021/smoke/high-ft-on/attempts/1792574465732170563/checkpoints/epoch-0002.pth",
+    "checkpoint_sha256": "6a786ab288066e938cab3a73d109054d51c8048b7eb09a7dc83dbb5b51cabc6b",
+    "model_sha256": "a228c8b880bd0441ad666d362a3efab07f97445e3cc33577a2223da25fc1e91d",
+    "checkpoint_writer_rank": 0,
+    "world_size": 2,
+    "global_pair_batch": 8,
+    "optimizer_updates": [
+      2
+    ],
+    "amp_skips": 0,
+    "ranks": [
+      {
+        "rank": 0,
+        "pid": 84457,
+        "model_sha256": "a228c8b880bd0441ad666d362a3efab07f97445e3cc33577a2223da25fc1e91d",
+        "updates": [
+          2
+        ],
+        "amp_skips": 0,
+        "peak_gib": 15.667725563049316
+      },
+      {
+        "rank": 1,
+        "pid": 84458,
+        "model_sha256": "a228c8b880bd0441ad666d362a3efab07f97445e3cc33577a2223da25fc1e91d",
+        "updates": [
+          2
+        ],
+        "amp_skips": 0,
+        "peak_gib": 15.674374103546143
+      }
+    ]
+  },
+  "resume_checks": [
+    {
+      "epoch": 1,
+      "own_high_only": true,
+      "optimizer_scheduler_scaler_exact": true,
+      "ranks_rng_restored": 2
+    }
+  ],
+  "native_high_initialization_parity": "/data2/syq/stereo-oidn-native-ft-20261021/parity.json",
+  "unix": 1792587273.3840356
+}

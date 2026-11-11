@@ -1,0 +1,535 @@
+{
+  "gpus": [
+    "GPU-9b007ef7-fb93-d395-3913-b87617b626b3",
+    "GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625"
+  ],
+  "preserved": [
+    {
+      "layer": "kitchen",
+      "index": 0,
+      "sample": "kitchen-d1-p00__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 1,
+      "sample": "kitchen-d1-p00__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 2,
+      "sample": "kitchen-d1-p01__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 3,
+      "sample": "kitchen-d1-p01__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 4,
+      "sample": "kitchen-d1-p02__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 5,
+      "sample": "kitchen-d1-p02__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 6,
+      "sample": "kitchen-d1-p03__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 7,
+      "sample": "kitchen-d1-p03__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 8,
+      "sample": "kitchen-d1-p04__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 9,
+      "sample": "kitchen-d1-p04__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 10,
+      "sample": "kitchen-d1-p05__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 11,
+      "sample": "kitchen-d1-p05__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 12,
+      "sample": "kitchen-d1-p06__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 13,
+      "sample": "kitchen-d1-p06__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 14,
+      "sample": "kitchen-d1-p07__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 15,
+      "sample": "kitchen-d1-p07__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 16,
+      "sample": "kitchen-d1-p08__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 17,
+      "sample": "kitchen-d1-p08__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 18,
+      "sample": "kitchen-d1-p09__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 19,
+      "sample": "kitchen-d1-p09__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 20,
+      "sample": "kitchen-d1-p10__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 21,
+      "sample": "kitchen-d1-p10__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 22,
+      "sample": "kitchen-d1-p11__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 23,
+      "sample": "kitchen-d1-p11__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 24,
+      "sample": "kitchen-d1-p12__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 25,
+      "sample": "kitchen-d1-p12__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 26,
+      "sample": "kitchen-d1-p13__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 27,
+      "sample": "kitchen-d1-p13__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 28,
+      "sample": "kitchen-d1-p14__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 29,
+      "sample": "kitchen-d1-p14__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 30,
+      "sample": "kitchen-d1-p15__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "kitchen",
+      "index": 31,
+      "sample": "kitchen-d1-p15__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 0,
+      "sample": "bathroom-d1-p00__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 1,
+      "sample": "bathroom-d1-p00__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 2,
+      "sample": "bathroom-d1-p08__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 3,
+      "sample": "bathroom-d1-p08__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 4,
+      "sample": "bathroom2-d1-p00__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 5,
+      "sample": "bathroom2-d1-p00__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 6,
+      "sample": "bathroom2-d1-p08__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 7,
+      "sample": "bathroom2-d1-p08__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 8,
+      "sample": "living-room-d1-p00__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 9,
+      "sample": "living-room-d1-p00__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 10,
+      "sample": "living-room-d1-p08__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 11,
+      "sample": "living-room-d1-p08__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 12,
+      "sample": "living-room-2-d1-p00__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 13,
+      "sample": "living-room-2-d1-p00__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 14,
+      "sample": "living-room-2-d1-p08__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 15,
+      "sample": "living-room-2-d1-p08__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 16,
+      "sample": "modern-hall-d1-p00__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 17,
+      "sample": "modern-hall-d1-p00__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 18,
+      "sample": "modern-hall-d1-p08__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 19,
+      "sample": "modern-hall-d1-p08__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 20,
+      "sample": "staircase-d1-p00__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 21,
+      "sample": "staircase-d1-p00__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 22,
+      "sample": "staircase-d1-p08__s330001__f000016__reuse-on"
+    },
+    {
+      "layer": "oldnoise",
+      "index": 23,
+      "sample": "staircase-d1-p08__s330002__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 0,
+      "sample": "bathroom-d1-p00__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 1,
+      "sample": "bathroom-d1-p00__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 2,
+      "sample": "bathroom-d1-p08__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 3,
+      "sample": "bathroom-d1-p08__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 4,
+      "sample": "bathroom2-d1-p00__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 5,
+      "sample": "bathroom2-d1-p00__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 6,
+      "sample": "bathroom2-d1-p08__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 7,
+      "sample": "bathroom2-d1-p08__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 8,
+      "sample": "living-room-d1-p00__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 9,
+      "sample": "living-room-d1-p00__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 10,
+      "sample": "living-room-d1-p08__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 11,
+      "sample": "living-room-d1-p08__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 12,
+      "sample": "living-room-2-d1-p00__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 13,
+      "sample": "living-room-2-d1-p00__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 14,
+      "sample": "living-room-2-d1-p08__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 15,
+      "sample": "living-room-2-d1-p08__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 16,
+      "sample": "modern-hall-d1-p00__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 17,
+      "sample": "modern-hall-d1-p00__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 18,
+      "sample": "modern-hall-d1-p08__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 19,
+      "sample": "modern-hall-d1-p08__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 20,
+      "sample": "staircase-d1-p00__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 21,
+      "sample": "staircase-d1-p00__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 22,
+      "sample": "staircase-d1-p08__s710101__f000016__reuse-on"
+    },
+    {
+      "layer": "newnoise",
+      "index": 23,
+      "sample": "staircase-d1-p08__s710102__f000016__reuse-on"
+    },
+    {
+      "layer": "newpose",
+      "index": 0,
+      "sample": "bathroom-d1-n00__s710201__f000016__reuse-on"
+    },
+    {
+      "layer": "newpose",
+      "index": 1,
+      "sample": "bathroom-d1-n00__s710202__f000016__reuse-on"
+    },
+    {
+      "layer": "newpose",
+      "index": 2,
+      "sample": "bathroom-d1-n06__s710201__f000016__reuse-on"
+    },
+    {
+      "layer": "newpose",
+      "index": 3,
+      "sample": "bathroom-d1-n06__s710202__f000016__reuse-on"
+    },
+    {
+      "layer": "newpose",
+      "index": 4,
+      "sample": "bathroom2-d1-n00__s710201__f000016__reuse-on"
+    }
+  ],
+  "shards": {
+    "0": [
+      {
+        "layer": "newpose",
+        "index": 5,
+        "sample": "bathroom2-d1-n00__s710202__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 7,
+        "sample": "bathroom2-d1-n06__s710202__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 9,
+        "sample": "living-room-d1-n00__s710202__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 11,
+        "sample": "living-room-d1-n06__s710202__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 13,
+        "sample": "living-room-2-d1-n00__s710202__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 15,
+        "sample": "living-room-2-d1-n06__s710202__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 17,
+        "sample": "modern-hall-d1-n00__s710202__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 19,
+        "sample": "modern-hall-d1-n06__s710202__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 21,
+        "sample": "staircase-d1-n00__s710202__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 23,
+        "sample": "staircase-d1-n06__s710202__f000016__reuse-on"
+      }
+    ],
+    "1": [
+      {
+        "layer": "newpose",
+        "index": 6,
+        "sample": "bathroom2-d1-n06__s710201__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 8,
+        "sample": "living-room-d1-n00__s710201__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 10,
+        "sample": "living-room-d1-n06__s710201__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 12,
+        "sample": "living-room-2-d1-n00__s710201__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 14,
+        "sample": "living-room-2-d1-n06__s710201__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 16,
+        "sample": "modern-hall-d1-n00__s710201__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 18,
+        "sample": "modern-hall-d1-n06__s710201__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 20,
+        "sample": "staircase-d1-n00__s710201__f000016__reuse-on"
+      },
+      {
+        "layer": "newpose",
+        "index": 22,
+        "sample": "staircase-d1-n06__s710201__f000016__reuse-on"
+      }
+    ]
+  },
+  "unix": 1792656003.0783055
+}

@@ -1,0 +1,192 @@
+{
+  "complete": true,
+  "candidate": "aligned+encode",
+  "cases": [
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "before_ms": 53.65961751937866,
+      "after_ms": 46.03632488250732
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "before_ms": 54.302539348602295,
+      "after_ms": 45.78439521789551
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "before_ms": 54.453604984283444,
+      "after_ms": 45.4339035987854
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "before_ms": 54.688970279693606,
+      "after_ms": 45.577520751953124
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "before_ms": 53.96315994262695,
+      "after_ms": 46.009035968780516
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "before_ms": 54.315979385375975,
+      "after_ms": 45.918746662139895
+    }
+  ],
+  "by_scene": [
+    {
+      "scene": "kitchen",
+      "before_ms": 53.981078433990476,
+      "after_ms": 45.91036005020142,
+      "reduction_percent": 14.951013610552721
+    },
+    {
+      "scene": "bathroom",
+      "before_ms": 54.571287631988525,
+      "after_ms": 45.50571217536926,
+      "reduction_percent": 16.61235395022128
+    },
+    {
+      "scene": "living-room",
+      "before_ms": 54.13956966400146,
+      "after_ms": 45.9638913154602,
+      "reduction_percent": 15.101114396144599
+    }
+  ],
+  "stages": [
+    {
+      "stage": "encode",
+      "before_ms": 8.538822909196217,
+      "after_ms": 5.216650533676147,
+      "reduction_percent": 38.90667848307437
+    },
+    {
+      "stage": "importance",
+      "before_ms": 0.3812710665166378,
+      "after_ms": 0.3785837324957053,
+      "reduction_percent": 0.7048355505925086
+    },
+    {
+      "stage": "splat",
+      "before_ms": 5.106425980726878,
+      "after_ms": 5.120629475514094,
+      "reduction_percent": -0.278149430557173
+    },
+    {
+      "stage": "fusion",
+      "before_ms": 2.5525761276483534,
+      "after_ms": 2.5693107893069587,
+      "reduction_percent": -0.6555989252325478
+    },
+    {
+      "stage": "center_trunk",
+      "before_ms": 3.028791868686676,
+      "after_ms": 3.06644839545091,
+      "reduction_percent": -1.2432853889218443
+    },
+    {
+      "stage": "gather",
+      "before_ms": 4.832997878392537,
+      "after_ms": 4.806463207801183,
+      "reduction_percent": 0.5490312898746685
+    },
+    {
+      "stage": "upsample_join",
+      "before_ms": 0.8079109450181325,
+      "after_ms": 0.8079668119549751,
+      "reduction_percent": -0.006914987002848427
+    },
+    {
+      "stage": "decode_h2",
+      "before_ms": 5.2221781273682915,
+      "after_ms": 5.305360662937164,
+      "reduction_percent": -1.5928705137982835
+    },
+    {
+      "stage": "decode_h1",
+      "before_ms": 23.770742575327557,
+      "after_ms": 18.508607991536458,
+      "reduction_percent": 22.137022295857278
+    }
+  ],
+  "total": {
+    "before_ms": 54.23064524332682,
+    "after_ms": 45.793321180343625,
+    "reduction_percent": 15.558221786087678,
+    "speedup": 1.1842479175021017
+  },
+  "max_per_eye_abs_delta": {
+    "hdr_rmse": 8.522099714280973e-05,
+    "psnr": 0.0027133626702067204,
+    "ssim": 1.5497207641601562e-06
+  },
+  "max_per_eye_relative_hdr_rmse_delta": 0.0006756117261003866,
+  "sources": {
+    "/data3/syq/stereo-oidn-scf-native-opt-20261025/experiment.py": "6853b0c5913fd72712ff471bdbb8d660801148bdd8425d6f0ea824d006f3c1d0",
+    "/data3/syq/stereo-oidn-scf-native-opt-20261025/training_control.py": "42fa59e91cec2bab2589257833c884a940598975cae5c05cbfd558e41598ca22",
+    "/data3/syq/stereo-oidn-scf-native-opt-20261025/suite.py": "0df0b44a7c33aecafa4eed80ba2bd9c7833ded4ad005acc1ba73631169f85ff9",
+    "/data3/syq/stereo-oidn-scf-native-opt-20261025/test_tail.py": "fd17d8503e31275ef08d33ff465f0a036ce9dd0e80eba1de15a33bf9ae64ca77",
+    "/data3/syq/stereo-oidn-scf-native-opt-20261025/test_blocks.py": "a04c6973992d96e4f1b88e045190ea158e8b57654ce21555f9c17b92c2ec6192",
+    "/data3/syq/stereo-oidn-scf-native-opt-20261025/graph_bench.py": "9371f6cec2f4f2452d75acbf538bcd05d59aaa7dafd5fe3e461017f489bb7fbd",
+    "/data3/syq/stereo-oidn-scf-native-opt-20261025/summarize.py": "45c22048568976fe78b5885b83ecca391af9064df0242718ae16334e13941f6a",
+    "/data3/syq/stereo-oidn-scf-native-opt-20261025/profile_selected.py": "6cd38e4940b6b82a15da88e59a3811509b4b4ec883df7dd9bcf614fff37406df",
+    "/data3/syq/stereo-oidn-scf-native-opt-20261025/post_suite.py": "85686c1da92a883578d698f716ef0f7fee4157b5090a1f709708bf507d735cde",
+    "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/inference_tail.py": "8f34f9e777fceb88b953095b29a79372e15c078c7e7c5f1dd260e9f5f9083d24",
+    "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/inference_blocks.py": "bdb4176ba2759a3a8f4432d51d1b8ba6ad568a57ed73583d4eb6120d0043e4f3",
+    "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/inference_aligned_tail.py": "6028907ce8e6923a7183494d904b529dd921f644504c1f2a7a4e7fe1d84ffb38"
+  },
+  "note": "Same GPU0 A6000, FP16, TF32 disabled, 40 samples after 10 warmups. Six stereo inputs, same checkpoint. Forward only, no online prep or rendering. No reduced-accumulator fastMath experiment.",
+  "selection": "Encoder: fused cuDNN conv+bias+ReLU. Tail: prepacked weights, zero-pad 73 to 80 channels, preserve FP16 rounding before bias. Explicit concat remains; H2 decoder and center path unchanged.",
+  "candidates": [
+    {
+      "variant": "compiled",
+      "cases": 6,
+      "quality_pass_count": 6,
+      "mean_ms": 54.23064524332682
+    },
+    {
+      "variant": "aligned",
+      "cases": 6,
+      "quality_pass_count": 6,
+      "mean_ms": 48.75542017618815
+    },
+    {
+      "variant": "split-pad",
+      "cases": 6,
+      "quality_pass_count": 2,
+      "mean_ms": 44.688302946090694
+    },
+    {
+      "variant": "split-pad+outer",
+      "cases": 6,
+      "quality_pass_count": 2,
+      "mean_ms": 40.39478139877319
+    },
+    {
+      "variant": "aligned+encode",
+      "cases": 6,
+      "quality_pass_count": 6,
+      "mean_ms": 45.793321180343625
+    }
+  ],
+  "graph_comparison": {
+    "baseline": {
+      "replay_ms": 53.31921854019165,
+      "with_gpu_copy_ms": 53.653912448883055,
+      "dynamic_input_geometry_rmse": 0.0,
+      "scope": "kitchen p00 only"
+    },
+    "aligned-encode": {
+      "replay_ms": 45.295513820648196,
+      "with_gpu_copy_ms": 45.655933475494386,
+      "dynamic_input_geometry_rmse": 0.0,
+      "scope": "kitchen p00 only"
+    }
+  }
+}

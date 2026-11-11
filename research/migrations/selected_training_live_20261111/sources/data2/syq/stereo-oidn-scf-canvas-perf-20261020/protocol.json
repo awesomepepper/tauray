@@ -1,0 +1,80 @@
+{
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-20261008/results/scf-on/attempts/1791437906215170751/checkpoints/epoch-2000.pth",
+    "sha256": "85aafcacc6ef3e54b5222881e73ace6fb85ed0bfeefb163a32943c68ab541005",
+    "bytes": 3949597
+  },
+  "same_weights": true,
+  "gpu": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3",
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "torch": "2.8.0+cu126",
+  "cuda": "12.6",
+  "cudnn": 91002,
+  "pair_batch": 1,
+  "eye_shape_hw": [
+    1760,
+    1680
+  ],
+  "narrow_hw": [
+    1760,
+    1680
+  ],
+  "wide_hw": [
+    1760,
+    2704
+  ],
+  "precision": "FP16 weights/input with autocast; FP32 geometric transfers",
+  "layout": "NCHW",
+  "train_paused_epoch": 572,
+  "samples": [
+    "bathroom-d1-p00__s710101__f000016__reuse-on",
+    "modern-hall-d1-p00__s710101__f000016__reuse-on",
+    "living-room-d1-p00__s710101__f000016__reuse-on"
+  ],
+  "repetitions": 30,
+  "blocks": 3,
+  "warmups": 8,
+  "core": "GPU PU input + prepared geometry -> PU stereo output; debug disabled",
+  "pipeline": "GPU raw color/albedo/normal + provided shared exposure + prepared geometry -> HDR stereo output",
+  "included": "all model conv, splat/scatter, gather, upsample, elementwise ops, casts, tensor allocation, device memory traffic",
+  "excluded": [
+    "disk IO",
+    "host/device copies",
+    "CPU autoexposure",
+    "depth/camera geometry generation",
+    "display tonemap",
+    "metrics"
+  ],
+  "graph": "CUDA Graph replay of unchanged eager operators; no torch.compile or custom fusion",
+  "benchmark_only_change": "Preallocate fixed 2-element canvas ratio on GPU, identical for eager and graph; original training sources untouched",
+  "graph_copy": {
+    "scf_model.py": {
+      "source": "/data2/syq/stereo-oidn-scf-h4-20261020/code/stereo_oidn/scf_model.py",
+      "source_sha256": "617435ec06f53150c2e526b6922cb37fbd7e96a6b56dafc3e6b8cec0a25848b7",
+      "copy": "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/code/scf_model.py",
+      "copy_sha256": "bf49f00de20db61687aa0929bdbdfb5279d6fbf03b6cf40726997bc705a65f89",
+      "only_replacement": {
+        "before": "ratio = source.grid.new_tensor((cw/geometry.image_size[1], ch/geometry.image_size[0]))",
+        "after": "ratio = self._canvas_ratio"
+      }
+    },
+    "scf_h4_model.py": {
+      "source": "/data2/syq/stereo-oidn-scf-h4-20261020/code/stereo_oidn/scf_h4_model.py",
+      "source_sha256": "50e433ba3937493bdc411243b34c08a72f48bd46bbfd6d1f35ef0ee37a28d3af",
+      "copy": "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/code/scf_h4_model.py",
+      "copy_sha256": "07b34879d3a9d3881e5a3f68474d5a32f4c2f6841bf63e7dc559ca8f3e33671d",
+      "only_replacement": {
+        "before": "ratio = source.grid.new_tensor(\n            (cw / geometry.image_size[1], ch / geometry.image_size[0])\n        )",
+        "after": "ratio = self._canvas_ratio"
+      }
+    }
+  },
+  "mac_convention": "Conv2d multiply-accumulates only, bias excluded; 1 MAC = 2 FLOPs",
+  "source_hashes": {
+    "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/benchmark.py": "3a485280cae5212cc8fdfe2cd51be43300935994a9bcfa420363a8f7fb91466a",
+    "/data2/syq/stereo-oidn-scf-h4-20261020/code/stereo_oidn/scf_model.py": "617435ec06f53150c2e526b6922cb37fbd7e96a6b56dafc3e6b8cec0a25848b7",
+    "/data2/syq/stereo-oidn-scf-h4-20261020/code/stereo_oidn/scf_h4_model.py": "50e433ba3937493bdc411243b34c08a72f48bd46bbfd6d1f35ef0ee37a28d3af",
+    "/data2/syq/stereo-oidn-scf-h4-20261020/code/stereo_oidn/models.py": "5082c7878262a790b56261bc4fb552d9e21b548ca60c9fe5227b0ef59fd84c9f"
+  },
+  "telemetry_before": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3, NVIDIA RTX A6000, P2, 26, 1800 MHz, 7600 MHz, 36.55 W, 300.00 W, 5 %, 320 MiB\nGPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625, NVIDIA RTX A6000, P8, 24, 0 MHz, 405 MHz, 17.32 W, 300.00 W, 0 %, 1 MiB\n"
+}

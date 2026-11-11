@@ -1,0 +1,7 @@
+{
+  "stage": "failed",
+  "execution": "three single-GPU models",
+  "error": "AssertionError({'pa-on': {'pid': 3588840, 'exit_code': -9, 'log': '/data2/syq/stereo-oidn-official-six-20260919/logs/parallel-formal-pa-on-20260922.log', 'gpu_uuid': 'GPU-7edb6ed7-7d31-fd39-bc64-ffed654d327f'}})",
+  "traceback": "Traceback (most recent call last):\n  File \"/data2/syq/stereo-oidn-official-six-20260919/parallel-20260922/launch_parallel.py\", line 91, in main\n    run_group(False)\n  File \"/data2/syq/stereo-oidn-official-six-20260919/parallel-20260922/launch_parallel.py\", line 49, in run_group\n    assert not failed,failed\n           ^^^^^^^^^^\nAssertionError: {'pa-on': {'pid': 3588840, 'exit_code': -9, 'log': '/data2/syq/stereo-oidn-official-six-20260919/logs/parallel-formal-pa-on-20260922.log', 'gpu_uuid': 'GPU-7edb6ed7-7d31-fd39-bc64-ffed654d327f'}}\n",
+  "unix": 1790152881.3250961
+}

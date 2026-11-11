@@ -1,0 +1,340 @@
+{
+  "unix": 1790157472.1633706,
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "gpus": {
+    "off": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+    "on": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc"
+  },
+  "commands": {
+    "off": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "-B",
+      "-u",
+      "/data2/syq/stereo-oidn-official-six-20260919/evaluation-final-20260923/run.py",
+      "--worker",
+      "off"
+    ],
+    "on": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "-B",
+      "-u",
+      "/data2/syq/stereo-oidn-official-six-20260919/evaluation-final-20260923/run.py",
+      "--worker",
+      "on"
+    ]
+  },
+  "finals": {
+    "mono-ft-off": {
+      "status": {
+        "stage": "complete",
+        "epoch": 2000,
+        "total_epochs": 2000,
+        "name": "mono-ft-off",
+        "step": 48000,
+        "steps_per_epoch": 24,
+        "microsteps_per_epoch": 96,
+        "train_loss": 0.0030665906767050424,
+        "lr": 1.9999999999999998e-10,
+        "next_lr": 2.4268841744886845e-10,
+        "model_sha256": "01c7bb05e98ff9b90baa807ea2e7a1d5a6ee8521fc69af29529f413c4951767d",
+        "optimizer_updates": [
+          47985
+        ],
+        "amp_skips": 15,
+        "amp_scale": 8388608.0,
+        "elapsed_seconds": 30.177666902542114,
+        "total_seconds": 58120.75691819191,
+        "unix": 1789880889.1857336,
+        "checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-off/checkpoints/epoch-2000.pth",
+        "checkpoint_writer_rank": 0,
+        "peak_allocated_gib": 15.355262756347656,
+        "ranks": [
+          {
+            "rank": 0,
+            "pid": 3374832,
+            "sha256": "01c7bb05e98ff9b90baa807ea2e7a1d5a6ee8521fc69af29529f413c4951767d",
+            "updates": [
+              47985
+            ],
+            "amp_skips": 15,
+            "gpu_name": "NVIDIA RTX A6000"
+          },
+          {
+            "rank": 1,
+            "pid": 3374833,
+            "sha256": "01c7bb05e98ff9b90baa807ea2e7a1d5a6ee8521fc69af29529f413c4951767d",
+            "updates": [
+              47985
+            ],
+            "amp_skips": 15,
+            "gpu_name": "NVIDIA RTX A6000"
+          }
+        ]
+      },
+      "checkpoint": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-off/checkpoints/epoch-2000.pth",
+        "sha256": "9fd9b4b4b85b31025be15ddce76f836c17e464f5f343ffa1771d25a18a16df56",
+        "bytes": 3692597
+      }
+    },
+    "pa-off": {
+      "status": {
+        "stage": "complete",
+        "epoch": 2000,
+        "total_epochs": 2000,
+        "name": "pa-off",
+        "step": 48000,
+        "steps_per_epoch": 24,
+        "microsteps_per_epoch": 96,
+        "train_loss": 0.0043196603655815125,
+        "lr": 1.9999999999999998e-10,
+        "next_lr": 2.4268841744886845e-10,
+        "model_sha256": "d01b23ac2a948728135338c83d0b00b1788913e52332b495d0eef8775ea5c34a",
+        "optimizer_updates": [
+          47984
+        ],
+        "amp_skips": 16,
+        "amp_scale": 8388608.0,
+        "elapsed_seconds": 29.30494499206543,
+        "total_seconds": 58035.60751795769,
+        "unix": 1789938940.5002143,
+        "checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-off/checkpoints/epoch-2000.pth",
+        "checkpoint_writer_rank": 0,
+        "peak_allocated_gib": 16.845447063446045,
+        "ranks": [
+          {
+            "rank": 0,
+            "pid": 3379074,
+            "sha256": "d01b23ac2a948728135338c83d0b00b1788913e52332b495d0eef8775ea5c34a",
+            "updates": [
+              47984
+            ],
+            "amp_skips": 16,
+            "gpu_name": "NVIDIA RTX A6000"
+          },
+          {
+            "rank": 1,
+            "pid": 3379075,
+            "sha256": "d01b23ac2a948728135338c83d0b00b1788913e52332b495d0eef8775ea5c34a",
+            "updates": [
+              47984
+            ],
+            "amp_skips": 16,
+            "gpu_name": "NVIDIA RTX A6000"
+          }
+        ]
+      },
+      "checkpoint": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-off/checkpoints/epoch-2000.pth",
+        "sha256": "381368e5c13fcc3452c325577ff1a3a48ace5f180b761a294360c6d8947e6ed0",
+        "bytes": 4021237
+      }
+    },
+    "c-off": {
+      "status": {
+        "stage": "complete",
+        "epoch": 2000,
+        "total_epochs": 2000,
+        "name": "c-off",
+        "step": 48000,
+        "steps_per_epoch": 24,
+        "microsteps_per_epoch": 96,
+        "train_loss": 0.005570128560066223,
+        "lr": 1.9999999999999998e-10,
+        "next_lr": 2.4268841744886845e-10,
+        "model_sha256": "840e27f427903950b7afbed26fdeea1caf99bf44024528811d9c8aed401b69c6",
+        "optimizer_updates": [
+          47984
+        ],
+        "amp_skips": 16,
+        "amp_scale": 8388608.0,
+        "elapsed_seconds": 28.520030975341797,
+        "total_seconds": 59948.42359018326,
+        "unix": 1790026945.673457,
+        "checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/c-off/checkpoints/epoch-2000.pth",
+        "checkpoint_writer_rank": 0,
+        "peak_allocated_gib": 12.303243637084961,
+        "ranks": [
+          {
+            "rank": 0,
+            "pid": 3577084,
+            "sha256": "840e27f427903950b7afbed26fdeea1caf99bf44024528811d9c8aed401b69c6",
+            "updates": [
+              47984
+            ],
+            "amp_skips": 16,
+            "gpu_name": "NVIDIA RTX A6000"
+          },
+          {
+            "rank": 1,
+            "pid": 3577085,
+            "sha256": "840e27f427903950b7afbed26fdeea1caf99bf44024528811d9c8aed401b69c6",
+            "updates": [
+              47984
+            ],
+            "amp_skips": 16,
+            "gpu_name": "NVIDIA RTX A6000"
+          }
+        ]
+      },
+      "checkpoint": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/results/c-off/checkpoints/epoch-2000.pth",
+        "sha256": "8d32d278be069bf170b1b0db23d17841950b05ead943a5d263907e355e209b13",
+        "bytes": 4039285
+      }
+    },
+    "mono-ft-on": {
+      "status": {
+        "stage": "complete",
+        "name": "mono-ft-on",
+        "epoch": 2000,
+        "total_epochs": 2000,
+        "step": 48000,
+        "steps_per_epoch": 24,
+        "microsteps_per_epoch": 192,
+        "train_loss": 0.002984570028881232,
+        "lr": 1.9999999999999998e-10,
+        "next_lr": 2.4268841744886845e-10,
+        "model_sha256": "05187f5ef3e06cebd98165059490b1d30ead167fd0882dac391d3f2277030f4d",
+        "optimizer_updates": [
+          47986
+        ],
+        "amp_skips": 14,
+        "amp_scale": 16777216.0,
+        "elapsed_seconds": 59.649250984191895,
+        "total_seconds": 116781.68109846115,
+        "unix": 1790152579.0970294,
+        "checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+        "checkpoint_writer_rank": 0,
+        "world_size": 1,
+        "global_pair_batch": 8,
+        "gpu_uuid": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+        "peak_allocated_gib": 15.363142967224121,
+        "resumed_from_epoch": 10,
+        "ranks": [
+          {
+            "rank": 0,
+            "pid": 3588839,
+            "sha256": "05187f5ef3e06cebd98165059490b1d30ead167fd0882dac391d3f2277030f4d",
+            "updates": [
+              47986
+            ],
+            "amp_skips": 14,
+            "gpu_name": "NVIDIA RTX A6000"
+          }
+        ]
+      },
+      "checkpoint": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+        "sha256": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+        "bytes": 3692853
+      }
+    },
+    "pa-on": {
+      "status": {
+        "stage": "complete",
+        "name": "pa-on-recovery-20260923",
+        "epoch": 2000,
+        "total_epochs": 2000,
+        "step": 48000,
+        "steps_per_epoch": 24,
+        "microsteps_per_epoch": 192,
+        "train_loss": 0.004075598903000355,
+        "lr": 1.9999999999999998e-10,
+        "next_lr": 2.4268841744886845e-10,
+        "model_sha256": "1611e6d5673f98ed876dfa26a2be664c31f44adf85fd6435b5dca8642e81c585",
+        "optimizer_updates": [
+          47985
+        ],
+        "amp_skips": 15,
+        "amp_scale": 16777216.0,
+        "elapsed_seconds": 58.69787383079529,
+        "total_seconds": 117743.43479347229,
+        "unix": 1790157060.9405744,
+        "checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-on-recovery-20260923/checkpoints/epoch-2000.pth",
+        "checkpoint_writer_rank": 0,
+        "world_size": 1,
+        "global_pair_batch": 8,
+        "gpu_uuid": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+        "peak_allocated_gib": 16.15342903137207,
+        "resumed_from_epoch": 1980,
+        "ranks": [
+          {
+            "rank": 0,
+            "pid": 3598427,
+            "sha256": "1611e6d5673f98ed876dfa26a2be664c31f44adf85fd6435b5dca8642e81c585",
+            "updates": [
+              47985
+            ],
+            "amp_skips": 15,
+            "gpu_name": "NVIDIA RTX A6000"
+          }
+        ]
+      },
+      "checkpoint": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-on-recovery-20260923/checkpoints/epoch-2000.pth",
+        "sha256": "5d78dd6475111671bde5248057fbfe39c18f35092b828ddbee7b8a211fe1884f",
+        "bytes": 4021557
+      }
+    },
+    "c-on": {
+      "status": {
+        "stage": "complete",
+        "name": "c-on",
+        "epoch": 2000,
+        "total_epochs": 2000,
+        "step": 48000,
+        "steps_per_epoch": 24,
+        "microsteps_per_epoch": 192,
+        "train_loss": 0.005166139453649521,
+        "lr": 1.9999999999999998e-10,
+        "next_lr": 2.4268841744886845e-10,
+        "model_sha256": "8bd2df44a3b5c8ce7710b6829aafbf4c9ade07d7bbcd882238a36ad7ee346dbb",
+        "optimizer_updates": [
+          47985
+        ],
+        "amp_skips": 15,
+        "amp_scale": 16777216.0,
+        "elapsed_seconds": 59.14250111579895,
+        "total_seconds": 116583.25706148148,
+        "unix": 1790152729.9932482,
+        "checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/c-on/checkpoints/epoch-2000.pth",
+        "checkpoint_writer_rank": 0,
+        "world_size": 1,
+        "global_pair_batch": 8,
+        "gpu_uuid": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+        "peak_allocated_gib": 12.299079895019531,
+        "resumed_from_epoch": 0,
+        "ranks": [
+          {
+            "rank": 0,
+            "pid": 3588841,
+            "sha256": "8bd2df44a3b5c8ce7710b6829aafbf4c9ade07d7bbcd882238a36ad7ee346dbb",
+            "updates": [
+              47985
+            ],
+            "amp_skips": 15,
+            "gpu_name": "NVIDIA RTX A6000"
+          }
+        ]
+      },
+      "checkpoint": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/results/c-on/checkpoints/epoch-2000.pth",
+        "sha256": "8fbb737951a9082140301c0f730d99a61af924dd29b95677acf0cf74d94b3de0",
+        "bytes": 4039477
+      }
+    }
+  },
+  "code": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-final-20260923/run.py",
+    "sha256": "6aec71ada038da2671e9c97b7299bbe535d52bb45d9393205f6f88d463b15bcf",
+    "bytes": 3155
+  },
+  "evaluator": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-20260923/evaluate.py",
+    "sha256": "58952e91fcd62049f1a9b38cf78127931ccb252142f9619f6e2f114c56d9c0b6",
+    "bytes": 7035
+  },
+  "prior_partial_test_preserved": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-20260923/off",
+  "test_policy": "all six final epoch2000; kitchen only; 32 stereo pairs per reuse; no checkpoint selection"
+}

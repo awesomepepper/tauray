@@ -1,0 +1,104 @@
+{
+  "source": [
+    [
+      {
+        "bytes": 47308800,
+        "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_0_0.raw",
+        "sha256": "c2fbb77cd1d9e098fab39f113923dc0e52adbc812023782918ae1f5a865edfe7"
+      },
+      {
+        "bytes": 47308800,
+        "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_1_0.raw",
+        "sha256": "dd4eb62598cef87261af50128584ea563e08fd658c21117a135b5eb63ce7c9e0"
+      }
+    ],
+    [
+      {
+        "bytes": 47308800,
+        "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_0_0.raw",
+        "sha256": "3998a089d81b1113fac8c8e3f3fbac24621204ed016af604e4d2f66f1ed41ca1"
+      },
+      {
+        "bytes": 47308800,
+        "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/formal-capture-single-gpu-mask-fixed-20260914/stereo_oidn_quest3_d1_small_v1/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_1_0.raw",
+        "sha256": "bd0853bab072268a9d64e92b1baa72e598cc2e5f6effac0529cfa59723e5d3e2"
+      }
+    ]
+  ],
+  "audit": {
+    "audits": [
+      {
+        "asinh_robust_range_p001_p999": 5.014477314254793,
+        "asinh_scale": 1.3409361893177032,
+        "estimated_mean_psnr_asinh": 48.607685956162356,
+        "estimated_mean_rmse_asinh": 0.018614071298185472,
+        "p99_absolute_half_difference_asinh": 0.05407359531500514,
+        "p99_relative_half_difference": 0.010783495851359948,
+        "passed": false,
+        "reference_spp_per_seed": 4096,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      },
+      {
+        "asinh_robust_range_p001_p999": 5.012792516646063,
+        "asinh_scale": 1.3429385673999785,
+        "estimated_mean_psnr_asinh": 51.60713926335259,
+        "estimated_mean_rmse_asinh": 0.01317415491576913,
+        "p99_absolute_half_difference_asinh": 0.03811495336983405,
+        "p99_relative_half_difference": 0.007603536999240462,
+        "passed": true,
+        "reference_spp_per_seed": 8192,
+        "sampled_pixel_count": 369600,
+        "thresholds": {
+          "maximum_p99_relative_error": 0.02,
+          "minimum_psnr_asinh": 50.0
+        }
+      }
+    ],
+    "exhausted_maximum": false,
+    "final_spp_per_seed": 8192,
+    "frame": 16,
+    "passed": true,
+    "pose_id": "p00",
+    "reference_branches": [
+      {
+        "construction": "weighted_independent_chunks",
+        "reference_seed_index": 0,
+        "streams": [
+          {
+            "seed": 940001,
+            "spp": 4096
+          },
+          {
+            "seed": 2712119678,
+            "spp": 4096
+          }
+        ]
+      },
+      {
+        "construction": "weighted_independent_chunks",
+        "reference_seed_index": 1,
+        "streams": [
+          {
+            "seed": 940002,
+            "spp": 4096
+          },
+          {
+            "seed": 889423537,
+            "spp": 4096
+          }
+        ]
+      }
+    ],
+    "scene": "bathroom2-d1-p00",
+    "scene_family": "bathroom2"
+  },
+  "replay": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newnoise/bathroom2/p00.json",
+    "sha256": "5670e8bd17d58581ae790f00cef83bbaf12a364e3594bfa32957716c01123d68",
+    "bytes": 30004
+  }
+}

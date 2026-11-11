@@ -1,0 +1,16 @@
+{
+  "stage": "complete",
+  "unix": 1790157612.1789782,
+  "jobs": {
+    "off": {
+      "pid": 3599310,
+      "exit_code": 0,
+      "gpu_uuid": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6"
+    },
+    "on": {
+      "pid": 3599311,
+      "exit_code": 0,
+      "gpu_uuid": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc"
+    }
+  }
+}

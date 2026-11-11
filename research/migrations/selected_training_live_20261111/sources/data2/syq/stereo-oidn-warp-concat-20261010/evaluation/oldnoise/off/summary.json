@@ -1,0 +1,87 @@
+{
+  "complete": true,
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-warp-concat-20261010/results/wc-off/attempts/1791642512198895265/checkpoints/epoch-2000.pth",
+    "sha256": "408a385d3dc5f63b2047262e6f213e8d2ddfeb9a1b622ae917abc69ad6d8417a",
+    "bytes": 3727565
+  },
+  "results": {
+    "wc-off": {
+      "hdr_rmse": 0.21788743731906574,
+      "psnr": 37.93986727924013,
+      "ssim": 0.9706900902092457,
+      "pairs": 24,
+      "eye_images": 48
+    }
+  },
+  "by_scene": {
+    "bathroom": {
+      "hdr_rmse": 0.48783231943530647,
+      "psnr": 31.789922082737395,
+      "ssim": 0.9380852952599525,
+      "pairs": 4,
+      "eye_images": 8
+    },
+    "bathroom2": {
+      "hdr_rmse": 0.5888747786263131,
+      "psnr": 40.41579286538927,
+      "ssim": 0.9815156161785126,
+      "pairs": 4,
+      "eye_images": 8
+    },
+    "living-room": {
+      "hdr_rmse": 0.08215783685159869,
+      "psnr": 36.34059795954653,
+      "ssim": 0.9723458662629128,
+      "pairs": 4,
+      "eye_images": 8
+    },
+    "living-room-2": {
+      "hdr_rmse": 0.06539643215886036,
+      "psnr": 39.68741146448712,
+      "ssim": 0.9693111330270767,
+      "pairs": 4,
+      "eye_images": 8
+    },
+    "modern-hall": {
+      "hdr_rmse": 0.019388701491118415,
+      "psnr": 41.754580915263055,
+      "ssim": 0.9828369617462158,
+      "pairs": 4,
+      "eye_images": 8
+    },
+    "staircase": {
+      "hdr_rmse": 0.06367455535119733,
+      "psnr": 37.65089838801744,
+      "ssim": 0.9800456687808037,
+      "pairs": 4,
+      "eye_images": 8
+    }
+  },
+  "samples": [
+    "bathroom-d1-p00__s330001__f000016__reuse-off",
+    "bathroom-d1-p00__s330002__f000016__reuse-off",
+    "bathroom-d1-p08__s330001__f000016__reuse-off",
+    "bathroom-d1-p08__s330002__f000016__reuse-off",
+    "bathroom2-d1-p00__s330001__f000016__reuse-off",
+    "bathroom2-d1-p00__s330002__f000016__reuse-off",
+    "bathroom2-d1-p08__s330001__f000016__reuse-off",
+    "bathroom2-d1-p08__s330002__f000016__reuse-off",
+    "living-room-d1-p00__s330001__f000016__reuse-off",
+    "living-room-d1-p00__s330002__f000016__reuse-off",
+    "living-room-d1-p08__s330001__f000016__reuse-off",
+    "living-room-d1-p08__s330002__f000016__reuse-off",
+    "living-room-2-d1-p00__s330001__f000016__reuse-off",
+    "living-room-2-d1-p00__s330002__f000016__reuse-off",
+    "living-room-2-d1-p08__s330001__f000016__reuse-off",
+    "living-room-2-d1-p08__s330002__f000016__reuse-off",
+    "modern-hall-d1-p00__s330001__f000016__reuse-off",
+    "modern-hall-d1-p00__s330002__f000016__reuse-off",
+    "modern-hall-d1-p08__s330001__f000016__reuse-off",
+    "modern-hall-d1-p08__s330002__f000016__reuse-off",
+    "staircase-d1-p00__s330001__f000016__reuse-off",
+    "staircase-d1-p00__s330002__f000016__reuse-off",
+    "staircase-d1-p08__s330001__f000016__reuse-off",
+    "staircase-d1-p08__s330002__f000016__reuse-off"
+  ]
+}
