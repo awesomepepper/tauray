@@ -24,8 +24,11 @@ def main():
   for model in models:
    out=a.output/('kitchen-p00-'+model)
    if (out/'complete.json').exists():status.append(dict(model=model,passed=True,reused=True));continue
-   gpu=subprocess.check_output(['nvidia-smi','-i',a.gpu,'--query-gpu=utilization.gpu,memory.used','--format=csv,noheader,nounits'],text=True).strip().split(',')
-   if int(gpu[0])>5 or int(gpu[1])>256:raise RuntimeError('GPU busy; exclusive timing requires a free GPU. No external job was signaled.')
+   for idle_poll in range(30):
+    gpu=subprocess.check_output(['nvidia-smi','-i',a.gpu,'--query-gpu=utilization.gpu,memory.used','--format=csv,noheader,nounits'],text=True).strip().split(',')
+    if int(gpu[0])<=5 and int(gpu[1])<=256:break
+    time.sleep(1)
+   else:raise RuntimeError('GPU busy; exclusive timing requires a free GPU. No external job was signaled.')
    out.mkdir(exist_ok=False);sock=ROOT/'tmp'/f'live-{os.getpid()}.sock';children=[]
    env=dict(os.environ,CUDA_VISIBLE_DEVICES=a.gpu,SCF_BENCH_MODEL=model if not model.startswith('rt-') else 'scf-h16-on',TAURAY_SCF_SOCKET=str(sock),TAURAY_FRAME_TIMING=str(out/'frame-timing.jsonl'))
    try:
@@ -39,7 +42,7 @@ def main():
      command=list(template);command[0]=str(ROOT/'build/renderer/tauray')
      command=[('--headless='+str(out/'eye_') if v.startswith('--headless=') else '--timing-output='+str(out/'vulkan-timing.log') if v.startswith('--timing-output=') else v) for v in command]
      reuse='off' if model.endswith('-off') else 'on'
-     if reuse=='off':command=[v.replace('stereo-restir-v2.1-reuse-on','stereo-restir-v2.1-reuse-off').replace('--restir.temporal-reuse=on','--restir.temporal-reuse=off') for v in command]
+     if reuse=='off':command=[v.replace('stereo-restir-v2.1-reuse-on','stereo-restir-v2.1-reuse-off') for v in command]
      write(out/'command.json',dict(command=command,model=model,reuse=reuse,gpu_uuid=a.gpu,source_command=str(original),renderer_sha256=hashlib.sha256(Path(command[0]).read_bytes()).hexdigest(),protocol=dict(warmup=16,headline_frames=80,event_frames=16,cupti_frames=4,eyes=2)))
      print('START',model,flush=True)
      with (out/'renderer.log').open('w') as log:

@@ -1,4 +1,4 @@
-"""Build explicit SM86 fused finite-check/writeback library, no fastMath."""
+"""Build explicit SM86/SM89 fused finite-check/writeback library, no fastMath."""
 import argparse,subprocess,hashlib,json
 from pathlib import Path
 def main():

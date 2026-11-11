@@ -58,7 +58,7 @@ def main():
   rows=[]
   for i in range(16,96):
    assert fs[i]['frame']==ws[i]['frame']==i;v=vs[i]
-   r=dict(frame_ms=fs[i]['completed_frame_ms'],render_ms=sum(v[k] for k in ('scene update','envmap','gbuffer rasterization','restir native left','restir native right','stereo restir v2.1')),prepare_ms=ws[i]['prepare_gpu_ms'],forward_or_rt_api_ms=ws[i]['network_gpu_ms'],inverse_write_ms=ws[i]['inverse_write_gpu_ms'],tonemap_copy_ms=v['tonemap (2 viewports)']+v['copy gbuffer'])
+   r=dict(frame_ms=fs[i]['completed_frame_ms'],render_ms=sum(v[k] for k in ('scene update','envmap','gbuffer rasterization','restir native left','restir native right'))+v.get('stereo restir v2.1',0.),prepare_ms=ws[i]['prepare_gpu_ms'],forward_or_rt_api_ms=ws[i]['network_gpu_ms'],inverse_write_ms=ws[i]['inverse_write_gpu_ms'],tonemap_copy_ms=v['tonemap (2 viewports)']+v['copy gbuffer'])
    r['bridge_other_ms']=r['frame_ms']-sum(r[k] for k in ('render_ms','prepare_ms','forward_or_rt_api_ms','inverse_write_ms','tonemap_copy_ms'));rows.append(r)
   summary=dict(model=model,frames=80,**{k:statistics.mean(r[k] for r in rows) for k in rows[0]},frame_p95_ms=float(np.percentile([r['frame_ms'] for r in rows],95)),rt_api_includes_internal_transforms=model.startswith('rt-'))
   summary.update({k.removesuffix('_ms')+'_p95_ms':float(np.percentile([r[k] for r in rows],95)) for k in rows[0]})
@@ -79,6 +79,14 @@ def main():
   else:
    for key in ['encode','importance','splat','fusion','center_trunk','gather','local_fusion','native_h8','native_h4','join_h2','decode_h2','decode_h1']:f[key+'_ms']=g.get('network.'+key,0)
    f.update(exposure_ms=g.get('prepare.exposure',0),input_pack_ms=g.get('prepare.pu_pack',0),inverse_ms=g.get('post.inverse',0),checked_writeback_ms=g.get('post.checked_writeback',0))
+   if not model.startswith('scf-'):
+    for key in ('importance','splat','fusion','gather','local_fusion'):f[key+'_ms']=None
+   elif '-local-' not in model:f['local_fusion_ms']=None
+   if model.startswith(('scf-h2-','scf-h4-','scf-h8-','mono-ft-')) or model=='official-weights':
+    f['native_h8_ms']=None
+   if model.startswith(('scf-h2-','scf-h4-','mono-ft-')) or model=='official-weights':f['native_h4_ms']=None
+   if model.startswith('scf-h2-'):
+    f['join_h2_ms']=None;f['decode_h2_ms']=None
   functional.append(f)
   inputs[model]=dict(reuse=read(out/'command.json')['reuse'],hashes=read(out/'input-hashes.json'),cameras=read(out/'cameras.json'))
   if (out/'quality.json').exists():quality.append({**read(out/'quality.json'),'model':model})

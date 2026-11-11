@@ -1,4 +1,4 @@
-"""Build opt-in SM86 SCF routing kernels (no fastMath or FMA contraction)."""
+"""Build opt-in SM86/SM89 SCF routing kernels (no fastMath or FMA contraction)."""
 import argparse
 import hashlib
 import json

@@ -9,6 +9,15 @@ def sha(p):
   for block in iter(lambda:f.read(4*1024*1024),b''):h.update(block)
  return h.hexdigest()
 def git(*args):return subprocess.check_output(['git','-C',str(REPO),*args],text=True).strip()
+def register(row):
+ # Command-line -c submodule.NAME.url=... is temporary: the checkout can exist
+ # while Git still reports it as uninitialized. Register the normal upstream
+ # after offline installation, preserving an existing user-configured URL.
+ key=f"submodule.{row['name']}.url"
+ current=subprocess.run(['git','-C',str(REPO),'config','--get',key],capture_output=True,text=True)
+ if current.returncode==1:git('config',key,row['url'])
+ elif current.returncode:raise RuntimeError(current.stderr)
+ git('config',f"submodule.{row['name']}.active",'true')
 def main():
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('release',type=Path)
  parser.add_argument('--check-only',action='store_true');a=parser.parse_args()
@@ -27,10 +36,12 @@ def main():
    dirty=subprocess.check_output(['git','-C',str(dst),'status','--porcelain'],text=True)
    head=subprocess.check_output(['git','-C',str(dst),'rev-parse','HEAD'],text=True).strip()
    if dirty or head!=row['commit']:raise ValueError('Refuse to overwrite existing submodule: '+str(path))
+   register(row)
    continue
   if dst.exists() and any(dst.iterdir()):raise ValueError('Nonempty submodule directory: '+str(path))
   subprocess.run(['git','-C',str(REPO),'-c','protocol.file.allow=always','-c',
       f"submodule.{row['name']}.url={bundle}",'submodule','update','--init','--checkout','--',str(path)],check=True)
   subprocess.run(['git','-C',str(dst),'remote','set-url','origin',row['url']],check=True)
+  register(row)
  print('Verified',len(rows),'submodules' if a.check_only else 'offline submodule checkouts')
 if __name__=='__main__':main()

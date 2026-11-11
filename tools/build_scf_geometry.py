@@ -1,4 +1,4 @@
-"""Build explicit SM86 inference-only visibility and geometry libraries."""
+"""Build explicit SM86/SM89 inference-only visibility and geometry libraries."""
 import argparse,subprocess,hashlib,json
 from pathlib import Path
 def main():

@@ -1,4 +1,4 @@
-"""Build the SM86 inference-only frontend without fastMath or FMA contraction."""
+"""Build an SM86/SM89 inference-only frontend without fastMath or FMA contraction."""
 import argparse,subprocess,json,hashlib
 from pathlib import Path
 def main():

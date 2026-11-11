@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the opt-in SM86 SCF CUDA inference library outside the source tree.
+"""Build an explicitly selected SM86/SM89 SCF CUDA inference library outside the source tree.
 
 Use CUTLASS d55f6beeebb6df501a250dc82827db97660f06e0, pinned by OIDN 2.5.1.
 The caller supplies the dependency; this command never downloads or installs it.
