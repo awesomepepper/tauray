@@ -1,0 +1,879 @@
+{
+  "complete": true,
+  "model": "SCF H1\u2192H1",
+  "reuse": "on",
+  "epoch": 2000,
+  "paths": {
+    "original": "/ssd7/syq/stereo-oidn-migration/addons/scf-h1-20261027",
+    "snapshot": "/ssd7/syq/stereo-oidn-migration/repo/research/migrations/scf_h1_20261111",
+    "deployment": "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090-h1",
+    "outputs": "/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance",
+    "live": "/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/kitchen-live"
+  },
+  "git_parent": "faafdca6fdd02a2231a386961797c4a503f03bc6",
+  "branch": "migration/rtx4090",
+  "code_sha256": {
+    "tools/migrate_rtx4090_h1.py": "ad1bb9117ed4c3e3185bb7dcbe4093700b631ce02f90962e03035dba1136edbf",
+    "tools/accept_rtx4090_h1.py": "359071b7cab925f4c0b3b0cf56494cc8cbbab7473ff57c479811fa0a1d6da65e",
+    "tools/benchmark_rtx4090_h1.py": "c7320450e77733323a28b4dcc5a7635b44ab91c668165643edaa129e1f86c968",
+    "tools/rtx4090_h1_live.py": "e127e1cb6b8059abce73566e429227c10d914a560c49042ce4108b43e155ab11",
+    "tools/write_rtx4090_h1_acceptance.py": "75f24cfbe7bd7b71be915e04d4cd0b6b1831bf8ea061535b66b5a456abe4034c",
+    "tools/build_scf_geometry.py": "3833dd44773dee8ebb70ca0fc5d26dbde2ac7a7cc528cbe30227f68e368fdbeb",
+    "tools/report_rtx4090_performance.py": "f9b7f6de7efa6398d5b7e0b2c887e057f7b890b07bbadd8fb7c8e28d87379565",
+    "research/stereo_oidn/stereo_oidn/inference_h1.py": "b930f4bfa1380ddb51dd4a9ffdd4f991aed6c95600bf69cffe2863755e3cfeaa",
+    "research/stereo_oidn/stereo_oidn/inference_geometry.py": "0f306a4e7157be295aeee87d29f7414b790119e0c61fb0d84ba4c65ec261956c",
+    "research/deployments/rtx4090-h1/single-gpu-config.json": "c0b32e1d82b4f2d22155b992816aa65af132fa164fd9760cbad3f2775b7a17c9"
+  },
+  "source_audit": {
+    "complete": true,
+    "source_files": 41,
+    "approved_entries": 681,
+    "exclusions": []
+  },
+  "geometry": {
+    "samples": 272,
+    "unique": 124,
+    "files": 496,
+    "all_original_hashes_verified": true,
+    "scale": 1,
+    "cache_rebuilt": false,
+    "unavailable_capture_provenance": [
+      {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/bathroom-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "43d3d534e04825912267170103dc8435134068a4a6749ca23011330c50ac8fc6",
+        "bytes": 112931
+      },
+      {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/bathroom-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "a1f59fa3817f2f992f59a9ea8bb9b6647f155274f28650ffda5c8c91dc94ee5f",
+        "bytes": 112787
+      },
+      {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/living-room-2-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "bbbba2442ab9ef2e30e7c126ff8ffed2fecfcc34404e030599b63fbe4f28e1f7",
+        "bytes": 114534
+      },
+      {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/living-room-2-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "1b100f911290872c42733b898dce2bd1684d242b64ec7aa0d0873fd249ae1f21",
+        "bytes": 114446
+      },
+      {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/modern-hall-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "df52650c4a43900bd116448e9096d1d4cecc7d9afa09ec6c93439046f7b4040f",
+        "bytes": 113717
+      },
+      {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/modern-hall-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "c1098bfd8676d501d653ca11a356d68252d057c661465c0ad2678e1a2aabbc34",
+        "bytes": 113909
+      },
+      {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/staircase-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "1cc5c46ee308eb75467eed8d692f4809c33283d5891c1443ac7fec36c4460af2",
+        "bytes": 113465
+      },
+      {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/staircase-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "b79c6a8313768ea84b019e55ca8636cd7ecfc6a70a1c72b3b6838bd554fec4d5",
+        "bytes": 113145
+      },
+      {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/bathroom-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "324a7034a54d2a39191b8e071c3ec24b77485eb94702c9eb127d7e93f43b5025",
+        "bytes": 113213
+      },
+      {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/bathroom-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "64994a23050441432e9bbf7921681e2915100f3441b21d6d523734365d3438bb",
+        "bytes": 113045
+      },
+      {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/living-room-2-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "ec459d7a231f890717190225108c5b38e673faa2d61b7f1f88f6d89e6412a7fb",
+        "bytes": 114791
+      },
+      {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/living-room-2-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "bc0431dbcd0fec0f2a4ecbad50f14be3d4af8f17b902b8884b09556ccee1f5c4",
+        "bytes": 114827
+      },
+      {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/modern-hall-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "4fcac425bffa84f01490ce10087046460e8aaf1c6d86b0d451792b5589addab4",
+        "bytes": 114130
+      },
+      {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/modern-hall-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "0176d66d30d26600efb35a5bef14643191005c72c431f29f1b177b78792f25b0",
+        "bytes": 114218
+      },
+      {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/staircase-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "0554b79aee7b8e5fb7a84c4537e4adb2a65c289be219b662d4f2120afea10442",
+        "bytes": 113620
+      },
+      {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/staircase-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "8272985dabebfaf9b356128e77d9c557f63fd08599b645c113febefdf9a09efd",
+        "bytes": 113508
+      }
+    ],
+    "legacy_wide_prepare_available": false
+  },
+  "strict_load": {
+    "complete": true,
+    "checkpoint_sha256": "ee9d69aefeca5d5e4ef6cb0f0ab2d2ebabedff6d6f944c7141566d0f7fb1f719",
+    "full_state_sha256": "220ce0c208de1af416ad32f3e11e043e20fbbda726ee70920ab7b68d6100b9e9",
+    "epoch": 2000,
+    "strict_load": true,
+    "model_sha256": "f6e96890982f303bf4d1f04a97d13c741557821b90df3be71ea1f8b52b406428",
+    "model_state_matches_full": true,
+    "optimizer_scheduler_scaler_exact": true,
+    "original_rank_rng_states": 2,
+    "frozen_vs_run_metadata": {
+      "execution": {
+        "frozen": "two-GPU DDP; global8 pairs",
+        "run": "two-GPU DDP, microbatch1 pair/rank, accumulation4; global8 pairs"
+      },
+      "gpu_uuid": {
+        "frozen": null,
+        "run": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3,GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625"
+      }
+    },
+    "attempt_config_exact": true,
+    "all_tensor_sha256": "75b9a444ef2420946137ec6f2b9e282f2c9f50272bf3f4330b8b68342758607c",
+    "source_audit": {
+      "complete": true,
+      "source_files": 41,
+      "approved_entries": 681,
+      "exclusions": []
+    },
+    "main_source_audit": {
+      "source_files": 4818,
+      "relocation_exact": true,
+      "inventory_sha256": "2734491a6a356cc2501a7583385fecd38dbe24dc0aeac69a0b52bad9e5a075e3",
+      "legacy_approval_checked": false,
+      "excluded_legacy_entries": []
+    }
+  },
+  "original_pytorch_quality": {
+    "complete": true,
+    "samples": [
+      {
+        "cohort": "oldnoise",
+        "sample": "bathroom-d1-p00__s330001__f000016__reuse-on",
+        "metrics": [
+          {
+            "hdr_rmse": 0.45175530046253404,
+            "psnr": 31.932964793969333,
+            "ssim": 0.9382796287536621
+          },
+          {
+            "hdr_rmse": 0.48835580833898823,
+            "psnr": 31.700217647714794,
+            "ssim": 0.937190055847168
+          }
+        ],
+        "source_metrics": [
+          {
+            "eye": 0,
+            "hdr_mse": 0.204084941433282,
+            "hdr_rmse": 0.4517576135864032,
+            "psnr": 31.932910746072007,
+            "ssim": 0.9382801055908203
+          },
+          {
+            "eye": 1,
+            "hdr_mse": 0.23849836636271715,
+            "hdr_rmse": 0.48836294532111785,
+            "psnr": 31.70020194283095,
+            "ssim": 0.9371895790100098
+          }
+        ],
+        "delta": [
+          {
+            "hdr_relative": -5.1202764482782825e-06,
+            "psnr_delta": 5.404789732565973e-05,
+            "ssim_delta": -4.76837158203125e-07
+          },
+          {
+            "hdr_relative": -1.4614094287823676e-05,
+            "psnr_delta": 1.5704883843170592e-05,
+            "ssim_delta": 4.76837158203125e-07
+          }
+        ],
+        "passed": true
+      },
+      {
+        "cohort": "kitchen",
+        "sample": "kitchen-d1-p00__s330001__f000016__reuse-on",
+        "metrics": [
+          {
+            "hdr_rmse": 0.16196422836481222,
+            "psnr": 37.394569920011385,
+            "ssim": 0.9784901142120361
+          },
+          {
+            "hdr_rmse": 0.1544658453927762,
+            "psnr": 37.10775338039139,
+            "ssim": 0.9769287109375
+          }
+        ],
+        "source_metrics": [
+          {
+            "eye": 0,
+            "hdr_mse": 0.02622526955720327,
+            "hdr_rmse": 0.16194217967287974,
+            "psnr": 37.39447661411831,
+            "ssim": 0.9784904718399048
+          },
+          {
+            "eye": 1,
+            "hdr_mse": 0.023854946995849006,
+            "hdr_rmse": 0.1544504677747821,
+            "psnr": 37.10771571557007,
+            "ssim": 0.9769282341003418
+          }
+        ],
+        "delta": [
+          {
+            "hdr_relative": 0.00013615163126123875,
+            "psnr_delta": 9.330589307410264e-05,
+            "ssim_delta": -3.5762786865234375e-07
+          },
+          {
+            "hdr_relative": 9.95634277813906e-05,
+            "psnr_delta": 3.766482131339899e-05,
+            "ssim_delta": 4.76837158203125e-07
+          }
+        ],
+        "passed": true
+      }
+    ],
+    "scope": "original frozen PyTorch H1, real full-resolution H1 cache; 2 pairs, not full evaluation",
+    "peak_memory_bytes": 5313076224,
+    "torch": "2.8.0+cu126",
+    "gpu": "NVIDIA GeForce RTX 4090"
+  },
+  "training_smoke": {
+    "complete": true,
+    "optimizer_updated": true,
+    "model_optimizer_scaler_restore": true,
+    "global_pair_batch": 8,
+    "micro_pair_batch": 1,
+    "gradient_accumulation": 8,
+    "steps": 1,
+    "loss": 0.006137661635875702,
+    "checkpoint": "../outputs/h1-acceptance/training-smoke/smoke.training.pth",
+    "checkpoint_sha256": "ccbcc82c420cfe4535dca8a42f9945b4aab855bc18e8745317518632bdc0f324",
+    "peak_memory_bytes": 12365529600,
+    "formal_continuation": false,
+    "original_state_untouched": true
+  },
+  "relocated_state": {
+    "complete": true,
+    "path": "/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/relocated-state/scf-h1-on.training.pth",
+    "sha256": "0efab684c951bc83e7923a84e2f50c7b6bc679eca2c182f94bbd590eb3617839",
+    "tensor_sha256": "75b9a444ef2420946137ec6f2b9e282f2c9f50272bf3f4330b8b68342758607c",
+    "all_tensors_unchanged": true,
+    "config_matches": true,
+    "original_state_untouched": true,
+    "epoch": 2000,
+    "schedule_exhausted": true,
+    "formal_training_started": false
+  },
+  "build_receipts": {
+    "libvisibility_h1.so.json": {
+      "cuda_arch": "89",
+      "command": [
+        "/usr/local/cuda-12.8/bin/nvcc",
+        "-O3",
+        "--shared",
+        "-std=c++17",
+        "-Xcompiler=-fPIC",
+        "--fmad=false",
+        "-gencode=arch=compute_89,code=sm_89",
+        "-DSCF_VIS_SCALE=1",
+        "-DSCF_VIS_ENTRY=scf_confidence_h1",
+        "/ssd7/syq/stereo-oidn-migration/repo/research/stereo_oidn/stereo_oidn/native_inference/visibility_h8.cu",
+        "-o",
+        "../build/sm89-h1/libvisibility_h1.so"
+      ],
+      "source_sha256": "9a291c0b64b21cb1a27bf6dc06397a08050391b82719ddc4b7c3675dd512a491",
+      "library_sha256": "e75252c7b8c3e4418d4f97fc143755b3d70697dbdbfc53698467c058de26a5b6"
+    },
+    "libgeometry.so.json": {
+      "cuda_arch": "89",
+      "command": [
+        "/usr/local/cuda-12.8/bin/nvcc",
+        "-O3",
+        "--shared",
+        "-std=c++17",
+        "-Xcompiler=-fPIC",
+        "--fmad=false",
+        "-gencode=arch=compute_89,code=sm_89",
+        "/ssd7/syq/stereo-oidn-migration/repo/research/stereo_oidn/stereo_oidn/native_inference/geometry.cu",
+        "-o",
+        "../build/sm89-h1/libgeometry.so"
+      ],
+      "source_sha256": "e63bcf591d7f2c7cec2ec3c494a74c9f4846382158f32272cdaf4cf5a8448abf",
+      "library_sha256": "92eaf358c57fd3facba8e7c5c258913c164303cadae91ad0a42b6ad3e5d88408"
+    }
+  },
+  "adapter_tests": {
+    "passed": 3,
+    "log": "/ssd7/syq/stereo-oidn-migration/logs/h1-adapter-tests.log"
+  },
+  "live_quality": {
+    "quality_guard_passed": true,
+    "before": [
+      {
+        "hdr_rmse": 0.1636190043131792,
+        "psnr": 37.292934595873696,
+        "ssim": 0.9783194065093994
+      },
+      {
+        "hdr_rmse": 0.15611278960306477,
+        "psnr": 37.00673572388526,
+        "ssim": 0.9766854047775269
+      }
+    ],
+    "after": [
+      {
+        "hdr_rmse": 0.1635934590910004,
+        "psnr": 37.29288072024421,
+        "ssim": 0.9783198237419128
+      },
+      {
+        "hdr_rmse": 0.15612311386982536,
+        "psnr": 37.00668718754307,
+        "ssim": 0.976685643196106
+      }
+    ],
+    "delta": [
+      {
+        "hdr_relative": -0.00015612625370764466,
+        "psnr_delta": -5.3875629483002285e-05,
+        "ssim_delta": 4.172325134277344e-07
+      },
+      {
+        "hdr_relative": 6.613338206840069e-05,
+        "psnr_delta": -4.853634218449088e-05,
+        "ssim_delta": 2.384185791015625e-07
+      }
+    ],
+    "repeats": {
+      "original": [
+        [
+          0.16361724390538798,
+          0.1561097377430409
+        ],
+        [
+          0.16361341246291775,
+          0.15611268025670041
+        ],
+        [
+          0.16362544394003928,
+          0.15611875841108303
+        ],
+        [
+          0.1636211044934948,
+          0.15610836526378738
+        ],
+        [
+          0.16362421445706202,
+          0.15611570484149312
+        ],
+        [
+          0.16361260662017332,
+          0.1561114911022838
+        ]
+      ],
+      "optimized": [
+        [
+          0.16359147732388116,
+          0.15614284064432213
+        ],
+        [
+          0.16360129499047307,
+          0.1561136570896636
+        ],
+        [
+          0.1635974244422919,
+          0.1561234532794368
+        ],
+        [
+          0.16360009261996805,
+          0.1561189631444948
+        ],
+        [
+          0.16358976534309383,
+          0.15612677540179792
+        ],
+        [
+          0.16358069982629433,
+          0.15611299365923698
+        ]
+      ]
+    },
+    "geometry_max": {
+      "grid": 7.152557373046875e-07,
+      "valid": 0.0,
+      "center_depth": 9.5367431640625e-07,
+      "visibility": 0.0
+    },
+    "cache_geometry_max": {
+      "grid": 1.1324882507324219e-06,
+      "valid": 0.0,
+      "center_depth": 1.9073486328125e-06,
+      "visibility": 3.159046173095703e-06
+    },
+    "input_max": {
+      "max": 1.52587890625e-05,
+      "rmse": 5.533779656730076e-09,
+      "exposure_relative": 1.4539934056756465e-07
+    },
+    "target": {
+      "bytes": 46022387,
+      "path": "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+      "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+    },
+    "camera_identity_checked": true,
+    "scale": 1,
+    "cache_used_only_as_oracle": true
+  },
+  "performance": {
+    "complete": true,
+    "hardware": "RTX 4090",
+    "scope": "selected scenes p00",
+    "scenes": [
+      "kitchen"
+    ],
+    "models": [
+      "scf-h1-on"
+    ],
+    "expected_cases": 1,
+    "completed_cases": 1,
+    "protocol": {
+      "warmup": 16,
+      "headline_frames": 80,
+      "event_frames": 16,
+      "cupti_frames": 4,
+      "resolution_per_eye": [
+        1680,
+        1760
+      ],
+      "eyes": 2
+    },
+    "fullframe": [
+      {
+        "scene": "kitchen",
+        "model": "scf-h1-on",
+        "frames": 80,
+        "frame_ms": 215.8627875,
+        "render_ms": 44.0939844,
+        "prepare_ms": 11.690897977352142,
+        "forward_or_rt_api_ms": 156.91197624206544,
+        "inverse_write_ms": 0.2561376016587019,
+        "tonemap_copy_ms": 0.3329216,
+        "bridge_other_ms": 2.576869678923726,
+        "frame_p95_ms": 217.39624999999998,
+        "rt_api_includes_internal_transforms": false,
+        "render_p95_ms": 44.285947199999995,
+        "prepare_p95_ms": 13.359394931793213,
+        "forward_or_rt_api_p95_ms": 156.91095657348632,
+        "inverse_write_p95_ms": 0.26263519525527956,
+        "tonemap_copy_p95_ms": 0.35405919999999996,
+        "bridge_other_p95_ms": 3.164000295112712
+      }
+    ],
+    "functional": [
+      {
+        "scene": "kitchen",
+        "model": "scf-h1-on",
+        "scope": "CUPTI GPU busy; separate profiled frames",
+        "total_gpu_busy_ms": 164.99199375,
+        "input_layout_ms": null,
+        "output_layout_ms": 0.034480500000000004,
+        "encode_ms": 6.8755025,
+        "importance_ms": 2.00588075,
+        "splat_ms": 38.539144750000006,
+        "fusion_ms": 50.77091449999999,
+        "center_trunk_ms": 11.656989499999998,
+        "gather_ms": 24.94007575,
+        "local_fusion_ms": null,
+        "native_h8_ms": null,
+        "native_h4_ms": null,
+        "join_h2_ms": null,
+        "decode_h2_ms": null,
+        "decode_h1_ms": 22.097253500000004,
+        "exposure_ms": 0.11064974999999999,
+        "input_pack_ms": 2.34393325,
+        "inverse_ms": 0.09153725,
+        "checked_writeback_ms": 0.15985799999999997,
+        "external_clean_ms": null,
+        "external_copy_ms": null,
+        "camera_ms": 0.2649812500000001,
+        "visibility_ms": 4.863061500000001,
+        "geometry_ms": 0.237731,
+        "unattributed_ms": 0
+      }
+    ],
+    "fullframe_average": [
+      {
+        "model": "scf-h1-on",
+        "scenes": 1,
+        "frames": 80,
+        "aggregation": "equal-weight scene means; pooled frame/stage P95",
+        "rt_api_includes_internal_transforms": false,
+        "frame_ms": 215.8627875,
+        "frame_p95_ms": 217.39624999999998,
+        "render_ms": 44.0939844,
+        "render_p95_ms": 44.285947199999995,
+        "prepare_ms": 11.690897977352142,
+        "prepare_p95_ms": 13.359394931793213,
+        "forward_or_rt_api_ms": 156.91197624206544,
+        "forward_or_rt_api_p95_ms": 156.91095657348632,
+        "inverse_write_ms": 0.2561376016587019,
+        "inverse_write_p95_ms": 0.26263519525527956,
+        "tonemap_copy_ms": 0.3329216,
+        "tonemap_copy_p95_ms": 0.35405919999999996,
+        "bridge_other_ms": 2.576869678923726,
+        "bridge_other_p95_ms": 3.164000295112712,
+        "frame_p95_scene_mean_ms": 217.39624999999998
+      }
+    ],
+    "functional_average": [
+      {
+        "model": "scf-h1-on",
+        "scenes": 1,
+        "scope": "equal-weight scene means; separate CUPTI frames",
+        "camera_ms": 0.2649812500000001,
+        "center_trunk_ms": 11.656989499999998,
+        "checked_writeback_ms": 0.15985799999999997,
+        "decode_h1_ms": 22.097253500000004,
+        "decode_h2_ms": null,
+        "encode_ms": 6.8755025,
+        "exposure_ms": 0.11064974999999999,
+        "external_clean_ms": null,
+        "external_copy_ms": null,
+        "fusion_ms": 50.77091449999999,
+        "gather_ms": 24.94007575,
+        "geometry_ms": 0.237731,
+        "importance_ms": 2.00588075,
+        "input_layout_ms": null,
+        "input_pack_ms": 2.34393325,
+        "inverse_ms": 0.09153725,
+        "join_h2_ms": null,
+        "local_fusion_ms": null,
+        "native_h4_ms": null,
+        "native_h8_ms": null,
+        "output_layout_ms": 0.034480500000000004,
+        "splat_ms": 38.539144750000006,
+        "total_gpu_busy_ms": 164.99199375,
+        "unattributed_ms": 0,
+        "visibility_ms": 4.863061500000001
+      }
+    ],
+    "input_bitwise_equal": {
+      "kitchen": {
+        "on": true,
+        "off": null
+      }
+    },
+    "quality": [
+      {
+        "quality_guard_passed": true,
+        "before": [
+          {
+            "hdr_rmse": 0.1636190043131792,
+            "psnr": 37.292934595873696,
+            "ssim": 0.9783194065093994
+          },
+          {
+            "hdr_rmse": 0.15611278960306477,
+            "psnr": 37.00673572388526,
+            "ssim": 0.9766854047775269
+          }
+        ],
+        "after": [
+          {
+            "hdr_rmse": 0.1635934590910004,
+            "psnr": 37.29288072024421,
+            "ssim": 0.9783198237419128
+          },
+          {
+            "hdr_rmse": 0.15612311386982536,
+            "psnr": 37.00668718754307,
+            "ssim": 0.976685643196106
+          }
+        ],
+        "delta": [
+          {
+            "hdr_relative": -0.00015612625370764466,
+            "psnr_delta": -5.3875629483002285e-05,
+            "ssim_delta": 4.172325134277344e-07
+          },
+          {
+            "hdr_relative": 6.613338206840069e-05,
+            "psnr_delta": -4.853634218449088e-05,
+            "ssim_delta": 2.384185791015625e-07
+          }
+        ],
+        "repeats": {
+          "original": [
+            [
+              0.16361724390538798,
+              0.1561097377430409
+            ],
+            [
+              0.16361341246291775,
+              0.15611268025670041
+            ],
+            [
+              0.16362544394003928,
+              0.15611875841108303
+            ],
+            [
+              0.1636211044934948,
+              0.15610836526378738
+            ],
+            [
+              0.16362421445706202,
+              0.15611570484149312
+            ],
+            [
+              0.16361260662017332,
+              0.1561114911022838
+            ]
+          ],
+          "optimized": [
+            [
+              0.16359147732388116,
+              0.15614284064432213
+            ],
+            [
+              0.16360129499047307,
+              0.1561136570896636
+            ],
+            [
+              0.1635974244422919,
+              0.1561234532794368
+            ],
+            [
+              0.16360009261996805,
+              0.1561189631444948
+            ],
+            [
+              0.16358976534309383,
+              0.15612677540179792
+            ],
+            [
+              0.16358069982629433,
+              0.15611299365923698
+            ]
+          ]
+        },
+        "geometry_max": {
+          "grid": 7.152557373046875e-07,
+          "valid": 0.0,
+          "center_depth": 9.5367431640625e-07,
+          "visibility": 0.0
+        },
+        "cache_geometry_max": {
+          "grid": 1.1324882507324219e-06,
+          "valid": 0.0,
+          "center_depth": 1.9073486328125e-06,
+          "visibility": 3.159046173095703e-06
+        },
+        "input_max": {
+          "max": 1.52587890625e-05,
+          "rmse": 5.533779656730076e-09,
+          "exposure_relative": 1.4539934056756465e-07
+        },
+        "target": {
+          "bytes": 46022387,
+          "path": "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+          "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+        },
+        "camera_identity_checked": true,
+        "scale": 1,
+        "cache_used_only_as_oracle": true,
+        "model": "scf-h1-on",
+        "scene": "kitchen"
+      }
+    ],
+    "failed": [],
+    "notes": [
+      "RT API execution includes internal exposure and input/output transforms.",
+      "CUPTI activity sums and CUDA-event durations are separate scopes; neither is rescaled to headline frame latency.",
+      "SCF stages retain their original scale-dependent boundaries.",
+      "Kernel launches, synchronization and bridge waits contribute to bridge_other_ms.",
+      "Cross-scene means weight every scene equally; P95 uses all 560 headline frames per model. frame_p95_scene_mean_ms separately matches the original report aggregation.",
+      "Kitchen results were reused with identical commands, GPU UUID, renderer hash and timing protocol when reused-from.json is present."
+    ]
+  },
+  "forward_comparison": {
+    "ms": {
+      "original": [
+        156.77133178710938,
+        156.6914520263672,
+        157.0232391357422,
+        156.6208038330078,
+        156.5992889404297,
+        156.76007080078125,
+        156.87680053710938,
+        156.55833435058594,
+        156.66073608398438,
+        156.8511962890625,
+        156.88397216796875,
+        156.60543823242188,
+        156.66586303710938,
+        156.8256072998047,
+        156.6279754638672,
+        156.7130584716797,
+        156.75289916992188,
+        156.6997833251953,
+        156.6945343017578,
+        156.54092407226562
+      ],
+      "staged_nchw": [
+        156.51942443847656,
+        156.75596618652344,
+        156.7908477783203,
+        156.70375061035156,
+        156.8204803466797,
+        156.68736267089844,
+        156.72210693359375,
+        156.6842803955078,
+        156.5665283203125,
+        156.90444946289062,
+        156.71292114257812,
+        156.65869140625,
+        156.78463745117188,
+        156.75704956054688,
+        156.76608276367188,
+        156.6402587890625,
+        156.6402587890625,
+        156.77545166015625,
+        156.84915161132812,
+        156.69964599609375
+      ]
+    },
+    "mean_ms": {
+      "original": 156.7211654663086,
+      "staged_nchw": 156.72196731567382
+    },
+    "warmup": 8,
+    "samples": 20,
+    "scope": "network forward only; identical prepared live input and H1 geometry"
+  },
+  "prepare_comparison": {
+    "ms": {
+      "pytorch": [
+        142.73126220703125,
+        141.9130859375,
+        142.67391967773438,
+        142.0543975830078,
+        142.29811096191406,
+        141.8014678955078,
+        142.44044494628906,
+        141.83013916015625
+      ],
+      "native_h1": [
+        11.194368362426758,
+        10.602496147155762,
+        11.0315523147583,
+        10.467328071594238,
+        10.94041633605957,
+        10.243071556091309,
+        10.680319786071777,
+        10.166272163391113
+      ]
+    },
+    "mean_ms": {
+      "pytorch": 142.21785354614258,
+      "native_h1": 10.665728092193604
+    },
+    "warmup": 4,
+    "samples": 8,
+    "scope": "online camera/visibility/geometry/exposure/pack; CUDA events outside headline frames"
+  },
+  "input_hashes_match_prior_kitchen_reuse_on": true,
+  "prior_input_reference": "/ssd7/syq/stereo-oidn-migration/outputs/kitchen-rtx4090/kitchen-p00-scf-h2-on",
+  "layout_trial": {
+    "path": "/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/channels-last-trial",
+    "quality_guard_passed": true,
+    "comparison": {
+      "ms": {
+        "original": [
+          156.64639282226562,
+          156.8317413330078,
+          156.84300231933594,
+          156.59315490722656,
+          156.72933959960938,
+          156.8153533935547,
+          156.89830017089844,
+          156.5470733642578,
+          156.60336303710938,
+          156.91162109375,
+          156.56243896484375,
+          156.79498291015625,
+          156.64752197265625,
+          156.84915161132812,
+          156.55116271972656,
+          156.5675506591797,
+          156.72012329101562,
+          156.71603393554688,
+          156.81024169921875,
+          156.84506225585938
+        ],
+        "channels_last": [
+          157.57720947265625,
+          157.61920166015625,
+          157.62237548828125,
+          157.58438110351562,
+          157.6222686767578,
+          157.63043212890625,
+          157.81887817382812,
+          157.6826934814453,
+          157.48410034179688,
+          157.7328643798828,
+          157.63865661621094,
+          157.46047973632812,
+          157.5669708251953,
+          157.53216552734375,
+          157.53829956054688,
+          157.48806762695312,
+          157.66220092773438,
+          158.04013061523438,
+          157.87008666992188,
+          157.66224670410156
+        ]
+      },
+      "mean_ms": {
+        "original": 156.72418060302735,
+        "channels_last": 157.64168548583984
+      },
+      "warmup": 8,
+      "samples": 20,
+      "scope": "network forward only; identical prepared live input and H1 geometry"
+    },
+    "promoted": false,
+    "reason": "No measured forward speed benefit; original NCHW remains default"
+  },
+  "excluded_attempts": [
+    {
+      "path": "/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/failed-layout-attempt",
+      "reason": "Initial noncontiguous output rejected by native inverse; fixed and rerun"
+    }
+  ],
+  "limits": [
+    "Only two offline quality pairs and kitchen p00 live acceptance; no full evaluation.",
+    "No long training, old workflow, queue, cron, or geometry rebuild was started.",
+    "Original epoch-2000 OneCycle is exhausted. Single-GPU state copy is not bitwise continuation.",
+    "Historical wide prepare.py and 16 RAW capture manifests are absent; full geometry reconstruction is not validated.",
+    "GPU0 only; unrelated GPU1 workload was left running."
+  ]
+}

@@ -83,21 +83,22 @@ def main():
     f[label]=sum(v for k,v in g.items() if k.startswith((f'rt.dec{level}.',f'rt.dec_conv{level}')))
    f['decode_h1_ms']+=g.get('rt.dec_conv0',0)
   else:
-   for key in ['input_layout','encode','importance','splat','fusion','center_trunk','gather','local_fusion','native_h8','native_h4','join_h2','decode_h2','decode_h1']:f[key+'_ms']=g.get('network.'+key,0)
+   for key in ['input_layout','output_layout','encode','importance','splat','fusion','center_trunk','gather','local_fusion','native_h8','native_h4','join_h2','decode_h2','decode_h1']:f[key+'_ms']=g.get('network.'+key,0)
    f.update(exposure_ms=g.get('prepare.exposure',0),input_pack_ms=g.get('prepare.pu_pack',0),inverse_ms=g.get('post.inverse',0),checked_writeback_ms=g.get('post.checked_writeback',0))
    if not model.startswith('scf-'):
     for key in ('importance','splat','fusion','gather','local_fusion'):f[key+'_ms']=None
    elif '-local-' not in model:f['local_fusion_ms']=None
-   if model.startswith(('scf-h2-','scf-h4-','scf-h8-','mono-ft-')) or model=='official-weights':
+   if model.startswith(('scf-h1-','scf-h2-','scf-h4-','scf-h8-','mono-ft-')) or model=='official-weights':
     f['native_h8_ms']=None
-   if model.startswith(('scf-h2-','scf-h4-','mono-ft-')) or model=='official-weights':f['native_h4_ms']=None
-   if model.startswith('scf-h2-'):
+   if model.startswith(('scf-h1-','scf-h2-','scf-h4-','mono-ft-')) or model=='official-weights':f['native_h4_ms']=None
+   if model.startswith(('scf-h1-','scf-h2-')):
     f['join_h2_ms']=None;f['decode_h2_ms']=None
   if not model.startswith('rt-'):
    required=['encode','center_trunk','decode_h1']
    if model.startswith('scf-'):required += ['importance','splat','fusion','gather']
    assert all('network.'+key in g and g['network.'+key]>0 for key in required),(scene,model,'missing functional scopes')
   if 'network.input_layout' not in g:f['input_layout_ms']=None
+  if 'network.output_layout' not in g and not model.startswith('rt-'):f['output_layout_ms']=None
   if model.startswith('high-ft'):f['join_h2_ms']=None
   f.update(external_clean_ms=g.get('prepare.clean'),external_copy_ms=g.get('prepare.input_copy'))
   f.update(camera_ms=g.get('prepare.camera'),visibility_ms=g.get('prepare.visibility'),geometry_ms=g.get('prepare.geometry'),unattributed_ms=g.get('unattributed',0))

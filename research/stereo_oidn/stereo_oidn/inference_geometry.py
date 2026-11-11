@@ -76,7 +76,7 @@ def update_camera(p,cameras,*,async_copy=False,storage=None,preserve_gpu_midpoin
 
 class Visibility:
     def __init__(self,library,*,scale=4):
-        if scale not in (2,4,8,16):raise ValueError('Supported sampling scales are H2, H4, H8 and H16')
+        if scale not in (1,2,4,8,16):raise ValueError('Supported sampling scales are H1, H2, H4, H8 and H16')
         self.scale=scale
         check_library(library)
         self.lib=C.CDLL(str(Path(library).resolve(strict=True)))

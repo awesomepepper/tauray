@@ -1,0 +1,39 @@
+SCF H1→H1 / reuse-on / epoch 2000 / RTX 4090：补充迁移验收通过
+
+原始补传目录：/ssd7/syq/stereo-oidn-migration/addons/scf-h1-20261027
+不可改写代码快照：/ssd7/syq/stereo-oidn-migration/repo/research/migrations/scf_h1_20261111
+当前部署：/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090-h1
+最终权重：/ssd7/syq/stereo-oidn-migration/addons/scf-h1-20261027/on/results/scf-h1-on/attempts/1793812104248581116/checkpoints/epoch-2000.pth
+SHA256：ee9d69aefeca5d5e4ef6cb0f0ab2d2ebabedff6d6f944c7141566d0f7fb1f719
+原始完整状态：/ssd7/syq/stereo-oidn-migration/addons/scf-h1-20261027/on/results/scf-h1-on/latest.training.pth
+独立重定位状态：/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/relocated-state/scf-h1-on.training.pth
+单 GPU 配置：/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/relocated-state/single-gpu-config.json
+
+校验：681 条原审计记录；272 个样本引用；124 组 H1 缓存；496 个数组哈希全部通过。
+权重严格加载；完整状态与最终模型一致；Adam、scheduler、AMP 精确恢复。
+冻结配置与实际配置仅 execution/gpu_uuid 元数据不同；实际配置与最终 attempt 一致。
+原 PyTorch：oldnoise 与 kitchen 各一对，和源服务器质量比较均通过原误差门槛。
+训练 smoke：8 次单对样本累积、1 次 Adam 更新，保存恢复通过；峰值显存 11.52 GiB。
+未覆盖原权重或完整训练状态。单 GPU 副本中所有张量保持原值，调度仍处于 epoch 2000 完成状态。
+3 项适配器检查通过；两份独立 SM89 几何库有源码、构建参数及二进制 SHA 收据。
+
+实时验收：1680×1760/眼，kitchen p00，双目 reuse-on，保留 temporal reuse。
+16 warmup + 80 无 profiler 整帧 + 16 CUDA Event 阶段 + 4 CUPTI 帧，全部完成。
+当前在线 H1 几何同时对照原 PyTorch 和已验证 H1 缓存，图像质量门槛通过。
+原始 AOV 和相机与此前 kitchen reuse-on 测试逐位一致；缓存仅作质量参照。
+整帧均值 215.863 ms，P95 217.396 ms。
+分阶段均值：渲染 44.094；在线准备 11.691；网络 156.912；
+逆变换/回写 0.256；tonemap/copy 0.333；桥接及其他 2.577 ms。
+独立在线准备比较：原 PyTorch 142.218 ms，native H1 10.666 ms。
+网络保持原始 NCHW；channels-last 候选质量通过但未显示前向收益，未设为默认。
+内部阶段以 CUPTI GPU busy 独立报告；双眼 gather/decode 相加，输出布局转换明确计时。
+整帧 CSV：/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/kitchen-live/fullframe.csv
+功能阶段 CSV：/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/kitchen-live/functional-stages.csv
+CUDA Event CSV：/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/kitchen-live/event-stages.csv
+完整报告：/ssd7/syq/stereo-oidn-migration/outputs/h1-acceptance/kitchen-live/results.json
+
+运行命令与部署说明：/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090-h1/README.txt
+未启动长训练或全量测试；未运行旧 workflow/prepare/train 控制器，未安装定时任务。
+未验证多 GPU 续训；GPU1 上其他任务未中断。
+几何重建仍缺旧 wide prepare.py 和 16 个历史 RAW capture manifest；全部缺项记录在 JSON。
+该限制不影响已校验 H1 缓存的训练/评测，也不影响当前实际 AOV 的在线几何。
