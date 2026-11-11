@@ -5,6 +5,7 @@ an immediate host readback; callers MUST check the returned status after their
 normal frame-completion synchronization. Pinned upload reuse is event-guarded.
 """
 import torch
+from .inference_arch import check_library
 import numpy as np
 import ctypes as C
 from pathlib import Path
@@ -73,7 +74,7 @@ it contains invalid data, but the caller must withhold renderer acknowledgement.
 One outstanding frame only, on the construction stream. No precision changes.
 """
     def __init__(self,library):
-        if torch.cuda.get_device_capability()!=(8,6):raise ValueError('Validated for SM86 only')
+        check_library(library)
         self.device=torch.device('cuda',torch.cuda.current_device());self.stream=torch.cuda.current_stream()
         self.lib=C.CDLL(str(Path(library).resolve(strict=True)))
         self.lib.scf_writeback.argtypes=[C.c_void_p]*4+[C.c_int]*2+[C.POINTER(C.c_longlong),C.c_void_p]

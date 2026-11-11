@@ -7,6 +7,7 @@ import ctypes as C
 from pathlib import Path
 import numpy as np
 import torch
+from .inference_arch import check_library
 
 def _camera_values(p,cameras):
     if p.h<=0 or p.w<=0 or p.padding<0:raise ValueError('invalid image/canvas dimensions')
@@ -77,7 +78,7 @@ class Visibility:
     def __init__(self,library,*,scale=4):
         if scale not in (2,4,8,16):raise ValueError('Supported sampling scales are H2, H4, H8 and H16')
         self.scale=scale
-        if torch.cuda.get_device_capability()!=(8,6):raise ValueError('Validated for SM86 only')
+        check_library(library)
         self.lib=C.CDLL(str(Path(library).resolve(strict=True)))
         self.fn=getattr(self.lib,'scf_confidence' if scale==4 else f'scf_confidence_h{scale}')
         self.fn.argtypes=[C.c_void_p]*8+[C.c_int]*2+[C.POINTER(C.c_longlong),C.c_void_p]
@@ -100,7 +101,7 @@ class Visibility:
 
 class Geometry:
     def __init__(self,library):
-        if torch.cuda.get_device_capability()!=(8,6):raise ValueError('Validated for SM86 only')
+        check_library(library)
         self.lib=C.CDLL(str(Path(library).resolve(strict=True)))
         self.lib.scf_geometry.argtypes=[C.c_void_p]*10+[C.c_int]*2+[C.POINTER(C.c_longlong),C.c_void_p]
     def __call__(self,d,ip,iv,cp,cv,raw,fc):

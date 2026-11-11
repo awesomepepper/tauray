@@ -6,12 +6,13 @@ geometry/model outputs. This is not a general grid_sample replacement.
 import ctypes as C
 from pathlib import Path
 import torch
+from .inference_arch import check_library
 P=Path(__file__).resolve().parent
 class Routing:
     def __init__(self,library=None,gather_mode=1):
         if library is None:raise ValueError('Pass an explicitly built routing library')
         if gather_mode not in (0,1):raise ValueError('gather_mode must be 0 or 1')
-        if torch.cuda.get_device_capability()!=(8,6):raise ValueError('Validated for SM86 only')
+        check_library(library)
         self.lib=C.CDLL(str(Path(library).resolve(strict=True)));self.gather_mode=gather_mode
         self.lib.scf_splat.argtypes=[C.c_void_p]*8+[C.c_int]*6+[C.c_void_p]
         self.lib.scf_gather.argtypes=[C.c_void_p]*5+[C.c_int]*6+[C.POINTER(C.c_longlong),C.c_int,C.c_void_p]

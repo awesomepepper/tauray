@@ -8,16 +8,16 @@ No approximate fastMath. Keep a baseline fallback and validate each new model.
 import ctypes as C
 from pathlib import Path
 import torch
+from .inference_arch import check_library
 import torch.nn.functional as F
 P=Path(__file__).resolve().parent
 class Native:
     def __init__(self,pu,library):
+        check_library(library)
         self.lib=C.CDLL(str(Path(library).resolve(strict=True)));self.g=pu.forward.__globals__
         expected={'A':1.41283765e3,'B':1.64593172,'C':.431384981,'D':-.00294139609,'E':.192653254,'F':.00626026094,'G':.998620152,'Y0':1.57945760e-6,'Y1':.0322087631,'X0':.00223151711,'X1':.370974749}
         if any(self.g.get('PU_'+k)!=v for k,v in expected.items()):
             raise ValueError('CUDA kernels require the validated OIDN PU coefficients')
-        if torch.cuda.get_device_capability()!=(8,6):
-            raise ValueError('This library is validated for SM86 only; rebuild and validate for another architecture')
         self.lib.scf_conv.argtypes=[C.c_void_p]*4+[C.c_int]*7+[C.c_void_p]*2;self.lib.scf_conv.restype=C.c_int
         self.lib.scf_pack.argtypes=[C.c_void_p]*5+[C.c_int]*2+[C.POINTER(C.c_longlong),C.c_float,C.c_void_p];self.lib.scf_pack.restype=C.c_int
         self.lib.scf_inverse.argtypes=[C.c_void_p]*3+[C.c_int]+[C.c_float]*5+[C.c_void_p];self.lib.scf_inverse.restype=C.c_int

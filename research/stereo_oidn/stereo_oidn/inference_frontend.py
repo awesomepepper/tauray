@@ -6,12 +6,13 @@ validated OIDN PU constants. Rebuild and revalidate for other GPUs or models.
 import ctypes as C
 from pathlib import Path
 import torch
+from .inference_arch import check_library
 import torch.nn.functional as F
 P=Path(__file__).resolve().parent
 class Front:
     def __init__(self,scale,padded=False,library=None):
         if library is None:raise ValueError('Pass an explicitly built frontend library')
-        if torch.cuda.get_device_capability()!=(8,6):raise ValueError('Validated for SM86 only')
+        check_library(library)
         self.lib=C.CDLL(str(Path(library).resolve(strict=True)));self.scale=scale;self.pc=16 if padded else 9
         self.lib.exposure.argtypes=[C.c_void_p]*4+[C.c_int]*2+[C.POINTER(C.c_longlong),C.c_void_p]
         self.lib.pack.argtypes=[C.c_void_p]*5+[C.c_int]*2+[C.POINTER(C.c_longlong),C.c_float,C.c_int,C.c_void_p]
