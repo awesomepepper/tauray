@@ -35,8 +35,18 @@ Validation and measurement
   8 warmup + 20 timed samples per variant, CUDA events, no profiler.
   Existing original-network HDR/PSNR/SSIM quality gates remain mandatory.
 
-  Run the seven-scene online matrix:
+  Iteration policy (user instruction): use small, quick kernel/representative
+  model tests while developing optimizations. Run the full seven-model,
+  seven-scene matrix only once the optimization work is ready for final
+  acceptance. Both timing tables must always include RT Balanced, with its
+  measurement provenance. Existing RT baseline may be reused and labelled.
+
+  By default benchmark.py selects kitchen and H4/H8/H16 only. Explicit
+  --models and --scenes narrow or customize the quick test further.
+
+  At final acceptance only, run the seven-scene online matrix:
     python research/deployments/scf-common-opt-20261111/benchmark.py \
+      --full-matrix \
       --output ../outputs/scf-common-opt-20261111/optimized \
       --models scf-h4-on scf-h4-local-direct-on scf-h4-local-residual-on \
         scf-h8-on scf-h8-local-direct-on scf-h16-on scf-h16-local-direct-on
