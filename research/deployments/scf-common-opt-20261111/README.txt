@@ -1,5 +1,11 @@
 SCF common inference optimization, RTX 4090 / SM89, 2026-11-11
 
+Current scope supersedes the historical list below: see ../PERFORMANCE-SCOPE.txt
+and ../performance-scope.json. H4 LS-R is retired; H1 and H2 are now in scope
+through their dedicated compatible launchers. Current nine-column tables:
+  python tools/report_active_scf_performance.py
+This directory preserves the previous seven-model acceptance evidence.
+
 Scope
   H4, H4 LocalSkip-Direct, H4 LocalSkip-Residual, H8, H8 LocalSkip-Direct,
   H16, H16 LocalSkip-Direct; the existing reuse-on weights and renderer.

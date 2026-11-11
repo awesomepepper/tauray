@@ -1,5 +1,11 @@
 H4 layout optimization, 2026-11-11
 
+Current scope supersedes the historical list below: see ../PERFORMANCE-SCOPE.txt
+and ../performance-scope.json. H4 LS-R is retired from new optimization/tests.
+Both current tables contain H1/H2/H4/H4 LS-D/H8/H8 LS-D/H16/H16 LS-D/RT Balanced.
+Generate current tables with: python tools/report_active_scf_performance.py
+The RESULTS/acceptance files below remain historical three-case evidence.
+
 Scope: H4 / H4 LocalSkip-Direct / H4 LocalSkip-Residual on SM89.
 This is a small candidate-validation deployment, not full final acceptance.
 The original seven-model deployment and its completed results are preserved.
@@ -31,7 +37,7 @@ Small tests only
   channel/pixel tails. It compares joins against interpolate+cat and times
   a small set of full-size launch configurations. Equality compares FP16 bits.
 
-  Live validation (defaults to three H4 variants, kitchen only):
+  Live validation (now defaults to H4 and H4 LS-D, kitchen only):
     python research/deployments/scf-h4-layout-opt-20261111/benchmark.py \
       --output ../outputs/scf-h4-layout-opt-20261111/kitchen
   Each live case checks the two central joins and gather against originals on
@@ -41,13 +47,13 @@ Small tests only
   All variants retain the same weights, input, geometry and tuned conv tiles.
   The original HDR/PSNR/SSIM quality gates and 116-frame protocol are retained.
 
-  Both timing tables must always show all seven SCF models plus RT Balanced.
+  Both current timing tables must show the active eight SCF models plus RT Balanced.
   Reuse matched kitchen results for models not retested in this iteration,
   explicitly labelling their origin; never mix them with seven-scene means.
   Report, with the matched kitchen references:
     python tools/report_rtx4090_performance.py \
       ../outputs/scf-h4-layout-opt-20261111/kitchen
-    python research/deployments/scf-h4-layout-opt-20261111/report.py
+    python tools/report_active_scf_performance.py
 
   Raw data: ../outputs/scf-h4-layout-opt-20261111/.
   RESULTS.txt and comparison.json record candidate results, provenance and
