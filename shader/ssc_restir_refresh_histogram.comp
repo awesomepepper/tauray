@@ -1,0 +1,39 @@
+#version 460
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_GOOGLE_include_directive : enable
+
+#include "ssc_control.glsl"
+layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
+layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray cache_radiance;
+layout(binding = 2, set = 0, r32ui) uniform uimage2D histogram;
+#include "ssc_restir_refresh.glsl"
+
+layout(local_size_x = DISPATCH_WIDTH, local_size_y = DISPATCH_HEIGHT) in;
+shared uint bins[15];
+
+void main()
+{
+    uint lane = gl_LocalInvocationIndex;
+    if(lane < 15u)
+        bins[lane] = 0u;
+    barrier();
+
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    if(all(lessThan(pixel, ivec2(control.display_size))))
+    {
+        uint mask = imageLoad(cache_mask, pixel).x;
+        uint visible = mask & (mask >> control.slots) & ((1u << control.slots) - 1u);
+        uint required = ssc_required_refresh(pixel, visible);
+        atomicAdd(bins[0], uint(bitCount(required)));
+        uint optional = visible & ~required;
+        while(optional != 0u)
+        {
+            uint slot = uint(findLSB(optional));
+            optional &= optional - 1u;
+            atomicAdd(bins[ssc_refresh_bin(pixel, slot)], 1u);
+        }
+    }
+    barrier();
+    if(lane < 15u && bins[lane] != 0u)
+        imageAtomicAdd(histogram, ivec2(int(lane), 0), bins[lane]);
+}

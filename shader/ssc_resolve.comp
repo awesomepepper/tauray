@@ -51,8 +51,8 @@ layout(
 float ssc_reconstruction_weight(vec4 radiance)
 {
 #ifdef SSC_RESTIR_V1
-    // V1 stores validity in alpha. Reservoir confidence and the legacy SSC
-    // effective history count are intentionally excluded from reconstruction.
+    // Positive alpha marks a valid estimate. The scheduler uses its history
+    // count; reconstruction still gives each visible estimate one vote.
     return ssc_valid_radiance(radiance) ? 1.0f : 0.0f;
 #else
     return ssc_valid_radiance(radiance) ? radiance.a : 0.0f;

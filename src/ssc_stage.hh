@@ -87,6 +87,7 @@ public:
         worklist_mode worklist = worklist_mode::EXPLICIT;
         spatial_mode spatial = spatial_mode::BASELINE_LATTICE_ADAPTIVE;
         uint32_t baseline_size = 3;
+        bool material_feedback = true;
         uint32_t spatial_samples = 4;
         uint32_t adaptive_spatial_samples = 2;
         uint32_t adaptive_max_probes = 8;

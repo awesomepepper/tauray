@@ -92,6 +92,14 @@ if(TAURAY_ENABLE_GPU_TESTS)
         )
     endfunction()
 
+    add_test(NAME ssc_restir_refresh_gpu
+        COMMAND "${PYTHON_PROG}" "${CMAKE_CURRENT_SOURCE_DIR}/ssc_restir_refresh_gpu.py"
+            "$<TARGET_FILE:tauray>" "${CMAKE_CURRENT_SOURCE_DIR}/test.glb"
+    )
+    set_tests_properties(ssc_restir_refresh_gpu PROPERTIES
+        LABELS "ssc;gpu" RESOURCE_LOCK tauray_gpu TIMEOUT 720
+        ENVIRONMENT "VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT"
+    )
     ssc_gpu_test(validate_ssc_default)
     set_tests_properties(validate_ssc_default PROPERTIES
         ENVIRONMENT "VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT"

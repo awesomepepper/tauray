@@ -419,6 +419,10 @@ std::map<std::string, std::string> make_shader_defines(
     if(opt.restir_v1)
     {
         defines["SSC_RESTIR_V1"];
+        if(opt.shading_rate > 0.0f)
+            defines["SSC_RESTIR_REFRESH_BUDGET"];
+        if(opt.material_feedback)
+            defines["SSC_RESTIR_MATERIAL_FEEDBACK"];
         defines["SSC_SPATIAL_MODE"] =
             std::to_string(uint32_t(opt.spatial));
         defines["SSC_SPATIAL_SAMPLES"] =
@@ -1174,17 +1178,18 @@ void ssc_stage::init_pipelines()
             {&first_hit_set, &scene_data->get_descriptors()}
         );
     }
-    if(!opt.restir_v1)
+    if(!opt.restir_v1 || opt.shading_rate > 0.0f)
     {
         shader_source source(
-            "shader/ssc_shade_histogram.comp", defines
+            opt.restir_v1 ? "shader/ssc_restir_refresh_histogram.comp" :
+                "shader/ssc_shade_histogram.comp", defines
         );
         shade_histogram_set.add(source);
         shade_histogram_pipeline.init(
             source, {&shade_histogram_set}
         );
     }
-    if(!opt.restir_v1)
+    if(!opt.restir_v1 || opt.shading_rate > 0.0f)
     {
         shader_source source(
             "shader/ssc_shade_threshold.comp", defines
@@ -1902,6 +1907,8 @@ void ssc_stage::record_shade_mask(vk::CommandBuffer cmd)
     shade_mask_set.set_image("output_mask", *shade_mask);
     if(opt.restir_v1)
     {
+        if(opt.shading_rate > 0.0f)
+            shade_mask_set.set_image("threshold", *shading_threshold);
         shade_mask_set.set_image(
             "geometry_risk_mask", *geometry_risk_mask
         );
@@ -1984,18 +1991,18 @@ void ssc_stage::record_shade_histogram(vk::CommandBuffer cmd)
     shade_histogram_set.set_image(
         "histogram", *shading_histogram
     );
-    shade_histogram_set.set_image(
-        "previous_min", *shading_importance_min[previous_index]
-    );
-    shade_histogram_set.set_image(
-        "previous_max", *shading_importance_max[previous_index]
-    );
-    shade_histogram_set.set_image(
-        "current_min", *shading_importance_min[current_index]
-    );
-    shade_histogram_set.set_image(
-        "current_max", *shading_importance_max[current_index]
-    );
+    if(opt.restir_v1)
+    {
+        shade_histogram_set.set_image("geometry_risk_mask", *geometry_risk_mask);
+        shade_histogram_set.set_image("new_visible_mask", *new_visible_mask);
+    }
+    else
+    {
+        shade_histogram_set.set_image("previous_min", *shading_importance_min[previous_index]);
+        shade_histogram_set.set_image("previous_max", *shading_importance_max[previous_index]);
+        shade_histogram_set.set_image("current_min", *shading_importance_min[current_index]);
+        shade_histogram_set.set_image("current_max", *shading_importance_max[current_index]);
+    }
 
     shade_histogram_pipeline.bind(cmd);
     shade_histogram_pipeline.push_descriptors(
@@ -2005,7 +2012,7 @@ void ssc_stage::record_shade_histogram(vk::CommandBuffer cmd)
         cmd,
         make_control(
             opt, output_target.size, sample_index,
-            history_valid_this_frame
+            history_valid_this_frame, opt.restir_v1 && pending_radiance_reset
         )
     );
     const uvec3 groups = workgroups(output_target.size);
@@ -2547,9 +2554,8 @@ void ssc_stage::update(uint32_t frame_index)
     }
     else if(pending_reservoir_reset && opt.restir_v1)
     {
-        // Geometry motion invalidates the temporal proposal state, not SSC's
-        // sparse radiance cache. This maintenance operation deliberately does
-        // not add a new cause to the frozen shading-update mask.
+        // Geometry motion invalidates temporal proposals. The radiance cache
+        // and the regular refresh scheduler continue across this reset.
         for(cache_textures& item: cache)
             clear_reservoir(item);
     }
@@ -2695,9 +2701,6 @@ void ssc_stage::update(uint32_t frame_index)
         texture& previous_max =
             *shading_importance_max[previous_range_index];
         clear_uint_texture(
-            cmd, *shading_histogram, {0u, 0u, 0u, 0u}
-        );
-        clear_uint_texture(
             cmd, current_min, {0x7F800000u, 0u, 0u, 0u}
         );
         clear_uint_texture(
@@ -2713,12 +2716,6 @@ void ssc_stage::update(uint32_t frame_index)
                 cmd, previous_max, {0u, 0u, 0u, 0u}
             );
         }
-        barrier(
-            cmd, *shading_histogram,
-            vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eShaderRead |
-                vk::AccessFlagBits::eShaderWrite
-        );
         barrier(
             cmd, current_min,
             vk::AccessFlagBits::eTransferWrite,
@@ -2742,6 +2739,15 @@ void ssc_stage::update(uint32_t frame_index)
                 vk::AccessFlagBits::eShaderWrite :
                 vk::AccessFlagBits::eTransferWrite,
             vk::AccessFlagBits::eShaderRead
+        );
+    }
+    if(opt.restir_v1 ? opt.shading_rate > 0.0f : opt.shading == shade_mode::ADAPTIVE)
+    {
+        clear_uint_texture(cmd, *shading_histogram, {0u, 0u, 0u, 0u});
+        barrier(
+            cmd, *shading_histogram,
+            vk::AccessFlagBits::eTransferWrite,
+            vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eShaderWrite
         );
         record_shade_histogram(cmd);
         barrier(

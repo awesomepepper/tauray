@@ -272,8 +272,8 @@ void ssc_renderer::render()
             current_changes.envmap != scene_changes.envmap;
         // V1 does not yet bind the previous TLAS/vertex state required for a
         // true temporal ReSTIR shift on moving geometry. Invalidate only the
-        // proposal state: cached correspondence/radiance and the frozen
-        // shading-update formula remain intact.
+        // proposal state. Retain cached correspondence and radiance for
+        // the regular refresh scheduler.
         const bool geometry_motion =
             opt.restir_v1 &&
             scene_update->has_geometry_motion_this_frame();

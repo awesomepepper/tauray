@@ -667,17 +667,20 @@ reservoir 继续追踪 `max-ray-depth - 1` 段，与原生 ReSTIR 的路径长�
 V1 在每个已占用的 SSC slot 中增加一个持久 ReSTIR PT reservoir，同时保留该 slot 的
 持久 first hit 与 cached radiance。重建仍然读取 cached radiance；只有本帧选中的 slot
 才更新其 reservoir 和 radiance。Geometry-risk、newly-visible 和 shading-update mask
-均为每帧重新生成的瞬时状态。固定的 reshade scheduler 为：
+均为每帧重新生成的瞬时状态。以下集合中的 slot 必须刷新。
 
 ```
-U_s = N_s OR (G(p) AND v_s)
+required_s = N_s OR (G(p) AND v_s)
           OR (B_shade(p) AND s = s_baseline)
 ```
 
 其中 `N_s` 表示新可见 slot，`G(p)` 表示 geometry-risk pixel，`v_s` 表示当前 slot
-可见，而 `B_shade` 是旋转方形 baseline lattice。Radiance-only reset 是唯一会刷新
-所有可见 slot 的例外；material、texture/sampler、light 和 environment 变化会请求
-这种 reset。V1 尚未实现基于上一帧几何的真正 ReSTIR temporal shift，因此刚体运动与
+可见，而 `B_shade` 是旋转方形 baseline lattice。材质、纹理、采样器、光源或环境变化
+会触发 radiance reset，刷新全部可见槽。必刷槽优先占用预算，必要时可超过预算。
+剩余配额优先分给有效着色历史较短的可见槽，在阈值所在的优先级组内随机抽取。
+材质反馈混合每个槽历次更新得到的最终 ReSTIR 亮度。粗糙度较低时，新观测权重较高，
+有效着色历史较短。调度器单独使用这个有效样本数。将刷新率设为零并关闭材质反馈可复现原 V1。
+V1 尚未实现基于上一帧几何的真正 ReSTIR temporal shift，因此刚体运动与
 变形/蒙皮 mesh 会令所有 slot 的 temporal reservoir state 全局失效，避免跨不兼容
 几何状态合并；FirstHit、CachedRadiance、mask、telemetry 和 scheduler 均不受这项
 维护操作影响。Geometry/topology 变化仍会执行 hard reset。
@@ -706,6 +709,8 @@ SSC-ReSTIR 专用选项如下：
 | `--ssc-restir.trace-mode=<single|multi|adaptive>` | `adaptive` | 继承自 SSC 的 primary visibility validation 策略。 |
 | `--ssc-restir.reprojection-mode=<two-pass|single-pass>` | `two-pass` | Cache reprojection 策略；single-pass 仍是实验性的非确定性模式。 |
 | `--ssc-restir.baseline-size=<1..16>` | `3` | 旋转方形 baseline lattice 的边长。 |
+| `--ssc-restir.shading-rate=<0..16>` | `0.70` | 每像素每帧期望刷新的槽数。零表示只刷新必刷槽。 |
+| `--ssc-restir.material-feedback=<on\|off>` | `on` | 根据材质滤波缓存亮度，优先刷新有效历史较短的槽。关闭后各可选槽优先级相同。 |
 | `--ssc-restir.worklist-mode=<direct|explicit>` | `explicit` | 完整域 masked dispatch 或显式 compact shading work list。 |
 | `--ssc-restir.spatial-mode=<restir|baseline-lattice|baseline-lattice-adaptive>` | `baseline-lattice-adaptive` | 选择原 update-unaware reuse、lattice reuse，或 lattice 加 adaptive active-pixel reuse。 |
 | `--ssc-restir.spatial-samples=<0..16>` | `4` | Spatial donor 总预算 `K`。 |
@@ -715,6 +720,12 @@ SSC-ReSTIR 专用选项如下：
 | `--ssc-restir.edge-epsilon=<number>` | `0.005` | Geometry-risk 深度/轮廓容差。 |
 | `--ssc-restir.reservoir-age-telemetry=<on|off>` | `off` | 仅为诊断记录每个 slot 最后更新 reservoir 的帧号。 |
 | `--ssc-restir.debug-stats=<on|off>` | `off` | 启用异步 SSC/V1 GPU 诊断。 |
+
+[刷新对照数据](benchmarks/ssc-restir-refresh.csv)比较原设置、单独提高预算到 0.70、
+单独启用材质反馈，以及同时启用两项的结果。MAE 使用线性亮度，参考图采用相同相机姿态、
+256 spp 和单次首击自发光。GPU 时间取 RTX 4090 三次回放的中位数，计时关闭图像输出和
+调试计数器。[Bathroom 2 镜面局部图](images/ssc-restir-refresh-bathroom.png)从左到右展示
+第 30 帧参考图、原 V1 和两项都启用的结果，使用预设中的自适应格点邻居。
 
 共享的 `--restir.canonical-samples`、`--restir.max-confidence`、
 `--restir.reconnection-scale`、`--restir.min-search-radius` 和

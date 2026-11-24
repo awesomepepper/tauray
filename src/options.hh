@@ -636,6 +636,8 @@
             {"two-pass", options::ssc_reprojection_mode::TWO_PASS} \
         ) \
         TR_STRUCT_OPT_INT(baseline_size, 3, 1, 16) \
+        TR_STRUCT_OPT_FLOAT(shading_rate, 0.70f, 0.0f, 16.0f) \
+        TR_STRUCT_OPT_BOOL(material_feedback, true) \
         TR_STRUCT_OPT_ENUM(worklist_mode, \
             options::ssc_restir_worklist_mode, \
             options::ssc_restir_worklist_mode::EXPLICIT, \

@@ -10,6 +10,26 @@
 #endif
 
 #include "ssc_restir_common.glsl"
+#include "ssc_radiance_history.glsl"
+
+// Spatial owns exactly one persistent destination per work item. Its old
+// radiance is the reprojected history; Phase A only wrote the scratch parity.
+vec4 ssc_previous_radiance(ivec3 coord)
+{
+    if(pc.history_valid == 0u || ssc_restir_slot_newly_visible(coord.xy, uint(coord.z)))
+        return vec4(0.0f);
+    return imageLoad(ssc_output_radiance, coord);
+}
+
+vec4 ssc_filtered_estimate(ivec3 coord, vec3 estimate, sampled_material mat)
+{
+#ifdef SSC_RESTIR_MATERIAL_FEEDBACK
+    float min_alpha = ssc_material_min_alpha(mat.metallic, mat.transmittance, mat.roughness);
+    return ssc_temporal_filter(ssc_previous_radiance(coord), estimate, min_alpha, 0.0f);
+#else
+    return vec4(estimate, 1.0f);
+#endif
+}
 
 void main()
 {
@@ -46,20 +66,18 @@ void main()
         return;
     }
 
-    // Phase A already wrote the final terminal radiance. Spatial only commits
-    // its null reservoir to persistent storage.
+    // Terminal samples have exact current radiance. Count their refreshes
+    // for scheduling without filtering a changing light or environment.
     if(!ssc_restir_is_mesh(receiver_hit))
     {
-        ssc_restir_write_output_reservoir(
-            receiver_pixel,
-            receiver_slot,
-            receiver_reservoir
-        );
-        imageStore(
-            ssc_output_radiance,
-            receiver_cache_coordinate,
-            imageLoad(ssc_input_radiance, receiver_cache_coordinate)
-        );
+        ssc_restir_write_output_reservoir(receiver_pixel, receiver_slot, receiver_reservoir);
+        vec4 terminal = imageLoad(ssc_input_radiance, receiver_cache_coordinate);
+#ifdef SSC_RESTIR_MATERIAL_FEEDBACK
+        vec4 previous = ssc_previous_radiance(receiver_cache_coordinate);
+        if(ssc_valid_radiance(previous))
+            terminal.a = previous.a + 1.0f;
+#endif
+        imageStore(ssc_output_radiance, receiver_cache_coordinate, terminal);
         return;
     }
 
@@ -236,7 +254,7 @@ void main()
         imageStore(
             ssc_output_radiance,
             receiver_cache_coordinate,
-            vec4(estimator, 1.0f)
+            ssc_filtered_estimate(receiver_cache_coordinate, estimator, receiver_domain.mat)
         );
         return;
     }
@@ -407,6 +425,6 @@ void main()
     imageStore(
         ssc_output_radiance,
         receiver_cache_coordinate,
-        vec4(estimator, 1.0f)
+        ssc_filtered_estimate(receiver_cache_coordinate, estimator, receiver_domain.mat)
     );
 }

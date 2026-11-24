@@ -110,7 +110,7 @@ layout(binding = 22, set = 0, r32ui) uniform writeonly uimage2DArray
 
 // Phase A: output=source-parity scratch (input is unused).
 // Spatial: input=source-parity scratch, output=destination persistent cache.
-layout(binding = 23, set = 0, rgba32f) uniform writeonly image2DArray
+layout(binding = 23, set = 0, rgba32f) uniform image2DArray
     ssc_output_radiance;
 
 // The legacy SSC passes use binding 15 for this optional block. ReSTIR V1

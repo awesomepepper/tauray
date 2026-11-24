@@ -14,7 +14,7 @@
 layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
 layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray cache_radiance;
 layout(binding = 2, set = 0, r32ui) uniform writeonly uimage2D output_mask;
-#ifndef SSC_RESTIR_V1
+#if !defined(SSC_RESTIR_V1) || defined(SSC_RESTIR_REFRESH_BUDGET)
 layout(binding = 3, set = 0, rgba32ui) uniform readonly uimage2D threshold;
 #endif
 #ifdef SSC_COMPACT_SHADE_WORKLIST
@@ -39,9 +39,7 @@ layout(binding = 6, set = 0, r32ui) uniform readonly uimage2D previous_min;
 layout(binding = 7, set = 0, r32ui) uniform readonly uimage2D previous_max;
 #endif
 #ifdef SSC_RESTIR_V1
-layout(binding = 8, set = 0, r32ui) uniform readonly uimage2D geometry_risk_mask;
-layout(binding = 9, set = 0, r32ui) uniform readonly uimage2D new_visible_mask;
-#include "ssc_scheduler_v1.glsl"
+#include "ssc_restir_refresh.glsl"
 #endif
 
 layout(
@@ -97,6 +95,8 @@ uint select_least_shaded(ivec2 pixel, uint candidates)
     return best_slot;
 }
 
+#endif
+
 uint hash_value(uvec3 value)
 {
     value = ((value >> 8u) ^ value.yzx) * 1103515245u;
@@ -113,6 +113,7 @@ float dither(ivec2 pixel, uint slot)
     ))) / float(0xFFFFFFFFu);
 }
 
+#ifndef SSC_RESTIR_V1
 float sample_importance(float count)
 {
     if(isnan(count) || count < 0.0f)
@@ -163,28 +164,22 @@ void main()
     uint selected = 0u;
 
 #ifdef SSC_RESTIR_V1
-    // Frozen V1 scheduler:
-    // U_s = N_s || (G(p) && v_s) ||
-    //       (B_shade(p) && s == s_baseline).
-    // A radiance-only history reset is the sole all-visible override and does
-    // not modify the independently produced new-visible mask.
-    uint new_visible = imageLoad(new_visible_mask, pixel).x & visible;
-    bool geometry_risk =
-        imageLoad(geometry_risk_mask, pixel).x != 0u;
-    selected = new_visible | (geometry_risk ? visible : 0u);
-
-    if(visible != 0u && ssc_v1_is_baseline_pixel(pixel))
-    {
-        uint baseline_slot = ssc_v1_baseline_slot(visible);
-        if(baseline_slot != SSC_INVALID_ID)
-            selected |= 1u << baseline_slot;
-    }
-
+    selected = ssc_required_refresh(pixel, visible);
     if(control.reset_refresh != 0u)
-    {
-        selected = visible;
         SSC_STATS_ADD(reset_refresh, uint(bitCount(visible)));
+#ifdef SSC_RESTIR_REFRESH_BUDGET
+    uvec2 cutoff = imageLoad(threshold, ivec2(0)).xy;
+    uint optional = visible & ~selected;
+    while(optional != 0u)
+    {
+        uint slot = uint(findLSB(optional));
+        optional &= optional - 1u;
+        uint bin = ssc_refresh_bin(pixel, slot);
+        if(bin < cutoff.x ||
+           (bin == cutoff.x && dither(pixel, slot) < uintBitsToFloat(cutoff.y)))
+            selected |= 1u << slot;
     }
+#endif
 #else
     if(control.shading_mode == SSC_SHADE_MULTI)
     {

@@ -328,35 +328,7 @@ local_sampler ssc_init_sampler(ivec2 pixel, uint slot)
 // history count and every stored component are finite. Keep this predicate
 // shared by the masked fallback and resolve passes so a pixel cannot be
 // classified differently by the two dispatches.
-bool ssc_valid_radiance(vec4 value)
-{
-    return value.a > 0.0f &&
-        !any(isnan(value)) && !any(isinf(value));
-}
-
-vec4 ssc_temporal_filter(
-    vec4 old_value,
-    vec3 new_color,
-    float material_min_alpha
-)
-{
-    if(!ssc_valid_radiance(old_value) ||
-       control.max_sample_history == 1.0f)
-        return vec4(new_color, 1.0f);
-
-    float history_min_alpha = control.max_sample_history > 0.0f ?
-        1.0f / control.max_sample_history : 0.0f;
-    float min_alpha = max(history_min_alpha, material_min_alpha);
-    float alpha = max(min_alpha, 1.0f / (old_value.a + 1.0f));
-    float effective_count;
-    if(alpha > min_alpha || min_alpha == 0.0f)
-        effective_count = old_value.a + 1.0f;
-    else
-        effective_count = old_value.a /
-            (alpha * alpha * old_value.a +
-             (1.0f - alpha) * (1.0f - alpha));
-    return vec4(mix(old_value.rgb, new_color, alpha), effective_count);
-}
+#include "ssc_radiance_history.glsl"
 
 float ssc_dither(ivec2 pixel, uint salt)
 {

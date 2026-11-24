@@ -145,23 +145,14 @@ void main()
         color = vec3(0.0f);
     }
 
-    float material_min_alpha = 0.0f;
-    if(ssc_is_mesh(encoded_hit) &&
-       (first_hit_material.metallic > 1e-3f ||
-        first_hit_material.transmittance > 1e-3f ||
-        first_hit_material.roughness < 0.999f))
-    {
-        float roughness = clamp(
-            first_hit_material.roughness, 0.0f, 1.0f
-        );
-        material_min_alpha =
-            (1.0f - roughness) * 0.5f + roughness * 0.1f;
-    }
+    float material_min_alpha = ssc_is_mesh(encoded_hit) ?
+        ssc_material_min_alpha(first_hit_material.metallic,
+            first_hit_material.transmittance, first_hit_material.roughness) : 0.0f;
 
     vec4 previous = imageLoad(cache_radiance, coordinate);
     imageStore(
         cache_radiance,
         coordinate,
-        ssc_temporal_filter(previous, color, material_min_alpha)
+        ssc_temporal_filter(previous, color, material_min_alpha, control.max_sample_history)
     );
 }

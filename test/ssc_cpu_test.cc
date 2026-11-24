@@ -1567,8 +1567,8 @@ void test_history_and_options()
 
 void test_v1_scheduler_contract()
 {
-    // Exhaust the per-slot truth table. Visibility gates every ordinary
-    // cause, and reset_refresh is the sole cause outside frozen U=N|G|B.
+    // This truth table covers the mandatory set, including radiance resets.
+    // Optional budgeted updates are exercised in ssc_restir_refresh_gpu.
     for(uint32_t n = 0u; n < 2u; ++n)
     for(uint32_t g = 0u; g < 2u; ++g)
     for(uint32_t v = 0u; v < 2u; ++v)

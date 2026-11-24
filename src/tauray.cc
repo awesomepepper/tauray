@@ -972,6 +972,8 @@ renderer* create_renderer(context& ctx, options& opt, scene& s)
                             ssc_stage::spatial_mode::BASELINE_LATTICE_ADAPTIVE;
                         break;
                     }
+                    ssc_opt.ssc_options.shading_rate = v1.shading_rate;
+                    ssc_opt.ssc_options.material_feedback = v1.material_feedback;
                     ssc_opt.ssc_options.baseline_size =
                         uint32_t(v1.baseline_size);
                     ssc_opt.ssc_options.spatial_samples =

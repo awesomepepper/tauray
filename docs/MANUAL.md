@@ -765,17 +765,24 @@ V1 adds a persistent ReSTIR PT reservoir to every occupied SSC slot while
 retaining the slot's persistent first hit and cached radiance. Reconstruction
 continues to consume cached radiance; only slots selected for the current frame
 update their reservoir and radiance. The transient geometry-risk, newly-visible,
-and shading-update masks are rebuilt every frame. The frozen scheduler is:
+and shading-update masks are rebuilt every frame. Each slot in the following
+set receives a mandatory update.
 
 ```
-U_s = N_s OR (G(p) AND v_s)
+required_s = N_s OR (G(p) AND v_s)
           OR (B_shade(p) AND s = s_baseline)
 ```
 
 Here `N_s` marks a newly visible slot, `G(p)` marks a geometry-risk pixel,
 `v_s` is current slot visibility, and `B_shade` is the rotating square baseline
-lattice. A radiance-only reset is the sole all-visible refresh exception;
-material, texture/sampler, light, and environment changes request that reset.
+lattice. A radiance reset refreshes all visible slots after material, texture,
+sampler, light, or environment changes. Mandatory updates consume the shading
+budget first and may exceed it. Remaining budget goes to visible slots with
+shorter effective shading histories, with randomized selection at the cutoff.
+Material feedback blends successive final ReSTIR radiance estimates per slot.
+Lower roughness gives the latest estimate more weight and keeps the effective
+count smaller. The scheduler uses this count independently of reservoir confidence.
+Use a zero shading rate and disable material feedback to reproduce the original V1.
 V1 does not yet perform a true previous-geometry ReSTIR shift, so moving rigid
 geometry and deforming/skinned meshes globally invalidate the per-slot temporal
 reservoir state instead of merging across incompatible geometry states.
@@ -810,6 +817,8 @@ SSC-ReSTIR-specific options are:
 | `--ssc-restir.trace-mode=<single|multi|adaptive>` | `adaptive` | Primary visibility-validation policy inherited from SSC. |
 | `--ssc-restir.reprojection-mode=<two-pass|single-pass>` | `two-pass` | Cache reprojection policy. Single-pass remains experimental and non-deterministic. |
 | `--ssc-restir.baseline-size=<1..16>` | `3` | Side length of the rotating square baseline lattice. |
+| `--ssc-restir.shading-rate=<0..16>` | `0.70` | Target refreshed slots per pixel per frame. Zero selects mandatory slots only. |
+| `--ssc-restir.material-feedback=<on\|off>` | `on` | Filter cached radiance by material and prioritize short effective histories. With feedback off, optional slots have uniform priority. |
 | `--ssc-restir.worklist-mode=<direct|explicit>` | `explicit` | Full-domain masked dispatch or explicit compact shading work list. |
 | `--ssc-restir.spatial-mode=<restir|baseline-lattice|baseline-lattice-adaptive>` | `baseline-lattice-adaptive` | Selects original update-unaware reuse, lattice reuse, or lattice plus adaptive active-pixel reuse. |
 | `--ssc-restir.spatial-samples=<0..16>` | `4` | Total spatial donor budget, `K`. |
@@ -825,6 +834,14 @@ The shared `--restir.canonical-samples`, `--restir.max-confidence`,
 `--restir.max-search-radius` options configure V1's hybrid ReSTIR operations.
 `--restir.sample-spatial-disk` selects the same native neighbor generator used
 by Mode 1 and by Mode 3's adaptive probes.
+
+The [refresh benchmark](benchmarks/ssc-restir-refresh.csv) compares the original
+scheduler, the 0.70 budget alone, material feedback alone, and both changes.
+MAE uses linear luminance and a 256-spp reference with single-counted primary
+emission at the same camera poses. GPU times are RTX 4090 medians across three
+replays with file output and debug counters disabled. The [Bathroom 2 crop](images/ssc-restir-refresh-bathroom.png)
+shows the reference, original V1, and both changes at frame 30 with the preset's
+adaptive lattice neighbors.
 
 ### Feature buffer / AOV renderers
 
