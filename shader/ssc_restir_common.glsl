@@ -630,7 +630,6 @@ int ssc_restir_best_native_quality(
         imageLoad(ssc_cache_mask, pixel).x
     );
     int best_quality = 0;
-    float best_score = -1.0f;
     while(candidates != 0u)
     {
         uint slot = uint(findLSB(candidates));
@@ -652,40 +651,25 @@ int ssc_restir_best_native_quality(
         int quality = ssc_restir_native_surface_quality(
             cam, receiver, candidate_domain, score
         );
-        if(quality > best_quality ||
-           (quality == best_quality && score > best_score))
-        {
-            best_quality = quality;
-            best_score = score;
-        }
+        if(quality == 2)
+            return 2;
+        best_quality = max(best_quality, quality);
     }
     return best_quality;
 }
 
-// Resolves at most one slot in a selected neighbor pixel. When
-// require_updated=false this function never reads ShadingUpdateMask; Mode 1
-// uses that form while choosing a pixel, preserving native non-update-aware
-// pixel selection. The final donor resolution always uses require_updated=true.
-bool ssc_restir_best_slot(
-    ivec2 pixel,
-    camera_data cam,
-    domain receiver,
-    bool require_updated,
-    out uint best_slot,
-    out domain best_domain,
-    out float best_score
+// Updated donors are ranked in ascending slot order. Keep the winning
+// FirstHit so the shift loop can reconstruct the same surface without
+// fetching the record again.
+uint ssc_restir_best_updated_slot(
+    ivec2 pixel, camera_data cam, domain receiver, out uvec4 best_hit
 ){
-    best_slot = SSC_RESTIR_INVALID_ID;
-    best_score = -1.0f;
+    uint best_slot = SSC_RESTIR_INVALID_ID;
+    float best_score = -1.0f;
     if(!ssc_restir_in_bounds(pixel))
-        return false;
-
-    uint candidates = ssc_restir_visible_bits(
-        imageLoad(ssc_cache_mask, pixel).x
-    );
-    if(require_updated)
-        candidates &= imageLoad(ssc_shading_update_mask, pixel).x;
-
+        return best_slot;
+    uint candidates = ssc_restir_visible_bits(imageLoad(ssc_cache_mask, pixel).x)
+        & imageLoad(ssc_shading_update_mask, pixel).x;
     while(candidates != 0u)
     {
         uint slot = uint(findLSB(candidates));
@@ -710,10 +694,13 @@ bool ssc_restir_best_slot(
         {
             best_score = score;
             best_slot = slot;
-            best_domain = candidate_domain;
+            best_hit = hit;
+            // Plane quality is clamped to one; later ties keep this slot.
+            if(score == 1.0f)
+                break;
         }
     }
-    return best_slot != SSC_RESTIR_INVALID_ID;
+    return best_slot;
 }
 
 ivec2 ssc_restir_lattice_neighbor(ivec2 receiver, uint candidate_index)

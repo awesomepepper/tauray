@@ -8,14 +8,14 @@ import tempfile
 from validate_ssc import parse_stats, VALIDATION_ERROR
 
 
-def measure(executable, scene, directory, rate, feedback, worklist):
+def measure(executable, scene, directory, rate, feedback, worklist, slots=1):
     width, height = 97, 101
     command = [
         str(executable), '--preset=ssc-restir', '--devices=0', '--display=headless',
         '--replay=on', '--frames=20', '--warmup-frames=4', '--filetype=none',
         '--headless=' + str(directory / 'frame'), '--validation=on',
-        f'--width={width}', f'--height={height}', '--ssc-restir.slots=1',
-        '--ssc-restir.target-density=1', '--ssc-restir.density-tolerance=0',
+        f'--width={width}', f'--height={height}', f'--ssc-restir.slots={slots}',
+        f'--ssc-restir.target-density={slots}', '--ssc-restir.density-tolerance=0',
         '--ssc-restir.debug-stats=on', f'--ssc-restir.shading-rate={rate}',
         f'--ssc-restir.material-feedback={feedback}', f'--ssc-restir.worklist-mode={worklist}',
         str(scene),
@@ -47,3 +47,6 @@ if __name__ == '__main__':
             actual = measure(exe, scene, folder, .7, feedback, worklist)
             assert abs(actual - .7) < .025, actual
         measure(exe, scene, folder, 16, 'on', 'explicit')
+        # Exercise concurrent slot ranges and partial 16x16 tiles together.
+        updates = measure(exe, scene, folder, 16, 'on', 'explicit', slots=16)
+        assert updates > 1, updates

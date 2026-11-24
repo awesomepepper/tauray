@@ -153,15 +153,17 @@ uint importance_bin(float importance)
 }
 #endif
 
-void main()
-{
-    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
-    if(any(greaterThanEqual(pixel, ivec2(control.display_size))))
-        return;
+#if defined(SSC_RESTIR_V1) && defined(SSC_COMPACT_SHADE_WORKLIST)
+#define SSC_TILE_WORKLIST
+shared uint slot_counts[16];
+shared uint tile_base;
+#endif
 
+uint select_refresh_slots(ivec2 pixel)
+{
+    uint selected = 0u;
     uint mask_value = imageLoad(cache_mask, pixel).x;
     uint visible = visible_bits(mask_value);
-    uint selected = 0u;
 
 #ifdef SSC_RESTIR_V1
     selected = ssc_required_refresh(pixel, visible);
@@ -251,24 +253,76 @@ void main()
     imageStore(output_mask, pixel, uvec4(selected, 0u, 0u, 0u));
     SSC_STATS_ADD(shade_selected, uint(bitCount(selected)));
 
+    return selected;
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    bool in_bounds = all(lessThan(pixel, ivec2(control.display_size)));
+#ifdef SSC_TILE_WORKLIST
+    if(gl_LocalInvocationIndex < control.slots)
+        slot_counts[gl_LocalInvocationIndex] = 0u;
+    barrier();
+    // Out-of-bounds lanes in partial tiles still participate in the barriers.
+    uint selected = 0u;
+    if(in_bounds)
+        selected = select_refresh_slots(pixel);
+#else
+    if(!in_bounds)
+        return;
+    uint selected = select_refresh_slots(pixel);
+#endif
+
 #ifdef SSC_COMPACT_SHADE_WORKLIST
+#ifdef SSC_TILE_WORKLIST
+    // Reserve a contiguous run per screen tile so work items visit nearby
+    // pixels in the same slot layer of the cache and reservoir atlas.
+    uint bits = selected;
+    while(bits != 0u)
+    {
+        uint slot = uint(findLSB(bits));
+        bits &= bits - 1u;
+        atomicAdd(slot_counts[slot], 1u);
+    }
+    barrier();
+    if(gl_LocalInvocationIndex == 0u)
+    {
+        uint count = 0u;
+        for(uint slot = 0u; slot < control.slots; ++slot)
+        {
+            uint size = slot_counts[slot];
+            slot_counts[slot] = count;
+            count += size;
+        }
+        tile_base = atomicAdd(shade_worklist_state.count, count);
+    }
+    barrier();
+    if(selected == 0u)
+        return;
+#else
     uint write_index = atomicAdd(
         shade_worklist_state.count, bitCount(selected)
     );
+#endif
     uint capacity = uint(shade_worklist.entries.length());
     uint pixel_index =
         uint(pixel.y) * control.display_size.x + uint(pixel.x);
-    for(uint slot = 0u; slot < control.slots; ++slot)
+    while(selected != 0u)
     {
-        uint bit = 1u << slot;
-        if((selected & bit) == 0u)
-            continue;
+        uint slot = uint(findLSB(selected));
+        selected &= selected - 1u;
+#ifdef SSC_TILE_WORKLIST
+        uint write_index = tile_base + atomicAdd(slot_counts[slot], 1u);
+#endif
         if(write_index < capacity)
             shade_worklist.entries[write_index] =
                 pixel_index * control.slots + slot;
         else
             atomicOr(shade_worklist_state.overflow, 1u);
+#ifndef SSC_TILE_WORKLIST
         ++write_index;
+#endif
     }
 #endif
 }

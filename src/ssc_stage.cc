@@ -542,6 +542,13 @@ ssc_stage::ssc_stage(
     shade_timer(dev, "ssc shading"),
     resolve_timer(dev, "ssc resolve")
 {
+    if(opt.restir_v1)
+    {
+        schedule_timer = timer(dev, "ssc refresh scheduling");
+        phase_a_timer = timer(dev, "ssc restir phase A");
+        spatial_timer = timer(dev, "ssc restir spatial");
+    }
+
     if(!this->output_target ||
        !this->gbuffer_output.diffuse ||
        !this->gbuffer_output.reflection ||
@@ -2687,6 +2694,8 @@ void ssc_stage::update(uint32_t frame_index)
     primary_timer.end(cmd, dev->id, frame_index);
 
     shade_timer.begin(cmd, dev->id, frame_index);
+    if(opt.restir_v1)
+        schedule_timer.begin(cmd, dev->id, frame_index);
     if(!opt.restir_v1 && opt.shading == shade_mode::ADAPTIVE)
     {
         const uint32_t current_range_index = sample_index & 1u;
@@ -2809,6 +2818,8 @@ void ssc_stage::update(uint32_t frame_index)
     }
     if(opt.restir_v1)
     {
+        schedule_timer.end(cmd, dev->id, frame_index);
+        phase_a_timer.begin(cmd, dev->id, frame_index);
         // Reprojection has finished consuming the previous parity. Reuse its
         // reservoir/radiance payload as Phase-A scratch to avoid allocating a
         // third per-slot reservoir set.
@@ -2830,7 +2841,10 @@ void ssc_stage::update(uint32_t frame_index)
             vk::AccessFlagBits::eShaderRead |
                 vk::AccessFlagBits::eShaderWrite
         );
+        phase_a_timer.end(cmd, dev->id, frame_index);
+        spatial_timer.begin(cmd, dev->id, frame_index);
         record_restir_spatial(cmd);
+        spatial_timer.end(cmd, dev->id, frame_index);
         barrier_cache(
             cmd, destination,
             vk::AccessFlagBits::eShaderWrite,

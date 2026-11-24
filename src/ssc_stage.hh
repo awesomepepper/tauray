@@ -321,6 +321,9 @@ private:
     timer reproject_timer;
     timer primary_timer;
     timer shade_timer;
+    timer schedule_timer;
+    timer phase_a_timer;
+    timer spatial_timer;
     timer resolve_timer;
 };
 
