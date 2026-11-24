@@ -1594,9 +1594,7 @@ void ssc_stage::update(uint32_t frame_index)
         target.transition_layout(
             cmd,
             vk::ImageLayout::eUndefined,
-            vk::ImageLayout::eGeneral,
-            true,
-            true
+            vk::ImageLayout::eGeneral
         );
     });
 
@@ -1681,9 +1679,9 @@ void ssc_stage::update(uint32_t frame_index)
         valid_history_frame + 1u == frame_counter;
 
     cache_textures& destination = cache[1u - cache_parity];
-    clear_uint_texture(
-        cmd, *destination.mask, {0u, 0u, 0u, 0u}
-    );
+    // Hard resets have already cleared both cache masks.
+    if(!pending_hard_reset)
+        clear_uint_texture(cmd, *destination.mask, {0u, 0u, 0u, 0u});
     clear_uint_texture(
         cmd, *reprojection_owner, {0u, 0u, 0u, 0u}
     );
@@ -1827,12 +1825,12 @@ void ssc_stage::update(uint32_t frame_index)
         barrier(
             cmd, current_min,
             vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eShaderWrite
+            vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eShaderWrite
         );
         barrier(
             cmd, current_max,
             vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eShaderWrite
+            vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eShaderWrite
         );
         barrier(
             cmd, previous_min,
@@ -2248,12 +2246,8 @@ void ssc_stereo_stage::update(uint32_t frame_index)
     vk::CommandBuffer cmd = begin_graphics(true);
     stage_timer.begin(cmd, dev->id, frame_index);
     const uint64_t frame_counter = dev->ctx->get_frame_counter();
-    output[0].transition_layout_temporary(
-        cmd, vk::ImageLayout::eGeneral, true, true
-    );
-    output[1].transition_layout_temporary(
-        cmd, vk::ImageLayout::eGeneral, true, true
-    );
+    output[0].transition_layout_temporary(cmd, vk::ImageLayout::eGeneral);
+    output[1].transition_layout_temporary(cmd, vk::ImageLayout::eGeneral);
 
     // Fusion consumes the c_s-weighted resolve products. Native cache records
     // are read only by the optional integrity hash below.
