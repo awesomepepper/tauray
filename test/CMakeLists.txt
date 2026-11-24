@@ -93,6 +93,9 @@ if(TAURAY_ENABLE_GPU_TESTS)
     endfunction()
 
     ssc_gpu_test(validate_ssc_default)
+    set_tests_properties(validate_ssc_default PROPERTIES
+        ENVIRONMENT "VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT"
+    )
     ssc_gpu_test(validate_ssc_slots_1
         "--extra-arg=--ssc.slots=1"
         "--extra-arg=--ssc.target-density=1"
