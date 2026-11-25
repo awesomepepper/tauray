@@ -364,14 +364,11 @@ bool ssc_restir_mesh_topology_valid(uvec4 hit)
     return index_count >= 3u && hit.y <= (index_count - 3u) / 3u;
 }
 
-// Reconstruct a ReSTIR domain from a stable SSC mesh sample. The same FirstHit
-// can be evaluated from the current or previous camera for slot-local temporal
-// reuse. Animated geometry history remains subject to SSC's own invalidation.
-bool ssc_restir_read_domain(
+// World position is independent of the view used to orient the surface normals.
+bool ssc_restir_hit_position(
     camera_data cam,
-    ivec2 pixel,
     uvec4 hit,
-    out domain d
+    out vec3 position
 ){
     if(!ssc_restir_mesh_topology_valid(hit))
         return false;
@@ -379,14 +376,23 @@ bool ssc_restir_read_domain(
     vec3 origin = cam.origin.xyz;
     vec2 barycentrics = ssc_restir_barycentrics(hit);
     float ignored_pdf = 0.0f;
-    vertex_data preliminary = get_interpolated_vertex(
+    position = get_interpolated_vertex(
         vec3(0.0f, 0.0f, 1.0f), barycentrics,
         int(hit.x), int(hit.y)
 #ifdef NEE_SAMPLE_EMISSIVE_TRIANGLES
         , origin, ignored_pdf
 #endif
-    );
-    vec3 to_surface = preliminary.pos - origin;
+    ).pos;
+    return true;
+}
+
+bool ssc_restir_domain_at(
+    camera_data cam, ivec2 pixel, uvec4 hit, vec3 position, out domain d
+)
+{
+    vec3 origin = cam.origin.xyz;
+    vec2 barycentrics = ssc_restir_barycentrics(hit);
+    vec3 to_surface = position - origin;
     float distance_to_surface = length(to_surface);
     if(!ssc_restir_finite(distance_to_surface) ||
        distance_to_surface <= pc.config.min_ray_dist)
@@ -394,7 +400,7 @@ bool ssc_restir_read_domain(
     vec3 view = to_surface / distance_to_surface;
 
     ivec2 cone_pixel = pixel;
-    vec3 projection = get_camera_projection(cam, preliminary.pos);
+    vec3 projection = get_camera_projection(cam, position);
     if(ssc_restir_finite(projection) && projection.z > 0.0f &&
        all(greaterThanEqual(projection.xy, vec2(0.0f))) &&
        all(lessThan(projection.xy, vec2(1.0f))))
@@ -449,6 +455,14 @@ bool ssc_restir_read_domain(
     return ssc_restir_finite(d.pos) &&
         ssc_restir_finite(d.flat_normal) &&
         ssc_restir_finite(d.view);
+}
+
+bool ssc_restir_read_domain(camera_data cam, ivec2 pixel, uvec4 hit, out domain d)
+{
+    vec3 position;
+    if(!ssc_restir_hit_position(cam, hit, position))
+        return false;
+    return ssc_restir_domain_at(cam, pixel, hit, position, d);
 }
 
 vec3 ssc_restir_terminal_radiance(uvec4 hit, camera_data cam)
@@ -703,6 +717,9 @@ uint ssc_restir_best_updated_slot(
         return best_slot;
     // Both mandatory and optional updates are selected from the visible mask.
     uint candidates = imageLoad(ssc_shading_update_mask, pixel).x;
+#ifdef SSC_COMPUTE_SPATIAL
+    float inv_max_plane_dist = 1.0f / get_frustum_size(cam, receiver.pos);
+#endif
     while(candidates != 0u)
     {
         uint slot = uint(findLSB(candidates));
@@ -715,14 +732,24 @@ uint ssc_restir_best_updated_slot(
             ivec3(pixel, int(slot))
         );
         domain candidate_domain;
-        if(!ssc_restir_read_domain(
-            cam, pixel, hit, candidate_domain
-        ))
+#ifdef SSC_COMPUTE_SPATIAL
+        vec3 position;
+        if(!ssc_restir_hit_position(cam, hit, position))
+            continue;
+        // The material test can reject a slot, but cannot raise its plane score.
+        float plane_quality = disocclusion_detect(
+            receiver.flat_normal, receiver.pos, position, inv_max_plane_dist
+        );
+        if(plane_quality < SSC_RESTIR_PLANE_QUALITY_THRESHOLD || plane_quality <= best_score)
             continue;
 
-        float score = ssc_restir_surface_compatibility(
-            cam, receiver, candidate_domain
-        );
+        if(!ssc_restir_domain_at(cam, pixel, hit, position, candidate_domain))
+            continue;
+#else
+        if(!ssc_restir_read_domain(cam, pixel, hit, candidate_domain))
+            continue;
+#endif
+        float score = ssc_restir_surface_compatibility(cam, receiver, candidate_domain);
         if(score > best_score)
         {
             best_score = score;

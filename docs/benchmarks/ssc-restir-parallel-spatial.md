@@ -42,3 +42,20 @@ The following runs compare against `ef61ef0` on the same RTX 4090. Both builds u
 Two Kitchen pilot runs also tested caching the position and reconnection class for donor selection in Phase A. Using these records to reject incompatible candidates cost 4.18–4.24 ms in Spatial. Ranking candidates from the cache with full reconstruction for ambiguous choices cost 4.88–4.89 ms. The corresponding compact layout with the existing scoring loop took 4.06–4.11 ms. The production path retains the existing scoring and slot order.
 
 A separate three-run interleaved Kitchen comparison measured 4.034 ms for compact V1 and 2.973 ms for native ReSTIR PT's trace and gather combined. A diagnostic build mirrored final reservoirs to their fixed addresses and compared all four fields on subsequent reprojection. Single-pass and two-pass runs with default and reduced strip capacities checked 2,686,872 dense reads and 6,176,166 donor worklist lookups with zero mismatches.
+
+## Early plane rejection in donor selection
+
+The candidate-parallel path computes the hit position before reconstructing the material. A plane score below the compatibility threshold or no higher than the best accepted slot cannot win. Surviving candidates use the existing full compatibility test. The serial path retains full surface evaluation before ranking.
+
+Comparison against `a3af8c7` on the RTX 4090 uses the replay and quality settings above. Each timing run started below 5% total GPU utilization, with encoder and per-process utilization logged. The table includes all final interleaved runs, including repeats for scenes with timing outliers.
+
+| Scene | Runs per build | Spatial before / after (ms) | GPU frame before / after (ms) | Mean sRGB PSNR before / after (dB) |
+|---|---:|---:|---:|---:|
+| Kitchen | 5 | 4.030 / 3.708 | 9.971 / 9.580 | 20.512 / 20.507 |
+| Modern Hall | 5 | 4.566 / 3.919 | 10.687 / 10.044 | 22.446 / 22.450 |
+| Bathroom 2 | 3 | 3.246 / 2.709 | 9.086 / 8.630 | 23.050 / 23.034 |
+| Cornell Box | 7 | 1.829 / 1.651 | 7.066 / 6.901 | 32.315 / 32.316 |
+
+At production resolution the instrumented Kitchen replay visited 48.55 million candidate slots and entered full domain reconstruction 20.82 million times. The verifier compared the selected slot and encoded FirstHit against the original loop in the same invocation. All four production-resolution parallel replays matched. A separate pilot reusing the winning slot's reservoir address measured 4.07–4.23 ms by itself; combining it with plane rejection gave 3.67–3.74 ms, overlapping the 3.69–3.72 ms range for plane rejection alone.
+
+Five interleaved Kitchen runs gave 3.698 ms for V1 and 3.120 ms for native trace plus gather. In the direct 16-candidate diagnostic, applying the early comparison changed 75 of about 8.37 million selections. Keeping the serial path on the original selection order restored agreement on a repeat with 8,369,056 comparisons.
