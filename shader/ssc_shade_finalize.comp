@@ -21,7 +21,9 @@ layout(binding = 1, set = 0, scalar) buffer shade_worklist_state_buffer
     uint command_width;
     uint command_height;
     uint command_depth;
-    uint padding[3];
+    uint groups_x;
+    uint groups_y;
+    uint groups_z;
 } shade_worklist_state;
 
 layout(local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
@@ -41,4 +43,12 @@ void main()
     shade_worklist_state.command_width = dispatch_count;
     shade_worklist_state.command_height = 1u;
     shade_worklist_state.command_depth = 1u;
+#ifdef SSC_PARALLEL_SPATIAL
+    // Eight receivers per workgroup. Tile across two dimensions for large images.
+    const uint receivers_per_group = 32u / uint(SSC_SPATIAL_SAMPLES);
+    uint groups = dispatch_count / receivers_per_group + uint(dispatch_count % receivers_per_group != 0u);
+    shade_worklist_state.groups_x = min(groups, 32768u);
+    shade_worklist_state.groups_y = max(1u, (groups + 32767u) / 32768u);
+    shade_worklist_state.groups_z = 1u;
+#endif
 }

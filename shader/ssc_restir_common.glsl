@@ -130,9 +130,13 @@ layout(binding = 23, set = 0, rgba32f) uniform image2DArray
 #undef PATH_SPACE_REGULARIZATION
 #define PATH_SPACE_REGULARIZATION pc.regularization_gamma
 #endif
+#ifndef SSC_COMPUTE_SPATIAL
 #define gl_GlobalInvocationID gl_LaunchIDEXT
+#endif
 #include "restir_core.glsl"
+#ifndef SSC_COMPUTE_SPATIAL
 #undef gl_GlobalInvocationID
+#endif
 
 const uint SSC_RESTIR_SPATIAL_RESTIR = 0u;
 const uint SSC_RESTIR_SPATIAL_BASELINE_LATTICE = 1u;
@@ -263,10 +267,10 @@ ivec2 ssc_restir_reservoir_coord(ivec2 pixel, uint slot)
     return pixel + ivec2(tile * pc.config.display_size);
 }
 
-bool ssc_restir_get_work_item(out ivec2 pixel, out uint slot)
+bool ssc_restir_get_work_item(uvec3 launch_id, out ivec2 pixel, out uint slot)
 {
 #ifdef SSC_RESTIR_EXPLICIT_WORKLIST
-    uint item = gl_LaunchIDEXT.x;
+    uint item = launch_id.x;
     if(item >= uint(ssc_restir_worklist.entries.length()) ||
        pc.config.display_size.x == 0u || pc.slots == 0u)
         return false;
@@ -282,8 +286,8 @@ bool ssc_restir_get_work_item(out ivec2 pixel, out uint slot)
         pixel_index / pc.config.display_size.x
     );
 #else
-    pixel = ivec2(gl_LaunchIDEXT.xy);
-    slot = gl_LaunchIDEXT.z;
+    pixel = ivec2(launch_id.xy);
+    slot = launch_id.z;
     if(!ssc_restir_in_bounds(pixel) || slot >= pc.slots)
         return false;
 #endif
@@ -658,11 +662,10 @@ int ssc_restir_best_native_quality(
     return best_quality;
 }
 
-// Updated donors are ranked in ascending slot order. Keep the winning
-// FirstHit so the shift loop can reconstruct the same surface without
-// fetching the record again.
+// Ascending slot order breaks ties. A parallel candidate shifts in the winning
+// domain immediately. The serial loop retains just its FirstHit until the shift.
 uint ssc_restir_best_updated_slot(
-    ivec2 pixel, camera_data cam, domain receiver, out uvec4 best_hit
+    ivec2 pixel, camera_data cam, domain receiver, out uvec4 best_hit, out domain best_domain
 ){
     uint best_slot = SSC_RESTIR_INVALID_ID;
     float best_score = -1.0f;
@@ -695,6 +698,7 @@ uint ssc_restir_best_updated_slot(
             best_score = score;
             best_slot = slot;
             best_hit = hit;
+            best_domain = candidate_domain;
             // Plane quality is clamped to one; later ties keep this slot.
             if(score == 1.0f)
                 break;

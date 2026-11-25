@@ -199,7 +199,7 @@ struct ssc_shade_worklist_state
     uint32_t count;
     uint32_t overflow;
     vk::TraceRaysIndirectCommandKHR command;
-    uint32_t padding[3];
+    vk::DispatchIndirectCommand spatial_dispatch;
 };
 
 struct alignas(16) ssc_gpu_stats
@@ -248,6 +248,7 @@ static_assert(
 static_assert(
     offsetof(ssc_shade_worklist_state, command) == 8u
 );
+static_assert(offsetof(ssc_shade_worklist_state, spatial_dispatch) == 20u);
 static_assert(sizeof(ssc_shade_worklist_state) == 32u);
 static_assert(sizeof(ssc_gpu_stats) == 24u * sizeof(uint32_t));
 
@@ -530,6 +531,7 @@ ssc_stage::ssc_stage(
     shade_set(dev),
     restir_phase_a(dev),
     restir_phase_a_set(dev),
+    spatial_compute(dev),
     restir_spatial(dev),
     restir_spatial_set(dev),
     fallback(dev),
@@ -735,6 +737,7 @@ ssc_stage::ssc_stage(
             "direct mode for this device/resolution."
         );
     }
+    parallel_spatial = opt.restir_v1 && compact_shading && opt.spatial_samples == 4u;
     if(this->compact_shading)
     {
         this->shade_worklist_capacity =
@@ -1107,6 +1110,8 @@ void ssc_stage::init_pipelines()
         if(opt.restir_v1)
             defines["SSC_RESTIR_EXPLICIT_WORKLIST"];
     }
+    if(parallel_spatial)
+        defines["SSC_PARALLEL_SPATIAL"];
     if(opt.restir_v1 && opt.reservoir_age_telemetry)
         defines["SSC_RESTIR_AGE_TELEMETRY"];
 
@@ -1253,22 +1258,23 @@ void ssc_stage::init_pipelines()
     }
     if(opt.restir_v1)
     {
-        rt_shader_sources sources = make_rt_sources(
-            "shader/ssc_restir_spatial.rgen", defines
-        );
-        restir_spatial_set.add(sources);
-        for(const char* name: {
-            "depth_or_position_tex", "normal_tex", "flat_normal_tex",
-            "albedo_tex", "curvature_tex", "material_tex"
-        }){
-            restir_spatial_set.set_binding_params(
-                name, 1u, vk::DescriptorBindingFlagBits::ePartiallyBound
-            );
-        }
-        restir_spatial.init(
-            sources,
-            {&restir_spatial_set, &scene_data->get_descriptors()}
-        );
+        auto init_spatial = [&](auto& pipeline, const auto& source)
+        {
+            restir_spatial_set.add(source);
+            for(const char* name: {
+                "depth_or_position_tex", "normal_tex", "flat_normal_tex",
+                "albedo_tex", "curvature_tex", "material_tex"
+            }){
+                restir_spatial_set.set_binding_params(
+                    name, 1u, vk::DescriptorBindingFlagBits::ePartiallyBound
+                );
+            }
+            pipeline.init(source, {&restir_spatial_set, &scene_data->get_descriptors()});
+        };
+        if(parallel_spatial)
+            init_spatial(spatial_compute, shader_source("shader/ssc_restir_spatial.comp", defines));
+        else
+            init_spatial(restir_spatial, make_rt_sources("shader/ssc_restir_spatial.rgen", defines));
     }
     if(!opt.restir_v1)
     {
@@ -2269,14 +2275,20 @@ void ssc_stage::record_restir_spatial(vk::CommandBuffer cmd)
             *persistent.last_reservoir_update_frame
         );
     }
+    if(parallel_spatial)
+        restir_spatial_set.set_buffer(
+            dev->id, "dispatch_state", {{*shade_worklist_state, 0u, VK_WHOLE_SIZE}}
+        );
+    basic_pipeline& spatial = parallel_spatial ?
+        static_cast<basic_pipeline&>(spatial_compute) : static_cast<basic_pipeline&>(restir_spatial);
     bind_debug_stats(restir_spatial_set);
 
-    restir_spatial.bind(cmd);
-    restir_spatial.push_descriptors(cmd, restir_spatial_set, 0);
-    restir_spatial.set_descriptors(
+    spatial.bind(cmd);
+    spatial.push_descriptors(cmd, restir_spatial_set, 0);
+    spatial.set_descriptors(
         cmd, scene_data->get_descriptors(), 0, 1
     );
-    restir_spatial.push_constants(
+    spatial.push_constants(
         cmd,
         make_restir_control(
             opt, output_target.size, sample_index,
@@ -2284,7 +2296,9 @@ void ssc_stage::record_restir_spatial(vk::CommandBuffer cmd)
             reservoir_atlas_columns
         )
     );
-    if(compact_shading)
+    if(parallel_spatial)
+        cmd.dispatchIndirect(*shade_worklist_state, offsetof(ssc_shade_worklist_state, spatial_dispatch));
+    else if(compact_shading)
     {
         restir_spatial.trace_rays_indirect(
             cmd,
@@ -2813,7 +2827,7 @@ void ssc_stage::update(uint32_t frame_index)
             cmd,
             *shade_worklist_state,
             vk::AccessFlagBits::eShaderWrite,
-            vk::AccessFlagBits::eIndirectCommandRead
+            vk::AccessFlagBits::eIndirectCommandRead | vk::AccessFlagBits::eShaderRead
         );
     }
     if(opt.restir_v1)

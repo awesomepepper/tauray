@@ -1,0 +1,90 @@
+#version 460
+#extension GL_EXT_ray_tracing : require
+#extension GL_EXT_scalar_block_layout : enable
+#extension GL_EXT_nonuniform_qualifier : enable
+#extension GL_GOOGLE_include_directive : enable
+#extension GL_EXT_control_flow_attributes : enable
+
+#define SSC_COMPUTE_SPATIAL
+#include "ssc_restir_spatial.glsl"
+
+// Four adjacent lanes handle the four proposals for one compact work item.
+layout(local_size_x = 32) in;
+const uint candidate_count = uint(SSC_SPATIAL_SAMPLES);
+const uint receivers_per_group = gl_WorkGroupSize.x / candidate_count;
+layout(binding = 26, set = 0, scalar) readonly buffer spatial_dispatch_state
+{
+    uint count;
+} dispatch_state;
+
+shared float confidences[gl_WorkGroupSize.x];
+shared spatial_contribution contributions[gl_WorkGroupSize.x];
+
+void main()
+{
+    uint lane = gl_LocalInvocationIndex;
+    uint candidate_index = lane % candidate_count;
+    uint first_lane = lane - candidate_index;
+    uint group = gl_WorkGroupID.x + gl_WorkGroupID.y * gl_NumWorkGroups.x;
+    uint item = group * receivers_per_group + lane / candidate_count;
+    ivec2 pixel = ivec2(0);
+    uint slot = 0u;
+    domain receiver;
+    reservoir input_sample;
+    bool mesh = item < dispatch_state.count &&
+        ssc_restir_get_work_item(uvec3(item, 0u, 0u), pixel, slot) &&
+        prepare_receiver(pixel, slot, candidate_index == 0u, receiver, input_sample);
+
+    domain donor;
+    reservoir candidate;
+    float confidence = 0.0f;
+    if(mesh)
+    {
+        ivec2 donor_pixel;
+        uvec4 hit;
+        uint donor_slot = select_spatial_donor(
+            pixel, camera.pairs[pc.camera_index].current, receiver, candidate_index,
+            donor_pixel, hit, donor
+        );
+        if(donor_slot != SSC_RESTIR_INVALID_ID)
+        {
+            candidate = ssc_restir_read_input_reservoir(donor_pixel, donor_slot);
+            confidence = candidate.confidence;
+        }
+    }
+    confidences[lane] = confidence;
+    barrier();
+
+    uint seed = mesh ? spatial_seed(pixel, slot) : 0u;
+    float total = mesh ? input_sample.confidence : 0.0f;
+    if(confidence > 0.0f || (mesh && candidate_index == 0u))
+    {
+        // The serial merge draws once for each accepted predecessor. Hybrid
+        // shifts read that seed for visibility and replay from the path's own seeds.
+        uint shift_seed = seed;
+        for(uint i = 0u; i < candidate_count; ++i)
+        {
+            float c = confidences[first_lane + i];
+            total += c;
+            if(i < candidate_index && c > 0.0f)
+                generate_single_uniform_random(shift_seed);
+        }
+        if(confidence > 0.0f)
+            contributions[lane] = evaluate_donor(shift_seed, receiver, input_sample, donor, candidate, total);
+    }
+    barrier();
+
+    if(!mesh || candidate_index != 0u)
+        return;
+    reservoir output_sample;
+    init_reservoir(output_sample);
+    vec3 estimate = ssc_restir_finite_or_zero(receiver.mat.emission);
+    float canonical_mis = total > 0.0f ? input_sample.confidence / total : 0.0f;
+    for(uint i = 0u; i < candidate_count; ++i)
+    {
+        uint j = first_lane + i;
+        if(confidences[j] > 0.0f)
+            merge_donor(seed, contributions[j], confidences[j], canonical_mis, estimate, output_sample);
+    }
+    finish_spatial(pixel, slot, receiver, input_sample, seed, total, canonical_mis, estimate, output_sample);
+}

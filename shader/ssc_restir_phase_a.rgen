@@ -147,7 +147,7 @@ void main()
 {
     ivec2 pixel;
     uint slot;
-    if(!ssc_restir_get_work_item(pixel, slot))
+    if(!ssc_restir_get_work_item(gl_LaunchIDEXT, pixel, slot))
         return;
     SSC_STATS_INC(shade_evaluated);
     // Telemetry is deliberately write-only metadata: it never influences

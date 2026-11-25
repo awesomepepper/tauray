@@ -310,6 +310,8 @@ private:
     push_descriptor_set shade_set;
     rt_pipeline restir_phase_a;
     push_descriptor_set restir_phase_a_set;
+    bool parallel_spatial = false;
+    compute_pipeline spatial_compute;
     rt_pipeline restir_spatial;
     push_descriptor_set restir_spatial_set;
     rt_pipeline fallback;
