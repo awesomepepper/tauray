@@ -783,19 +783,19 @@ ssc_stage::ssc_stage(
         uint32_t(lattice_tables.ranges.size());
     const uint64_t logical_lattice_offset_count =
         uint64_t(lattice_tables.offsets.size());
-    const uint32_t max_lut_dimension =
+    const uint32_t max_image_dimension =
         dev.props.limits.maxImageDimension2D;
     const uint32_t lattice_offset_width = uint32_t(std::max<uint64_t>(
         1u,
         std::min<uint64_t>(
             logical_lattice_offset_count,
-            max_lut_dimension
+            max_image_dimension
         )
     ));
     const uint64_t lattice_offset_height_64 =
         (std::max<uint64_t>(logical_lattice_offset_count, 1u) +
          lattice_offset_width - 1u) / lattice_offset_width;
-    if(lattice_offset_height_64 > max_lut_dimension)
+    if(lattice_offset_height_64 > max_image_dimension)
     {
         throw std::runtime_error(
             "SSC-ReSTIR lattice offset LUT exceeds the device's 2D image "
@@ -821,7 +821,7 @@ ssc_stage::ssc_stage(
     const uint32_t lattice_offset_count =
         uint32_t(padded_lattice_offset_count);
 
-    const uint64_t required_bytes =
+    uint64_t required_bytes =
         estimate_ssc_bytes(
             size, this->opt.slots,
             this->shade_worklist_capacity,
@@ -831,8 +831,28 @@ ssc_stage::ssc_stage(
             lattice_range_count,
             lattice_offset_count
         ) + (this->opt.debug_stats ? sizeof(ssc_gpu_stats) : 0u);
-    const uint64_t available_bytes =
-        available_device_local_bytes(dev);
+    const uint64_t available_bytes = available_device_local_bytes(dev);
+    // The extra mask channel indexes contiguous scratch records. The optional
+    // strip holds persistent results; overflow keeps its regular slot address.
+    uint32_t dense_rows = 0;
+    if(parallel_spatial)
+    {
+        const uint64_t index_bytes = pixel_count * sizeof(uint32_t);
+        if(required_bytes + index_bytes <= available_bytes)
+        {
+            required_bytes += index_bytes;
+            const uint32_t columns = reservoir_atlas_columns;
+            const uint32_t height = size.y * ((opt.slots + columns - 1u) / columns);
+            const uint64_t row_bytes = uint64_t(size.x) * columns * 2u * 4u * 16u;
+            dense_rows = uint32_t(std::min<uint64_t>(
+                std::min((size.y + columns - 1u) / columns, max_image_dimension - height),
+                (available_bytes - required_bytes) / row_bytes
+            ));
+            required_bytes += row_bytes * dense_rows;
+        }
+        else
+            parallel_spatial = false;
+    }
     TR_LOG(
         "SSC memory estimate: view=", this->opt.camera_index,
         "/", this->opt.view_count,
@@ -897,7 +917,7 @@ ssc_stage::ssc_stage(
                 this->reservoir_atlas_columns;
             const uvec2 atlas_size(
                 size.x * this->reservoir_atlas_columns,
-                size.y * atlas_rows
+                size.y * atlas_rows + dense_rows
             );
             auto allocate_atlas = [&] (
                 std::optional<texture>& target,
@@ -998,7 +1018,10 @@ ssc_stage::ssc_stage(
               vk::SampleCountFlagBits::e1
           );
       }
-      allocate(shade_mask, 1u, vk::Format::eR32Uint);
+      allocate(
+          shade_mask, 1u,
+          parallel_spatial ? vk::Format::eR32G32Uint : vk::Format::eR32Uint
+      );
       if(this->opt.restir_v1)
       {
           // Initial-data textures are uploaded synchronously without mipmaps.
@@ -1098,10 +1121,10 @@ ssc_stage::ssc_stage(
         );
     }
 
-    init_pipelines();
+    init_pipelines(dense_rows);
 }
 
-void ssc_stage::init_pipelines()
+void ssc_stage::init_pipelines(uint32_t dense_rows)
 {
     auto defines = make_shader_defines(*scene_data, opt);
     if(compact_shading)
@@ -1111,7 +1134,14 @@ void ssc_stage::init_pipelines()
             defines["SSC_RESTIR_EXPLICIT_WORKLIST"];
     }
     if(parallel_spatial)
+    {
         defines["SSC_PARALLEL_SPATIAL"];
+        const uvec2 extent = cache[0].reservoir_ris->get_size();
+        defines["SSC_RESERVOIR_WIDTH"] = std::to_string(extent.x) + "u";
+        defines["SSC_RESERVOIR_SLOT_HEIGHT"] = std::to_string(extent.y - dense_rows) + "u";
+        defines["SSC_DENSE_RESERVOIR_CAPACITY"] =
+            std::to_string(uint64_t(extent.x) * dense_rows) + "u";
+    }
     if(opt.restir_v1 && opt.reservoir_age_telemetry)
         defines["SSC_RESTIR_AGE_TELEMETRY"];
 
@@ -1622,6 +1652,8 @@ void ssc_stage::record_reproject(vk::CommandBuffer cmd)
     reproject_set.set_image_array(
         "owner_map", *reprojection_owner
     );
+    if(parallel_spatial)
+        reproject_set.set_image("previous_refresh", *shade_mask);
     if(opt.restir_v1)
     {
         reproject_set.set_image(
@@ -1706,6 +1738,8 @@ void ssc_stage::record_reproject_copy(vk::CommandBuffer cmd)
     reproject_copy_set.set_image_array(
         "owner_map", *reprojection_owner
     );
+    if(parallel_spatial)
+        reproject_copy_set.set_image("previous_refresh", *shade_mask);
     if(opt.restir_v1)
     {
         reproject_copy_set.set_image(
@@ -2799,6 +2833,14 @@ void ssc_stage::update(uint32_t frame_index)
             vk::AccessFlagBits::eTransferWrite,
             vk::AccessFlagBits::eShaderRead |
                 vk::AccessFlagBits::eShaderWrite
+        );
+    }
+    // Reprojection reads last frame's range before the scheduler replaces it.
+    if(parallel_spatial)
+    {
+        barrier(
+            cmd, *shade_mask, vk::AccessFlagBits::eShaderRead,
+            vk::AccessFlagBits::eShaderWrite
         );
     }
     record_shade_mask(cmd);

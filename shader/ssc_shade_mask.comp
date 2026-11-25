@@ -13,7 +13,12 @@
 
 layout(binding = 0, set = 0, r32ui) uniform readonly uimage2D cache_mask;
 layout(binding = 1, set = 0, rgba32f) uniform readonly image2DArray cache_radiance;
-layout(binding = 2, set = 0, r32ui) uniform writeonly uimage2D output_mask;
+#ifdef SSC_PARALLEL_SPATIAL
+layout(binding = 2, set = 0, rg32ui)
+#else
+layout(binding = 2, set = 0, r32ui)
+#endif
+uniform writeonly uimage2D output_mask;
 #if !defined(SSC_RESTIR_V1) || defined(SSC_RESTIR_REFRESH_BUDGET)
 layout(binding = 3, set = 0, rgba32ui) uniform readonly uimage2D threshold;
 #endif
@@ -154,9 +159,14 @@ uint importance_bin(float importance)
 #endif
 
 #if defined(SSC_RESTIR_V1) && defined(SSC_COMPACT_SHADE_WORKLIST)
+#ifdef SSC_PARALLEL_SPATIAL
+shared uint tile_count;
+shared uint tile_start;
+#else
 #define SSC_TILE_WORKLIST
 shared uint slot_counts[16];
 shared uint tile_base;
+#endif
 #endif
 
 uint select_refresh_slots(ivec2 pixel)
@@ -250,7 +260,9 @@ uint select_refresh_slots(ivec2 pixel)
     }
 #endif
 
+#ifndef SSC_PARALLEL_SPATIAL
     imageStore(output_mask, pixel, uvec4(selected, 0u, 0u, 0u));
+#endif
     SSC_STATS_ADD(shade_selected, uint(bitCount(selected)));
 
     return selected;
@@ -260,7 +272,24 @@ void main()
 {
     ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
     bool in_bounds = all(lessThan(pixel, ivec2(control.display_size)));
-#ifdef SSC_TILE_WORKLIST
+#ifdef SSC_PARALLEL_SPATIAL
+    // One range per tile, subdivided into contiguous ranges for each pixel.
+    if(gl_LocalInvocationIndex == 0u)
+        tile_count = 0u;
+    barrier();
+    uint selected = 0u;
+    if(in_bounds)
+        selected = select_refresh_slots(pixel);
+    uint local_start = atomicAdd(tile_count, bitCount(selected));
+    barrier();
+    if(gl_LocalInvocationIndex == 0u)
+        tile_start = atomicAdd(shade_worklist_state.count, tile_count);
+    barrier();
+    if(!in_bounds)
+        return;
+    uint write_index = tile_start + local_start;
+    imageStore(output_mask, pixel, uvec4(selected, write_index, 0u, 0u));
+#elif defined(SSC_TILE_WORKLIST)
     if(gl_LocalInvocationIndex < control.slots)
         slot_counts[gl_LocalInvocationIndex] = 0u;
     barrier();
@@ -300,7 +329,7 @@ void main()
     barrier();
     if(selected == 0u)
         return;
-#else
+#elif !defined(SSC_PARALLEL_SPATIAL)
     uint write_index = atomicAdd(
         shade_worklist_state.count, bitCount(selected)
     );

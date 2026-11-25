@@ -172,8 +172,8 @@ private:
         std::optional<texture> mask;
         std::optional<texture> first_hit;
         std::optional<texture> radiance;
-        // Hybrid reservoir payload. The native image2D codec is retained by
-        // tiling SSC slots in a 2D atlas; each record is 4x16 B.
+        // Four 16-byte fields per reservoir. Fixed slot tiles are followed by
+        // optional rows for compact spatial results.
         std::optional<texture> reservoir_ris;
         std::optional<texture> reservoir_reconnection;
         std::optional<texture> reservoir_radiance;
@@ -181,7 +181,7 @@ private:
         std::optional<texture> last_reservoir_update_frame;
     };
 
-    void init_pipelines();
+    void init_pipelines(uint32_t dense_rows);
     void clear_uint_texture(
         vk::CommandBuffer cmd,
         const texture& tex,

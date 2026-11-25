@@ -34,10 +34,13 @@ bool prepare_receiver(
     uvec4 receiver_hit = imageLoad(
         ssc_cache_first_hit, receiver_cache_coordinate
     );
-    receiver_reservoir =
-        ssc_restir_read_input_reservoir(
-            receiver_pixel, receiver_slot
-        );
+#ifdef SSC_COMPUTE_SPATIAL
+    receiver_reservoir = ssc_restir_read_input_at(
+        ssc_work_coord(ssc_spatial_item())
+    );
+#else
+    receiver_reservoir = ssc_restir_read_input_reservoir(receiver_pixel, receiver_slot);
+#endif
 
     if(!ssc_restir_slot_visible(receiver_mask, receiver_slot))
     {

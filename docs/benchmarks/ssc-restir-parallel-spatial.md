@@ -23,3 +23,22 @@ Each timing is the median of three interleaved run medians over replay frames 5�
 These ranges cover two pilot run medians per implementation. The materialized cache used full-precision 152-byte domain records indexed by compact work item and an index in Phase A scratch alpha. A missing record used the existing reconstruction path. Keeping the winning domain in its lane removes the second reconstruction and the global cache traffic. Early rejection using constant material roughness gave overlapping timings with the existing selection loop. The committed implementation retains the existing slot scoring and tie order.
 
 For the diagnostic comparison, the optimized and original selectors evaluated the same proposed neighbor and receiver in one shader. Four adaptive-lattice scenes and two additional Kitchen neighbor modes produced 21,631,041 comparisons with zero differences in winning slot or FirstHit. Each accepted candidate's mapping seed also matched the serial merge sequence. Vulkan synchronization validation covered partial tiles, direct dispatch and explicit dispatch with zero and sixteen candidates. The opt-in GPU regression can be run with `python test/ssc_restir_spatial_gpu.py <tauray-executable>`.
+
+## Compact reservoir addressing
+
+The four-candidate explicit path reserves consecutive work items for each pixel's refreshed slots. The refresh mask stores the first index alongside its bits. Phase A writes scratch reservoirs in work order. Spatial writes final reservoirs to a bounded strip after the fixed slot tiles. On the next frame reprojection uses the previous mask and the rank of the slot bit to find the record, remaps scene IDs, and copies it to the new stable slot. Unrefreshed slots and items beyond the strip retain their fixed addresses.
+
+The strip can hold approximately one screen of records. At 1280×720 with 12 slots, two strips and the extra mask channel add 116 MiB to the allocation estimate. The strip shrinks to fit the device's image dimensions and estimated available memory.
+
+The following runs compare against `ef61ef0` on the same RTX 4090. Both builds use the resolution, seed and settings above. Timings are medians of three interleaved run medians over replay frames 5–57. PSNR is the mean sRGB PSNR of frames 0, 30 and 59 against the 8192-spp references.
+
+| Scene | Reprojection before / after (ms) | Phase A before / after (ms) | Spatial before / after (ms) | GPU frame before / after (ms) | PSNR before / after (dB) |
+|---|---:|---:|---:|---:|---:|
+| Modern Hall | 3.044 / 3.227 | 1.578 / 1.155 | 6.077 / 4.571 | 12.438 / 10.681 | 22.450 / 22.448 |
+| Kitchen | 2.944 / 3.145 | 1.998 / 1.340 | 6.234 / 3.980 | 12.694 / 10.003 | 20.521 / 20.513 |
+| Bathroom 2 | 2.897 / 3.018 | 1.809 / 1.183 | 5.083 / 3.226 | 11.461 / 9.110 | 23.031 / 23.044 |
+| Cornell Box | 3.003 / 3.185 | 1.068 / 0.650 | 3.201 / 1.829 | 8.722 / 7.020 | 32.312 / 32.317 |
+
+Two Kitchen pilot runs also tested caching the position and reconnection class for donor selection in Phase A. Using these records to reject incompatible candidates cost 4.18–4.24 ms in Spatial. Ranking candidates from the cache with full reconstruction for ambiguous choices cost 4.88–4.89 ms. The corresponding compact layout with the existing scoring loop took 4.06–4.11 ms. The production path retains the existing scoring and slot order.
+
+A separate three-run interleaved Kitchen comparison measured 4.034 ms for compact V1 and 2.973 ms for native ReSTIR PT's trace and gather combined. A diagnostic build mirrored final reservoirs to their fixed addresses and compared all four fields on subsequent reprojection. Single-pass and two-pass runs with default and reduced strip capacities checked 2,686,872 dense reads and 6,176,166 donor worklist lookups with zero mismatches.

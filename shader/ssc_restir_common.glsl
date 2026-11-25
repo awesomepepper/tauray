@@ -8,7 +8,9 @@
 //     tile = (slot % columns, slot / columns)
 //     atlas = pixel + tile * display_size
 // Bindings 6..9 are the read atlas and bindings 10..13 are the write atlas.
-// Phase A binds persistent -> temporary; Spatial binds temporary -> persistent.
+// Reprojection materializes history at stable slot coordinates for Phase A.
+// The four-candidate compact path writes Phase A scratch in worklist order.
+// Spatial uses the same order in the persistent strip, with fixed-slot overflow.
 
 #ifndef MAX_BOUNCES
 #error "SSC ReSTIR requires MAX_BOUNCES"
@@ -85,7 +87,12 @@ layout(push_constant, scalar) uniform ssc_restir_push_constant_buffer
 // atlas ABI described above.
 layout(binding = 14, set = 0, r32ui) uniform readonly uimage2D ssc_cache_mask;
 layout(binding = 15, set = 0, rgba32ui) uniform readonly uimage2DArray ssc_cache_first_hit;
-layout(binding = 16, set = 0, r32ui) uniform readonly uimage2D ssc_shading_update_mask;
+#ifdef SSC_PARALLEL_SPATIAL
+layout(binding = 16, set = 0, rg32ui)
+#else
+layout(binding = 16, set = 0, r32ui)
+#endif
+uniform readonly uimage2D ssc_shading_update_mask;
 layout(binding = 17, set = 0, r32ui) uniform readonly uimage2D ssc_new_visible_mask;
 layout(binding = 18, set = 0, rgba32f) uniform readonly image2DArray
     ssc_input_radiance;
@@ -548,14 +555,35 @@ void ssc_restir_sanitize_reservoir(inout reservoir r)
     }
 }
 
-reservoir ssc_restir_read_input_reservoir(ivec2 pixel, uint slot)
+#ifdef SSC_PARALLEL_SPATIAL
+#include "ssc_reservoir_address.glsl"
+#endif
+
+reservoir ssc_restir_read_input_at(ivec2 coord)
 {
-    reservoir r = read_reservoir(
-        ssc_restir_reservoir_coord(pixel, slot),
-        pc.config.display_size
-    );
+    reservoir r = read_reservoir(coord, pc.config.display_size);
     ssc_restir_sanitize_reservoir(r);
     return r;
+}
+
+#ifdef SSC_COMPUTE_SPATIAL
+uint ssc_spatial_item()
+{
+    uint group = gl_WorkGroupID.x + gl_WorkGroupID.y * gl_NumWorkGroups.x;
+    return group * (gl_WorkGroupSize.x / SSC_SPATIAL_SAMPLES) +
+        gl_LocalInvocationIndex / SSC_SPATIAL_SAMPLES;
+}
+#endif
+
+reservoir ssc_restir_read_input_reservoir(ivec2 pixel, uint slot)
+{
+    ivec2 coord = ssc_restir_reservoir_coord(pixel, slot);
+#ifdef SSC_COMPUTE_SPATIAL
+    uvec2 refresh = imageLoad(ssc_shading_update_mask, pixel).xy;
+    uint item = ssc_refresh_index(refresh, 1u << slot);
+    coord = ssc_work_coord(item);
+#endif
+    return ssc_restir_read_input_at(coord);
 }
 
 void ssc_restir_write_output_reservoir(
@@ -564,11 +592,13 @@ void ssc_restir_write_output_reservoir(
     reservoir r
 ){
     ssc_restir_sanitize_reservoir(r);
-    write_reservoir(
-        r,
-        ssc_restir_reservoir_coord(pixel, slot),
-        pc.config.display_size
-    );
+    ivec2 coord = ssc_restir_reservoir_coord(pixel, slot);
+#ifdef SSC_COMPUTE_SPATIAL
+    coord = ssc_spatial_address(coord, ssc_spatial_item());
+#elif defined(SSC_PARALLEL_SPATIAL)
+    coord = ssc_work_coord(gl_LaunchIDEXT.x);
+#endif
+    write_reservoir(r, coord, pc.config.display_size);
 }
 
 // Reproduce native ReSTIR's candidate quality classes: 0 is invalid, 1 is a
@@ -671,8 +701,8 @@ uint ssc_restir_best_updated_slot(
     float best_score = -1.0f;
     if(!ssc_restir_in_bounds(pixel))
         return best_slot;
-    uint candidates = ssc_restir_visible_bits(imageLoad(ssc_cache_mask, pixel).x)
-        & imageLoad(ssc_shading_update_mask, pixel).x;
+    // Both mandatory and optional updates are selected from the visible mask.
+    uint candidates = imageLoad(ssc_shading_update_mask, pixel).x;
     while(candidates != 0u)
     {
         uint slot = uint(findLSB(candidates));

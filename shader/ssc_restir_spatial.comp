@@ -6,12 +6,11 @@
 #extension GL_EXT_control_flow_attributes : enable
 
 #define SSC_COMPUTE_SPATIAL
+layout(local_size_x = 32) in;
 #include "ssc_restir_spatial.glsl"
 
 // Four adjacent lanes handle the four proposals for one compact work item.
-layout(local_size_x = 32) in;
 const uint candidate_count = uint(SSC_SPATIAL_SAMPLES);
-const uint receivers_per_group = gl_WorkGroupSize.x / candidate_count;
 layout(binding = 26, set = 0, scalar) readonly buffer spatial_dispatch_state
 {
     uint count;
@@ -25,8 +24,7 @@ void main()
     uint lane = gl_LocalInvocationIndex;
     uint candidate_index = lane % candidate_count;
     uint first_lane = lane - candidate_index;
-    uint group = gl_WorkGroupID.x + gl_WorkGroupID.y * gl_NumWorkGroups.x;
-    uint item = group * receivers_per_group + lane / candidate_count;
+    uint item = ssc_spatial_item();
     ivec2 pixel = ivec2(0);
     uint slot = 0u;
     domain receiver;
