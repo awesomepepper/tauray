@@ -546,6 +546,11 @@ ssc_stage::ssc_stage(
 {
     if(opt.restir_v1)
     {
+        if(opt.reprojection == reprojection_mode::TWO_PASS)
+        {
+            owner_timer = timer(dev, "ssc reproject owners");
+            copy_timer = timer(dev, "ssc reproject copy");
+        }
         schedule_timer = timer(dev, "ssc refresh scheduling");
         phase_a_timer = timer(dev, "ssc restir phase A");
         spatial_timer = timer(dev, "ssc restir spatial");
@@ -897,6 +902,31 @@ ssc_stage::ssc_stage(
         );
     };
 
+    uvec2 atlas_size(0);
+    if(this->opt.restir_v1)
+    {
+        const uint32_t columns = reservoir_atlas_columns;
+        atlas_size = uvec2(size.x * columns,
+            size.y * ((this->opt.slots + columns - 1u) / columns) + dense_rows);
+        if(parallel_spatial)
+        {
+            const auto limits = dev.physical.getImageFormatProperties(
+                vk::Format::eR32G32B32A32Uint, vk::ImageType::e2D,
+                vk::ImageTiling::eOptimal, usage, {}
+            );
+            const auto properties = dev.physical.getProperties2<
+                vk::PhysicalDeviceProperties2, vk::PhysicalDeviceMaintenance3Properties>();
+            packed_reservoirs =
+                atlas_size.x <= limits.maxExtent.width / 2u &&
+                atlas_size.y <= limits.maxExtent.height / 2u &&
+                uint64_t(atlas_size.x) * atlas_size.y * 64u <= std::min(
+                    limits.maxResourceSize,
+                    properties.get<vk::PhysicalDeviceMaintenance3Properties>().maxMemoryAllocationSize
+                );
+            if(packed_reservoirs) atlas_size *= 2u;
+        }
+    }
+
     try
     {
       for(cache_textures& item: cache)
@@ -912,13 +942,6 @@ ssc_stage::ssc_stage(
         );
         if(this->opt.restir_v1)
         {
-            const uint32_t atlas_rows =
-                (this->opt.slots + this->reservoir_atlas_columns - 1u) /
-                this->reservoir_atlas_columns;
-            const uvec2 atlas_size(
-                size.x * this->reservoir_atlas_columns,
-                size.y * atlas_rows + dense_rows
-            );
             auto allocate_atlas = [&] (
                 std::optional<texture>& target,
                 vk::Format format
@@ -935,18 +958,21 @@ ssc_stage::ssc_stage(
                 item.reservoir_ris,
                 vk::Format::eR32G32B32A32Uint
             );
-            allocate_atlas(
-                item.reservoir_reconnection,
-                vk::Format::eR32G32B32A32Uint
-            );
-            allocate_atlas(
-                item.reservoir_radiance,
-                vk::Format::eR32G32B32A32Sfloat
-            );
-            allocate_atlas(
-                item.reservoir_rng,
-                vk::Format::eR32G32B32A32Uint
-            );
+            if(!packed_reservoirs)
+            {
+                allocate_atlas(
+                    item.reservoir_reconnection,
+                    vk::Format::eR32G32B32A32Uint
+                );
+                allocate_atlas(
+                    item.reservoir_radiance,
+                    vk::Format::eR32G32B32A32Sfloat
+                );
+                allocate_atlas(
+                    item.reservoir_rng,
+                    vk::Format::eR32G32B32A32Uint
+                );
+            }
             if(this->opt.reservoir_age_telemetry)
             {
                 allocate(
@@ -1136,7 +1162,9 @@ void ssc_stage::init_pipelines(uint32_t dense_rows)
     if(parallel_spatial)
     {
         defines["SSC_PARALLEL_SPATIAL"];
-        const uvec2 extent = cache[0].reservoir_ris->get_size();
+        if(packed_reservoirs) defines["SSC_PACKED_RESERVOIR"];
+        const uvec2 extent = cache[0].reservoir_ris->get_size() /
+            (packed_reservoirs ? 2u : 1u);
         defines["SSC_RESERVOIR_WIDTH"] = std::to_string(extent.x) + "u";
         defines["SSC_RESERVOIR_SLOT_HEIGHT"] = std::to_string(extent.y - dense_rows) + "u";
         defines["SSC_DENSE_RESERVOIR_CAPACITY"] =
@@ -1631,6 +1659,20 @@ void ssc_stage::consume_debug_stats(uint32_t frame_index)
     slot.pending = false;
 }
 
+void ssc_stage::bind_reservoirs(
+    push_descriptor_set& set, const cache_textures& input, const cache_textures& output
+){
+    set.set_image("in_reservoir_ris_data_tex", *input.reservoir_ris);
+    set.set_image("out_reservoir_ris_data_tex", *output.reservoir_ris);
+    if(packed_reservoirs) return;
+    set.set_image("in_reservoir_reconnection_data_tex", *input.reservoir_reconnection);
+    set.set_image("out_reservoir_reconnection_data_tex", *output.reservoir_reconnection);
+    set.set_image("in_reservoir_reconnection_radiance_tex", *input.reservoir_radiance);
+    set.set_image("out_reservoir_reconnection_radiance_tex", *output.reservoir_radiance);
+    set.set_image("in_reservoir_rng_seeds_tex", *input.reservoir_rng);
+    set.set_image("out_reservoir_rng_seeds_tex", *output.reservoir_rng);
+}
+
 void ssc_stage::record_reproject(vk::CommandBuffer cmd)
 {
     cache_textures& source = cache[cache_parity];
@@ -1656,33 +1698,7 @@ void ssc_stage::record_reproject(vk::CommandBuffer cmd)
         reproject_set.set_image("previous_refresh", *shade_mask);
     if(opt.restir_v1)
     {
-        reproject_set.set_image(
-            "src_reservoir_ris", *source.reservoir_ris
-        );
-        reproject_set.set_image(
-            "src_reservoir_reconnection",
-            *source.reservoir_reconnection
-        );
-        reproject_set.set_image(
-            "src_reservoir_radiance", *source.reservoir_radiance
-        );
-        reproject_set.set_image(
-            "src_reservoir_rng", *source.reservoir_rng
-        );
-        reproject_set.set_image(
-            "dst_reservoir_ris", *destination.reservoir_ris
-        );
-        reproject_set.set_image(
-            "dst_reservoir_reconnection",
-            *destination.reservoir_reconnection
-        );
-        reproject_set.set_image(
-            "dst_reservoir_radiance",
-            *destination.reservoir_radiance
-        );
-        reproject_set.set_image(
-            "dst_reservoir_rng", *destination.reservoir_rng
-        );
+        bind_reservoirs(reproject_set, source, destination);
         if(opt.reservoir_age_telemetry)
         {
             reproject_set.set_image_array(
@@ -1742,33 +1758,7 @@ void ssc_stage::record_reproject_copy(vk::CommandBuffer cmd)
         reproject_copy_set.set_image("previous_refresh", *shade_mask);
     if(opt.restir_v1)
     {
-        reproject_copy_set.set_image(
-            "src_reservoir_ris", *source.reservoir_ris
-        );
-        reproject_copy_set.set_image(
-            "src_reservoir_reconnection",
-            *source.reservoir_reconnection
-        );
-        reproject_copy_set.set_image(
-            "src_reservoir_radiance", *source.reservoir_radiance
-        );
-        reproject_copy_set.set_image(
-            "src_reservoir_rng", *source.reservoir_rng
-        );
-        reproject_copy_set.set_image(
-            "dst_reservoir_ris", *destination.reservoir_ris
-        );
-        reproject_copy_set.set_image(
-            "dst_reservoir_reconnection",
-            *destination.reservoir_reconnection
-        );
-        reproject_copy_set.set_image(
-            "dst_reservoir_radiance",
-            *destination.reservoir_radiance
-        );
-        reproject_copy_set.set_image(
-            "dst_reservoir_rng", *destination.reservoir_rng
-        );
+        bind_reservoirs(reproject_copy_set, source, destination);
         if(opt.reservoir_age_telemetry)
         {
             reproject_copy_set.set_image_array(
@@ -2143,34 +2133,7 @@ void ssc_stage::record_restir_phase_a(vk::CommandBuffer cmd)
     cache_textures& persistent = cache[1u - cache_parity];
     cache_textures& scratch = cache[cache_parity];
 
-    restir_phase_a_set.set_image(
-        "in_reservoir_ris_data_tex", *persistent.reservoir_ris
-    );
-    restir_phase_a_set.set_image(
-        "in_reservoir_reconnection_data_tex",
-        *persistent.reservoir_reconnection
-    );
-    restir_phase_a_set.set_image(
-        "in_reservoir_reconnection_radiance_tex",
-        *persistent.reservoir_radiance
-    );
-    restir_phase_a_set.set_image(
-        "in_reservoir_rng_seeds_tex", *persistent.reservoir_rng
-    );
-    restir_phase_a_set.set_image(
-        "out_reservoir_ris_data_tex", *scratch.reservoir_ris
-    );
-    restir_phase_a_set.set_image(
-        "out_reservoir_reconnection_data_tex",
-        *scratch.reservoir_reconnection
-    );
-    restir_phase_a_set.set_image(
-        "out_reservoir_reconnection_radiance_tex",
-        *scratch.reservoir_radiance
-    );
-    restir_phase_a_set.set_image(
-        "out_reservoir_rng_seeds_tex", *scratch.reservoir_rng
-    );
+    bind_reservoirs(restir_phase_a_set, persistent, scratch);
     restir_phase_a_set.set_image("ssc_cache_mask", *persistent.mask);
     restir_phase_a_set.set_image_array(
         "ssc_cache_first_hit", *persistent.first_hit
@@ -2244,34 +2207,7 @@ void ssc_stage::record_restir_spatial(vk::CommandBuffer cmd)
     cache_textures& scratch = cache[cache_parity];
     cache_textures& persistent = cache[1u - cache_parity];
 
-    restir_spatial_set.set_image(
-        "in_reservoir_ris_data_tex", *scratch.reservoir_ris
-    );
-    restir_spatial_set.set_image(
-        "in_reservoir_reconnection_data_tex",
-        *scratch.reservoir_reconnection
-    );
-    restir_spatial_set.set_image(
-        "in_reservoir_reconnection_radiance_tex",
-        *scratch.reservoir_radiance
-    );
-    restir_spatial_set.set_image(
-        "in_reservoir_rng_seeds_tex", *scratch.reservoir_rng
-    );
-    restir_spatial_set.set_image(
-        "out_reservoir_ris_data_tex", *persistent.reservoir_ris
-    );
-    restir_spatial_set.set_image(
-        "out_reservoir_reconnection_data_tex",
-        *persistent.reservoir_reconnection
-    );
-    restir_spatial_set.set_image(
-        "out_reservoir_reconnection_radiance_tex",
-        *persistent.reservoir_radiance
-    );
-    restir_spatial_set.set_image(
-        "out_reservoir_rng_seeds_tex", *persistent.reservoir_rng
-    );
+    bind_reservoirs(restir_spatial_set, scratch, persistent);
     restir_spatial_set.set_image("ssc_cache_mask", *persistent.mask);
     restir_spatial_set.set_image_array(
         "ssc_cache_first_hit", *persistent.first_hit
@@ -2511,42 +2447,14 @@ void ssc_stage::update(uint32_t frame_index)
 
     auto clear_reservoir = [&](cache_textures& item)
     {
-        clear_uint_texture(
-            cmd, *item.reservoir_ris, {0u, 0u, 0u, 0u}
-        );
-        clear_uint_texture(
-            cmd, *item.reservoir_reconnection, {0u, 0u, 0u, 0u}
-        );
-        clear_uint_texture(
-            cmd, *item.reservoir_radiance, {0u, 0u, 0u, 0u}
-        );
-        clear_uint_texture(
-            cmd, *item.reservoir_rng, {0u, 0u, 0u, 0u}
-        );
-        barrier(
-            cmd, *item.reservoir_ris,
-            vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eShaderRead |
-                vk::AccessFlagBits::eShaderWrite
-        );
-        barrier(
-            cmd, *item.reservoir_reconnection,
-            vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eShaderRead |
-                vk::AccessFlagBits::eShaderWrite
-        );
-        barrier(
-            cmd, *item.reservoir_radiance,
-            vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eShaderRead |
-                vk::AccessFlagBits::eShaderWrite
-        );
-        barrier(
-            cmd, *item.reservoir_rng,
-            vk::AccessFlagBits::eTransferWrite,
-            vk::AccessFlagBits::eShaderRead |
-                vk::AccessFlagBits::eShaderWrite
-        );
+        for(auto field: {&item.reservoir_ris, &item.reservoir_reconnection,
+                         &item.reservoir_radiance, &item.reservoir_rng})
+        {
+            if(!*field) continue;
+            clear_uint_texture(cmd, **field, {0u, 0u, 0u, 0u});
+            barrier(cmd, **field, vk::AccessFlagBits::eTransferWrite,
+                vk::AccessFlagBits::eShaderRead | vk::AccessFlagBits::eShaderWrite);
+        }
     };
 
     if(pending_hard_reset)
@@ -2643,7 +2551,10 @@ void ssc_stage::update(uint32_t frame_index)
     reproject_timer.begin(cmd, dev->id, frame_index);
     if(history_valid_this_frame)
     {
+        const bool time_passes = opt.restir_v1 && opt.reprojection == reprojection_mode::TWO_PASS;
+        if(time_passes) owner_timer.begin(cmd, dev->id, frame_index);
         record_reproject(cmd);
+        if(time_passes) owner_timer.end(cmd, dev->id, frame_index);
         if(opt.reprojection == reprojection_mode::TWO_PASS)
         {
             barrier(
@@ -2651,7 +2562,9 @@ void ssc_stage::update(uint32_t frame_index)
                 vk::AccessFlagBits::eShaderWrite,
                 vk::AccessFlagBits::eShaderRead
             );
+            if(time_passes) copy_timer.begin(cmd, dev->id, frame_index);
             record_reproject_copy(cmd);
+            if(time_passes) copy_timer.end(cmd, dev->id, frame_index);
         }
         barrier_cache(
             cmd,

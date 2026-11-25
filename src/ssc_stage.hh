@@ -209,6 +209,9 @@ private:
         vk::PipelineStageFlags after_stage =
             vk::PipelineStageFlagBits::eAllCommands
     );
+    void bind_reservoirs(
+        push_descriptor_set& set, const cache_textures& input, const cache_textures& output
+    );
     void bind_debug_stats(push_descriptor_set& set);
     void consume_debug_stats(uint32_t frame_index);
     void record_reproject(vk::CommandBuffer cmd);
@@ -311,6 +314,7 @@ private:
     rt_pipeline restir_phase_a;
     push_descriptor_set restir_phase_a_set;
     bool parallel_spatial = false;
+    bool packed_reservoirs = false;
     compute_pipeline spatial_compute;
     rt_pipeline restir_spatial;
     push_descriptor_set restir_spatial_set;
@@ -321,6 +325,8 @@ private:
 
     timer stage_timer;
     timer reproject_timer;
+    timer owner_timer;
+    timer copy_timer;
     timer primary_timer;
     timer shade_timer;
     timer schedule_timer;

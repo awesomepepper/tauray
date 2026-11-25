@@ -59,3 +59,20 @@ Comparison against `a3af8c7` on the RTX 4090 uses the replay and quality setting
 At production resolution the instrumented Kitchen replay visited 48.55 million candidate slots and entered full domain reconstruction 20.82 million times. The verifier compared the selected slot and encoded FirstHit against the original loop in the same invocation. All four production-resolution parallel replays matched. A separate pilot reusing the winning slot's reservoir address measured 4.07–4.23 ms by itself; combining it with plane rejection gave 3.67–3.74 ms, overlapping the 3.69–3.72 ms range for plane rejection alone.
 
 Five interleaved Kitchen runs gave 3.698 ms for V1 and 3.120 ms for native trace plus gather. In the direct 16-candidate diagnostic, applying the early comparison changed 75 of about 8.37 million selections. Keeping the serial path on the original selection order restored agreement on a repeat with 8,369,056 comparisons.
+
+## Packed history texels
+
+The explicit four-candidate V1 path places the four 16-byte reservoir fields in a 2×2 RGBA32UI tile. History copies can access the entire record in one image. Radiance and PDF use their original float bit patterns. Logical slot coordinates, the overflow path and the 64-byte payload are preserved. The renderer uses separate images if the packed extent or allocation size exceeds the reported device limits.
+
+The baseline is `f60e9fe` with the same owner and copy timestamps as the new build. Each pair below gives before / after on the RTX 4090 using the replay settings above. Each launch started below 5% total GPU utilization. Total utilization, video engines and background processes including UU Remote were sampled. Four interleaved runs per build and scene included a repeat pair. Two frame-time outliers more than 10% above their configuration median were excluded after repeating (Kitchen baseline 11.10 ms and Cornell Box packed 7.23 ms). Entries are medians of the remaining run medians over replay frames 5–57. Parent reprojection timing also includes synchronization. PSNR averages frames 0, 30 and 59 against the 8192-spp references, with one seed.
+
+| Scene | Owner selection (ms) | History copy (ms) | Reprojection (ms) | GPU frame (ms) | Frame time saved | sRGB PSNR (dB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Kitchen | 0.407 / 0.483 | 2.744 / 1.821 | 3.154 / 2.308 | 9.647 / 8.666 | 10.2% | 20.517 / 20.524 |
+| Modern Hall | 0.428 / 0.516 | 2.830 / 2.009 | 3.268 / 2.532 | 10.075 / 9.274 | 7.9% | 22.453 / 22.455 |
+| Bathroom 2 | 0.403 / 0.478 | 2.720 / 1.815 | 3.128 / 2.299 | 8.687 / 7.769 | 10.6% | 23.029 / 23.045 |
+| Cornell Box | 0.419 / 0.490 | 2.767 / 1.993 | 3.198 / 2.496 | 6.885 / 6.092 | 11.5% | 32.292 / 32.322 |
+
+On Kitchen the median number of destination slots receiving history was 3,613,524 of 11,059,200 (32.7%) per frame in a separate stats run. Packed storage reduced history copy time by 0.92 ms, and owner selection cost an additional 0.08 ms. Moving projection before reservoir validation, reusing the RIS load and sharing the receiver between spatial candidates showed no consistent frame-time gain in the pilot runs. Copying a pixel's occupied slots serially increased copy time to 9.29–9.39 ms.
+
+The static one-slot regression produced bit-identical RGB to the baseline for eight frames each with single-pass and two-pass reprojection. Vulkan validation covered direct and explicit worklists, partial workgroups, the separate-image fallback at 16385×7, reservoir age telemetry, and native ReSTIR. All 60 dynamic frames per scene were checked for finite RGB.

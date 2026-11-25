@@ -27,10 +27,10 @@ bool ssc_map_temporal_reservoir(
     if((refresh.x & bit) != 0u)
         source_atlas = ssc_spatial_address(source_atlas, ssc_refresh_index(refresh, bit));
 #endif
-    uvec4 ris = imageLoad(src_reservoir_ris, source_atlas);
+    uvec4 ris = imageLoad(RESERVOIR_RIS(in, source_atlas));
     float ucw = uintBitsToFloat(ris.y);
     mapped_reconnection = imageLoad(
-        src_reservoir_reconnection, source_atlas
+        RESERVOIR_RECONNECTION(in, source_atlas)
     );
     // Null and terminal reservoirs carry no persistent scene identifier.
     if(!(ucw > 0.0f) || isnan(ucw) || isinf(ucw))
@@ -68,20 +68,20 @@ void ssc_copy_temporal_reservoir(
     ivec2 destination_atlas =
         ssc_reservoir_atlas_coord(destination_coord);
     imageStore(
-        dst_reservoir_ris, destination_atlas,
-        imageLoad(src_reservoir_ris, source_atlas)
+        RESERVOIR_RIS(out, destination_atlas),
+        imageLoad(RESERVOIR_RIS(in, source_atlas))
     );
     imageStore(
-        dst_reservoir_reconnection, destination_atlas,
+        RESERVOIR_RECONNECTION(out, destination_atlas),
         mapped_reconnection
     );
     imageStore(
-        dst_reservoir_radiance, destination_atlas,
-        imageLoad(src_reservoir_radiance, source_atlas)
+        RESERVOIR_RADIANCE(out, destination_atlas),
+        imageLoad(RESERVOIR_RADIANCE(in, source_atlas))
     );
     imageStore(
-        dst_reservoir_rng, destination_atlas,
-        imageLoad(src_reservoir_rng, source_atlas)
+        RESERVOIR_SEEDS(out, destination_atlas),
+        imageLoad(RESERVOIR_SEEDS(in, source_atlas))
     );
 #ifdef SSC_RESTIR_AGE_TELEMETRY
     imageStore(

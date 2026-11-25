@@ -15,15 +15,8 @@ layout(binding = 4) uniform sampler2D curvature_tex;
 layout(binding = 5) uniform sampler2D material_tex;
 
 
-layout(binding = 6, rgba32ui) readonly uniform uimage2D in_reservoir_ris_data_tex;
-layout(binding = 7, rgba32ui) readonly uniform uimage2D in_reservoir_reconnection_data_tex;
-layout(binding = 8, rgba32f) readonly uniform image2D in_reservoir_reconnection_radiance_tex;
-layout(binding = 9, rgba32ui) readonly uniform uimage2D in_reservoir_rng_seeds_tex;
-
-layout(binding = 10, rgba32ui) uniform uimage2D out_reservoir_ris_data_tex;
-layout(binding = 11, rgba32ui) uniform uimage2D out_reservoir_reconnection_data_tex;
-layout(binding = 12, rgba32f) uniform image2D out_reservoir_reconnection_radiance_tex;
-layout(binding = 13, rgba32ui) uniform uimage2D out_reservoir_rng_seeds_tex;
+#define RESTIR_RESERVOIR_BINDING 6
+#include "restir_reservoir_storage.glsl"
 
 #define SH_INTERPOLATION_TRILINEAR
 #include "alias_table.glsl"
@@ -231,30 +224,30 @@ reservoir unpack_reservoir(
 reservoir read_reservoir(ivec2 p, uvec2 size)
 {
     return unpack_reservoir(
-        imageLoad(in_reservoir_ris_data_tex, p),
+        imageLoad(RESERVOIR_RIS(in, p)),
         RESTIR_HAS_RECONNECTION_DATA ?
-            imageLoad(in_reservoir_reconnection_data_tex, p) : uvec4(0),
+            imageLoad(RESERVOIR_RECONNECTION(in, p)) : uvec4(0),
         RESTIR_HAS_RECONNECTION_DATA ?
-            imageLoad(in_reservoir_reconnection_radiance_tex, p) : uvec4(0),
-        RESTIR_HAS_SEEDS ? imageLoad(in_reservoir_rng_seeds_tex, p) : uvec4(0)
+            DECODE_RESERVOIR_RADIANCE(imageLoad(RESERVOIR_RADIANCE(in, p))) : uvec4(0),
+        RESTIR_HAS_SEEDS ? imageLoad(RESERVOIR_SEEDS(in, p)) : uvec4(0)
     );
 }
 
 float read_confidence(ivec2 p, uvec2 size)
 {
-    uint ris = imageLoad(in_reservoir_ris_data_tex, p).w;
+    uint ris = imageLoad(RESERVOIR_RIS(in, p)).w;
     return bitfieldExtract(ris, 0, 15);
 }
 
 reservoir read_out_reservoir(ivec2 p, uvec2 size)
 {
     return unpack_reservoir(
-        imageLoad(out_reservoir_ris_data_tex, p),
+        imageLoad(RESERVOIR_RIS(out, p)),
         RESTIR_HAS_RECONNECTION_DATA ?
-            imageLoad(out_reservoir_reconnection_data_tex, p) : uvec4(0),
+            imageLoad(RESERVOIR_RECONNECTION(out, p)) : uvec4(0),
         RESTIR_HAS_RECONNECTION_DATA ?
-            imageLoad(out_reservoir_reconnection_radiance_tex, p) : uvec4(0),
-        RESTIR_HAS_SEEDS ? imageLoad(out_reservoir_rng_seeds_tex, p) : uvec4(0)
+            DECODE_RESERVOIR_RADIANCE(imageLoad(RESERVOIR_RADIANCE(out, p))) : uvec4(0),
+        RESTIR_HAS_SEEDS ? imageLoad(RESERVOIR_SEEDS(out, p)) : uvec4(0)
     );
 }
 
@@ -277,7 +270,7 @@ void write_reservoir(reservoir r, ivec2 p, uvec2 size)
         floatBitsToUint(r.output_sample.base_path_jacobian_part),
         reconnection_info
     );
-    imageStore(out_reservoir_ris_data_tex, p, ris_data);
+    imageStore(RESERVOIR_RIS(out, p), ris_data);
 
     if(RESTIR_HAS_RECONNECTION_DATA)
     {
@@ -287,10 +280,11 @@ void write_reservoir(reservoir r, ivec2 p, uvec2 size)
             r.output_sample.vertex.instance_id,
             r.output_sample.vertex.primitive_id
         );
-        imageStore(out_reservoir_reconnection_data_tex, p, reconnection_data);
-        imageStore(out_reservoir_reconnection_radiance_tex, p, vec4(
+        imageStore(RESERVOIR_RECONNECTION(out, p), reconnection_data);
+        vec4 radiance = vec4(
             r.output_sample.vertex.radiance_estimate, r.output_sample.tail_nee_pdf
-        ));
+        );
+        imageStore(RESERVOIR_RADIANCE(out, p), ENCODE_RESERVOIR_RADIANCE(radiance));
     }
 
     if(RESTIR_HAS_SEEDS)
@@ -300,7 +294,7 @@ void write_reservoir(reservoir r, ivec2 p, uvec2 size)
             r.output_sample.tail_rng_seed
         );
         vec2 incident_dir = octahedral_pack(r.output_sample.vertex.incident_direction);
-        imageStore(out_reservoir_rng_seeds_tex, p, uvec4(rng_seeds,
+        imageStore(RESERVOIR_SEEDS(out, p), uvec4(rng_seeds,
             floatBitsToUint(incident_dir.x),
             floatBitsToUint(incident_dir.y)
         ));
