@@ -76,3 +76,22 @@ The baseline is `f60e9fe` with the same owner and copy timestamps as the new bui
 On Kitchen the median number of destination slots receiving history was 3,613,524 of 11,059,200 (32.7%) per frame in a separate stats run. Packed storage reduced history copy time by 0.92 ms, and owner selection cost an additional 0.08 ms. Moving projection before reservoir validation, reusing the RIS load and sharing the receiver between spatial candidates showed no consistent frame-time gain in the pilot runs. Copying a pixel's occupied slots serially increased copy time to 9.29–9.39 ms.
 
 The static one-slot regression produced bit-identical RGB to the baseline for eight frames each with single-pass and two-pass reprojection. Vulkan validation covered direct and explicit worklists, partial workgroups, the separate-image fallback at 16385×7, reservoir age telemetry, and native ReSTIR. All 60 dynamic frames per scene were checked for finite RGB.
+
+## Bidirectional shift evaluation
+
+The candidate-parallel compute shader calls the hybrid shift from a two-iteration loop marked `[[dont_unroll]]`. Iteration one maps the receiver path to the donor for canonical MIS. Iteration two maps the donor path to the receiver, updates the path and evaluates its contribution. The ray generation path requests loop unrolling. Candidate count, eligibility, visibility, confidence, merge order and refresh scheduling are preserved.
+
+On the baseline Kitchen diagnostic frame, 645,017 mesh receivers examined 4,129,696 slots and accepted 1,660,527 donors for bidirectional mapping. Single-frame cutoff probes measured 1.07 ms through donor and reservoir preparation and 2.97–3.17 ms through mapping. These are separate instrumented dispatches with diagnostic writes. Their difference estimates the mapping cost. Wider groups helped the original shader but did not consistently improve the loop variant across scenes. The production workgroup still uses 32 lanes.
+
+RTX 4090 with the replay settings above. Both V1 builds use the same executable and their respective shader sources. Values are before (`c17d275`) / after. Timings are medians of interleaved run medians over replay frames 5–57. Each run began below 5% total GPU utilization with video and background process activity monitored. Repeat runs are included. PSNR is the three-frame mean against the 8192-spp references.
+
+| Scene | Runs per V1 build | Spatial (ms) | Shading including scheduling (ms) | GPU frame (ms) | sRGB PSNR (dB) |
+|---|---:|---:|---:|---:|---:|
+| Kitchen | 6 | 3.738 / 2.879 | 5.266 / 4.404 | 8.994 / 8.282 | 20.517 / 20.523 |
+| Modern Hall | 4 | 4.072 / 3.042 | 5.576 / 4.639 | 9.740 / 9.341 | 22.449 / 22.455 |
+| Bathroom 2 | 5 | 2.784 / 2.471 | 4.175 / 3.908 | 7.854 / 7.917 | 23.032 / 23.054 |
+| Cornell Box | 4 | 1.640 / 1.511 | 2.554 / 2.425 | 6.272 / 6.148 | 32.329 / 32.310 |
+
+In the same Kitchen sessions native ReSTIR PT took 3.074 ms for spatial trace plus gather, 5.297 ms for its main stage and 5.867 ms per GPU frame (5 runs).
+
+A same-invocation comparison on 319×181 dynamic replays checked every contribution and shifted path field for 5,817,613 donors across all four scenes. All bit patterns matched. The check compares floating-point bit patterns so identical nonfinite intermediate Jacobians in the two paths also compare equal. All 60 full-resolution output frames per scene and build had finite RGB. In a one-slot static scene, all eight RGB frames matched bit for bit in each reprojection mode. The GPU regression also covered partial workgroups, direct and explicit dispatch, and multiframe single-pass and two-pass reprojection.

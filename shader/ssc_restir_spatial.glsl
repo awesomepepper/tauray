@@ -183,95 +183,56 @@ spatial_contribution evaluate_donor(
     domain donor_domain, reservoir donor_reservoir, float total_confidence
 ){
     spatial_contribution result;
-    restir_sample receiver_in_donor_sample =
-        receiver_reservoir.output_sample;
-    float receiver_to_donor_jacobian = 0.0f;
-    vec3 receiver_in_donor_value = vec3(0.0f);
-    vec4 receiver_in_donor_bsdf = vec4(0.0f);
-    bool receiver_shifted = shift_map(
-        seed,
-        receiver_in_donor_sample,
-        donor_domain,
-        true,
-        false,
-        receiver_to_donor_jacobian,
-        receiver_in_donor_value,
-        receiver_in_donor_bsdf
-    );
-    if(!receiver_shifted ||
-       !ssc_restir_finite(receiver_to_donor_jacobian))
-        receiver_to_donor_jacobian = 0.0f;
-    float receiver_in_donor_target = receiver_shifted ?
-        ssc_restir_nonnegative_finite(target_function(
-            receiver_in_donor_bsdf,
-            ssc_restir_finite_or_zero(receiver_in_donor_value)
-        )) : 0.0f;
-
-    float canonical_mis = mis_canonical(
-        ssc_restir_nonnegative_finite(
-            receiver_reservoir.confidence
-        ),
-        ssc_restir_nonnegative_finite(donor_reservoir.confidence),
-        total_confidence,
-        ssc_restir_nonnegative_finite(
-            receiver_reservoir.target_function_value
-        ),
-        receiver_in_donor_target,
-        ssc_restir_nonnegative_finite(
-            receiver_to_donor_jacobian
-        )
-    );
-    result.canonical_mis = ssc_restir_nonnegative_finite(canonical_mis);
-
-    restir_sample shifted_donor_sample =
-        donor_reservoir.output_sample;
-    float donor_to_receiver_jacobian = 0.0f;
-    vec3 donor_in_receiver_value = vec3(0.0f);
-    vec4 donor_in_receiver_bsdf = vec4(0.0f);
-    bool donor_shifted = shift_map(
-        seed,
-        shifted_donor_sample,
-        receiver_domain,
-        true,
-        true,
-        donor_to_receiver_jacobian,
-        donor_in_receiver_value,
-        donor_in_receiver_bsdf
-    );
-    if(!donor_shifted ||
-       !ssc_restir_finite(donor_to_receiver_jacobian))
-        donor_to_receiver_jacobian = 0.0f;
-    donor_in_receiver_value = ssc_restir_finite_or_zero(
-        donor_in_receiver_value
-    );
-    float donor_in_receiver_target = donor_shifted ?
-        ssc_restir_nonnegative_finite(target_function(
-            donor_in_receiver_bsdf,
-            donor_in_receiver_value
-        )) : 0.0f;
-
-    float donor_mis = mis_noncanonical(
-        ssc_restir_nonnegative_finite(
-            receiver_reservoir.confidence
-        ),
-        ssc_restir_nonnegative_finite(donor_reservoir.confidence),
-        total_confidence,
-        ssc_restir_nonnegative_finite(
-            donor_reservoir.target_function_value
-        ),
-        donor_in_receiver_target,
-        ssc_restir_nonnegative_finite(
-            donor_to_receiver_jacobian
-        )
-    );
-    float estimator_weight = ssc_restir_nonnegative_finite(
-        donor_mis * donor_to_receiver_jacobian *
-        donor_reservoir.ucw
-    );
-    result.value = donor_in_receiver_value;
-    result.target = donor_in_receiver_target;
-    result.estimator_weight = estimator_weight;
-    result.sample_path = shifted_donor_sample;
+    float receiver_confidence = ssc_restir_nonnegative_finite(receiver_reservoir.confidence);
+    float donor_confidence = ssc_restir_nonnegative_finite(donor_reservoir.confidence);
+    // Evaluate the receiver path at the donor first, then shift the donor path
+    // back to the receiver. Both directions use the same shift kernel.
+#ifdef SSC_COMPUTE_SPATIAL
+    [[dont_unroll]]
+#else
+    [[unroll]]
+#endif
+    for(int direction = 0; direction < 2; ++direction)
+    {
+        bool shift_donor = direction == 1;
+        restir_sample path = shift_donor ?
+            donor_reservoir.output_sample : receiver_reservoir.output_sample;
+        domain destination = shift_donor ? receiver_domain : donor_domain;
+        float jacobian;
+        vec3 value;
+        vec4 bsdf;
+        bool shifted = shift_map(
+            seed, path, destination, true, shift_donor, jacobian, value, bsdf
+        );
+        if(!shifted || !ssc_restir_finite(jacobian))
+            jacobian = 0.0f;
+        value = ssc_restir_finite_or_zero(value);
+        float target = shifted ? ssc_restir_nonnegative_finite(
+            target_function(bsdf, value)
+        ) : 0.0f;
+        if(shift_donor)
+        {
+            float mis = mis_noncanonical(
+                receiver_confidence, donor_confidence, total_confidence,
+                ssc_restir_nonnegative_finite(donor_reservoir.target_function_value),
+                target, ssc_restir_nonnegative_finite(jacobian)
+            );
+            result.value = value;
+            result.target = target;
+            result.estimator_weight = ssc_restir_nonnegative_finite(
+                mis * jacobian * donor_reservoir.ucw
+            );
+            result.sample_path = path;
+        }
+        else
+        {
+            result.canonical_mis = ssc_restir_nonnegative_finite(mis_canonical(
+                receiver_confidence, donor_confidence, total_confidence,
+                ssc_restir_nonnegative_finite(receiver_reservoir.target_function_value),
+                target, ssc_restir_nonnegative_finite(jacobian)
+            ));
+        }
+    }
     return result;
 }
 
