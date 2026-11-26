@@ -186,10 +186,11 @@ void main()
 #ifdef SSC_RESTIR_V1
         ivec2 source_atlas;
         uvec4 mapped_reconnection;
-        // A selected path whose persistent ID cannot be carried into the
-        // current scene invalidates the whole stable sample. Density control
-        // will recreate it through the normal new-visible path.
-        if(!ssc_map_temporal_reservoir(
+        // With unchanged IDs every valid old path survives. Two-pass mode
+        // can defer all reservoir reads until the winning slots are known.
+        if((control.temporal_identity == 0u ||
+            control.reprojection_mode != SSC_REPROJECT_TWO_PASS) &&
+           !ssc_map_temporal_reservoir(
             source_coord, source_atlas, mapped_reconnection
         )) continue;
 #endif

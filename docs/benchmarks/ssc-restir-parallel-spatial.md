@@ -95,3 +95,22 @@ RTX 4090 with the replay settings above. Both V1 builds use the same executable 
 In the same Kitchen sessions native ReSTIR PT took 3.074 ms for spatial trace plus gather, 5.297 ms for its main stage and 5.867 ms per GPU frame (5 runs).
 
 A same-invocation comparison on 319×181 dynamic replays checked every contribution and shifted path field for 5,817,613 donors across all four scenes. All bit patterns matched. The check compares floating-point bit patterns so identical nonfinite intermediate Jacobians in the two paths also compare equal. All 60 full-resolution output frames per scene and build had finite RGB. In a one-slot static scene, all eight RGB frames matched bit for bit in each reprojection mode. The GPU regression also covered partial workgroups, direct and explicit dispatch, and multiframe single-pass and two-pass reprojection.
+
+## Two-pass history reprojection
+
+The scene stage checks whether every previous mesh instance and point light still maps to its original index. On those frames V1 can arbitrate destination slots without reading the source reservoir. With packed storage, four adjacent shader invocations each copy one 16-byte texel of the winning reservoir. One also copies the first hit, radiance, optional update frame and occupancy mask. A 64 × 4 workgroup covers 16 × 4 pixels in one slot layer. When previous IDs change, the copy shader validates and remaps the complete record before publishing the slot.
+
+Baseline `d5cf5d1`, RTX 4090, same replay settings and resolutions as above. Each cell gives before / after. Each timing is the median of 6 run medians per build, alternating build order between pairs. Each run contributes 53 GPU frames after warmup. The total GPU utilization at launch ranged from 2% to 4%. Video activity and per-process GPU activity including the remote viewer were monitored. PSNR averages frames 0, 30 and 59 against the 8192-spp linear RGB references after sRGB encoding.
+
+| Scene | Claim slots (ms) | Copy history (ms) | Reprojection (ms) | GPU frame (ms) | sRGB PSNR (dB) |
+|---|---:|---:|---:|---:|---:|
+| Kitchen | 0.483 / 0.257 | 1.837 / 1.514 | 2.327 / 1.776 | 8.140 / 7.570 | 20.526 / 20.516 |
+| Modern Hall | 0.516 / 0.278 | 2.008 / 1.662 | 2.529 / 1.947 | 8.363 / 7.696 | 22.452 / 22.449 |
+| Bathroom 2 | 0.479 / 0.255 | 1.808 / 1.503 | 2.295 / 1.763 | 7.492 / 6.885 | 23.026 / 23.044 |
+| Cornell Box | 0.492 / 0.279 | 2.004 / 1.672 | 2.513 / 1.957 | 6.138 / 5.512 | 32.322 / 32.324 |
+
+The native ReSTIR PT Kitchen GPU frame took 5.946 ms in 4 runs with the same camera replay.
+
+The Kitchen pilot isolated slot arbitration at about 0.48 ms before and 0.26 ms after skipping redundant reads. Letting a single invocation copy all four packed fields without remapping took about 1.96 ms, compared with about 1.84 ms for the original copy. Splitting the copy between four invocations reduced the measured transfer time with the original atlas layout.
+
+The static single-slot test matched all eight RGB frames bit for bit in both single-pass and two-pass mode. The 16385 × 7 separate-image test also matched all eight frames with age telemetry enabled. Dynamic replays checked over 11.2 million source slots against the original ID validation. A light deletion and renumbering exercise covered 17,420 fallback slots. On the single-slot scene with material, lighting and topology mutations, the fast path matched forced remapping bit for bit on all 24 frames in each reprojection mode. All 60 full-resolution RGB frames per scene and build were finite.

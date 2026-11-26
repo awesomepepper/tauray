@@ -40,6 +40,7 @@ layout(push_constant, scalar) uniform ssc_push_constant_buffer
     uint baseline_size;
     uint reset_refresh;
     uint reservoir_atlas_columns;
+    uint temporal_identity;
 } control;
 
 #define SSC_TRACE_SINGLE 0u

@@ -581,6 +581,11 @@ descriptor_set& scene_stage::get_temporal_tables()
     return temporal_tables_desc;
 }
 
+bool scene_stage::temporal_ids_unchanged() const
+{
+    return temporal_identity;
+}
+
 void scene_stage::get_defines(std::map<std::string, std::string>& defines)
 {
     if(opt.pre_transform_vertices)
@@ -1129,6 +1134,14 @@ void scene_stage::update_temporal_tables(uint32_t frame_index)
             forward_point_light_ids[prev_id] = new_id;
         else prev_id = 0xFFFFFFFFu;
     }
+
+    // Only old IDs matter. Additions at the end leave existing history valid.
+    auto is_identity = [](const std::vector<uint32_t>& forward) {
+        for(size_t i = 0; i < forward.size(); ++i)
+            if(forward[i] != i) return false;
+        return true;
+    };
+    temporal_identity = is_identity(forward_instance_ids) && is_identity(forward_point_light_ids);
 
     size_t alignment = get_device_mask().get_min_storage_buffer_alignment();
     size_t instance_backward_map_offset =  0;

@@ -98,6 +98,7 @@ public:
     descriptor_set& get_descriptors();
     descriptor_set& get_raster_descriptors();
     descriptor_set& get_temporal_tables();
+    bool temporal_ids_unchanged() const;
 
     void get_defines(std::map<std::string, std::string>& defines);
 
@@ -276,6 +277,7 @@ private:
     texture noise_vector_2d;
     texture noise_vector_3d;
 
+    bool temporal_identity = false;
     // Temporal tables
     std::vector<uint32_t> backward_instance_ids;
     std::vector<uint32_t> forward_instance_ids;

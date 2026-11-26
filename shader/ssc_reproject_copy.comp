@@ -42,7 +42,11 @@ layout(binding = 17, set = 0, r32ui) uniform writeonly uimage2DArray
 #include "ssc_common.glsl"
 
 layout(
+#ifdef SSC_PACKED_RESERVOIR
+    local_size_x = DISPATCH_WIDTH * 4,
+#else
     local_size_x = DISPATCH_WIDTH,
+#endif
     local_size_y = DISPATCH_HEIGHT,
     local_size_z = 1
 ) in;
@@ -73,6 +77,13 @@ bool ssc_map_temporal_hit(inout uvec4 hit)
 void main()
 {
     ivec2 destination_pixel = ivec2(gl_GlobalInvocationID.xy);
+#ifdef SSC_PACKED_RESERVOIR
+    uint field = gl_GlobalInvocationID.x & 3u;
+    destination_pixel.x >>= 2;
+    // A remapped reservoir requires validation before any field can be stored.
+    if(control.temporal_identity == 0u && field != 0u)
+        return;
+#endif
     uint destination_slot = gl_GlobalInvocationID.z;
     if(any(greaterThanEqual(destination_pixel, ivec2(control.display_size))) ||
        destination_slot >= control.slots)
@@ -96,27 +107,48 @@ void main()
         return;
 
     ivec3 source_coord = ivec3(source_pixel, int(source_slot));
-    uvec4 hit = imageLoad(src_first_hit, source_coord);
-    if(!ssc_map_temporal_hit(hit))
-        return;
+#ifdef SSC_PACKED_RESERVOIR
+    if(control.temporal_identity != 0u)
+    {
+        ivec2 src = ssc_history_address(source_coord);
+        ivec2 dst = ssc_reservoir_atlas_coord(destination_coord);
+        ivec2 offset = ivec2(field & 1u, field >> 1u);
+        imageStore(out_reservoir_ris_data_tex, ssc_packed_field(dst, offset),
+            imageLoad(in_reservoir_ris_data_tex, ssc_packed_field(src, offset)));
+        if(field != 0u) return;
+
+        imageStore(dst_first_hit, destination_coord, imageLoad(src_first_hit, source_coord));
+        imageStore(dst_radiance, destination_coord, imageLoad(src_radiance, source_coord));
+#ifdef SSC_RESTIR_AGE_TELEMETRY
+        imageStore(dst_last_reservoir_update_frame, destination_coord,
+            imageLoad(src_last_reservoir_update_frame, source_coord));
+#endif
+    }
+    else
+#endif
+    {
+        uvec4 hit = imageLoad(src_first_hit, source_coord);
+        if(!ssc_map_temporal_hit(hit))
+            return;
 #ifdef SSC_RESTIR_V1
-    ivec2 source_atlas;
-    uvec4 mapped_reconnection;
-    if(!ssc_map_temporal_reservoir(
-        source_coord, source_atlas, mapped_reconnection
-    )) return;
+        ivec2 source_atlas;
+        uvec4 mapped_reconnection;
+        if(!ssc_map_temporal_reservoir(
+            source_coord, source_atlas, mapped_reconnection
+        )) return;
 #endif
 
-    imageStore(dst_first_hit, destination_coord, hit);
-    imageStore(
-        dst_radiance, destination_coord,
-        imageLoad(src_radiance, source_coord)
-    );
+        imageStore(dst_first_hit, destination_coord, hit);
+        imageStore(
+            dst_radiance, destination_coord,
+            imageLoad(src_radiance, source_coord)
+        );
 #ifdef SSC_RESTIR_V1
-    ssc_copy_temporal_reservoir(
-        source_coord, source_atlas, destination_coord, mapped_reconnection
-    );
+        ssc_copy_temporal_reservoir(
+            source_coord, source_atlas, destination_coord, mapped_reconnection
+        );
 #endif
+    }
 
     uint bit = 1u << destination_slot;
     uint mask_bits = bit | (visible ? bit << control.slots : 0u);

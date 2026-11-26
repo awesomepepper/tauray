@@ -23,6 +23,7 @@ using namespace tr;
 
 constexpr uint32_t SSC_DISPATCH_WIDTH = 16;
 constexpr uint32_t SSC_DISPATCH_HEIGHT = 16;
+constexpr uint32_t SSC_PACKED_COPY_HEIGHT = 4;
 constexpr uint32_t SSC_SHADE_WORKLIST_ENTRY_BYTES =
     sizeof(uint32_t);
 
@@ -134,6 +135,7 @@ struct ssc_push_constant_buffer
     uint32_t baseline_size;
     uint32_t reset_refresh;
     uint32_t reservoir_atlas_columns;
+    uint32_t temporal_identity;
 };
 
 struct ssc_restir_config_buffer
@@ -235,7 +237,7 @@ struct alignas(16) ssc_gpu_stats
     uint32_t reserved;
 };
 
-static_assert(sizeof(ssc_push_constant_buffer) == 112);
+static_assert(sizeof(ssc_push_constant_buffer) == 116);
 static_assert(sizeof(ssc_push_constant_buffer) <= 128);
 static_assert(sizeof(ssc_restir_config_buffer) == 64);
 static_assert(sizeof(ssc_restir_push_constant_buffer) == 112);
@@ -258,7 +260,8 @@ ssc_push_constant_buffer make_control(
     uint32_t sample_index,
     bool history_valid,
     bool reset_refresh = false,
-    uint32_t reservoir_atlas_columns = 1u
+    uint32_t reservoir_atlas_columns = 1u,
+    bool temporal_identity = false
 ){
     ssc_push_constant_buffer control{};
     control.display_size = puvec2(display_size);
@@ -288,6 +291,7 @@ ssc_push_constant_buffer make_control(
     control.baseline_size = opt.baseline_size;
     control.reset_refresh = reset_refresh ? 1u : 0u;
     control.reservoir_atlas_columns = reservoir_atlas_columns;
+    control.temporal_identity = temporal_identity;
     return control;
 }
 
@@ -1186,8 +1190,11 @@ void ssc_stage::init_pipelines(uint32_t dense_rows)
         );
     }
     {
+        auto copy_defines = defines;
+        if(packed_reservoirs)
+            copy_defines["DISPATCH_HEIGHT"] = std::to_string(SSC_PACKED_COPY_HEIGHT);
         shader_source source(
-            "shader/ssc_reproject_copy.comp", defines
+            "shader/ssc_reproject_copy.comp", copy_defines
         );
         reproject_copy_set.add(source);
         reproject_copy.init(
@@ -1726,7 +1733,8 @@ void ssc_stage::record_reproject(vk::CommandBuffer cmd)
         make_control(
             opt, output_target.size, sample_index,
             history_valid_this_frame, false,
-            reservoir_atlas_columns
+            reservoir_atlas_columns,
+            opt.restir_v1 && scene_data->temporal_ids_unchanged()
         )
     );
     const uvec3 groups = workgroups(output_target.size);
@@ -1786,10 +1794,13 @@ void ssc_stage::record_reproject_copy(vk::CommandBuffer cmd)
         make_control(
             opt, output_target.size, sample_index,
             history_valid_this_frame, false,
-            reservoir_atlas_columns
+            reservoir_atlas_columns,
+            opt.restir_v1 && scene_data->temporal_ids_unchanged()
         )
     );
-    const uvec3 groups = workgroups(output_target.size, opt.slots);
+    uvec3 groups = workgroups(output_target.size, opt.slots);
+    if(packed_reservoirs)
+        groups.y = (output_target.size.y + SSC_PACKED_COPY_HEIGHT - 1u) / SSC_PACKED_COPY_HEIGHT;
     cmd.dispatch(groups.x, groups.y, groups.z);
 }
 

@@ -15,18 +15,24 @@ ivec2 ssc_reservoir_atlas_coord(ivec3 coordinate)
     );
 }
 
-bool ssc_map_temporal_reservoir(
-    ivec3 source_coord,
-    out ivec2 source_atlas,
-    out uvec4 mapped_reconnection
-){
-    source_atlas = ssc_reservoir_atlas_coord(source_coord);
+ivec2 ssc_history_address(ivec3 source_coord)
+{
+    ivec2 source_atlas = ssc_reservoir_atlas_coord(source_coord);
 #ifdef SSC_PARALLEL_SPATIAL
     uvec2 refresh = imageLoad(previous_refresh, source_coord.xy).xy;
     uint bit = 1u << source_coord.z;
     if((refresh.x & bit) != 0u)
         source_atlas = ssc_spatial_address(source_atlas, ssc_refresh_index(refresh, bit));
 #endif
+    return source_atlas;
+}
+
+bool ssc_map_temporal_reservoir(
+    ivec3 source_coord,
+    out ivec2 source_atlas,
+    out uvec4 mapped_reconnection
+){
+    source_atlas = ssc_history_address(source_coord);
     uvec4 ris = imageLoad(RESERVOIR_RIS(in, source_atlas));
     float ucw = uintBitsToFloat(ris.y);
     mapped_reconnection = imageLoad(
