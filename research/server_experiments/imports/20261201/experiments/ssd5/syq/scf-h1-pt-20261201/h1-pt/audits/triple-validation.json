@@ -1,0 +1,28 @@
+{
+  "complete": true,
+  "world_sizes": [
+    3
+  ],
+  "resume": {
+    "epoch": 1,
+    "optimizer_scheduler_scaler_exact": true,
+    "existing_rank_rng_exact": true,
+    "old_world_size": 2,
+    "new_world_size": 3,
+    "bitwise_continuation_claim": false
+  },
+  "pairs_per_epoch": 48,
+  "steps_tested": 6,
+  "global_pair_batch": 8,
+  "rank_digests_equal": true,
+  "probe_checkpoint": {
+    "path": "/ssd5/syq/scf-h1-pt-20261201/h1-pt/triple-smoke/latest.training.pth",
+    "sha256": "a8326b78b4d5504235ba993b0d63ed437703a3f0c085bed6879a3498c87169ad",
+    "bytes": 11496043
+  },
+  "sources": {
+    "path": "/ssd5/syq/scf-h1-pt-20261201/h1-pt/audits/triple-sources.json",
+    "sha256": "55eb9d91e0e45c7987416d92e94ed01718857de7873b065b96e975c68558128f",
+    "bytes": 496
+  }
+}

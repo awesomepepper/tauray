@@ -1,0 +1,24 @@
+{
+  "baseline_id": "mono-ft-pt",
+  "display_name": "Mono-FT-PT",
+  "renderer": "path-tracer",
+  "model_id": "mono",
+  "epoch": 400,
+  "planned_updates": 48000,
+  "package": "/ssd3/syq/mono-ft-pt-epoch0400",
+  "weights": {
+    "path": "/ssd3/syq/mono-ft-pt-epoch0400/weights/epoch-0400.pth",
+    "sha256": "d349b91c44b5af6fc35bfc4853971e27ef776f529d8a08e6e90e1883ae3ef155"
+  },
+  "model_sha256": "93bc68b092e5664ec72ab055a17108fbb15eb39956eb687fa064f77be75a0d91",
+  "initial_sha256": "b2bf7619a223c3d9324fab1ae5bab3363d5f679b22f4082292ce0ad380f72bbd",
+  "shared_core": "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090/data2/syq/stereo-oidn-official-six-20260919/core.py",
+  "data_root": "/ssd3/syq/stereo-oidn-pt-input-20260924",
+  "runtime": "/ssd9/syq/mono-ft-pt-20261127",
+  "input_domain": "linear PT noisy RAW; shared pair exposure estimated from noisy only",
+  "auxiliary": "original raster albedo and world-space shading normals",
+  "preprocess": "FP32 official PU, no training clamp; map auxiliaries then cast FP16",
+  "output_domain": "linear HDR; inverse official PU / noisy exposure",
+  "geometry_required": false,
+  "training_state_for_inference": false
+}

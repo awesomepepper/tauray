@@ -1,0 +1,97 @@
+{
+  "complete": true,
+  "unix": 1790219534.987099,
+  "stage": {
+    "stage": "full-capture-preprocessing",
+    "unix": 1790219481.5536659,
+    "pid": 3644000
+  },
+  "models": {
+    "pa": {
+      "changed_tensors": 43,
+      "total_tensors": 45,
+      "optimizer_states": 45,
+      "status": {
+        "stage": "complete",
+        "epoch": 2,
+        "total_epochs": 2,
+        "kind": "pa",
+        "step": 12,
+        "optimizer_updates": [
+          12
+        ],
+        "amp_skips": 0,
+        "amp_scale": 65536.0,
+        "train_loss": 0.1166924238204956,
+        "lr": 2.000000000000001e-06,
+        "scheduler_ticks": 0,
+        "seconds": 18.757960557937622,
+        "total_seconds": 230.56759357452393,
+        "checkpoint": {
+          "path": "/data2/syq/stereo-oidn-pt-input-20260924/smoke/pa-pt/checkpoints/epoch-0002.pth",
+          "sha256": "ada6341880bb955ada074d82064d15a62dddcc838d7d89af91437d631d840abd",
+          "bytes": 4020853
+        },
+        "model_sha256": "fcbfbd4e15f5b07de8e4a60f49ac59cf0c0b24724a5402cbbfb6c8e84862e936",
+        "gpu_uuid": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+        "pid": 3644130,
+        "unix": 1790219478.011287,
+        "peak_allocated_gib": 16.14340591430664,
+        "global_pair_batch": 8
+      }
+    },
+    "mono-ft": {
+      "changed_tensors": 32,
+      "total_tensors": 32,
+      "optimizer_states": 32,
+      "status": {
+        "stage": "complete",
+        "epoch": 2,
+        "total_epochs": 2,
+        "kind": "mono-ft",
+        "step": 12,
+        "optimizer_updates": [
+          12
+        ],
+        "amp_skips": 0,
+        "amp_scale": 65536.0,
+        "train_loss": 0.01528707022468249,
+        "lr": 2.000000000000001e-06,
+        "scheduler_ticks": 0,
+        "seconds": 18.7097749710083,
+        "total_seconds": 179.20035004615784,
+        "checkpoint": {
+          "path": "/data2/syq/stereo-oidn-pt-input-20260924/smoke/mono-ft-pt/checkpoints/epoch-0002.pth",
+          "sha256": "70b7be94c2562bff4be9f91ff3424d11c1b253ea26aaf6f1243688ccc9684d67",
+          "bytes": 3692213
+        },
+        "model_sha256": "a0fef117b6f37ae23fd4c9e85d4a7124e1b53bef5bc316e1661dd72aa21e227c",
+        "gpu_uuid": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+        "pid": 3644131,
+        "unix": 1790219426.6433377,
+        "peak_allocated_gib": 15.356281280517578,
+        "global_pair_batch": 8
+      }
+    }
+  },
+  "full_capture_children": [
+    {
+      "name": "capture-0",
+      "pid": 3652700
+    },
+    {
+      "name": "capture-1",
+      "pid": 3652701
+    }
+  ],
+  "source_snapshot": {
+    "path": "/data2/syq/stereo-oidn-pt-input-20260924/source-snapshot.json",
+    "sha256": "8e529f8f83c6f3150e9895c1affb22cee339b144cca8f700202c2eb9857b5d8a",
+    "bytes": 1207
+  },
+  "launch": {
+    "path": "/data2/syq/stereo-oidn-pt-input-20260924/launch.json",
+    "sha256": "6427f77acd445aa9049b9ffd2f4568b6df08ce2154a31b9c757200cca825d75b",
+    "bytes": 593
+  }
+}

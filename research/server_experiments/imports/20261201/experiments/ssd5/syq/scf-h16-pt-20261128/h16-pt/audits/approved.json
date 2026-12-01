@@ -1,0 +1,22 @@
+{
+  "complete": true,
+  "world_sizes": [
+    1
+  ],
+  "validation": {
+    "path": "/ssd9/syq/scf-h16-pt-20261128/h16-pt/audits/single-validation.json",
+    "sha256": "30ce8aa7f3a5986a7afef558b647f1a2d6750353c64192880fae4b47f0892d48",
+    "bytes": 724
+  },
+  "source": {
+    "path": "/ssd5/syq/scf-h16-pt-20261128/h16-pt/audits/sources.json",
+    "sha256": "925d198c8cc15e0796611b61a7c22cfa6a6cfceee4ccb9967dbb8ee13fb0bab1",
+    "bytes": 11054
+  },
+  "unix": 1795862283.1496289,
+  "storage_migration": {
+    "path": "/ssd5/syq/scf-h16-pt-20261128/h16-pt/audits/storage-migration-20261129/runtime-updated.json",
+    "sha256": "9537d12f44a123383712d2c47db576ade28994102019c8ff2ea4f99f5a5dc45e",
+    "bytes": 1458
+  }
+}

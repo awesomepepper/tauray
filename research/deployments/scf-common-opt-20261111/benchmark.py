@@ -5,8 +5,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[2]/'tools'))
 import benchmark_rtx4090_live as runner
 runner.BENCH=HERE
-MODELS=['scf-h4-on','scf-h4-local-direct-on','scf-h8-on',
-        'scf-h8-local-direct-on','scf-h16-on','scf-h16-local-direct-on']
+MODELS=['scf-h4-on','scf-h8-on','scf-h16-on']
 def configure(args):
     args=list(args)
     full='--full-matrix' in args

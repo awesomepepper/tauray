@@ -1,0 +1,9 @@
+{
+  "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/config.json": "8c5b6eb78df57e5432b4150707ae95a9094a5ff125016ac97c42e99b1ddf0247",
+  "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/audits/sources.json": "2b3f58d605c90e422e82a71d7ea44ae5dfeaf17c6ade93635f73294ae171b1b0",
+  "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/results/latest.training.pth": "ffb5631437666ab27cd2801a4c2f66817ab320fc13f66aa77b9b6bdd32465b09",
+  "/ssd7/syq/stereo-oidn-migration/outputs/scf-h16-off-sequence-20261115/h16-off/config.json": "3f955321031719d4710e66ad95c78a79aa3d7538aaa6133907932671063ea978",
+  "/ssd7/syq/stereo-oidn-migration/outputs/scf-h16-off-sequence-20261115/h16-off/audits/sources.json": "e8af0014ab0fe6839f6e7b95b6e103b4af10550f3086d7c815ce3aa144e5c22f",
+  "/ssd7/syq/stereo-oidn-migration/outputs/scf-h16-off-sequence-20261115/h16-off/results/latest.training.pth": "240b1c4e7496af036d051ffdab83a80e7262b668db88eb64fd95d5f32972604d",
+  "/ssd3/syq/mono-ft-pt-epoch0400/weights/epoch-0400.pth": "d349b91c44b5af6fc35bfc4853971e27ef776f529d8a08e6e90e1883ae3ef155"
+}

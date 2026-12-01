@@ -1,0 +1,8 @@
+{
+  "stage": "preflight-passed",
+  "model": "H16 PT (no LS-D)",
+  "training_started": false,
+  "world_size": 1,
+  "gpu_uuid": "GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633",
+  "unix": 1795854938.1506295
+}

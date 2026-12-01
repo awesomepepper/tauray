@@ -1,0 +1,37 @@
+{
+  "complete": true,
+  "smoke_epoch": 1,
+  "successful_updates": 6,
+  "amp_skips": 0,
+  "model_sha256": "03c85fe2363a9eafc7a101bf1f2dad34bbf7689232d11a2309f833c178fc1bdb",
+  "learned_parameter_groups": {
+    "network.mono.": true,
+    "network.center_fusion.": true,
+    "network.source_importance.": true
+  },
+  "optimizer_scheduler_cpu_restore_exact": true,
+  "source_and_protected_files_unchanged": true,
+  "remaining_gate": "Resume smoke through epoch4 and validate first scheduler tick; formal starts fresh",
+  "resource_owner": "/ssd9/syq/vr-pt-quality-20261128",
+  "resume_owner_pids": [
+    2766387,
+    2766395
+  ],
+  "automatic_resume": {
+    "controller": "/ssd9/syq/scf-h16-pt-20261128/h16-pt/launch.sh",
+    "stage_at_pause": "single-gpu-smoke",
+    "controller_pid": 2764661,
+    "session": "scf-h16-pt-20261128",
+    "owned_pause_markers": [
+      "/ssd9/syq/scf-h16-pt-20261128/PAUSE",
+      "/ssd9/syq/scf-h16-pt-20261128/h16-pt/PAUSE_AFTER_EPOCH"
+    ],
+    "resume_after_all_gpu_work": true
+  },
+  "checkpoint": {
+    "path": "/ssd9/syq/scf-h16-pt-20261128/h16-pt/smoke/latest.training.pth",
+    "sha256": "d9933a79bc020760dabf48ae83e4a5f0a811827392a6c98c5e413c3d4788e9d9",
+    "bytes": 13208639
+  },
+  "unix": 1795855273.32959
+}

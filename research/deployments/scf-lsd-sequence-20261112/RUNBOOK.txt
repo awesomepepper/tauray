@@ -1,0 +1,69 @@
+SCF LS-D sequential dual-GPU experiments — 2026-11-12 (Asia/Shanghai)
+
+Order (every run trains to epoch 2000, then completes fixed final evaluation):
+1. H1 LS-D reuse on: resume original formal epoch 220 on GPU1 + GPU0.
+2. H2 LS-D reuse on: fresh official OIDN initialization.
+3. H1 LS-D reuse off: fresh official OIDN initialization, reuse-off data.
+4. H2 LS-D reuse off: fresh official OIDN initialization, reuse-off data.
+
+Execution: tmux session scf-lsd-sequence; run launch.sh from this directory.
+Controller state: status.json, controller.log, completed.json.
+Training state: each run/results/{status.json,progress.json,latest.training.pth}.
+Logs: each run/logs/train-dual.log and evaluate.log.
+No external service, cron, or remote controller is involved. The tmux process
+survives terminal disconnects, but does not automatically restart after reboot.
+Re-run launch.sh after a reboot to resume the first unfinished stage. Locks
+prevent a second controller or duplicate training writer.
+
+GPU ordering is UUID-pinned: rank0 = physical GPU1, rank1 = physical GPU0.
+Temporary directories use short paths under migration/tmp/lsd-h*-* to fit
+multiprocessing AF_UNIX socket names (checked by the controller).
+Every rank uses microbatch 1 pair, accumulation 4; global batch remains 8 pairs
+(16 eyes). DDP averages gradients. Full images 1760x1680, linked transpose,
+no crop. All Adam parameters trainable, same OneCycleLR (2000 epoch steps),
+FP16 AMP with FP32 geometric transfer, official L1/MS-SSIM objective.
+Both new architectures use native post-gather concat64+32 -> Conv3x3 64 ->
+ReLU -> Conv3x3 64, signed direct output, Dirac initialization, no residual.
+H1 native bypass: enc_conv1/ReLU at full resolution.
+H2 native bypass: pool1 at half resolution; native upsample follows fusion.
+One shared center trunk, one shared LS-D module, original raw9 decoder skip.
+New runs start from official OIDN mono weights, not the preceding trained run.
+No on-to-off fine-tuning is performed.
+
+H1 on original config.json and code remain immutable. The controller invokes
+train.py --allow-world-size-change with two processes. The trainer writes the
+effective world_size=2 and accumulation=4 into each attempt/checkpoint.
+See H1 run/audits/dual-migration.json, single-to-dual-20261112 backup and
+isolated dual-probe for exact restore/replica equality evidence. The probe
+was not promoted: formal continuation begins from preserved epoch 220.
+Existing rank0 RNG is restored; new rank1 RNG is initialized deterministically.
+World-size migration does not claim a bitwise-identical single-GPU trajectory.
+
+Data: 192 pairs from six scenes for each reuse setting. Fixed final cohorts:
+kitchen32, oldnoise24, newnoise24, newpose24. All test cohorts are held out from
+selection. The initial evaluation smoke uses a training sample only.
+H1 off geometry reuses the exact H1 on capture/frame geometry after checking
+identical geometry/static archive SHA256 for every sample. Reuse-off inputs
+are separately hashed; reuse-on color inputs are never substituted.
+H2 uses the existing genuine scale-2 WideCanvas caches. No resized H1/H4 maps.
+New run evaluation reports Noisy and its trained LS-D model; original H1 on
+also retains its existing trained base-H1 comparison. Metrics: linear HDR
+RMSE, official display transform followed by sRGB PSNR/SSIM.
+
+Each new run has structure tests, full data SHA256 audit, two GPU full-frame
+smoke with a real process restart after epoch1, exact optimizer/scheduler/
+scaler and rank RNG restore, gradient/update checks on both ranks, equal rank
+model hashes, and an evaluation smoke. approved.json gates formal training.
+Every epoch atomically saves full model/optimizer/scheduler/scaler/rank RNG;
+weights every epoch and full history every 50 epochs are retained.
+
+Pause the active training and hold the entire queue at an epoch boundary:
+  touch /ssd7/syq/stereo-oidn-migration/outputs/scf-lsd-sequence-20261112/PAUSE
+The controller creates the active run/PAUSE_AFTER_EPOCH, waits for training
+exit and records paused. If evaluation is running it is allowed to finish.
+To finish the current experiment but hold later runs:
+  touch /ssd7/syq/stereo-oidn-migration/outputs/scf-lsd-sequence-20261112/STOP_AFTER_CURRENT
+Resume only after confirming old processes exited: remove the queue marker
+and the active run/PAUSE_AFTER_EPOCH; re-run launch.sh in a new tmux session.
+Any failed check or child process stops the queue with status=failed and a
+log path. Foreign GPU processes are waited for, never terminated.

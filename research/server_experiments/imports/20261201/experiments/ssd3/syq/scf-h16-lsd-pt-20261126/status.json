@@ -1,0 +1,19 @@
+{
+  "stage": "complete",
+  "model": "H16 LS-D PT",
+  "controller_pid": 2738797,
+  "world_size": 2,
+  "gpus": [
+    "GPU-46fa602c-5e20-1bdb-5260-8d3c6bd76bad",
+    "GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633"
+  ],
+  "results": "/ssd9/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/results",
+  "h8_remains_paused": false,
+  "unix": 1795773448.6073608,
+  "training_started": true,
+  "epoch": 400,
+  "epochs": 400,
+  "evaluation": "Original noisy-only HDR evaluation deferred: linear PT RAW was not transferred; no cache-derived replacement metrics generated.",
+  "successor": "/ssd8/syq/scf-h8-lsd-off-20261118/h8-lsd-off",
+  "handoff": "/ssd9/syq/training-continuation-20261126/handoff.json"
+}

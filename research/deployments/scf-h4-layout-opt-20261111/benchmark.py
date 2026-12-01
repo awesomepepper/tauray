@@ -7,6 +7,6 @@ import benchmark_rtx4090_live as runner
 runner.BENCH=HERE
 if __name__=='__main__':
     options={v.split('=',1)[0] for v in sys.argv[1:]}
-    if '--models' not in options:sys.argv+=['--models','scf-h4-on','scf-h4-local-direct-on']
+    if '--models' not in options:sys.argv+=['--models','scf-h4-on']
     if '--scenes' not in options:sys.argv+=['--scenes','kitchen']
     runner.main()

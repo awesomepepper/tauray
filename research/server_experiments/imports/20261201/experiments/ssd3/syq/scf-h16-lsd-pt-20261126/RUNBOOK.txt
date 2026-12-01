@@ -1,0 +1,37 @@
+H16 LS-D PT — cache-only, two-GPU DDP
+
+Entry: /ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt
+Writable outputs: /ssd9/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt
+PT input: /ssd3/syq/stereo-oidn-pt-input-20260924/cache
+Original metadata: /ssd3/syq/stereo-oidn-pt-input-20260924/source-metadata (never edited)
+Derived paths: h16-lsd-pt/pt-bindings.json and geometry-index.json
+
+Protocol unchanged: 400 epochs, 960 stereo pairs per epoch, global batch 8 pairs,
+2 ranks x 1 micro-pair x 4 accumulation, 120 planned optimizer updates per epoch.
+48,000 planned updates; original 2,000-point OneCycleLR advances every 24 updates.
+Max LR 5e-5; warmup 0.15; Adam defaults, no weight decay or clipping.
+Official OIDN balanced TZA initialization only; no ReSTIR or smoke checkpoint.
+Full-frame 1760x1680; linked augmentations; original PU FP16 cache and auxiliary convention.
+Native scale16 geometry authenticated against the same source camera/frame/archive.
+
+Launch gates: full data SHA256 audit, original-loader parity, CPU model tests,
+real full-frame DDP forward/backward gradients and four smoke epochs including
+an epoch-1 process restart and the first scheduler tick at update24.
+Smoke data comes exclusively from training; kitchen never selects weights.
+The controller acquires global/per-GPU locks and validates H8 pause markers.
+
+Monitor: status.json (queue), h16-lsd-pt/results/progress.json,
+h16-lsd-pt/results/status.json, h16-lsd-pt/logs/formal.log.
+Pause gracefully: create h16-lsd-pt/PAUSE_AFTER_EPOCH; checkpoint after current epoch.
+Restart same two GPUs: remove only this PT pause marker, source h16-lsd-pt/env.sh,
+run h16-lsd-pt/controller.py in tmux; approved gates retained and full state restored.
+Keep H8 pause markers and the legacy guardian hold intact.
+
+No PT RAW is needed or generated for training. Original final noisy-only-exposure
+linear HDR evaluation requires missing PT raw/kitchen-*/<sample>/eye_{0,1}_0.raw;
+reference-exposed, clipped FP16 PU cache cannot reproduce that protocol exactly.
+Training completes independently; original-protocol evaluation remains deferred.
+No extra spot-test cohort is required by this training launch.
+Mono-FT PT historical training completed epoch400; no redundant retraining queued.
+
+Scheduled continuation (user request Nov26): after successful PT epoch400, watcher /ssd9/syq/training-continuation-20261126 validates and resumes H8 LS-D off from1778 on2GPUs. H8 pause markers remain intact until that handoff. See continuation.json.

@@ -1,0 +1,98 @@
+{
+  "complete": true,
+  "status": {
+    "stage": "complete",
+    "epoch": 2,
+    "total_epochs": 2,
+    "kind": "pa",
+    "step": 12,
+    "optimizer_updates": [
+      12
+    ],
+    "amp_skips": 0,
+    "amp_scale": 65536.0,
+    "train_loss": 0.1166924238204956,
+    "lr": 2.000000000000001e-06,
+    "scheduler_ticks": 0,
+    "seconds": 18.757960557937622,
+    "total_seconds": 230.56759357452393,
+    "checkpoint": {
+      "path": "/data2/syq/stereo-oidn-pt-input-20260924/smoke/pa-pt/checkpoints/epoch-0002.pth",
+      "sha256": "ada6341880bb955ada074d82064d15a62dddcc838d7d89af91437d631d840abd",
+      "bytes": 4020853
+    },
+    "model_sha256": "fcbfbd4e15f5b07de8e4a60f49ac59cf0c0b24724a5402cbbfb6c8e84862e936",
+    "gpu_uuid": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+    "pid": 3644130,
+    "unix": 1790219478.011287,
+    "peak_allocated_gib": 16.14340591430664,
+    "global_pair_batch": 8
+  },
+  "full_frame_orientations": [
+    [
+      1680,
+      1760
+    ],
+    [
+      1760,
+      1680
+    ]
+  ],
+  "initialization": {
+    "schema": "tauray.stereo-oidn.oidn-initialization.v1",
+    "status": "applied",
+    "source": {
+      "kind": "official-oidn-tza",
+      "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "filename": "rt_hdr_calb_cnrm.tza",
+      "expected_filename": "rt_hdr_calb_cnrm.tza",
+      "size_bytes": 1841160,
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "url": "https://media.githubusercontent.com/media/RenderKit/oidn-weights/28883d1769d5930e13cf7f1676dd852bd81ed9e7/rt_hdr_calb_cnrm.tza"
+    },
+    "oidn": {
+      "version": "2.5.1",
+      "source_commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+      "weights_commit": "28883d1769d5930e13cf7f1676dd852bd81ed9e7",
+      "filter": "RT",
+      "features": [
+        "hdr",
+        "clean_albedo",
+        "clean_normal"
+      ]
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/RenderKit/oidn-weights/blob/28883d1769d5930e13cf7f1676dd852bd81ed9e7/LICENSE.txt"
+    },
+    "archive": {
+      "format": "TZA",
+      "version": [
+        2,
+        0
+      ],
+      "tensor_count": 32,
+      "matched_tensor_count": 32,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "source_dtype": "float16",
+      "weight_layout": "oihw",
+      "bias_layout": "x"
+    },
+    "application": {
+      "target_class": "PreActivationH4H2CenteredTrunkStereoOIDN",
+      "target_prefix": "mono.",
+      "target_tensor_count": 32,
+      "matched_tensor_count": 32,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "source_dtype": "float16",
+      "target_dtypes": [
+        "torch.float32"
+      ],
+      "stereo_tensor_count": 13,
+      "stereo_state_preserved_bitwise": true
+    }
+  }
+}

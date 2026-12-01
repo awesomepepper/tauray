@@ -1,0 +1,62 @@
+SCF H1 LocalSkip-Direct / reuse-on
+Run root: /ssd7/syq/stereo-oidn-migration/outputs/scf-h1-lsd-on-20261111
+Model ID: centered-trunk-h1-h1-scf-local-direct-splat
+
+Architecture follows H4/H8/H16 LS-D:
+Native enc_conv1/ReLU H1x32 splats onto the same WideCanvas; one shared central
+trunk; central nearest H2->H1 upsample BEFORE gather. In each eye, concatenate
+gathered H1x64 first and native enc1 H1x32 second; Conv3x3 96->64, ReLU,
+Conv3x3 64->64, no final activation, no residual addition. Then use the unchanged
+native dec_conv1a/b/0 with raw9 skip. The LS-D parameters are shared by both eyes.
+Both new convolutions use Dirac weights and zero biases. Added parameters92288.
+This initially preserves base H1's function; the native input columns can learn.
+No private deep trunk, new loss, temporal input, RGB warp or KernelHead.
+
+Initialization follows the earlier LS-D experiments: seed20260919, official
+OIDN rt_hdr_calb_cnrm.tza (SHA256 d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e),
+strictly all32 mono tensors, standard SCF zero-final stereo initialization,
+identity LS-D. All parameters trainable. Fresh optimizer/scheduler/scaler.
+The trained H1 epoch2000 checkpoint is used only for the evaluation baseline.
+No weights/state are inherited from the paused KernelHead or from smoke.
+
+Full-frame native1760x1680, linked transpose1680x1760. Existing192 reuse-on
+pairs across the fixed6 training scenes. No kitchen training/validation/selection.
+Original full-resolution scale1 geometry caches; never resized H4/H8 maps.
+Central padding(0,512), center1760x2704 with corresponding linked transposes.
+Same official PU/shared exposure/data augmentation and official l1_msssim [.2]*5.
+2000 epochs, Adam defaults, weight_decay0, no clipping, max_lr5e-5,
+OneCycleLR epoch steps2000, pct_start.15, cosine, div25, final_div1e4.
+AMP FP16 with FP32 geometry. Initial GradScaler65536 for smoke AND formal runs.
+
+Single GPU1 UUID GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633.
+Microbatch1 pair, accumulation8, global batch8 pairs(16 eyes).
+Do not use GPU0 or transition to DDP until the user requests it. The future
+DDP path requires separate two-GPU smoke, RNG restore and rank consistency
+checks; a world-size transition is not bitwise-identical continuation.
+
+Launch in persistent session:
+ tmux new-session -d -s scf-h1-lsd-on 'bash /ssd7/syq/stereo-oidn-migration/outputs/scf-h1-lsd-on-20261111/launch.sh'
+Logs: logs/train.log, logs/evaluate.log
+Live: results/progress.json; completed epochs: results/status.json
+History: results/history.jsonl
+Every-epoch weights: results/attempts/*/checkpoints/epoch-NNNN.pth
+Latest atomic complete training state: results/latest.training.pth
+Full historical state every50 epochs plus completion/explicit stop target.
+Includes optimizer, scheduler, scaler, successful updates, all rank Torch
+CPU/CUDA/Python/NumPy RNG and DataLoader RNG. Only rank0 writes checkpoints.
+
+Pause at a complete epoch boundary: touch <run-root>/PAUSE_AFTER_EPOCH
+Wait for results/paused.json and process exit. SIGTERM/SIGINT also request an
+epoch-boundary pause. Remove marker AFTER exit before resuming via launch.sh.
+Never resume formal training from smoke. No old-server controller is invoked.
+
+At epoch2000 launch.sh automatically evaluates Noisy, trained original H1,
+and new H1 LS-D on kitchen32/oldnoise24/newnoise24/newpose24, using original
+sample IDs, HDR RMSE, official Hable+sRGB PSNR/SSIM. No early checkpoint selection.
+Real-renderer frame latency and optimized deployment speed are not measured.
+
+The previous H8 KernelHead is paused at epoch284. Its full state is preserved
+in ../h8-kernel5-on-20261111/results/paused-epoch-0284.training.pth.
+Its process has exited and the PAUSE_AFTER_EPOCH marker is retained.
+No automatic restart job was created.
+Do not restart it while H1 LS-D owns GPU1.

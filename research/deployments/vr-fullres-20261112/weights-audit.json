@@ -1,0 +1,7 @@
+{
+  "source_checkpoint": "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+  "checkpoint_sha256": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+  "export_sha256": "fe53f2fbf18e642ff7e047bb02b0f3d2f5544a99cf6973fd99669dcab6fd43fc",
+  "exact_fp16_roundtrip": true,
+  "tensors": 32
+}

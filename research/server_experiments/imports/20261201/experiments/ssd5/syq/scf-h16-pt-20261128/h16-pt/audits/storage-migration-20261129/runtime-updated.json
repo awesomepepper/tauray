@@ -1,0 +1,35 @@
+{
+  "complete": true,
+  "unix": 1795966139.2091892,
+  "changes": {
+    "train.py": {
+      "before_sha256": "aafc97b967050302fc2ea57a51841c2c57ccd2cf2b36146c76719c816d3e5e53",
+      "after_sha256": "f2569e38aad1bbabd26b19ef7d2be3ef32f2ed247b1b636a272089d2b0b1b9b0",
+      "old": "assert shutil.disk_usage(result).free>20*1024**3",
+      "new": "assert shutil.disk_usage(result).free>10*1024**3"
+    },
+    "controller.py": {
+      "before_sha256": "295daf59bd59bc2d8c97f51f43f251f731539bc2b45ad9e5efacee3d590dc000",
+      "after_sha256": "ea6d91f222e077718a2b0823669d7a48d11237902c900bdf373302f13e61ecaa",
+      "old": "assert shutil.disk_usage(RUN/'results').free>20*1024**3",
+      "new": "assert shutil.disk_usage(RUN/'results').free>10*1024**3"
+    },
+    "env.sh": {
+      "before_sha256": "275b4dfa590ce74019f90aaaa907580577411652ebda75e494ca1ccd608b550b",
+      "after_sha256": "0bf07a0c2a4ff18cc6468e63cfdf091ac8c9fa9d56915be6deee652bd9e61b6c",
+      "old": "/ssd9/syq/",
+      "new": "/ssd5/syq/"
+    },
+    "launch.sh": {
+      "before_sha256": "695a93ca0ed6dd08215013b860ffd4fd5e2dfb8c811811e9b9a9ea0974b6ba77",
+      "after_sha256": "1361eae49aa3194c367096c86c192bb276abaa97cc981e959c65f25cce34b2e0",
+      "old": "/ssd9/syq/",
+      "new": "/ssd5/syq/"
+    }
+  },
+  "config_unchanged": true,
+  "full_checkpoint_unchanged": true,
+  "source_audit_complete": true,
+  "numerical_training_code_unchanged": true,
+  "prior_validation_retained": true
+}

@@ -1,0 +1,15 @@
+{
+  "stage": "complete",
+  "model": "H16 PT (no LS-D)",
+  "controller_pid": 2954623,
+  "world_size": 1,
+  "gpus": [
+    "GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633"
+  ],
+  "results": "/ssd5/syq/scf-h16-pt-20261128/h16-pt/results",
+  "unix": 1796042609.4040256,
+  "training_started": true,
+  "epoch": 400,
+  "epochs": 400,
+  "evaluation": "Original noisy-only HDR evaluation requires PT RAW; no training-cache substitute used."
+}

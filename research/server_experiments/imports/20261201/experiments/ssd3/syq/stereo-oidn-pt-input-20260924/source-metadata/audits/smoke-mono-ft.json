@@ -1,0 +1,50 @@
+{
+  "complete": true,
+  "status": {
+    "stage": "complete",
+    "epoch": 2,
+    "total_epochs": 2,
+    "kind": "mono-ft",
+    "step": 12,
+    "optimizer_updates": [
+      12
+    ],
+    "amp_skips": 0,
+    "amp_scale": 65536.0,
+    "train_loss": 0.01528707022468249,
+    "lr": 2.000000000000001e-06,
+    "scheduler_ticks": 0,
+    "seconds": 18.7097749710083,
+    "total_seconds": 179.20035004615784,
+    "checkpoint": {
+      "path": "/data2/syq/stereo-oidn-pt-input-20260924/smoke/mono-ft-pt/checkpoints/epoch-0002.pth",
+      "sha256": "70b7be94c2562bff4be9f91ff3424d11c1b253ea26aaf6f1243688ccc9684d67",
+      "bytes": 3692213
+    },
+    "model_sha256": "a0fef117b6f37ae23fd4c9e85d4a7124e1b53bef5bc316e1661dd72aa21e227c",
+    "gpu_uuid": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+    "pid": 3644131,
+    "unix": 1790219426.6433377,
+    "peak_allocated_gib": 15.356281280517578,
+    "global_pair_batch": 8
+  },
+  "full_frame_orientations": [
+    [
+      1680,
+      1760
+    ],
+    [
+      1760,
+      1680
+    ]
+  ],
+  "initialization": {
+    "source": {
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "bytes": 1841160
+    },
+    "official_tensor_count": 32,
+    "exact_load": true
+  }
+}

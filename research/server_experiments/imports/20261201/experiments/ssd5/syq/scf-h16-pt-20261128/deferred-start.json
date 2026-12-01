@@ -1,0 +1,18 @@
+{
+  "stage": "waiting-for-pt-quality-test",
+  "formal_training_started": false,
+  "smoke_updates_completed": 6,
+  "resume_controller": "/ssd9/syq/scf-h16-pt-20261128/h16-pt/launch.sh",
+  "resume_owner": "/ssd9/syq/vr-pt-quality-20261128/start_and_resume.py",
+  "owner_pids": [
+    2766387,
+    2766395
+  ],
+  "receipt": {
+    "path": "/ssd9/syq/vr-pt-quality-20261128/pause-receipt.json",
+    "sha256": "1414b1b3c379f76f9d9c5fdc913be888921bb7fe76e1e9f0df09c62b471fcdd6",
+    "bytes": 364
+  },
+  "automatic_resume": true,
+  "unix": 1795855273.3302054
+}

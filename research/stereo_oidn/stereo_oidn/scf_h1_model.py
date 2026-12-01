@@ -44,6 +44,10 @@ class H1StereoCenterFusionOIDN(StereoModelBase):
         x=F.relu(self.mono.dec_conv1a(torch.cat((returned,raw),1)))
         return self.mono.dec_conv0(F.relu(self.mono.dec_conv1b(x)))
 
+    def _fuse_native_h1(self, returned, local_enc1):
+        """Identity hook: gathered H1x64 and native enc_conv1/ReLU H1x32."""
+        return returned
+
     def forward(self,value,geometry=None,*,return_debug=False,route_mode='splat'):
         if route_mode!='splat':raise ValueError('SCF-H requires splat routing')
         if not isinstance(geometry,SCFGeometry) or geometry.schema not in ('scf-physical-center-v1','scf-wide-canvas-v2'):
@@ -77,6 +81,7 @@ class H1StereoCenterFusionOIDN(StereoModelBase):
         outputs=[];supports=[]
         for eye in range(2):
             r,s=self._run(gather,center_h2,coverage,source.grid[:,eye],source.valid[:,eye])
+            r=self._run(self._fuse_native_h1,r,local.reshape(b,2,32,h,w)[:,eye])
             outputs.append(self._run(self._tail,r,value[:,eye]));supports.append(s)
         output=torch.stack(outputs,1)
         if not return_debug:return output

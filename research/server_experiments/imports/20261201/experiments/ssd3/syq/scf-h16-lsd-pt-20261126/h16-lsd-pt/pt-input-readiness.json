@@ -1,0 +1,9 @@
+{
+  "complete": true,
+  "train_pairs": 960,
+  "test_pairs": 160,
+  "missing_cache_inputs": 0,
+  "raw_required_for_training": false,
+  "raw_available": false,
+  "proof": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/audits/pt-data.json"
+}

@@ -1,0 +1,30 @@
+{
+  "complete": true,
+  "checkpoint": {
+    "path": "/ssd9/syq/scf-h16-pt-20261128/h16-pt/smoke/latest.training.pth",
+    "sha256": "552bbed0597c1894a9e263544607f73c1f03fe6cee30f2d52fab76d00a964f5b",
+    "bytes": 13208767
+  },
+  "resume": [
+    {
+      "epoch": 1,
+      "optimizer_scheduler_scaler_exact": true,
+      "existing_rank_rng_exact": true,
+      "old_world_size": 1,
+      "new_world_size": 1,
+      "bitwise_continuation_claim": false
+    }
+  ],
+  "world_sizes": [
+    1
+  ],
+  "amp_skips": 0,
+  "steps": 24,
+  "scheduler_ticks": 1,
+  "full_frame": true,
+  "train_only": true,
+  "all_parameter_groups_learn": true,
+  "no_ls_d_module": true,
+  "fresh_formal_initialization": true,
+  "unix": 1795862283.1442633
+}

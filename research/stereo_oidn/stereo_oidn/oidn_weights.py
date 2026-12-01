@@ -430,9 +430,15 @@ def _model_application(model_id: str) -> tuple[str, str, int]:
         elif model_id == "centered-trunk-h8-h8-scf-splat":
             target_class = "H8StereoCenterFusionOIDN"
             state_key = "centered_trunk_h4_h2_scf"
+        elif model_id == "centered-trunk-h1-h1-scf-local-direct-splat":
+            target_class = "H1LocalSkipDirectOIDN"
+            state_key = "centered_trunk_h4_local_scf"
         elif model_id == "centered-trunk-h1-h1-scf-splat":
             target_class = "H1StereoCenterFusionOIDN"
             state_key = "centered_trunk_h4_h2_scf"
+        elif model_id == "centered-trunk-h2-h2-scf-local-direct-splat":
+            target_class = "H2LocalSkipDirectOIDN"
+            state_key = "centered_trunk_h4_local_scf"
         elif model_id == "centered-trunk-h2-h2-scf-splat":
             target_class = "H2StereoCenterFusionOIDN"
             state_key = "centered_trunk_h4_h2_scf"

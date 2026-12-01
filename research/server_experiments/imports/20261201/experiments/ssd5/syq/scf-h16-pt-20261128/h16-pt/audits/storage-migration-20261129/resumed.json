@@ -1,0 +1,24 @@
+{
+  "complete": true,
+  "unix": 1795966306.4940906,
+  "results": "/ssd5/syq/scf-h16-pt-20261128/h16-pt/results",
+  "resume": {
+    "epoch": 174,
+    "optimizer_scheduler_scaler_exact": true,
+    "existing_rank_rng_exact": true,
+    "old_world_size": 1,
+    "new_world_size": 1,
+    "bitwise_continuation_claim": false
+  },
+  "progress": {
+    "epoch": 175,
+    "completed_micro": 160,
+    "total_micro": 960,
+    "successful_updates": 20892,
+    "amp_skips": 8,
+    "seconds_in_epoch": 148.26167845726013,
+    "pid": 2954632,
+    "unix": 1795966305.1896005
+  },
+  "free_bytes": 16927731712
+}

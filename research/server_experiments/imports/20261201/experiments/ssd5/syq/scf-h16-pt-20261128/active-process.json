@@ -1,0 +1,9 @@
+{
+  "pid": 2954632,
+  "args": [
+    "/ssd7/syq/stereo-oidn-migration/environment/rtx4090/bin/python",
+    "/ssd5/syq/scf-h16-pt-20261128/h16-pt/train.py"
+  ],
+  "log": "/ssd5/syq/scf-h16-pt-20261128/h16-pt/logs/formal.log",
+  "unix": 1795966149.5730443
+}

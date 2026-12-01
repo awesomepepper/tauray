@@ -1,13 +1,14 @@
 Current user-requested performance scope (supersedes older deployment lists)
 
-Exactly nine columns, in this order:
-  H1, H2, H4, H4 LS-D, H8, H8 LS-D, H16, H16 LS-D, RT Balanced.
+Exactly six columns, in this order:
+  H1, H2, H4, H8, H16, RT Balanced.
+LocalSkip models are paused for performance work; preserve their results.
 H4 LS-R is retired from current optimization, default testing and reports.
 Keep its historical weights/results unchanged for provenance.
 
 Active roster and per-model result sources: performance-scope.json.
 Current report: python tools/report_active_scf_performance.py
-Both full-frame and functional tables must always contain the nine columns.
+Both full-frame and functional tables must always contain the six columns.
 Use the same scene, resolution, renderer settings and timing protocol for
 every column; label reused results and backend versions. Never mix a single
 scene with a seven-scene mean. Report kernel timing and unprofiled latency
@@ -20,4 +21,7 @@ matrix only after all planned optimizations are ready for final acceptance.
 H1 uses its dedicated tools/benchmark_rtx4090_h1.py launcher; H2 has its
 existing native adapter in the original live benchmark. Do not send H1/H2
 to a deployment that only accepts H4/H8/H16 adapters. Current H4 layout
-deployment defaults to H4 and H4 LS-D in kitchen only.
+deployment defaults to H4 in kitchen only.
+H16 current opt-in deployment: scf-h16-nsight-20261111 (SCF_H16_OPT=1).
+See its EVIDENCE.txt: Nsight Systems succeeded, Nsight Compute hardware
+counters require administrator access; no stage is certified optimal.

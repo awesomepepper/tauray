@@ -1,0 +1,200 @@
+{
+  "complete": true,
+  "formal_training": true,
+  "progress": {
+    "epoch": 1,
+    "completed_micro": 176,
+    "total_micro": 480,
+    "successful_updates": 44,
+    "amp_skips": 0,
+    "seconds_in_epoch": 171.55212950706482,
+    "pid": 2739098,
+    "unix": 1795714241.353803
+  },
+  "initial_sha256": "54e2e3ecaa88ebfc8905f476f7f4481f4731f89ac95a283a2f31276e6e662ef8",
+  "initialization": [
+    {
+      "initial_sha256": "54e2e3ecaa88ebfc8905f476f7f4481f4731f89ac95a283a2f31276e6e662ef8",
+      "initialization": {
+        "schema": "tauray.stereo-oidn.oidn-initialization.v1",
+        "status": "applied",
+        "source": {
+          "kind": "official-oidn-tza",
+          "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+          "path": "/ssd7/syq/stereo-oidn-migration/resources/assets/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+          "filename": "rt_hdr_calb_cnrm.tza",
+          "expected_filename": "rt_hdr_calb_cnrm.tza",
+          "size_bytes": 1841160,
+          "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+          "url": "https://media.githubusercontent.com/media/RenderKit/oidn-weights/28883d1769d5930e13cf7f1676dd852bd81ed9e7/rt_hdr_calb_cnrm.tza"
+        },
+        "oidn": {
+          "version": "2.5.1",
+          "source_commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+          "weights_commit": "28883d1769d5930e13cf7f1676dd852bd81ed9e7",
+          "filter": "RT",
+          "features": [
+            "hdr",
+            "clean_albedo",
+            "clean_normal"
+          ]
+        },
+        "license": {
+          "spdx": "Apache-2.0",
+          "url": "https://github.com/RenderKit/oidn-weights/blob/28883d1769d5930e13cf7f1676dd852bd81ed9e7/LICENSE.txt"
+        },
+        "archive": {
+          "format": "TZA",
+          "version": [
+            2,
+            0
+          ],
+          "tensor_count": 32,
+          "matched_tensor_count": 32,
+          "missing_keys": [],
+          "unexpected_keys": [],
+          "source_dtype": "float16",
+          "weight_layout": "oihw",
+          "bias_layout": "x"
+        },
+        "application": {
+          "target_class": "H16LocalSkipDirectOIDN",
+          "target_prefix": "mono.",
+          "target_tensor_count": 32,
+          "matched_tensor_count": 32,
+          "missing_keys": [],
+          "unexpected_keys": [],
+          "source_dtype": "float16",
+          "target_dtypes": [
+            "torch.float32"
+          ],
+          "stereo_tensor_count": 12,
+          "stereo_state_preserved_bitwise": true
+        }
+      },
+      "pid": 2739099,
+      "gpu_uuid": "GPU-46fa602c-5e20-1bdb-5260-8d3c6bd76bad,GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633",
+      "gpu_name": "NVIDIA GeForce RTX 4090",
+      "python": "/ssd7/syq/stereo-oidn-migration/environment/rtx4090/bin/python",
+      "torch": "2.8.0+cu126",
+      "resumed_epoch": 0,
+      "world_size": 2,
+      "imports": {
+        "stereo_oidn": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/__init__.py",
+        "stereo_oidn.io": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/io.py",
+        "stereo_oidn.dataset": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/dataset.py",
+        "stereo_oidn.oidn_weights": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/oidn_weights.py",
+        "stereo_oidn.train": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/train.py",
+        "stereo_oidn.geometry": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/geometry.py",
+        "stereo_oidn.transfers": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/transfers.py",
+        "stereo_oidn.models": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/models.py",
+        "stereo_oidn.scf_geometry": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_geometry.py",
+        "stereo_oidn.scf_model": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_model.py",
+        "stereo_oidn.scf_h1_model": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_h1_model.py",
+        "stereo_oidn.scf_h16_model": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_h16_model.py",
+        "stereo_oidn.scf_h16_localskip_model": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_h16_localskip_model.py"
+      }
+    },
+    {
+      "initial_sha256": "54e2e3ecaa88ebfc8905f476f7f4481f4731f89ac95a283a2f31276e6e662ef8",
+      "initialization": {
+        "schema": "tauray.stereo-oidn.oidn-initialization.v1",
+        "status": "applied",
+        "source": {
+          "kind": "official-oidn-tza",
+          "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+          "path": "/ssd7/syq/stereo-oidn-migration/resources/assets/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+          "filename": "rt_hdr_calb_cnrm.tza",
+          "expected_filename": "rt_hdr_calb_cnrm.tza",
+          "size_bytes": 1841160,
+          "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+          "url": "https://media.githubusercontent.com/media/RenderKit/oidn-weights/28883d1769d5930e13cf7f1676dd852bd81ed9e7/rt_hdr_calb_cnrm.tza"
+        },
+        "oidn": {
+          "version": "2.5.1",
+          "source_commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+          "weights_commit": "28883d1769d5930e13cf7f1676dd852bd81ed9e7",
+          "filter": "RT",
+          "features": [
+            "hdr",
+            "clean_albedo",
+            "clean_normal"
+          ]
+        },
+        "license": {
+          "spdx": "Apache-2.0",
+          "url": "https://github.com/RenderKit/oidn-weights/blob/28883d1769d5930e13cf7f1676dd852bd81ed9e7/LICENSE.txt"
+        },
+        "archive": {
+          "format": "TZA",
+          "version": [
+            2,
+            0
+          ],
+          "tensor_count": 32,
+          "matched_tensor_count": 32,
+          "missing_keys": [],
+          "unexpected_keys": [],
+          "source_dtype": "float16",
+          "weight_layout": "oihw",
+          "bias_layout": "x"
+        },
+        "application": {
+          "target_class": "H16LocalSkipDirectOIDN",
+          "target_prefix": "mono.",
+          "target_tensor_count": 32,
+          "matched_tensor_count": 32,
+          "missing_keys": [],
+          "unexpected_keys": [],
+          "source_dtype": "float16",
+          "target_dtypes": [
+            "torch.float32"
+          ],
+          "stereo_tensor_count": 12,
+          "stereo_state_preserved_bitwise": true
+        }
+      },
+      "pid": 2739098,
+      "gpu_uuid": "GPU-46fa602c-5e20-1bdb-5260-8d3c6bd76bad,GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633",
+      "gpu_name": "NVIDIA GeForce RTX 4090",
+      "python": "/ssd7/syq/stereo-oidn-migration/environment/rtx4090/bin/python",
+      "torch": "2.8.0+cu126",
+      "resumed_epoch": 0,
+      "world_size": 2,
+      "imports": {
+        "stereo_oidn": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/__init__.py",
+        "stereo_oidn.io": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/io.py",
+        "stereo_oidn.dataset": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/dataset.py",
+        "stereo_oidn.oidn_weights": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/oidn_weights.py",
+        "stereo_oidn.train": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/train.py",
+        "stereo_oidn.geometry": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/geometry.py",
+        "stereo_oidn.transfers": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/transfers.py",
+        "stereo_oidn.models": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/models.py",
+        "stereo_oidn.scf_geometry": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_geometry.py",
+        "stereo_oidn.scf_model": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_model.py",
+        "stereo_oidn.scf_h1_model": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_h1_model.py",
+        "stereo_oidn.scf_h16_model": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_h16_model.py",
+        "stereo_oidn.scf_h16_localskip_model": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/code/stereo_oidn/scf_h16_localskip_model.py"
+      }
+    }
+  ],
+  "gpu_processes": {
+    "2739098": "GPU-46fa602c-5e20-1bdb-5260-8d3c6bd76bad",
+    "2739099": "GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633"
+  },
+  "validation": {
+    "path": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/audits/dual-validation.json",
+    "sha256": "b5f9371c56ea054c7cdbe1af52a722bd3be2d8a4a4cea5f947bfd4aadb725d48",
+    "bytes": 696
+  },
+  "data": {
+    "path": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/audits/pt-data.json",
+    "sha256": "d32d14f215e74ab8b0215b24f0b48567ad36db6d2733ebdc4feadfd667436cb2",
+    "bytes": 1377686
+  },
+  "h8_pause_unchanged": true,
+  "source_metadata_unchanged": true,
+  "writable_storage": "/ssd9/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/results",
+  "raw_required": false,
+  "unix": 1795714245.6891341
+}

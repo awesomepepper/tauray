@@ -1,0 +1,21 @@
+{
+  "complete": true,
+  "state": "living-room-d1-p00",
+  "same_seed_exact": true,
+  "changed_seed_changes_output": true,
+  "partition_max_error": 0.0039052963256835938,
+  "partition_rtol": 0.002,
+  "partition_atol": 2e-05,
+  "point_aux_errors": {
+    "original_gbuffer_exact": true,
+    "errors": {
+      "albedo": 0.0,
+      "shading_normal": 0.0
+    },
+    "camera_matrices_and_jitter_exact": true,
+    "retained_normal_space": "world",
+    "ray_feature_renderer_is_not_the_retained_aux_contract": true,
+    "diagnostic_beauty_excluded_from_dataset": true
+  },
+  "unix": 1790219104.327848
+}
