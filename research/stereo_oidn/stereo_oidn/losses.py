@@ -45,7 +45,7 @@ def _pu2_forward(value: Tensor) -> Tensor:
         _PU_A * value,
         torch.where(
             value <= _PU_Y1,
-            _PU_B * value.pow(_PU_C) + _PU_D,
+            _PU_B * value.clamp_min(_PU_Y0).pow(_PU_C) + _PU_D,
             _PU_E * torch.log(value + _PU_F) + _PU_G,
         ),
     )
