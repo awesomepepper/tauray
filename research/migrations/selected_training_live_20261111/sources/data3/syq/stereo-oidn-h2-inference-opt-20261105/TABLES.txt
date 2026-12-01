@@ -1,0 +1,50 @@
+Six-model matched benchmark: reuse-on; SCF WideCanvas.
+All numbers are ms/stereo frame; GPU0 RTX A6000; both training GPUs paused.
+Seven scenes, p00, 1680x1760 per eye; 16 warmup,80 headline frames,16 Event frames,4 CUPTI traces per case.
+REAL FULL FRAME
+| Stage | H2 | H8 | H8 LocalSkip-Direct | H16 | H16 LocalSkip-Direct | RT Balanced |
+|---|---:|---:|---:|---:|---:|---:|
+| Rendering | 115.06 | 115.71 | 116.19 | 115.72 | 115.41 | 114.90 |
+| External online preparation | 5.04 | 3.66 | 3.59 | 3.56 | 3.59 | 2.15 |
+| Network forward / RT execute | 48.80 | 26.40 | 27.31 | 26.39 | 26.76 | 27.38 |
+| External inverse/check/writeback | 0.39 | 0.39 | 0.39 | 0.39 | 0.39 | 0.22 |
+| Tonemap/copy | 0.69 | 0.68 | 0.69 | 0.68 | 0.68 | 0.68 |
+| Bridge/synchronization/other | 3.35 | 3.59 | 3.48 | 3.48 | 3.42 | 3.42 |
+| Real full frame | 173.32 | 150.43 | 151.65 | 150.22 | 150.25 | 148.76 |
+| P95 (mean of per-scene P95) | 174.94 | 153.56 | 155.41 | 154.02 | 153.71 | 150.20 |
+
+INTERNAL GPU ACTIVITIES (CUPTI, not unprofiled end-to-end latency)
+| Stage | H2 | H8 | H8 LocalSkip-Direct | H16 | H16 LocalSkip-Direct | RT Balanced |
+|---|---:|---:|---:|---:|---:|---:|
+| Exposure | 0.120 | 0.118 | 0.118 | 0.117 | 0.117 | 0.131 |
+| Input transform/packing | 0.604 | 0.603 | 0.604 | 0.604 | 0.603 | 0.603 |
+| Per-eye encoder/pooling/layout | 3.168 | 4.520 | 4.518 | 4.850 | 4.844 | 5.283 |
+| Importance | 0.369 | 0.022 | 0.022 | 0.014 | 0.014 | No such stage |
+| Center splat | 5.895 | 0.338 | 0.337 | 0.127 | 0.127 | No such stage |
+| Center fusion | 6.465 | 0.813 | 0.813 | 0.355 | 0.356 | No such stage |
+| Center trunk / RT bottleneck | 10.822 | 0.799 | 0.800 | 0.095 | 0.096 | 0.103 |
+| Gather | 8.615 | 0.083 | 0.083 | 0.035 | 0.036 | No such stage |
+| LocalSkip fusion | No such stage | No such stage | 0.755 | No such stage | 0.198 | No such stage |
+| Native-eye H16->H8 decode | Included in center trunk | Included in center trunk | Included in center trunk | 0.717 | 0.716 | 0.768 |
+| Native-eye H8->H4 decode | Included in center trunk | 2.606 | 2.616 | 2.614 | 2.601 | 2.824 |
+| Native-eye H4->H2 decode | Included in center trunk | 3.856 | 3.855 | 3.851 | 3.854 | 4.201 |
+| Native-eye H2->H output | 13.533 | 13.256 | 13.260 | 13.246 | 13.232 | 13.269 |
+| Output inverse transform | 0.163 | 0.164 | 0.163 | 0.163 | 0.163 | 0.244 |
+
+H2: encoder ends at H2; center trunk includes H2->H16->H2. H8: encoder ends at H8; center trunk includes H8->H16->H8.
+H16 and RT: encoder ends at H16; trunk is bottleneck only. These rows have different computational scope by architecture.
+RT execute includes per-eye autoexposure and input/output transforms; SCF forward excludes transforms. Internal rows are separate CUPTI samples, not a decomposition that sums exactly to headline timings.
+H2 BEFORE/AFTER (paired forward-only CUDA Event measurements; 8 warmups and20 measured iterations per method/scene)
+kitchen: {"original": 120.02063865661621, "optimized": 49.71048984527588}
+bathroom: {"original": 122.01205711364746, "optimized": 50.60561599731445}
+living-room-2: {"original": 121.66312789916992, "optimized": 50.48319664001465}
+modern-hall: {"original": 119.79796295166015, "optimized": 49.85251750946045}
+staircase: {"original": 120.84295616149902, "optimized": 50.34168109893799}
+bathroom2: {"original": 121.83392944335938, "optimized": 50.45575351715088}
+living-room: {"original": 120.96005134582519, "optimized": 49.58130741119385}
+Mean original=121.019; optimized=50.147; reduction=58.56%.
+
+H2 QUALITY GUARD
+{"max_hdr_degradation_percent": 0.214481831873381, "max_psnr_loss_db": 0.0021855553302003727, "max_ssim_loss": 5.4836273193359375e-06}
+Training restored: {"stage": "training", "name": "scf-h8-off", "epoch": 1230, "total_epochs": 2000, "step": 29520, "train_loss": 0.003048056736588478, "lr": 2.1317572278803867e-05, "seconds_per_epoch": 124.6325581073761, "total_seconds": 40987.280118227005, "unix": 1793870556.4142509, "checkpoint": "/data2/syq/stereo-oidn-missing-off-20261101/h8/results/scf-h8-off/attempts/1793870431550233681/checkpoints/epoch-1230.pth", "checkpoint_sha256": "90224554b4327cd13b0de8e1467b1311df2ab1fcff29285bcb0c3bc2e3368af7", "model_sha256": "dc075c127c1cd7da7b2ca65fa1a818d0fc1ed52bee424678fc8f4ceef9a634a6", "checkpoint_writer_rank": 0, "world_size": 2, "gradient_accumulation": 4, "global_pair_batch": 8, "optimizer_updates": [29507], "amp_skips": 13, "ranks": [{"rank": 0, "pid": 803238, "model_sha256": "dc075c127c1cd7da7b2ca65fa1a818d0fc1ed52bee424678fc8f4ceef9a634a6", "updates": [29507], "amp_skips": 13, "peak_gib": 13.667136669158936}, {"rank": 1, "pid": 803239, "model_sha256": "dc075c127c1cd7da7b2ca65fa1a818d0fc1ed52bee424678fc8f4ceef9a634a6", "updates": [29507], "amp_skips": 13, "peak_gib": 13.667136669158936}]}
+PER-SCENE REAL FULL FRAME: see fullframe.csv; complete internal details: functional-stages.csv and gpu-busy-stages.csv.

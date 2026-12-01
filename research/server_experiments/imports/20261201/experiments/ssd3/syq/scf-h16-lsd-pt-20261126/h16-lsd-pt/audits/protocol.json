@@ -1,0 +1,9 @@
+{
+  "complete": true,
+  "original_pt_schedule_preserved": true,
+  "initial_sha256": "54e2e3ecaa88ebfc8905f476f7f4481f4731f89ac95a283a2f31276e6e662ef8",
+  "planned_updates": 48000,
+  "scheduler_ticks": 2000,
+  "training_input": "already-preprocessed PU FP16",
+  "training_raw_required": false
+}

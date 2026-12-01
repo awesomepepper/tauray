@@ -4,6 +4,7 @@
 #include "log.hh"
 #include "radix_sort/radix_sort_vk.h"
 #include <iostream>
+#include <cstdlib>
 
 VULKAN_HPP_DEFAULT_DISPATCH_LOADER_DYNAMIC_STORAGE
 
@@ -487,6 +488,16 @@ void context::init_devices()
             required_device_extensions;
         device dev_data;
 
+#ifdef __linux__
+        if(std::getenv("TAURAY_SCF_SOCKET"))
+        {
+            const char* extension = "VK_KHR_external_memory_fd";
+            if(!has_extension(extension, available_extensions))
+                throw std::runtime_error("SCF live bridge requires external_memory_fd");
+            if(!has_extension(extension, enabled_device_extensions))
+                enabled_device_extensions.push_back(extension);
+        }
+#endif
 #if defined(TAURAY_ENABLE_OIDN) && defined(_WIN32)
         const char* oidn_memory_extension = "VK_KHR_external_memory_win32";
         const char* oidn_semaphore_extension =

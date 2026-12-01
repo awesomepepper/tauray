@@ -1,0 +1,118 @@
+{
+  "rf": [
+    {
+      "phase": 0,
+      "left": 80,
+      "right": 79,
+      "span": 160
+    },
+    {
+      "phase": 1,
+      "left": 81,
+      "right": 94,
+      "span": 176
+    },
+    {
+      "phase": 2,
+      "left": 82,
+      "right": 93,
+      "span": 176
+    },
+    {
+      "phase": 3,
+      "left": 83,
+      "right": 92,
+      "span": 176
+    },
+    {
+      "phase": 4,
+      "left": 84,
+      "right": 91,
+      "span": 176
+    },
+    {
+      "phase": 5,
+      "left": 85,
+      "right": 90,
+      "span": 176
+    },
+    {
+      "phase": 6,
+      "left": 86,
+      "right": 89,
+      "span": 176
+    },
+    {
+      "phase": 7,
+      "left": 87,
+      "right": 88,
+      "span": 176
+    },
+    {
+      "phase": 8,
+      "left": 88,
+      "right": 87,
+      "span": 176
+    },
+    {
+      "phase": 9,
+      "left": 89,
+      "right": 86,
+      "span": 176
+    },
+    {
+      "phase": 10,
+      "left": 90,
+      "right": 85,
+      "span": 176
+    },
+    {
+      "phase": 11,
+      "left": 91,
+      "right": 84,
+      "span": 176
+    },
+    {
+      "phase": 12,
+      "left": 92,
+      "right": 83,
+      "span": 176
+    },
+    {
+      "phase": 13,
+      "left": 93,
+      "right": 82,
+      "span": 176
+    },
+    {
+      "phase": 14,
+      "left": 94,
+      "right": 81,
+      "span": 176
+    },
+    {
+      "phase": 15,
+      "left": 79,
+      "right": 80,
+      "span": 160
+    }
+  ],
+  "isolation": {
+    "gap0": {
+      "left_max_pu_change": 0.06451416015625,
+      "right_max_pu_change": 0.10626220703125
+    },
+    "gap256": {
+      "left_max_pu_change": 0.0,
+      "right_max_pu_change": 0.0
+    },
+    "gap512": {
+      "left_max_pu_change": 0.0,
+      "right_max_pu_change": 0.0
+    }
+  },
+  "gap256_vs512_max_pu": 0.00048828125,
+  "gap256_vs_batch2_max_pu": 0.092529296875,
+  "gap256_vs_batch2_mean_pu": 2.3508293452323414e-05,
+  "beyond_inner128_max_pu": 0.0
+}

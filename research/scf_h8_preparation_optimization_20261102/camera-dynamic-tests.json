@@ -1,0 +1,20 @@
+{
+  "compiled=False,fast_pack=False": {
+    "equal": true,
+    "max_difference": 0.0,
+    "wall_ms": 1.265910075744614
+  },
+  "compiled=True,fast_pack=False": {
+    "equal": true,
+    "max_difference": 0.0,
+    "wall_ms": 1.3778967986581847
+  },
+  "compiled=True,fast_pack=True": {
+    "equal": true,
+    "max_difference": 0.0,
+    "wall_ms": 1.189270245959051
+  },
+  "baseline": {
+    "wall_ms": 1.3600515376310796
+  }
+}

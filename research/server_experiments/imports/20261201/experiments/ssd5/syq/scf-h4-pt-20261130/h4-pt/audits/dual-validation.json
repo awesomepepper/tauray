@@ -1,0 +1,29 @@
+{
+  "complete": true,
+  "checkpoint": {
+    "path": "/ssd5/syq/scf-h4-pt-20261130/h4-pt/dual-smoke/latest.training.pth",
+    "sha256": "09ab345091b6d43e79632b89a60f6886af311d567883a91cf77447d013daad62",
+    "bytes": 11893885
+  },
+  "resume": [
+    {
+      "epoch": 1,
+      "optimizer_scheduler_scaler_exact": true,
+      "existing_rank_rng_exact": true,
+      "old_world_size": 2,
+      "new_world_size": 2,
+      "bitwise_continuation_claim": false
+    }
+  ],
+  "world_sizes": [
+    2
+  ],
+  "ranks_equal": true,
+  "amp_skips": 0,
+  "steps": 24,
+  "scheduler_ticks": 1,
+  "full_frame": true,
+  "train_only": true,
+  "fresh_formal_initialization": true,
+  "unix": 1796053715.2228367
+}

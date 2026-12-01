@@ -1,0 +1,69 @@
+H8-KernelHead-K5 / reuse-on, 2026-11-11
+
+Run root: /ssd7/syq/stereo-oidn-migration/outputs/h8-kernel5-on-20261111
+Source: repo/research/deployments/h8-kernel5-20261111 and
+repo/research/stereo_oidn/stereo_oidn/{kernel5,scf_kernel_head}.py
+Execution uses the isolated source snapshot in the run root. The retained
+stereo_oidn code is copied byte-for-byte from the frozen parent experiment,
+not from the concurrently edited benchmark implementation. sources.json records
+all imported model files, official training files, manifests and config hashes.
+
+Model: centered-trunk-h8-h8-scf-local-direct-kernel5-splat
+Parent: H8 LocalSkip-Direct on, epoch2000
+SHA256: 67702b844fed0b484cf867fbf0c6d2bae4c2fe431dcd57a90f35478e76a8b8b7
+38 inherited tensors, 6 deleted tail tensors, 8 new head tensors. No frozen
+parameters. No inherited optimizer, scheduler, scaler or smoke weights.
+Head initialization seed 20261111. Augmentation/sampler seed 20260919.
+No clipping, extra loss, RGB residual, temporal input or cross-eye pixel sampling.
+
+Single GPU UUID: GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633 (physical GPU1).
+Micro batch1 stereo pair, accumulate8, global8 pairs (16 eyes), 2000 epochs.
+192 fixed training pairs; full native 1760x1680 arrays, linked transpose may
+produce 1680x1760. No cropping. Kitchen is never used for training/selection.
+AMP convolution/input storage; FP32 geometry, kernel softmax and accumulation.
+GradScaler starts at65536 even for smoke. Successful updates and skips logged.
+OneCycleLR advances once per epoch, total_steps2000, max_lr5e-5, pct_start.15,
+cosine, div_factor25, final_div_factor1e4. Adam defaults, weight_decay0.
+Official l1_msssim, [.2]*5 scales, unchanged data/augmentation/PU/exposure logic.
+
+Kernel offset index k=(dy+2)*5+(dx+2), dy and dx in[-2,2], center index12.
+Reference implementation uses unfold ONLY for small validation images.
+Triton forward fuses masking, softmax and RGB application. Backward computes
+logits gradients and, when required, reverse-gather input gradients. No atomics
+in this filter; no complete [B,3,25,H,W] tensor. Retains full logits plus one
+FP32 normalization scalar/pixel and RGB input/output. Not fully fused with the
+predictor. No deployment speed or quality advantage claimed.
+
+Logs: logs/train.log, logs/evaluate.log
+Live progress: results/progress.json; completed epochs: results/status.json
+History: results/history.jsonl
+Latest complete state: results/latest.training.pth (atomic replace)
+Every epoch weights: results/attempts/*/checkpoints/epoch-NNNN.pth
+Full historical state: every50 epochs and at completion/pause stop target.
+The latest state also has optimizer/scheduler/scaler, successful update count,
+all rank Torch CPU/CUDA/Python/NumPy RNG and DataLoader generator state.
+
+Persistent launch:
+  tmux new-session -d -s h8-kernel5-on 'bash /ssd7/syq/stereo-oidn-migration/outputs/h8-kernel5-on-20261111/launch.sh'
+The launcher checks GPU1 for foreign compute processes before allocating it.
+It runs final evaluation automatically only after epoch2000 is complete.
+Automatic comparison: Noisy, parent H8 LocalSkip-Direct and new Kernel5;
+kitchen32, oldnoise24, newnoise24, newpose24, exact existing IDs.
+Metrics: HDR RMSE; official Hable exposure1+sRGB PSNR and SSIM.
+Evaluation resume uses per-sample records tied to checkpoint SHA256.
+No real renderer integration/per-frame latency measured for Kernel5.
+
+Pause at a complete checkpoint boundary:
+  touch <run-root>/PAUSE_AFTER_EPOCH
+Wait for results/paused.json and training process exit. SIGTERM/SIGINT also
+request an epoch-boundary pause. Do not SIGKILL during checkpoint writing.
+To continue on the SAME single GPU: remove the pause marker after exit and
+invoke launch.sh again; train.py resumes results/latest.training.pth.
+Do not resume formal training from the separate smoke directory.
+
+A two-GPU transition has NOT been validated or authorized to launch yet.
+Wait for the user's instruction after GPU0 benchmarking finishes. Then pause
+at an epoch boundary, run the two-GPU smoke/restore/consistency checks, update
+topology/provenance and explicitly migrate with accumulation4 per rank.
+Changing world size is not a bitwise-identical continuation. Both old rank RNG
+restore and new rank seed policy must be recorded; no automatic GPU0 takeover.

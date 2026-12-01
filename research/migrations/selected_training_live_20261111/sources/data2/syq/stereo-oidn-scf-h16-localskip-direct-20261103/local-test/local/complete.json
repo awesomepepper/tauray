@@ -1,0 +1,170 @@
+{
+  "complete": true,
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/results/scf-h16-local-direct-on/attempts/1793720467578793743/checkpoints/epoch-2000.pth",
+    "sha256": "2918c9600fa71a9c05ceb77f01a80eff04ba988af01ee35fa11c277187bf0373",
+    "bytes": 5337499
+  },
+  "source": {
+    "path": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/code/stereo_oidn/scf_h16_localskip_model.py",
+    "sha256": "fd38bebbed79b7c4e41e659f70b9fa8aaf66b7cfae0fade1cfa3601ecfa4a795",
+    "bytes": 1928
+  },
+  "rows": [
+    {
+      "scene": "bathroom",
+      "sample": "bathroom-d1-p00__s710101__f000016__reuse-on",
+      "exposure": 1.0248417025359058,
+      "metrics": [
+        {
+          "eye": 0,
+          "psnr": 31.982859488814906,
+          "ssim": 0.939710795879364,
+          "hdr_rmse": 0.4485209027335924
+        },
+        {
+          "eye": 1,
+          "psnr": 31.763029785992686,
+          "ssim": 0.938819169998169,
+          "hdr_rmse": 0.49194432496165064
+        }
+      ],
+      "prior_evaluation": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/evaluation/epoch-2000/newnoise/rank0/000.json",
+      "prior_sha256": "34f55200537f632d4793d7c34176d860e57fc09cc45bf276f0b34e1450f29275"
+    },
+    {
+      "scene": "living-room",
+      "sample": "living-room-d1-p00__s710101__f000016__reuse-on",
+      "exposure": 2.5643729186929525,
+      "metrics": [
+        {
+          "eye": 0,
+          "psnr": 36.626801512485855,
+          "ssim": 0.9732218980789185,
+          "hdr_rmse": 0.07700726170279781
+        },
+        {
+          "eye": 1,
+          "psnr": 36.38558728897234,
+          "ssim": 0.9725350141525269,
+          "hdr_rmse": 0.08666456634540055
+        }
+      ],
+      "prior_evaluation": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/evaluation/epoch-2000/newnoise/rank0/008.json",
+      "prior_sha256": "80ee6d3f29c0e0c9296e1a6a15fefec238273d8b7ba869e854091f0f2404b91e"
+    },
+    {
+      "scene": "modern-hall",
+      "sample": "modern-hall-d1-p00__s710101__f000016__reuse-on",
+      "exposure": 0.6440009079459815,
+      "metrics": [
+        {
+          "eye": 0,
+          "psnr": 41.975952970111905,
+          "ssim": 0.9826186895370483,
+          "hdr_rmse": 0.01779707692816634
+        },
+        {
+          "eye": 1,
+          "psnr": 42.14321428473732,
+          "ssim": 0.9836809039115906,
+          "hdr_rmse": 0.018665947612818395
+        }
+      ],
+      "prior_evaluation": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/evaluation/epoch-2000/newnoise/rank0/016.json",
+      "prior_sha256": "3d0c5ef637b6f536e22aae4db74dba789370ede9080a9a094ef1dfe00c25a884"
+    },
+    {
+      "scene": "kitchen",
+      "sample": "kitchen-d1-p00__s330001__f000016__reuse-on",
+      "exposure": 1.6440092870160026,
+      "metrics": [
+        {
+          "eye": 0,
+          "psnr": 37.38995489566265,
+          "ssim": 0.9785081744194031,
+          "hdr_rmse": 0.13162379563598775
+        },
+        {
+          "eye": 1,
+          "psnr": 37.16572410905509,
+          "ssim": 0.9770015478134155,
+          "hdr_rmse": 0.13198008431652672
+        }
+      ],
+      "prior_evaluation": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/evaluation/epoch-2000/kitchen/rank0/000.json",
+      "prior_sha256": "2153094d1e05931309ffd70cac58c76682d4c899a227ef6c77603c0be7c1d2c6"
+    },
+    {
+      "scene": "bathroom2",
+      "sample": "bathroom2-d1-p00__s710101__f000016__reuse-on",
+      "exposure": 0.1625451351678764,
+      "metrics": [
+        {
+          "eye": 0,
+          "psnr": 40.56364466928005,
+          "ssim": 0.9819067716598511,
+          "hdr_rmse": 0.4459920865974926
+        },
+        {
+          "eye": 1,
+          "psnr": 40.493172395494135,
+          "ssim": 0.9813370704650879,
+          "hdr_rmse": 0.5660219386067459
+        }
+      ],
+      "prior_evaluation": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/evaluation/epoch-2000/newnoise/rank0/004.json",
+      "prior_sha256": "469c40c7e1270747dbdd3c505e383a28cc414b61c7a3a73ea4a53b370cb7d447"
+    },
+    {
+      "scene": "living-room-2",
+      "sample": "living-room-2-d1-p00__s710101__f000016__reuse-on",
+      "exposure": 0.898476476812779,
+      "metrics": [
+        {
+          "eye": 0,
+          "psnr": 39.7105239111218,
+          "ssim": 0.9699825048446655,
+          "hdr_rmse": 0.055536654811300414
+        },
+        {
+          "eye": 1,
+          "psnr": 39.79308479474797,
+          "ssim": 0.9695867300033569,
+          "hdr_rmse": 0.06059586437893409
+        }
+      ],
+      "prior_evaluation": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/evaluation/epoch-2000/newnoise/rank0/012.json",
+      "prior_sha256": "da0707099f86db4fabfb0615a933485beb372415b92e73e136ec7d27e6455530"
+    },
+    {
+      "scene": "staircase",
+      "sample": "staircase-d1-p00__s710101__f000016__reuse-on",
+      "exposure": 4.61655858037748,
+      "metrics": [
+        {
+          "eye": 0,
+          "psnr": 37.75050423059972,
+          "ssim": 0.9803811311721802,
+          "hdr_rmse": 0.06725573598554109
+        },
+        {
+          "eye": 1,
+          "psnr": 37.806538947499256,
+          "ssim": 0.9805517196655273,
+          "hdr_rmse": 0.06807028461157774
+        }
+      ],
+      "prior_evaluation": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/evaluation/epoch-2000/newnoise/rank0/020.json",
+      "prior_sha256": "b39e3ee0cb9951457ee7a274e7540a1a217249de3c3a9a1b000820dc504400c9"
+    }
+  ],
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "torch": "2.8.0+cu126",
+  "gpu": "NVIDIA RTX A6000",
+  "precision": "FP16 / FP32 geometry",
+  "peak_allocated_gib": 6.863724708557129,
+  "timing_valid": false,
+  "note": "Post-training fixed quality checks; not a performance benchmark. Unused legacy PA arrays not loaded; archive still hashed; actual H16 geometry fully verified.",
+  "script_sha256": "3dd0641f92606e812cc919a1a3726822f9bda84307d00b51e8c250292b55e923"
+}

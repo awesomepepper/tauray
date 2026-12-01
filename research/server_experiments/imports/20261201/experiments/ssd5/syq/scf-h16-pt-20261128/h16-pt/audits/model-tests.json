@@ -1,0 +1,70 @@
+{
+  "complete": true,
+  "tests": [
+    "official_initialization",
+    "exact_frozen_base_regression",
+    "eye_swap",
+    "checkpoint_backward_equivalence",
+    "all_parameter_groups_learn"
+  ],
+  "model_id": "centered-trunk-h16-h16-scf-splat",
+  "initial_sha256": "1bfc0e895890abe378f2ae7a5dd9dab6cd34d82feb4b399aeb77aefb885dada5",
+  "official": {
+    "schema": "tauray.stereo-oidn.oidn-initialization.v1",
+    "status": "applied",
+    "source": {
+      "kind": "official-oidn-tza",
+      "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+      "path": "/ssd7/syq/stereo-oidn-migration/resources/assets/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "filename": "rt_hdr_calb_cnrm.tza",
+      "expected_filename": "rt_hdr_calb_cnrm.tza",
+      "size_bytes": 1841160,
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "url": "https://media.githubusercontent.com/media/RenderKit/oidn-weights/28883d1769d5930e13cf7f1676dd852bd81ed9e7/rt_hdr_calb_cnrm.tza"
+    },
+    "oidn": {
+      "version": "2.5.1",
+      "source_commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+      "weights_commit": "28883d1769d5930e13cf7f1676dd852bd81ed9e7",
+      "filter": "RT",
+      "features": [
+        "hdr",
+        "clean_albedo",
+        "clean_normal"
+      ]
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/RenderKit/oidn-weights/blob/28883d1769d5930e13cf7f1676dd852bd81ed9e7/LICENSE.txt"
+    },
+    "archive": {
+      "format": "TZA",
+      "version": [
+        2,
+        0
+      ],
+      "tensor_count": 32,
+      "matched_tensor_count": 32,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "source_dtype": "float16",
+      "weight_layout": "oihw",
+      "bias_layout": "x"
+    },
+    "application": {
+      "target_class": "H16StereoCenterFusionOIDN",
+      "target_prefix": "mono.",
+      "target_tensor_count": 32,
+      "matched_tensor_count": 32,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "source_dtype": "float16",
+      "target_dtypes": [
+        "torch.float32"
+      ],
+      "stereo_tensor_count": 8,
+      "stereo_state_preserved_bitwise": true
+    }
+  },
+  "parameters": 1094308
+}

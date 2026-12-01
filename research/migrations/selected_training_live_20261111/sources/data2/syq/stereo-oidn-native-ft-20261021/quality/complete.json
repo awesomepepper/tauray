@@ -1,0 +1,786 @@
+{
+  "complete": true,
+  "verified": [
+    {
+      "bytes": 62661934,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/samples/kitchen-d1-p00__s330001__f000016__reuse-on.npz",
+      "sha256": "b1f1e24e24f58cdef088ffd1ab438fe42c09bbe17f55be14e84f3e78670c11c6"
+    },
+    {
+      "bytes": 46022387,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+      "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+    },
+    {
+      "bytes": 62663881,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/samples/kitchen-d1-p00__s330002__f000016__reuse-on.npz",
+      "sha256": "8730e5829605dbf4c4ba42de97ea071944034c339a8b03fdb065a946e0cb3ef8"
+    },
+    {
+      "bytes": 69466213,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p01/samples/kitchen-d1-p01__s330001__f000016__reuse-on.npz",
+      "sha256": "85a166297b1491ffc5fb5441c2b0d51897e1eba7101e39071798fc44b83413ec"
+    },
+    {
+      "bytes": 45958695,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p01/static/kitchen-d1-p01__f000016.npz",
+      "sha256": "d84b4ffc17f1a782ec3a539a72b4e6a902cd65645a2d4c0720f83271a38cadca"
+    },
+    {
+      "bytes": 69466660,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p01/samples/kitchen-d1-p01__s330002__f000016__reuse-on.npz",
+      "sha256": "9c9270d4f91a4b23b985ab489491ed929a9603fc363b8e1ff7d501001e45c364"
+    },
+    {
+      "bytes": 68898416,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p02/samples/kitchen-d1-p02__s330001__f000016__reuse-on.npz",
+      "sha256": "d0a89c6f541318b7abe34829374644650ab78f88f13c94d7f114ed437fb03754"
+    },
+    {
+      "bytes": 46068957,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p02/static/kitchen-d1-p02__f000016.npz",
+      "sha256": "16051c719d780f5d882350281ed0b21a4c66f68f0829e9255d5cc0f6a8b47ca0"
+    },
+    {
+      "bytes": 68899261,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p02/samples/kitchen-d1-p02__s330002__f000016__reuse-on.npz",
+      "sha256": "00c7ceadc47a62e2511d43d315c0f0204b58af52156d0b4c2240e68e52974c94"
+    },
+    {
+      "bytes": 62042704,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p03/samples/kitchen-d1-p03__s330001__f000016__reuse-on.npz",
+      "sha256": "03ba89423ee319754061811352a6e7edd465d37bbf308aab264b9bba5f6b23af"
+    },
+    {
+      "bytes": 46102520,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p03/static/kitchen-d1-p03__f000016.npz",
+      "sha256": "c87524f5e05a96210621f66937f9da8ebe4ce6e2a9df235c657f9931cb3397f9"
+    },
+    {
+      "bytes": 62042538,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p03/samples/kitchen-d1-p03__s330002__f000016__reuse-on.npz",
+      "sha256": "bf74e8177b43ae5e435ed82201a1eeba5710679792db9e9d049b214f1c913f7f"
+    },
+    {
+      "bytes": 60586140,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p04/samples/kitchen-d1-p04__s330001__f000016__reuse-on.npz",
+      "sha256": "78e5af0a925938dabe12cfda5f6b8140590b3a558fcd4c8789ff8c18ebfc51ea"
+    },
+    {
+      "bytes": 45945059,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p04/static/kitchen-d1-p04__f000016.npz",
+      "sha256": "a92b77d4e9bc99a8a9b39c64c532e4102893a1dc307dd81ca62ed5d338e01c7a"
+    },
+    {
+      "bytes": 60584918,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p04/samples/kitchen-d1-p04__s330002__f000016__reuse-on.npz",
+      "sha256": "521a23e6620805a26a5fe104cd581cea393dfa0d89547fb0025f220287ef800f"
+    },
+    {
+      "bytes": 62852623,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p05/samples/kitchen-d1-p05__s330001__f000016__reuse-on.npz",
+      "sha256": "f083b145dd215f70e5472350519f2c70328924b51751d906312e07a7fdac17b9"
+    },
+    {
+      "bytes": 46074705,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p05/static/kitchen-d1-p05__f000016.npz",
+      "sha256": "294ead6dfab224ff0b26d6de2326bc47c893a4db7eae671e10382a63843e1262"
+    },
+    {
+      "bytes": 62853125,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p05/samples/kitchen-d1-p05__s330002__f000016__reuse-on.npz",
+      "sha256": "fd258387b83eee5b28ee317c1258a85d08372be96c7a14a5b016e0f339f30b5c"
+    },
+    {
+      "bytes": 62587256,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p06/samples/kitchen-d1-p06__s330001__f000016__reuse-on.npz",
+      "sha256": "6e0ae1506d573982eaff9db0aa3627ffe9695d836f99b6f4f160420e0f7e10ab"
+    },
+    {
+      "bytes": 46049334,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p06/static/kitchen-d1-p06__f000016.npz",
+      "sha256": "03fa4650746a2aa69a37d8f5b4ca6b953181c5d7e94516f23f59b1a2405f1104"
+    },
+    {
+      "bytes": 62587767,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p06/samples/kitchen-d1-p06__s330002__f000016__reuse-on.npz",
+      "sha256": "95026ff1ab5d221cc2af300a19dd5fc2479f3f6fb6644933a6ba253fd840a772"
+    },
+    {
+      "bytes": 72179510,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p07/samples/kitchen-d1-p07__s330001__f000016__reuse-on.npz",
+      "sha256": "ef74c063ee63c62e8ec4e35a37585a31680aa89c558b9bdd3fa8c9ad22c9dc25"
+    },
+    {
+      "bytes": 45677230,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p07/static/kitchen-d1-p07__f000016.npz",
+      "sha256": "43cce2fc6eb30bf430336c86b4e041ef295a09545b2d04bbffc382b0bfd8e433"
+    },
+    {
+      "bytes": 72178366,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p07/samples/kitchen-d1-p07__s330002__f000016__reuse-on.npz",
+      "sha256": "78db8385a242e1fef04942eb83b45e445ec59a41b6d3249a138fcdc57aeb1777"
+    },
+    {
+      "bytes": 71069514,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/samples/kitchen-d1-p08__s330001__f000016__reuse-on.npz",
+      "sha256": "0ea2c0df018e660ec1be3a0be17ca75cab65751f4b1acc190747f4e9b257f9f6"
+    },
+    {
+      "bytes": 44293478,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/static/kitchen-d1-p08__f000016.npz",
+      "sha256": "922e27fa0fe28c18566c0e07318edd4443c144e124267e5ff997e7d0d7004ed2"
+    },
+    {
+      "bytes": 71072679,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/samples/kitchen-d1-p08__s330002__f000016__reuse-on.npz",
+      "sha256": "97ff9d03cbe92946c2b23823fdcf865e2fa875a396a20cc105ceb411a655386b"
+    },
+    {
+      "bytes": 63282387,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p09/samples/kitchen-d1-p09__s330001__f000016__reuse-on.npz",
+      "sha256": "ad3dc4cabf269441c0c0833a886a7280e68595e3ac7ae23a8f80abc8faa7f8b1"
+    },
+    {
+      "bytes": 44748908,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p09/static/kitchen-d1-p09__f000016.npz",
+      "sha256": "7b37fe5ab419888b86d55c646a56cef479b8f71a62851ab970c70df0186ac397"
+    },
+    {
+      "bytes": 63287762,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p09/samples/kitchen-d1-p09__s330002__f000016__reuse-on.npz",
+      "sha256": "f7b80287013832d5fd00fcfcaa12a182e9a9b610daaf7c27bdaa17859d694274"
+    },
+    {
+      "bytes": 61125795,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p10/samples/kitchen-d1-p10__s330001__f000016__reuse-on.npz",
+      "sha256": "3407553db46bd0e5e30142e6000e7d642ec9cad28ac94d4bc73dda122ec7049f"
+    },
+    {
+      "bytes": 45518943,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p10/static/kitchen-d1-p10__f000016.npz",
+      "sha256": "44db5f190f75c12d62d5c8af5f1cbac159b9b9cdf7368946067d523a717306f8"
+    },
+    {
+      "bytes": 61131390,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p10/samples/kitchen-d1-p10__s330002__f000016__reuse-on.npz",
+      "sha256": "2c1887f4745fa6ff7f5111407db851d1e59e5b0f9406b896e114f27469f6baf2"
+    },
+    {
+      "bytes": 67207267,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p11/samples/kitchen-d1-p11__s330001__f000016__reuse-on.npz",
+      "sha256": "b2ea90ca43f551091ee11677ab9fa1744e40438e81d2733904c2cb790e2b6bd1"
+    },
+    {
+      "bytes": 46173686,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p11/static/kitchen-d1-p11__f000016.npz",
+      "sha256": "02734e07b749b6bb4eae2ea19c1b518a2496b8fac50e37b382ae9a515bc00109"
+    },
+    {
+      "bytes": 67210870,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p11/samples/kitchen-d1-p11__s330002__f000016__reuse-on.npz",
+      "sha256": "d5938c9f133d141d48f0b5c41e89dd9c89833cbf453407f56d8a5f1a761994b0"
+    },
+    {
+      "bytes": 66900831,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p12/samples/kitchen-d1-p12__s330001__f000016__reuse-on.npz",
+      "sha256": "248663cda45ef1df0c52a54ab5f4a79c8e204b4eaac450e1541dea0fd47de123"
+    },
+    {
+      "bytes": 44121314,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p12/static/kitchen-d1-p12__f000016.npz",
+      "sha256": "fdce22ef9a46e51584171d92dcf139f7ea880cb1bd27d8fe41816b57b887c1e0"
+    },
+    {
+      "bytes": 66905298,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p12/samples/kitchen-d1-p12__s330002__f000016__reuse-on.npz",
+      "sha256": "4c6d783e356051e48386d6a3c55202c74bf39582305335786ccfcdf9cc14cc7d"
+    },
+    {
+      "bytes": 69804104,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p13/samples/kitchen-d1-p13__s330001__f000016__reuse-on.npz",
+      "sha256": "be9d182c70cd30314f9b2403a2d27eac35ea39741f9c9d9cf9e43aa42d1caad6"
+    },
+    {
+      "bytes": 44289670,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p13/static/kitchen-d1-p13__f000016.npz",
+      "sha256": "40d3179055145199f3853e7cc1230276397c7af83c5267a9f7a5e74f637c4bfc"
+    },
+    {
+      "bytes": 69801978,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p13/samples/kitchen-d1-p13__s330002__f000016__reuse-on.npz",
+      "sha256": "1ab199dae4438d924723c87a72c36e2af39cf283c941fb868b416fddaf32a135"
+    },
+    {
+      "bytes": 71203195,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p14/samples/kitchen-d1-p14__s330001__f000016__reuse-on.npz",
+      "sha256": "e5e18fec1527f835d4f2743dacb7ef4d158f726a5c9d7ab1061aa94de64ca6bb"
+    },
+    {
+      "bytes": 44548860,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p14/static/kitchen-d1-p14__f000016.npz",
+      "sha256": "e871a08aed9eae6e50686a3e8753f9290d38ded9156ac2a9eb48616f6a138fce"
+    },
+    {
+      "bytes": 71203924,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p14/samples/kitchen-d1-p14__s330002__f000016__reuse-on.npz",
+      "sha256": "5187f19b588b32b71f3f226bf34510980cf32a046cedcbd5861c53c73f11e940"
+    },
+    {
+      "bytes": 73869462,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p15/samples/kitchen-d1-p15__s330001__f000016__reuse-on.npz",
+      "sha256": "5b24c7deeb4492cb313028f1082c0d72c0ff8baa56da2ddd68b8bc3f720de699"
+    },
+    {
+      "bytes": 45699666,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p15/static/kitchen-d1-p15__f000016.npz",
+      "sha256": "a2d9c6db3a4ed81c593cc394a7834b128a18a32e420f83a6f14c8d30f8de9d0e"
+    },
+    {
+      "bytes": 73872675,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p15/samples/kitchen-d1-p15__s330002__f000016__reuse-on.npz",
+      "sha256": "5118de831d017a3adfa8be0e22f6018461e15556eab03f93b5bd124c09a20347"
+    },
+    {
+      "bytes": 89000134,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/samples/bathroom-d1-p00__s330001__f000016__reuse-on.npz",
+      "sha256": "072071b721a47b184c16bdf5c606adcb95d2fadb7144cd9012682432f9655129"
+    },
+    {
+      "bytes": 50045607,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/static/bathroom-d1-p00__f000016.npz",
+      "sha256": "f6f49402f25b17074145f2b588f2371cea16b162fb8fadc4c84fcecca3c9b911"
+    },
+    {
+      "bytes": 89002584,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/samples/bathroom-d1-p00__s330002__f000016__reuse-on.npz",
+      "sha256": "09405a6d1d3946cbad2100047859ef0613d39a6abe25f774e23e251328641bf9"
+    },
+    {
+      "bytes": 94207490,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p08/samples/bathroom-d1-p08__s330001__f000016__reuse-on.npz",
+      "sha256": "c8d11737956076a06310b05532123f9ba33102fdee208b0995a435147119608e"
+    },
+    {
+      "bytes": 50032331,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p08/static/bathroom-d1-p08__f000016.npz",
+      "sha256": "13369aef31523c042087b3219bd2ecb14b161663bb8565150219e0ac81453fb8"
+    },
+    {
+      "bytes": 94211452,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p08/samples/bathroom-d1-p08__s330002__f000016__reuse-on.npz",
+      "sha256": "59984d8a596923588d606f8ec3cfb8674f81181b6c1c36cc7943737a5fc5129c"
+    },
+    {
+      "bytes": 56901039,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p00/samples/bathroom2-d1-p00__s330001__f000016__reuse-on.npz",
+      "sha256": "15890dcc49622f1280a628b10130a295f8af851ad87e2c10c9669ab3d9f7056f"
+    },
+    {
+      "bytes": 39103740,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p00/static/bathroom2-d1-p00__f000016.npz",
+      "sha256": "8b08ca75cf6d25e726fc46a4fad552aa65925ffa59345e15cce92171b5354532"
+    },
+    {
+      "bytes": 56898386,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p00/samples/bathroom2-d1-p00__s330002__f000016__reuse-on.npz",
+      "sha256": "732d9c87c3caa170bc1f80cf824062f006d7eee1e0b30346918a5a7a67a75d99"
+    },
+    {
+      "bytes": 63529993,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p08/samples/bathroom2-d1-p08__s330001__f000016__reuse-on.npz",
+      "sha256": "110bead1fbba6f8f72f20d3db38755d89165ec7157946b0d828eb1168aa70754"
+    },
+    {
+      "bytes": 39254614,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p08/static/bathroom2-d1-p08__f000016.npz",
+      "sha256": "c23093a45d240df3636c48456762d0d2683287a68043dcdfbf442f92b1ad6ec7"
+    },
+    {
+      "bytes": 63534716,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p08/samples/bathroom2-d1-p08__s330002__f000016__reuse-on.npz",
+      "sha256": "e43ab033ba19abd4c6b9bf1dd562985bf916e6d7b9f4d2a9fb21352ad42371ed"
+    },
+    {
+      "bytes": 73839374,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p00/samples/living-room-d1-p00__s330001__f000016__reuse-on.npz",
+      "sha256": "129520f1a6a1f94f12d8a2388f91999822e39d2e1e4bf2aa683c52dab810bf35"
+    },
+    {
+      "bytes": 52057175,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p00/static/living-room-d1-p00__f000016.npz",
+      "sha256": "aa38048b951a3c3df035232f7beedea6ad74fabc2fe65c357dbd6445c87d7b16"
+    },
+    {
+      "bytes": 73814200,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p00/samples/living-room-d1-p00__s330002__f000016__reuse-on.npz",
+      "sha256": "c41161f19e32c056391f9815ea102f40e6bd3a1a18d05002089503697ce85c05"
+    },
+    {
+      "bytes": 81324413,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p08/samples/living-room-d1-p08__s330001__f000016__reuse-on.npz",
+      "sha256": "d5568cc8e377ecb67d4aaf33159e37834710e893464afdd408fe103a1fc2bfe5"
+    },
+    {
+      "bytes": 52039370,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p08/static/living-room-d1-p08__f000016.npz",
+      "sha256": "34557db403c57f6a4778ee7fa037869d4c2536319fe739cd2ee1b5fb35c51a43"
+    },
+    {
+      "bytes": 81319401,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p08/samples/living-room-d1-p08__s330002__f000016__reuse-on.npz",
+      "sha256": "400bf4f08ccb912e07ba3f7c842289e6b4102c0a7a2162b57192213ed1dea823"
+    },
+    {
+      "bytes": 75561618,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p00/samples/living-room-2-d1-p00__s330001__f000016__reuse-on.npz",
+      "sha256": "63fcaf2ca39a6c5496c5ac5851e8f03b6694d5607c193988ce1e54951d5f19b4"
+    },
+    {
+      "bytes": 42074520,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p00/static/living-room-2-d1-p00__f000016.npz",
+      "sha256": "6cea36fe763c52b09b127d5f816256057bef7d6af13478c6073e12dc88d7be59"
+    },
+    {
+      "bytes": 75561665,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p00/samples/living-room-2-d1-p00__s330002__f000016__reuse-on.npz",
+      "sha256": "faaebc698550780faac966ca7b3fe70299061e31357c7774737368ba9be42e00"
+    },
+    {
+      "bytes": 80227389,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p08/samples/living-room-2-d1-p08__s330001__f000016__reuse-on.npz",
+      "sha256": "d3836961ab90f5cfa1a31549919825a78460af7f6bf65f64f8d8d67720d0231c"
+    },
+    {
+      "bytes": 41968173,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p08/static/living-room-2-d1-p08__f000016.npz",
+      "sha256": "8aeb274ed7862b7916b92a09997f58a3e76e01ea9f74a687df89a0acf68dc72e"
+    },
+    {
+      "bytes": 80225230,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p08/samples/living-room-2-d1-p08__s330002__f000016__reuse-on.npz",
+      "sha256": "d068f76c881e94f260965f3e265f34e608f19c7a7cbc10ddf75ff354c694cee9"
+    },
+    {
+      "bytes": 50580434,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p00/samples/modern-hall-d1-p00__s330001__f000016__reuse-on.npz",
+      "sha256": "0b5903a7f7ae0e301ddb4ef997e5e0ff1fd097e70d794f103d47e31d57355779"
+    },
+    {
+      "bytes": 45036411,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p00/static/modern-hall-d1-p00__f000016.npz",
+      "sha256": "0279a6f7fd81faf9cfd8e00d651d7f187ac806a66ade08ef93c173b9785e7b51"
+    },
+    {
+      "bytes": 50581702,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p00/samples/modern-hall-d1-p00__s330002__f000016__reuse-on.npz",
+      "sha256": "83f913ae1d811f8ffc25b5631b47084ee918bf2320eb8c6a13c10a77c0757c0b"
+    },
+    {
+      "bytes": 50285364,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p08/samples/modern-hall-d1-p08__s330001__f000016__reuse-on.npz",
+      "sha256": "3ef8ba1343c8903b4fe7c42b16ba1c40f91eb27bc74065513f1ad353d8325634"
+    },
+    {
+      "bytes": 45444588,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p08/static/modern-hall-d1-p08__f000016.npz",
+      "sha256": "9bbb4f283364c80df3d8faa0f0f24005c07c44f69c66bc1ddaa02ba00702c63b"
+    },
+    {
+      "bytes": 50279784,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p08/samples/modern-hall-d1-p08__s330002__f000016__reuse-on.npz",
+      "sha256": "cf4eaf1eeaa130506ab10b23fb4a392d8d59ef4415c6d97bf1217eb2d9ed1ac2"
+    },
+    {
+      "bytes": 74292002,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/samples/staircase-d1-p00__s330001__f000016__reuse-on.npz",
+      "sha256": "8971934cf6e75c71715f0c4c9cf8287911af15e502f6d7a46bcfb966fdd4ca8c"
+    },
+    {
+      "bytes": 51561358,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/static/staircase-d1-p00__f000016.npz",
+      "sha256": "022532c416704760830fd08495bfd03a44ef0d1d541c0377105d81fe3cd2ea9c"
+    },
+    {
+      "bytes": 74288494,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/samples/staircase-d1-p00__s330002__f000016__reuse-on.npz",
+      "sha256": "19157d694eb4cc44662e14e2a8dad89047617d1fa89f060ee4d5c1b33bb8fd3a"
+    },
+    {
+      "bytes": 84731240,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p08/samples/staircase-d1-p08__s330001__f000016__reuse-on.npz",
+      "sha256": "da8a8d4703102c251fd44256f97b148420377b8ceaa6c655f1fa02d36ff45c13"
+    },
+    {
+      "bytes": 51684599,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p08/static/staircase-d1-p08__f000016.npz",
+      "sha256": "e575a6bf0dd16a7ca29b869acd698ecfef55c2651de5b494bcf4a3040fa0b854"
+    },
+    {
+      "bytes": 84736064,
+      "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p08/samples/staircase-d1-p08__s330002__f000016__reuse-on.npz",
+      "sha256": "5f360414745d6a5c7408933dc0f5717f6b86bfac8f053f9b0531ff426708ec2d"
+    },
+    {
+      "bytes": 89004903,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/bathroom-d1-p00/samples/bathroom-d1-p00__s710101__f000016__reuse-on.npz",
+      "sha256": "5a5e56fce5f822234643cbdb36a50c604df1e6c7a0e8cc65d5ff1a68f39d58d0"
+    },
+    {
+      "bytes": 50045607,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/bathroom-d1-p00/static/bathroom-d1-p00__f000016.npz",
+      "sha256": "f6f49402f25b17074145f2b588f2371cea16b162fb8fadc4c84fcecca3c9b911"
+    },
+    {
+      "bytes": 88998849,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/bathroom-d1-p00/samples/bathroom-d1-p00__s710102__f000016__reuse-on.npz",
+      "sha256": "729fddb3c6917acb9487dfda37f8982238453f5bc6f79cc5a16e63c49e1573dc"
+    },
+    {
+      "bytes": 94212569,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/bathroom-d1-p08/samples/bathroom-d1-p08__s710101__f000016__reuse-on.npz",
+      "sha256": "f8010ca599e64f75cad4c7b5231fc9d124f9567a2bef8e741fb719ba2241962d"
+    },
+    {
+      "bytes": 50032331,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/bathroom-d1-p08/static/bathroom-d1-p08__f000016.npz",
+      "sha256": "13369aef31523c042087b3219bd2ecb14b161663bb8565150219e0ac81453fb8"
+    },
+    {
+      "bytes": 94209143,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/bathroom-d1-p08/samples/bathroom-d1-p08__s710102__f000016__reuse-on.npz",
+      "sha256": "63efc3259ca4b1da0c13d44322c1a0e01061f9cd9dcbcacefd7b1d89aa8fd877"
+    },
+    {
+      "bytes": 56904360,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/bathroom2-d1-p00/samples/bathroom2-d1-p00__s710101__f000016__reuse-on.npz",
+      "sha256": "683cd7975c687de9751f2f674bf177e172f8df01a08ee508e31e0b6c7bfa8946"
+    },
+    {
+      "bytes": 39103740,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/bathroom2-d1-p00/static/bathroom2-d1-p00__f000016.npz",
+      "sha256": "8b08ca75cf6d25e726fc46a4fad552aa65925ffa59345e15cce92171b5354532"
+    },
+    {
+      "bytes": 56895828,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/bathroom2-d1-p00/samples/bathroom2-d1-p00__s710102__f000016__reuse-on.npz",
+      "sha256": "cfbfe6204909149bb07d1794b4fabc41527e3f311c6c8c44f9a7ca7827508bc7"
+    },
+    {
+      "bytes": 63539438,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/bathroom2-d1-p08/samples/bathroom2-d1-p08__s710101__f000016__reuse-on.npz",
+      "sha256": "79434021ff3055e00cfd139e6e7a54e75e86e88a440fe1193858d712265c3514"
+    },
+    {
+      "bytes": 39254614,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/bathroom2-d1-p08/static/bathroom2-d1-p08__f000016.npz",
+      "sha256": "c23093a45d240df3636c48456762d0d2683287a68043dcdfbf442f92b1ad6ec7"
+    },
+    {
+      "bytes": 63541137,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/bathroom2-d1-p08/samples/bathroom2-d1-p08__s710102__f000016__reuse-on.npz",
+      "sha256": "8fce32fc68214e6cd1f5c610f94c7023ab94f5764f47cfe8ac60b709c53cc22e"
+    },
+    {
+      "bytes": 73828804,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/living-room-d1-p00/samples/living-room-d1-p00__s710101__f000016__reuse-on.npz",
+      "sha256": "0c4ff022146a5815c051916157d0188c513c9ed656b4edb6099019de9af5fb3a"
+    },
+    {
+      "bytes": 52057175,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/living-room-d1-p00/static/living-room-d1-p00__f000016.npz",
+      "sha256": "aa38048b951a3c3df035232f7beedea6ad74fabc2fe65c357dbd6445c87d7b16"
+    },
+    {
+      "bytes": 73819583,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/living-room-d1-p00/samples/living-room-d1-p00__s710102__f000016__reuse-on.npz",
+      "sha256": "606238b397f182b59431b001f0f0649163b0052933e54eaa6e451f08d3de1b7f"
+    },
+    {
+      "bytes": 81320582,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/living-room-d1-p08/samples/living-room-d1-p08__s710101__f000016__reuse-on.npz",
+      "sha256": "553174a2d53679d64c56a7786c3fea61561d1f8ddc4829f556c53c7d01d5f247"
+    },
+    {
+      "bytes": 52039370,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/living-room-d1-p08/static/living-room-d1-p08__f000016.npz",
+      "sha256": "34557db403c57f6a4778ee7fa037869d4c2536319fe739cd2ee1b5fb35c51a43"
+    },
+    {
+      "bytes": 81318289,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newnoise/living-room-d1-p08/samples/living-room-d1-p08__s710102__f000016__reuse-on.npz",
+      "sha256": "0d426e4e0cf71184ddfd6bf46f172e5a3eeeea6f7d41d7d702c56e3aafe40fd6"
+    },
+    {
+      "bytes": 75562746,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/living-room-2-d1-p00/samples/living-room-2-d1-p00__s710101__f000016__reuse-on.npz",
+      "sha256": "a6b8730762505a0a6ae186938fd5158ea94635e3fb5def215705f21916e02aca"
+    },
+    {
+      "bytes": 42074520,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/living-room-2-d1-p00/static/living-room-2-d1-p00__f000016.npz",
+      "sha256": "6cea36fe763c52b09b127d5f816256057bef7d6af13478c6073e12dc88d7be59"
+    },
+    {
+      "bytes": 75560828,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/living-room-2-d1-p00/samples/living-room-2-d1-p00__s710102__f000016__reuse-on.npz",
+      "sha256": "06ba85956dc31d5d47af6cfdab59062c5cb4aaa4b073b44724594d0a15d9a9e5"
+    },
+    {
+      "bytes": 80224797,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/living-room-2-d1-p08/samples/living-room-2-d1-p08__s710101__f000016__reuse-on.npz",
+      "sha256": "6e127de5f7b7d8b36e108d7c5ebf5c6c8c4da8fc89a9a863d470637e48f1949d"
+    },
+    {
+      "bytes": 41968173,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/living-room-2-d1-p08/static/living-room-2-d1-p08__f000016.npz",
+      "sha256": "8aeb274ed7862b7916b92a09997f58a3e76e01ea9f74a687df89a0acf68dc72e"
+    },
+    {
+      "bytes": 80226466,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/living-room-2-d1-p08/samples/living-room-2-d1-p08__s710102__f000016__reuse-on.npz",
+      "sha256": "9c9a74bc0fe36165d22e3998fc878a979bddc23e281d59cf6bc82e149689819b"
+    },
+    {
+      "bytes": 50579541,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/modern-hall-d1-p00/samples/modern-hall-d1-p00__s710101__f000016__reuse-on.npz",
+      "sha256": "e5caf081a7479f24d89010a9943f0dfb3b86a77ca5e433091f56a591b4731602"
+    },
+    {
+      "bytes": 45036411,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/modern-hall-d1-p00/static/modern-hall-d1-p00__f000016.npz",
+      "sha256": "0279a6f7fd81faf9cfd8e00d651d7f187ac806a66ade08ef93c173b9785e7b51"
+    },
+    {
+      "bytes": 50585938,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/modern-hall-d1-p00/samples/modern-hall-d1-p00__s710102__f000016__reuse-on.npz",
+      "sha256": "9235f8c6660f568fa749799b7ca6f65c06655a6c4ae759b329674ee771054145"
+    },
+    {
+      "bytes": 50286277,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/modern-hall-d1-p08/samples/modern-hall-d1-p08__s710101__f000016__reuse-on.npz",
+      "sha256": "3282a8fdb4929e82bd6c9e80c235ac3faf6fd1121bed9f9d16258062cdf4bc25"
+    },
+    {
+      "bytes": 45444588,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/modern-hall-d1-p08/static/modern-hall-d1-p08__f000016.npz",
+      "sha256": "9bbb4f283364c80df3d8faa0f0f24005c07c44f69c66bc1ddaa02ba00702c63b"
+    },
+    {
+      "bytes": 50282406,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/modern-hall-d1-p08/samples/modern-hall-d1-p08__s710102__f000016__reuse-on.npz",
+      "sha256": "521c83730620c748af7314bbf4f562bf5fc6301c2d8937f352fddb5ea52b691e"
+    },
+    {
+      "bytes": 74289031,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/staircase-d1-p00/samples/staircase-d1-p00__s710101__f000016__reuse-on.npz",
+      "sha256": "618550b558da5ed1c390fc439451c8edfd6c1d1bf4c8b130fb6a7807d768f39a"
+    },
+    {
+      "bytes": 51561358,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/staircase-d1-p00/static/staircase-d1-p00__f000016.npz",
+      "sha256": "022532c416704760830fd08495bfd03a44ef0d1d541c0377105d81fe3cd2ea9c"
+    },
+    {
+      "bytes": 74291603,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/staircase-d1-p00/samples/staircase-d1-p00__s710102__f000016__reuse-on.npz",
+      "sha256": "40931e2dea81685cf543db9622f27da875491d6b931b298815e10ce6326f7ca7"
+    },
+    {
+      "bytes": 84728990,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/staircase-d1-p08/samples/staircase-d1-p08__s710101__f000016__reuse-on.npz",
+      "sha256": "8a6aed6b1e9c26cdce70936cfec48edf7d1bfc73e663f21565fab21a2ab247dd"
+    },
+    {
+      "bytes": 51684599,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/staircase-d1-p08/static/staircase-d1-p08__f000016.npz",
+      "sha256": "e575a6bf0dd16a7ca29b869acd698ecfef55c2651de5b494bcf4a3040fa0b854"
+    },
+    {
+      "bytes": 84732653,
+      "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/dataset/staircase-d1-p08/samples/staircase-d1-p08__s710102__f000016__reuse-on.npz",
+      "sha256": "434d1894ef3f9a4b0d362407704376453f90e1b9b8d9ffbb1388d43c77867b5f"
+    },
+    {
+      "bytes": 90466309,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/samples/bathroom-d1-n00__s710201__f000016__reuse-on.npz",
+      "sha256": "be23c38ce87fd61f5cd789d3ec832fad340340ea27d26bc565e22180cee839f7"
+    },
+    {
+      "bytes": 50006290,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/static/bathroom-d1-n00__f000016.npz",
+      "sha256": "08dcaa66a49bbbe83975e940c60f1a72ed6aafa36755db307a6fd38782101eda"
+    },
+    {
+      "bytes": 90466760,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/samples/bathroom-d1-n00__s710202__f000016__reuse-on.npz",
+      "sha256": "9b10f9ff742ca7ac287e3fde531ce6e827ef8ba5cd6a938e32a4b0019a1fb02e"
+    },
+    {
+      "bytes": 92512415,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/samples/bathroom-d1-n06__s710201__f000016__reuse-on.npz",
+      "sha256": "e45a8a2f048d73b1831dbcbd4b15e02973930dbcc0de5fb5828b6ccebb3b9499"
+    },
+    {
+      "bytes": 49838097,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/static/bathroom-d1-n06__f000016.npz",
+      "sha256": "3a9baf8fe56c92e86cfbb610034d2b2060ac73cfbcdb387c37792a72440b9bf2"
+    },
+    {
+      "bytes": 92510964,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/samples/bathroom-d1-n06__s710202__f000016__reuse-on.npz",
+      "sha256": "15c63b15835a4d1dbf3e303a7c182624406c1e096a309ab878b968afd14fa59e"
+    },
+    {
+      "bytes": 61610194,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/samples/bathroom2-d1-n00__s710201__f000016__reuse-on.npz",
+      "sha256": "ec6af14b55c617ec2ae5c35fc62cc73870409c240204b50c3eae417b4c9b71fb"
+    },
+    {
+      "bytes": 39088357,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/static/bathroom2-d1-n00__f000016.npz",
+      "sha256": "653e747187d8846698096ff68086652c668126ba3d92381f878b2ff8847a7db9"
+    },
+    {
+      "bytes": 61606538,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/samples/bathroom2-d1-n00__s710202__f000016__reuse-on.npz",
+      "sha256": "b74ffb99d6483480364c9b8445c717f06c1e2c57df88dae471fb5319eb585fe9"
+    },
+    {
+      "bytes": 63410221,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/samples/bathroom2-d1-n06__s710201__f000016__reuse-on.npz",
+      "sha256": "278c74ad39e96b6e0a73cfb67b77e0e182faad76c256091cf6a0f6d3705a7331"
+    },
+    {
+      "bytes": 39113394,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/static/bathroom2-d1-n06__f000016.npz",
+      "sha256": "71c2d54da2affa243ec19791bb515316c9cc81c5db12e4e57e79ef599c902e13"
+    },
+    {
+      "bytes": 63406194,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/samples/bathroom2-d1-n06__s710202__f000016__reuse-on.npz",
+      "sha256": "d868886c2eaf192ed22d0bae474cec61754c79ee830bad6340580c8086ca6244"
+    },
+    {
+      "bytes": 79025080,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/samples/living-room-d1-n00__s710201__f000016__reuse-on.npz",
+      "sha256": "39fff4f64ecde2fa36ace2f04f2c7ed950959a98bf7fd9cac547fa65cb620f53"
+    },
+    {
+      "bytes": 52046635,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/static/living-room-d1-n00__f000016.npz",
+      "sha256": "b0b4c3774d239c184b0dbaccda29b9aac5ebb56639001d2136e05e2e4c001f95"
+    },
+    {
+      "bytes": 79038130,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/samples/living-room-d1-n00__s710202__f000016__reuse-on.npz",
+      "sha256": "75ba61308ab901e80c74ed84388e63420b0bcac2fc7669db9aca01cd4fe5d53a"
+    },
+    {
+      "bytes": 80333046,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/samples/living-room-d1-n06__s710201__f000016__reuse-on.npz",
+      "sha256": "80f7c031bf58f8ae47d9e8d02e39e1d1ba91ecf470a79bd16461c7e7fa0afa98"
+    },
+    {
+      "bytes": 52130079,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/static/living-room-d1-n06__f000016.npz",
+      "sha256": "6b02824c6eaf2b949662af5bd15672185e371135bfbe0eb647ab3800609f53e1"
+    },
+    {
+      "bytes": 80347392,
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/samples/living-room-d1-n06__s710202__f000016__reuse-on.npz",
+      "sha256": "e5e3cf1fcb69c71ec5760903d476a74fa0d309ec315ddce98ea258ad3f86bf43"
+    },
+    {
+      "bytes": 80038572,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/samples/living-room-2-d1-n00__s710201__f000016__reuse-on.npz",
+      "sha256": "e6785c8b822ffc18302cfb96a9e68b758aa214155aaef40a3bbfd32ff1aefe15"
+    },
+    {
+      "bytes": 42057922,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/static/living-room-2-d1-n00__f000016.npz",
+      "sha256": "315cb995427aac79747fd24605388df56eccb965e257c676ca1967f0066ec1b7"
+    },
+    {
+      "bytes": 80031408,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/samples/living-room-2-d1-n00__s710202__f000016__reuse-on.npz",
+      "sha256": "36f8ea2a36e5a7f780f076725aa504b069f0ee246493aa85e7506fb207c88f2b"
+    },
+    {
+      "bytes": 79624226,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/samples/living-room-2-d1-n06__s710201__f000016__reuse-on.npz",
+      "sha256": "55e701f4725450ec46d27816de91a17722a0c83177f8d11cf9483515f19f874c"
+    },
+    {
+      "bytes": 41915009,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/static/living-room-2-d1-n06__f000016.npz",
+      "sha256": "56d3b01be484f18cff5fe6c5edb029094ff66978c5f4498148f33d0e9afcc3e1"
+    },
+    {
+      "bytes": 79622492,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/samples/living-room-2-d1-n06__s710202__f000016__reuse-on.npz",
+      "sha256": "2c208f57615a7ec6f1e6120721e1753412cc83715380ba66b84adf39ced65f89"
+    },
+    {
+      "bytes": 50428134,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/samples/modern-hall-d1-n00__s710201__f000016__reuse-on.npz",
+      "sha256": "a09e79afabd00cc86132c62b7c75f2a4d39b92bfa6ab440730e5463d0c89b66a"
+    },
+    {
+      "bytes": 44994354,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/static/modern-hall-d1-n00__f000016.npz",
+      "sha256": "74da99a64c2d6c0506132189b75b6694ab4206fdccd231e68c8e642e7bfdeec2"
+    },
+    {
+      "bytes": 50419650,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/samples/modern-hall-d1-n00__s710202__f000016__reuse-on.npz",
+      "sha256": "27b71d415343fd82ee8d8cd29c9fa7da05d108b8e3849eb6a6f5f91d540d5f16"
+    },
+    {
+      "bytes": 64287086,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/samples/modern-hall-d1-n06__s710201__f000016__reuse-on.npz",
+      "sha256": "e33e2040a315eed54c889fdae61206159682279c570c474fa36b52d3bb9c2ebe"
+    },
+    {
+      "bytes": 45095559,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/static/modern-hall-d1-n06__f000016.npz",
+      "sha256": "b60cbc1f3d46082ded86f390dafdb5bddcb24c532548104cc7e5429e62eb4280"
+    },
+    {
+      "bytes": 64283010,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/samples/modern-hall-d1-n06__s710202__f000016__reuse-on.npz",
+      "sha256": "43f4c299c7ce38fb65868dc1f766d5453e307feff7abb9f00ad4351de10497c1"
+    },
+    {
+      "bytes": 78688957,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/samples/staircase-d1-n00__s710201__f000016__reuse-on.npz",
+      "sha256": "8f417d1dfe48bcd8cc90f4fd4b7ef07f1985373fb3d72a9969dc2d0825c4a42e"
+    },
+    {
+      "bytes": 51563022,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/static/staircase-d1-n00__f000016.npz",
+      "sha256": "fbf0e9a3ed747a54e2be301ceb1f6939070b3ed275fc1fd73ee4d8a8639bab03"
+    },
+    {
+      "bytes": 78693675,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/samples/staircase-d1-n00__s710202__f000016__reuse-on.npz",
+      "sha256": "3704e5dbf17989c9522bf56706f7996586cbbe241ca226578464599bc3205a2e"
+    },
+    {
+      "bytes": 81836638,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/samples/staircase-d1-n06__s710201__f000016__reuse-on.npz",
+      "sha256": "66444e92e908090b8b2e458d5a93295e6d1d55d1a97f46768e66855e24764d32"
+    },
+    {
+      "bytes": 51537515,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/static/staircase-d1-n06__f000016.npz",
+      "sha256": "1638c1dff02f581b90bf4e9d7e3675cffa7d2abb5175acc23593dbc16c8b8373"
+    },
+    {
+      "bytes": 81836721,
+      "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/samples/staircase-d1-n06__s710202__f000016__reuse-on.npz",
+      "sha256": "5c3b28c200965ff2a8062aa5b7e4013f2f2bfa5ff5a4b14375df8e84ac97fe29"
+    }
+  ],
+  "unix": 1792573973.0360901
+}

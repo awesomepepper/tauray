@@ -1,0 +1,11 @@
+{
+  "previously_trained": true,
+  "final_epoch": 400,
+  "evidence": [
+    "/ssd7/syq/stereo-oidn-migration/repo/research/server_experiments/snapshots/stereo-oidn-pt-input-20260924/continuation-ddp-20260926/evaluation/REPORT.md",
+    "/ssd7/syq/stereo-oidn-migration/repo/research/server_experiments/snapshots/stereo-oidn-pt-input-20260924/three-layer-spot-20260927/REPORT.md"
+  ],
+  "local_checkpoint_found": false,
+  "retrain_requested_only_if_not_previously_trained": true,
+  "retrain_scheduled": false
+}

@@ -1,0 +1,116 @@
+{
+  "complete": true,
+  "tests": [
+    "isolated_registry_builds_H4_return_with_wide_geometry",
+    "official_32_tensors_applied_and_new_identity_validated_no_skip",
+    "same_parameter_names_shapes_and_values_as_WideCanvas",
+    "identity_warp_operator_reordering_equivalence",
+    "single_center_trunk_and_native_H4_gather_then_upsample",
+    "center_features_unchanged_eye_swap_symmetric_H2_geometry_not_consumed",
+    "finite_backward_optimizer_updates_all_architecture_branches",
+    "invalid_depth_zero_support_and_BF16_finite"
+  ],
+  "skipped": 0,
+  "official": {
+    "schema": "tauray.stereo-oidn.oidn-initialization.v1",
+    "status": "applied",
+    "source": {
+      "kind": "official-oidn-tza",
+      "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "filename": "rt_hdr_calb_cnrm.tza",
+      "expected_filename": "rt_hdr_calb_cnrm.tza",
+      "size_bytes": 1841160,
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "url": "https://media.githubusercontent.com/media/RenderKit/oidn-weights/28883d1769d5930e13cf7f1676dd852bd81ed9e7/rt_hdr_calb_cnrm.tza"
+    },
+    "oidn": {
+      "version": "2.5.1",
+      "source_commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+      "weights_commit": "28883d1769d5930e13cf7f1676dd852bd81ed9e7",
+      "filter": "RT",
+      "features": [
+        "hdr",
+        "clean_albedo",
+        "clean_normal"
+      ]
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/RenderKit/oidn-weights/blob/28883d1769d5930e13cf7f1676dd852bd81ed9e7/LICENSE.txt"
+    },
+    "archive": {
+      "format": "TZA",
+      "version": [
+        2,
+        0
+      ],
+      "tensor_count": 32,
+      "matched_tensor_count": 32,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "source_dtype": "float16",
+      "weight_layout": "oihw",
+      "bias_layout": "x"
+    },
+    "application": {
+      "target_class": "H4ReturnStereoCenterFusionOIDN",
+      "target_prefix": "mono.",
+      "target_tensor_count": 32,
+      "matched_tensor_count": 32,
+      "missing_keys": [],
+      "unexpected_keys": [],
+      "source_dtype": "float16",
+      "target_dtypes": [
+        "torch.float32"
+      ],
+      "stereo_tensor_count": 8,
+      "stereo_state_preserved_bitwise": true
+    }
+  },
+  "changed": [
+    "mono.enc_conv0.weight",
+    "mono.enc_conv0.bias",
+    "mono.enc_conv1.weight",
+    "mono.enc_conv1.bias",
+    "mono.enc_conv2.weight",
+    "mono.enc_conv2.bias",
+    "mono.enc_conv3.weight",
+    "mono.enc_conv3.bias",
+    "mono.enc_conv4.weight",
+    "mono.enc_conv4.bias",
+    "mono.enc_conv5a.weight",
+    "mono.enc_conv5a.bias",
+    "mono.enc_conv5b.weight",
+    "mono.enc_conv5b.bias",
+    "mono.dec_conv4a.weight",
+    "mono.dec_conv4a.bias",
+    "mono.dec_conv4b.weight",
+    "mono.dec_conv4b.bias",
+    "mono.dec_conv3a.weight",
+    "mono.dec_conv3a.bias",
+    "mono.dec_conv3b.weight",
+    "mono.dec_conv3b.bias",
+    "mono.dec_conv2a.weight",
+    "mono.dec_conv2a.bias",
+    "mono.dec_conv2b.weight",
+    "mono.dec_conv2b.bias",
+    "mono.dec_conv1a.weight",
+    "mono.dec_conv1a.bias",
+    "mono.dec_conv1b.weight",
+    "mono.dec_conv1b.bias",
+    "mono.dec_conv0.weight",
+    "mono.dec_conv0.bias",
+    "source_importance.0.weight",
+    "source_importance.0.bias",
+    "source_importance.2.weight",
+    "source_importance.2.bias",
+    "center_fusion.residual.0.weight",
+    "center_fusion.residual.0.bias",
+    "center_fusion.residual.2.weight",
+    "center_fusion.residual.2.bias"
+  ],
+  "parameters": 983076,
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "unix": 1792488588.4175906
+}

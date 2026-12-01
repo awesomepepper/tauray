@@ -1,0 +1,58 @@
+{
+  "complete": true,
+  "training": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101",
+  "session": "scf-h8-local-direct-20261101",
+  "resume": {
+    "epoch": 469,
+    "own_scf_only": true,
+    "optimizer_scheduler_scaler_exact": true,
+    "ranks_rng_restored": 2
+  },
+  "verified_status": {
+    "stage": "training",
+    "name": "scf-h8-local-direct-on",
+    "epoch": 471,
+    "total_epochs": 2000,
+    "step": 11304,
+    "train_loss": 0.0032887874792019525,
+    "lr": 4.876210071610641e-05,
+    "seconds_per_epoch": 33.31538009643555,
+    "total_seconds": 15995.94209575653,
+    "unix": 1793550089.9359083,
+    "checkpoint": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793549932019341437/checkpoints/epoch-0471.pth",
+    "checkpoint_sha256": "ed9e060feb077a3d2cfa42eb8c0b77694b7439cd169f2c84359be58381484048",
+    "model_sha256": "2d7dedc6dcd8bd8628e51eb09bd34539bc9a49bd5ca0339160f30c02536596f4",
+    "checkpoint_writer_rank": 0,
+    "world_size": 2,
+    "global_pair_batch": 8,
+    "optimizer_updates": [
+      11300
+    ],
+    "amp_skips": 4,
+    "ranks": [
+      {
+        "rank": 0,
+        "pid": 568907,
+        "model_sha256": "2d7dedc6dcd8bd8628e51eb09bd34539bc9a49bd5ca0339160f30c02536596f4",
+        "updates": [
+          11300
+        ],
+        "amp_skips": 4,
+        "peak_gib": 13.691888809204102
+      },
+      {
+        "rank": 1,
+        "pid": 568908,
+        "model_sha256": "2d7dedc6dcd8bd8628e51eb09bd34539bc9a49bd5ca0339160f30c02536596f4",
+        "updates": [
+          11300
+        ],
+        "amp_skips": 4,
+        "peak_gib": 13.691888809204102
+      }
+    ]
+  },
+  "no_new_amp_skips": true,
+  "unrelated_H1_pause_preserved": true,
+  "log": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/logs/formal-training-1793549924014171479.log"
+}

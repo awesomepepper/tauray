@@ -1,0 +1,3 @@
+# Deterministically exported sources and resource symlinks; regenerate from the
+# immutable snapshot with package_training_migration.py export.
+/rtx4090/

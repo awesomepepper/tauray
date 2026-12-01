@@ -49,7 +49,20 @@ EXACT_COMBINATION_MODEL_IDS = (
 )
 
 # Separate geometry contract; not a drop-in member of the legacy PA pipeline.
-EXPERIMENTAL_MODEL_IDS = ("centered-trunk-h4-h2-scf-splat",)
+EXPERIMENTAL_MODEL_IDS = (
+    "centered-trunk-h1-h1-scf-local-direct-splat",
+    "centered-trunk-h16-h16-scf-local-direct-splat",
+    "centered-trunk-h16-h16-scf-splat",
+    "centered-trunk-h4-h4-scf-local-direct-splat",
+    "centered-trunk-h4-h4-scf-local-residual-splat",
+    "centered-trunk-h8-h8-scf-splat",
+    "centered-trunk-h8-h8-scf-local-direct-splat",
+    "centered-trunk-h1-h1-scf-splat",
+    "centered-trunk-h4-h2-scf-splat",
+    "centered-trunk-h4-h4-scf-splat",
+    "centered-trunk-h2-h2-scf-local-direct-splat",
+    "centered-trunk-h2-h2-scf-splat",
+)
 
 MODEL_IDS = (
     *SINGLE_MODEL_IDS,
@@ -95,15 +108,26 @@ def centered_trunk_split_scale(model_id: str) -> int | None:
 
     if model_id not in ALL_MODEL_IDS:
         raise ValueError(f"unknown stereo OIDN model id: {model_id!r}")
+    if model_id in ("centered-trunk-h16-h16-scf-splat", "centered-trunk-h16-h16-scf-local-direct-splat"):
+        return 16
+    if model_id in ("centered-trunk-h1-h1-scf-splat", "centered-trunk-h1-h1-scf-local-direct-splat"):
+        return 1
+    if model_id in ("centered-trunk-h8-h8-scf-splat", "centered-trunk-h8-h8-scf-local-direct-splat"):
+        return 8
     if model_id in {
         "centered-trunk-h4-h2-scf-splat",
         "centered-trunk-h2-splat",
+        "centered-trunk-h2-h2-scf-local-direct-splat",
+        "centered-trunk-h2-h2-scf-splat",
         "centered-trunk-h4-h2-pa-splat",
         "centered-trunk-h4-h2-splat",
         "centered-trunk-h4-h2-compact-splat",
     }:
         return 2
     if model_id in {
+        "centered-trunk-h4-h4-scf-splat",
+        "centered-trunk-h4-h4-scf-local-direct-splat",
+        "centered-trunk-h4-h4-scf-local-residual-splat",
         "centered-trunk-h4-splat",
         "centered-trunk-h4-fast-splat",
     }:

@@ -1,0 +1,93 @@
+SCF H4->H4 WideCanvas: iterative inference optimization, 2026-11-01
+
+Scope: reuse-on, epoch2000 checkpoint unchanged, RTX A6000 GPU0, each eye 1680x1760.
+Seven scenes, p00/p08, both eyes. Training paused; no concurrent GPU workload.
+Before = previously accepted frontend/native-v2 and splat/gather implementation.
+After = same forward + fused FP64 visibility + fused FP32 central mapping +
+CPU camera validation/packing with original GPU midpoint arithmetic retained.
+All camera/depth/visibility/exposure values refreshed every frame; no static-frame shortcut.
+
+Real-frame timing: 16 warmup, 30 uninstrumented frames per run. Baseline round
+preceded final acceptance round; not simultaneous or randomized. Quality is
+paired within each final process on exactly the same fresh rendered AOVs.
+Extra 20 frames collect detailed CUDA-event timings. These instrumented stage
+medians include dispatch effects and MUST NOT be summed as uninstrumented latency.
+
+MEAN REAL PIPELINE (ms / stereo frame)
+stage	before	after	saved
+render_ms	114.6493	115.1974	-0.5481
+prepare_ms	10.0712	4.7315	5.3396
+forward_ms	29.8949	29.4233	0.4716
+post_ms	1.0779	1.0518	0.0261
+display_ms	0.6842	0.6844	-0.0001
+bridge_other_ms	3.2552	3.1949	0.0603
+frame_ms	159.6327	154.2833	5.3494
+
+PER SCENE (two poses averaged, ms / stereo frame)
+scene	prep before	prep after	forward before	forward after	frame before	frame after
+kitchen	9.7982	4.6674	29.1678	29.3535	156.6068	152.5969
+bathroom	10.0728	4.9842	29.2822	29.4478	195.4547	191.3249
+living-room-2	10.2758	4.6445	30.5420	29.4497	150.8998	144.4357
+modern-hall	10.2280	4.7989	29.3697	29.4234	163.2644	158.7582
+staircase	10.3188	4.6987	31.3739	29.4691	136.1373	129.1222
+bathroom2	9.6660	4.6189	29.3307	29.4121	157.0460	152.1283
+living-room	10.1386	4.7083	30.1981	29.4077	158.0197	151.6168
+
+INSTRUMENTED STAGE DETAIL (mean of per-pose medians, ms)
+stage	before	after
+prepare.camera	4.9809	3.8937
+prepare.visibility	4.1049	0.9150
+prepare.geometry	0.6881	0.0326
+prepare.clean	0.2644	0.2128
+prepare.exposure	0.1271	0.1307
+prepare.pu_pack	0.6179	0.6433
+network.encode	4.0375	4.0603
+network.importance	0.6010	0.7107
+network.splat	2.2093	2.2507
+network.fusion	2.4249	2.4292
+network.center_trunk	2.9513	2.9600
+network.gather	0.2480	0.2482
+network.upsample_join	0.8201	0.8199
+network.decode_h2	3.0043	3.0208
+network.decode_h1	13.1457	13.1526
+post.inverse	0.1615	0.1613
+post.finite_check	0.6612	0.6706
+post.writeback	0.2396	0.2441
+
+QUALITY GUARD
+{
+  "hdr_abs": 0.00010924071533380264,
+  "hdr_rel": 0.0005082107957354864,
+  "psnr": 0.0006545303910101552,
+  "ssim": 1.6689300537109375e-06
+}
+Final paired cases: 14; all strict checks pass.
+HDR absolute delta < max(1e-5, reference HDR RMSE * 0.001);
+sRGB PSNR delta < 0.01 dB; SSIM delta < 0.0001.
+Valid/support mismatches: 0/0.
+Exposure and packed noisy inputs bit-identical; numerical output bit equality is not claimed.
+
+REJECTED / NOT ENABLED
+- Forced center trunk layout conversions: slower (32.19/34.05 vs 30.71 ms diagnostic).
+- Pure CPU SVD midpoint: living-room/p08 HDR relative delta about 0.15%,
+  despite improved HDR RMSE, exceeded strict parity guard. Kept original GPU midpoint.
+- Visibility FP32 position arithmetic: only ~0.13 ms faster but changed 5-56
+  support decisions in four inputs; max confidence discrepancy 0.21-0.35. Rejected.
+- Block64/block256: slower than block128 on all four screened inputs.
+- Pinned camera transfer: tiny/inconsistent standalone gain; not enabled.
+- Full GPU CUDA Graph candidate: 31.954 vs 31.931 ms diagnostic median;
+  no stable net speedup, relative output parity error 0.117%-0.124% > 0.1%. Rejected.
+  This is a failed candidate, not a claim that CUDA Graph cannot ever help.
+
+STOPPING RULE
+The tested equivalent candidates have converged; smaller precision/geometry
+shortcuts violated guards. Stop this iteration and retain the safe version.
+This is NOT a proof of an absolute performance ceiling or zero future potential.
+Further architecture/precision changes or a fully redesigned native backend
+would need a separate experiment. No weights or training semantics changed.
+
+Complete source, hashes, logs: /data2/syq/stereo-oidn-iterative-opt-20261101
+Canonical package: research/stereo_oidn/stereo_oidn/inference_geometry.py
+Build: tools/build_scf_geometry.py (explicit CUDA12.8/SM86 library directory).
+Integration is opt-in; archival live_final_worker.py demonstrates the tested path.
+No automatic replacement of other training/rendering jobs.

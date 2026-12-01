@@ -1,0 +1,6 @@
+{
+  "stage": "failed",
+  "error": "Traceback (most recent call last):\n  File \"/data2/syq/stereo-oidn-seven-comparison-20261022/runner.py\", line 39, in main\n    run_quality_dual()\n  File \"/data2/syq/stereo-oidn-seven-comparison-20261022/quality_parallel.py\", line 45, in run_quality_dual\n    assert all(code in (None,0) for code in codes),('quality shard failed',codes)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ('quality shard failed', [1, 1])\n",
+  "unix": 1792655889.7813537,
+  "pid": 129109
+}

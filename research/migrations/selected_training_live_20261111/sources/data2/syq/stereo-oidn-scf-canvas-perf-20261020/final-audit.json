@@ -1,0 +1,129 @@
+{
+  "unix": 1792503913.1268833,
+  "integration_patch_sha256": "63ca1774cff1fe770e6010041d2748a83cdc6606e74375467cfed2840e8120f3",
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "python_version": "3.12.14 (main, Sep  2 2026, 23:27:36) [GCC 15.3.0]",
+  "gpu_driver_info": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3, NVIDIA RTX A6000, 550.78\nGPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625, NVIDIA RTX A6000, 550.78\n",
+  "renderer_sha256": "93b5ba67f0feb8f5e94f77bf2b73d1ab88b60d66932f6f83c1188536b4ebf19f",
+  "training_source_hashes_unchanged": 205,
+  "telemetry_samples": 137,
+  "gpu1_idle": true,
+  "gpu0_max_compute_processes": 2,
+  "checks": {
+    "identity-preflight": {
+      "max_abs": 0.0,
+      "rmse": 0.0,
+      "exact_equal": true,
+      "shape": [
+        2,
+        3,
+        336,
+        320
+      ]
+    },
+    "h2-small-preflight-v2": {
+      "max_abs": 0.0,
+      "rmse": 0.0,
+      "conversion": "positive HDR -> rgba16f round toward zero -> linear tonemap -> EXR",
+      "exact_equal": true,
+      "shape": [
+        2,
+        3,
+        336,
+        320
+      ]
+    },
+    "h4-small-preflight": {
+      "max_abs": 0.0,
+      "rmse": 0.0,
+      "conversion": "positive HDR -> rgba16f round toward zero -> linear tonemap -> EXR",
+      "exact_equal": true,
+      "shape": [
+        2,
+        3,
+        336,
+        320
+      ]
+    }
+  },
+  "full_resolution_check": {
+    "confidence_mean_abs": 3.104550572174958e-08,
+    "confidence_max_abs": 3.0994415283203125e-06,
+    "confidence_p999": 8.940696716308594e-07,
+    "exposure": 1.0613250732421875,
+    "reference_exposure": 1.061325002985566,
+    "geometry": {
+      "2": {
+        "grid": 3.2782554626464844e-06,
+        "valid": 0.0,
+        "center_depth": 2.384185791015625e-06,
+        "visibility": 2.9802322387695312e-06
+      },
+      "4": {
+        "grid": 2.86102294921875e-06,
+        "valid": 0.0,
+        "center_depth": 2.384185791015625e-06,
+        "visibility": 2.205371856689453e-06
+      }
+    },
+    "hdr_rmse": 0.013067134656012058,
+    "hdr_relative_rmse": 0.0034106301609426737
+  },
+  "final_nchw_checks": {
+    "perf-nchw-bathroom-h4-h2-narrow": {
+      "confidence_mean_abs": 3.104550572174958e-08,
+      "confidence_max_abs": 3.0994415283203125e-06,
+      "confidence_p999": 8.940696716308594e-07,
+      "exposure": 1.0613250732421875,
+      "reference_exposure": 1.061325002985566,
+      "geometry": {
+        "2": {
+          "grid": 1.9669532775878906e-06,
+          "valid": 0.0,
+          "center_depth": 2.384185791015625e-06,
+          "visibility": 2.9802322387695312e-06
+        },
+        "4": {
+          "grid": 1.7881393432617188e-06,
+          "valid": 0.0,
+          "center_depth": 2.384185791015625e-06,
+          "visibility": 2.205371856689453e-06
+        }
+      },
+      "hdr_rmse": 0.013001787476241589,
+      "hdr_relative_rmse": 0.003393624909222126
+    },
+    "perf-nchw-bathroom-h4-h4-wide": {
+      "confidence_mean_abs": 3.104550572174958e-08,
+      "confidence_max_abs": 3.0994415283203125e-06,
+      "confidence_p999": 8.940696716308594e-07,
+      "exposure": 1.0613250732421875,
+      "reference_exposure": 1.061325002985566,
+      "geometry": {
+        "2": {
+          "grid": 3.2782554626464844e-06,
+          "valid": 0.0,
+          "center_depth": 2.384185791015625e-06,
+          "visibility": 2.9802322387695312e-06
+        },
+        "4": {
+          "grid": 2.86102294921875e-06,
+          "valid": 0.0,
+          "center_depth": 2.384185791015625e-06,
+          "visibility": 2.205371856689453e-06
+        }
+      },
+      "hdr_rmse": 0.013003353960812092,
+      "hdr_relative_rmse": 0.00339459627866745
+    }
+  },
+  "artifacts": {
+    "live-results.json": "df461664218428b83c5b0c37c887686b2a2a494942ec1cf585dd20470cdd5d99",
+    "results/summary.json": "1174a39e12391c65e34be8f8c9c7097cae007b003785797780d5ab051842e3a8",
+    "LIVE-RESULTS.txt": "dd6fcb7de88b8be4321638b696b433af96c68a97b527daeaaaf99c674a87f8d0",
+    "RESULTS.txt": "693724ed893645c5135dfa17923e405c4ae087d131cd66c1e32e3112b0a2e3cc",
+    "live_worker.py": "4e74f59bef731cce3346b71b2d99376879b5ffd5b2f02a32589029fe2c0ebc53",
+    "live_run.py": "a494e81950f5ea4c9b1c4a4a8abf9194c8ca421b67eedf05567455b882ea374a",
+    "live_report.py": "d640324ded19621e073eebb2bd4193f217e3ad44083b7f973da407f56a534805"
+  }
+}

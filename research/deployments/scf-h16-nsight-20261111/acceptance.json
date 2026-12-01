@@ -1,0 +1,2408 @@
+{
+  "scope": "kitchen only; not full acceptance",
+  "counter_access": false,
+  "nsight_systems_available": true,
+  "quality": {
+    "quality_guard_passed": true,
+    "before": [
+      {
+        "hdr_rmse": 0.13749691270982353,
+        "psnr": 37.421418638683136,
+        "ssim": 0.9786383509635925
+      },
+      {
+        "hdr_rmse": 0.13515003227191236,
+        "psnr": 37.204905943475794,
+        "ssim": 0.9769711494445801
+      }
+    ],
+    "after": [
+      {
+        "hdr_rmse": 0.1375372614933776,
+        "psnr": 37.423294310928235,
+        "ssim": 0.9786407351493835
+      },
+      {
+        "hdr_rmse": 0.13514085002393528,
+        "psnr": 37.20540802235983,
+        "ssim": 0.9769723415374756
+      }
+    ],
+    "delta": [
+      {
+        "hdr_relative": 0.00029345228746513463,
+        "psnr_delta": 0.0018756722450987695,
+        "ssim_delta": 2.384185791015625e-06
+      },
+      {
+        "hdr_relative": -6.794114527919337e-05,
+        "psnr_delta": 0.0005020788840397472,
+        "ssim_delta": 1.1920928955078125e-06
+      }
+    ],
+    "repeats": {
+      "original": [
+        [
+          0.1374969127098235,
+          0.13515003227191236
+        ],
+        [
+          0.1374969127098235,
+          0.13515003227191236
+        ],
+        [
+          0.1374969127098235,
+          0.13515003227191236
+        ],
+        [
+          0.1374969127098235,
+          0.13515003227191236
+        ],
+        [
+          0.1374969127098235,
+          0.13515003227191236
+        ],
+        [
+          0.1374969127098235,
+          0.13515003227191236
+        ]
+      ],
+      "optimized": [
+        [
+          0.13753724500171902,
+          0.13514084374281957
+        ],
+        [
+          0.1375373271180621,
+          0.13514089755823164
+        ],
+        [
+          0.13753725065324401,
+          0.13514084068924037
+        ],
+        [
+          0.1375372485280601,
+          0.13514083735042165
+        ],
+        [
+          0.13753725237872266,
+          0.13514083617540873
+        ],
+        [
+          0.1375372452804578,
+          0.13514084462748976
+        ]
+      ]
+    },
+    "geometry_max": {
+      "grid": 1.0132789611816406e-06,
+      "valid": 0.0,
+      "center_depth": 1.430511474609375e-06,
+      "visibility": 1.9669532775878906e-06
+    },
+    "input_max": {
+      "input": 1.52587890625e-05,
+      "input_rmse": 5.533779656730076e-09,
+      "exposure": 2.384185791015625e-07,
+      "exposure_relative": 1.4539934056756465e-07,
+      "exposure_ulps": 2
+    },
+    "accepted_frontend_bitwise_equal": true,
+    "original_frontend_bitwise_equal": false,
+    "target": {
+      "bytes": 46022387,
+      "path": "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+      "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+    },
+    "camera_identity_checked": true,
+    "strict_hdr_warning": false,
+    "decoder_joins": {
+      "exact_live_checks": [
+        {
+          "a": [
+            2,
+            96,
+            110,
+            105
+          ],
+          "b": [
+            2,
+            64,
+            220,
+            210
+          ],
+          "a_stride": [
+            1108800,
+            11550,
+            105,
+            1
+          ],
+          "b_stride": [
+            2956800,
+            1,
+            13440,
+            64
+          ],
+          "pad": 0,
+          "exact": true
+        },
+        {
+          "a": [
+            2,
+            112,
+            220,
+            210
+          ],
+          "b": [
+            2,
+            48,
+            440,
+            420
+          ],
+          "a_stride": [
+            5174400,
+            1,
+            23520,
+            112
+          ],
+          "b_stride": [
+            8870400,
+            1,
+            20160,
+            48
+          ],
+          "pad": 0,
+          "exact": true
+        },
+        {
+          "a": [
+            2,
+            96,
+            440,
+            420
+          ],
+          "b": [
+            2,
+            32,
+            880,
+            840
+          ],
+          "a_stride": [
+            17740800,
+            1,
+            40320,
+            96
+          ],
+          "b_stride": [
+            23654400,
+            1,
+            26880,
+            32
+          ],
+          "pad": 0,
+          "exact": true
+        },
+        {
+          "a": [
+            2,
+            64,
+            880,
+            840
+          ],
+          "b": [
+            2,
+            9,
+            1760,
+            1680
+          ],
+          "a_stride": [
+            47308800,
+            1,
+            53760,
+            64
+          ],
+          "b_stride": [
+            47308800,
+            1,
+            26880,
+            16
+          ],
+          "pad": 7,
+          "exact": true
+        }
+      ],
+      "paired_forward_ms": {
+        "baseline": [
+          17.132543563842773,
+          17.074176788330078,
+          17.144832611083984,
+          17.05062484741211,
+          17.307647705078125,
+          17.173503875732422,
+          21.552127838134766,
+          17.086463928222656,
+          17.301504135131836,
+          17.22163200378418,
+          17.192960739135742,
+          17.197023391723633,
+          17.145856857299805,
+          17.20319938659668,
+          17.17862319946289,
+          17.128448486328125,
+          17.145856857299805,
+          17.112064361572266,
+          17.29631996154785,
+          17.152000427246094
+        ],
+        "optimized": [
+          16.037887573242188,
+          16.0,
+          16.0031681060791,
+          15.994879722595215,
+          16.22015953063965,
+          15.99283218383789,
+          15.964159965515137,
+          16.00921630859375,
+          16.046079635620117,
+          16.093183517456055,
+          16.016416549682617,
+          16.00409507751465,
+          16.268159866333008,
+          15.99180793762207,
+          15.976448059082031,
+          15.988736152648926,
+          15.929247856140137,
+          15.921152114868164,
+          15.970303535461426,
+          15.938559532165527
+        ]
+      },
+      "mean_ms": {
+        "baseline": 17.38987054824829,
+        "optimized": 16.018324661254884
+      },
+      "warmup": 8,
+      "samples": 20,
+      "scope": "same prepared input, weights, geometry and tuned convolution tiles; alternating order; no profiler"
+    },
+    "h16_candidate": {
+      "bias_layout_exact": true,
+      "encoder_exact": {
+        "input": true,
+        "pool1": true,
+        "pool2": true,
+        "pool3": true,
+        "pool4": true
+      },
+      "output_delta": {
+        "rmse": 8.458033698843792e-05,
+        "max_abs": 0.00048828125
+      },
+      "samples_ms": {
+        "baseline": [
+          17.0199031829834,
+          17.01478385925293,
+          16.932863235473633,
+          16.986112594604492,
+          17.023935317993164,
+          16.912384033203125,
+          16.934911727905273,
+          16.99225616455078,
+          16.977920532226562,
+          16.985088348388672,
+          16.957439422607422,
+          16.969728469848633,
+          16.98099136352539,
+          16.949247360229492,
+          16.903200149536133,
+          16.96460723876953,
+          17.110015869140625,
+          17.03014373779297,
+          17.114112854003906,
+          17.18783950805664
+        ],
+        "optimized": [
+          16.035839080810547,
+          16.02457618713379,
+          16.00819206237793,
+          16.069631576538086,
+          16.057279586791992,
+          16.01740837097168,
+          15.993856430053711,
+          16.042879104614258,
+          16.00819206237793,
+          16.01638412475586,
+          15.99283218383789,
+          15.99897575378418,
+          16.029695510864258,
+          16.00614356994629,
+          16.0133113861084,
+          15.993856430053711,
+          16.01433563232422,
+          16.090112686157227,
+          16.216064453125,
+          16.094207763671875
+        ]
+      },
+      "mean_ms": {
+        "baseline": 16.997374248504638,
+        "optimized": 16.036188697814943
+      },
+      "warmup": 8,
+      "samples": 20
+    }
+  },
+  "nsight_baseline": {
+    "gpu": {
+      "vmId": 281474976710656,
+      "id": 0,
+      "name": "NVIDIA GeForce RTX 4090",
+      "busLocation": "0000:b1:00.0",
+      "isDiscrete": 1,
+      "l2CacheSize": 75497472,
+      "totalMemory": 50866487296,
+      "memoryBandwidth": 1008096000000,
+      "clockRate": 2520000000,
+      "smCount": 128,
+      "pwGpuId": 0,
+      "uuid": "46fa602c-5e20-1bdb-5260-8d3c6bd76bad",
+      "luid": 0,
+      "chipName": "AD102",
+      "cuDevice": 0,
+      "ctxswDevPath": "",
+      "ctrlDevPath": "",
+      "revision": 161,
+      "nodeMask": 0,
+      "constantMemory": 65536,
+      "maxIPC": 4,
+      "maxRegistersPerBlock": 65536,
+      "maxShmemPerBlock": 49152,
+      "maxShmemPerBlockOptin": 101376,
+      "maxShmemPerSm": 102400,
+      "maxRegistersPerSm": 65536,
+      "threadsPerWarp": 32,
+      "asyncEngines": 2,
+      "maxWarpsPerSm": 48,
+      "maxBlocksPerSm": 24,
+      "maxThreadsPerBlock": 1024,
+      "maxBlockDimX": 1024,
+      "maxBlockDimY": 1024,
+      "maxBlockDimZ": 64,
+      "maxGridDimX": 2147483647,
+      "maxGridDimY": 65535,
+      "maxGridDimZ": 65535,
+      "computeMajor": 8,
+      "computeMinor": 9,
+      "smMajor": 8,
+      "smMinor": 9
+    },
+    "frames": 3,
+    "scope": "Nsight Systems CUDA+NVTX; no performance counters",
+    "stage_kernel_sum_ms_per_frame": {
+      "prepare.visibility": 0.040577,
+      "prepare.geometry": 0.0030399999999999997,
+      "prepare.exposure": 0.10849299999999999,
+      "prepare.pu_pack": 0.38120366666666666,
+      "h16::encode": 3.366831,
+      "h16::importance": 0.010261666666666667,
+      "h16::splat": 0.062796,
+      "h16::fusion": 0.21235699999999993,
+      "h16::center_trunk": 0.07242799999999999,
+      "h16::gather": 0.01649133333333333,
+      "h16::native_h8": 0.409716,
+      "h16::native_h4": 1.3777926666666664,
+      "h16::join_h2": 0.563053,
+      "h16::decode_h2": 2.0868219999999997,
+      "h16::decode_h1": 8.354989333333334,
+      "post.inverse": 0.09093533333333333,
+      "post.checked_writeback": 0.15039333333333335
+    },
+    "kernels": [
+      {
+        "stage": "h16::decode_h1",
+        "range": "conv:2,80,1760,1680,64:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          23100,
+          1,
+          1
+        ],
+        "mean_ms": 4.101365333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc8_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc8_execute_kernel__5x_cudnn",
+        "registers_per_thread": 144,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4096,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.25,
+        "grid": [
+          1,
+          46200,
+          1
+        ],
+        "mean_ms": 0.49992108333333335,
+        "calls": 12
+      },
+      {
+        "stage": "h16::decode_h1",
+        "range": "conv:2,64,1760,1680,32:tile0",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 166,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 55296,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          23100,
+          1,
+          1
+        ],
+        "mean_ms": 1.6792176666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h1",
+        "range": "join:64+9+7@1760x1680",
+        "kernel": "_join",
+        "demangled_name": "_join",
+        "registers_per_thread": 24,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          924000,
+          1,
+          1
+        ],
+        "mean_ms": 1.4156383333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h2",
+        "range": "conv:2,128,880,840,64:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          5775,
+          1,
+          1
+        ],
+        "mean_ms": 1.349354,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h1",
+        "range": "conv:2,32,1760,1680,8:tile0",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombination<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2, cutlass::half_t>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 166,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 55296,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          23100,
+          1,
+          1
+        ],
+        "mean_ms": 0.9974096666666666,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h2",
+        "range": "conv:2,64,880,840,64:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          5775,
+          1,
+          1
+        ],
+        "mean_ms": 0.737468,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h4",
+        "range": "conv:2,160,440,420,96:tile0",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 166,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 55296,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          1444,
+          3,
+          1
+        ],
+        "mean_ms": 0.7341076666666666,
+        "calls": 3
+      },
+      {
+        "stage": "h16::join_h2",
+        "range": "join:96+32+0@880x840",
+        "kernel": "_join_tiled",
+        "demangled_name": "_join_tiled",
+        "registers_per_thread": 162,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 34816,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.16666666666666666,
+        "grid": [
+          5775,
+          1,
+          2
+        ],
+        "mean_ms": 0.563053,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "triton_poi_fused_max_pool2d_with_indices_0",
+        "demangled_name": "triton_poi_fused_max_pool2d_with_indices_0",
+        "registers_per_thread": 27,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          46200,
+          1,
+          1
+        ],
+        "mean_ms": 0.512396,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h4",
+        "range": "conv:2,96,440,420,96:tile0",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 166,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 55296,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          1444,
+          3,
+          1
+        ],
+        "mean_ms": 0.479745,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "triton_poi_fused_clone_max_pool2d_with_indices_0",
+        "demangled_name": "triton_poi_fused_clone_max_pool2d_with_indices_0",
+        "registers_per_thread": 35,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2112,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          2,
+          11550,
+          1
+        ],
+        "mean_ms": 0.14612611111111112,
+        "calls": 9
+      },
+      {
+        "stage": "prepare.pu_pack",
+        "range": "prepare.pu_pack",
+        "kernel": "pack_kernel",
+        "demangled_name": "void pack_kernel<(bool)1>(const float *, const float *, const float *, const float *, __half *, int, int, Strides, Strides, Strides, float, int)",
+        "registers_per_thread": 32,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          23100,
+          1,
+          1
+        ],
+        "mean_ms": 0.38120366666666666,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h8",
+        "range": "conv:2,160,220,210,112:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          361,
+          2,
+          1
+        ],
+        "mean_ms": 0.21549300000000002,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x64x32_stage5_warpsize2x2x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x64x32_stage5_warpsize2x2x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "registers_per_thread": 162,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          1,
+          2888,
+          1
+        ],
+        "mean_ms": 0.20129533333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h8",
+        "range": "conv:2,112,220,210,112:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          361,
+          2,
+          1
+        ],
+        "mean_ms": 0.17560933333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "triton_poi_fused_clone_1",
+        "demangled_name": "triton_poi_fused_clone_1",
+        "registers_per_thread": 28,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2560,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          23100,
+          2,
+          1
+        ],
+        "mean_ms": 0.16880366666666666,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h4",
+        "range": "join:112+48+0@440x420",
+        "kernel": "_join",
+        "demangled_name": "_join",
+        "registers_per_thread": 26,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          57750,
+          1,
+          1
+        ],
+        "mean_ms": 0.16394,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h1",
+        "range": "h16::decode_h1",
+        "kernel": "elementwise_kernel",
+        "demangled_name": "void at::native::elementwise_kernel<(int)128, (int)4, void at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 10)]::operator ()() const::[lambda(c10::Half) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)",
+        "registers_per_thread": 16,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          34650,
+          1,
+          1
+        ],
+        "mean_ms": 0.16135833333333333,
+        "calls": 3
+      },
+      {
+        "stage": "post.checked_writeback",
+        "range": "post.checked_writeback",
+        "kernel": "writeback",
+        "demangled_name": "writeback(const float *, float *, int *, const int *, int, int, Strides, Strides)",
+        "registers_per_thread": 18,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          69300,
+          1,
+          1
+        ],
+        "mean_ms": 0.15039333333333335,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass__5x_cudnn::Kernel<cutlass_tensorop_f16_s16816fprop_optimized_f16_128x64_64x3_nhwc_align8>(T1::Params)",
+        "registers_per_thread": 172,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 73728,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          582,
+          1,
+          1
+        ],
+        "mean_ms": 0.11124533333333333,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.exposure",
+        "range": "prepare.exposure",
+        "kernel": "bins_kernel",
+        "demangled_name": "void bins_kernel<(bool)1>(const float *, Strides, float *, int, int)",
+        "registers_per_thread": 16,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 1024,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          11550,
+          2,
+          1
+        ],
+        "mean_ms": 0.102413,
+        "calls": 3
+      },
+      {
+        "stage": "post.inverse",
+        "range": "post.inverse",
+        "kernel": "inverse",
+        "demangled_name": "inverse(const __half *, const float *, float *, int, float, float, float, float, float)",
+        "registers_per_thread": 16,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          69300,
+          1,
+          1
+        ],
+        "mean_ms": 0.09093533333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x32x32_stage4_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x32x32_stage4_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "registers_per_thread": 191,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 77824,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          3,
+          73,
+          1
+        ],
+        "mean_ms": 0.029947166666666667,
+        "calls": 6
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "sm86_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x32x32_stage5_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "demangled_name": "sm86_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x32x32_stage5_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "registers_per_thread": 182,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 92160,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          3,
+          146,
+          1
+        ],
+        "mean_ms": 0.059777333333333335,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "triton_poi_fused_clone_0",
+        "demangled_name": "triton_poi_fused_clone_0",
+        "registers_per_thread": 78,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 8448,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.5,
+        "grid": [
+          5775,
+          1,
+          1
+        ],
+        "mean_ms": 0.023136666666666666,
+        "calls": 6
+      },
+      {
+        "stage": "prepare.visibility",
+        "range": "prepare.visibility",
+        "kernel": "confidence",
+        "demangled_name": "confidence(const float *, const float *, const float *, const int *, const double *, const double *, const double *, float *, int, int, S, S, S, S)",
+        "registers_per_thread": 164,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 16,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.25,
+        "grid": [
+          181,
+          1,
+          1
+        ],
+        "mean_ms": 0.040577,
+        "calls": 3
+      },
+      {
+        "stage": "h16::splat",
+        "range": "h16::splat",
+        "kernel": "scatter",
+        "demangled_name": "scatter(const __half *, const Meta *, float *, int, int, int, int)",
+        "registers_per_thread": 29,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          7219,
+          1,
+          1
+        ],
+        "mean_ms": 0.03475266666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h8",
+        "range": "join:96+64+0@220x210",
+        "kernel": "_join_tiled",
+        "demangled_name": "_join_tiled",
+        "registers_per_thread": 32,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 1280,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1444,
+          10,
+          2
+        ],
+        "mean_ms": 0.018613666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::gather",
+        "range": "h16::gather",
+        "kernel": "gather_pixel_kernel",
+        "demangled_name": "gather_pixel_kernel(const __half *, const __half *, const float *, const float *, __half *, int, int, int, int, int, int, Strides, Strides)",
+        "registers_per_thread": 38,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.016491333333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "nhwcAddPaddingKernel",
+        "demangled_name": "void nhwcAddPaddingKernel<__half, __half, float, (bool)1, (cudnnKernelDataType_t)0>(int, int, int, int, int, int, int, int, const T1 *, T2 *, int, int, int, int, T3, T3, cudnn::reduced_divisor, cudnn::reduced_divisor, cudnn::reduced_divisor)",
+        "registers_per_thread": 16,
+        "threads_per_block": 768,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          256,
+          1,
+          1
+        ],
+        "mean_ms": 0.0074135,
+        "calls": 6
+      },
+      {
+        "stage": "h16::splat",
+        "range": "h16::splat",
+        "kernel": "normalize",
+        "demangled_name": "normalize(const float *, __half *, __half *, int, int, int)",
+        "registers_per_thread": 20,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          11619,
+          1,
+          1
+        ],
+        "mean_ms": 0.014261666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::splat",
+        "range": "h16::splat",
+        "kernel": "metadata",
+        "demangled_name": "metadata(const __half *, const float *, const float *, const __half *, Meta *, int, int, int, int, int, int)",
+        "registers_per_thread": 24,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.013781666666666668,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_cat_0",
+        "demangled_name": "triton_poi_fused_cat_0",
+        "registers_per_thread": 64,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 8448,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.6666666666666666,
+        "grid": [
+          3,
+          581,
+          1
+        ],
+        "mean_ms": 0.011541666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused__to_copy_add_clamp_min_div_gt_mul_5",
+        "demangled_name": "triton_poi_fused__to_copy_add_clamp_min_div_gt_mul_5",
+        "registers_per_thread": 64,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 16640,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.6666666666666666,
+        "grid": [
+          291,
+          2,
+          1
+        ],
+        "mean_ms": 0.006677666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.exposure",
+        "range": "prepare.exposure",
+        "kernel": "reduce_kernel",
+        "demangled_name": "reduce_kernel(const float *, float *, int)",
+        "registers_per_thread": 19,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 2048,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          2,
+          1,
+          1
+        ],
+        "mean_ms": 0.004981333333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_convolution_relu_2",
+        "demangled_name": "triton_poi_fused_convolution_relu_2",
+        "registers_per_thread": 16,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          5810,
+          1,
+          1
+        ],
+        "mean_ms": 0.004416,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_relu_4",
+        "demangled_name": "triton_poi_fused_convolution_relu_4",
+        "registers_per_thread": 28,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 8256,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          73,
+          6,
+          1
+        ],
+        "mean_ms": 0.004234666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "implicit_convolve_sgemm",
+        "demangled_name": "void implicit_convolve_sgemm<__half, __half, (int)1024, (int)5, (int)5, (int)3, (int)3, (int)3, (int)1, (bool)0, (bool)1, (bool)1>(int, int, int, const T1 *, int, T2 *, const T1 *, kernel_conv_params, unsigned long long, int, float, float, int, const T2 *, const T2 *, bool, bool, int, int)",
+        "registers_per_thread": 64,
+        "threads_per_block": 64,
+        "shared_bytes_per_block": 2304,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.6666666666666666,
+        "grid": [
+          722,
+          1,
+          1
+        ],
+        "mean_ms": 0.003189333333333333,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.geometry",
+        "range": "prepare.geometry",
+        "kernel": "geometry",
+        "demangled_name": "geometry(const float *, const float *, const float *, const float *, const float *, const float *, const float *, float *, float *, float *, int, int, S)",
+        "registers_per_thread": 40,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.0030399999999999997,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_relu_2",
+        "demangled_name": "triton_poi_fused_convolution_relu_2",
+        "registers_per_thread": 24,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1743,
+          1,
+          1
+        ],
+        "mean_ms": 0.002816,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x16_stage1_warpsize4x1x1_g1_tensor16x8x16_aligna4_alignc4_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x16_stage1_warpsize4x1x1_g1_tensor16x8x16_aligna4_alignc4_execute_kernel__5x_cudnn",
+        "registers_per_thread": 96,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4096,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.4166666666666667,
+        "grid": [
+          1,
+          181,
+          1
+        ],
+        "mean_ms": 0.002752,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_0",
+        "demangled_name": "triton_poi_fused_convolution_0",
+        "registers_per_thread": 24,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2112,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          581,
+          3,
+          1
+        ],
+        "mean_ms": 0.0026883333333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "triton_poi_fused__to_copy_cat_0",
+        "demangled_name": "triton_poi_fused__to_copy_cat_0",
+        "registers_per_thread": 32,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4608,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.002016,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_convolution_1",
+        "demangled_name": "triton_poi_fused_convolution_1",
+        "registers_per_thread": 30,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2080,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1,
+          203,
+          1
+        ],
+        "mean_ms": 0.001568,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_relu_3",
+        "demangled_name": "triton_poi_fused_convolution_relu_3",
+        "registers_per_thread": 32,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2080,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1,
+          144,
+          1
+        ],
+        "mean_ms": 0.001408,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_1",
+        "demangled_name": "triton_poi_fused_convolution_1",
+        "registers_per_thread": 32,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2080,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1,
+          120,
+          1
+        ],
+        "mean_ms": 0.0013866666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_convolution_relu_3",
+        "demangled_name": "triton_poi_fused_convolution_relu_3",
+        "registers_per_thread": 32,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2080,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1,
+          100,
+          1
+        ],
+        "mean_ms": 0.0013440000000000001,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "triton_poi_fused__to_copy_convolution_relu_1",
+        "demangled_name": "triton_poi_fused__to_copy_convolution_relu_1",
+        "registers_per_thread": 24,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          361,
+          1,
+          1
+        ],
+        "mean_ms": 0.001248,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.exposure",
+        "range": "prepare.exposure",
+        "kernel": "shared_kernel",
+        "demangled_name": "shared_kernel(const float *, float *)",
+        "registers_per_thread": 16,
+        "threads_per_block": 1,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.5,
+        "grid": [
+          1,
+          1,
+          1
+        ],
+        "mean_ms": 0.0010986666666666666,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "triton_poi_fused__to_copy_convolution_mul_relu_tanh_2",
+        "demangled_name": "triton_poi_fused__to_copy_convolution_mul_relu_tanh_2",
+        "registers_per_thread": 16,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.0010563333333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_add_clamp_4",
+        "demangled_name": "triton_poi_fused_add_clamp_4",
+        "registers_per_thread": 16,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          73,
+          1,
+          1
+        ],
+        "mean_ms": 0.00096,
+        "calls": 3
+      }
+    ],
+    "runtime_api_counts": {
+      "cuProfilerStart": 1,
+      "cudaEventQuery_v3020": 6,
+      "cudaMemcpyAsync_v3020": 6,
+      "cudaStreamIsCapturing_v10000": 6,
+      "cudaEventRecordWithFlags_v11010": 6,
+      "cudaLaunchKernel_v7000": 78,
+      "cudaLaunchKernelExC_v11060": 27,
+      "cuLaunchKernel": 63,
+      "cudaMemsetAsync_v3020": 12,
+      "cuLaunchKernelEx": 12,
+      "cudaDeviceSynchronize_v3020": 3
+    },
+    "caveats": [
+      "static occupancy is an upper bound, not achieved occupancy",
+      "bytes/nominal bandwidth and FLOPs/nominal peak are models, not counter measurements",
+      "cudaDeviceSynchronize duration overlaps GPU work; it is not all idle overhead"
+    ]
+  },
+  "nsight_final": {
+    "gpu": {
+      "vmId": 281474976710656,
+      "id": 0,
+      "name": "NVIDIA GeForce RTX 4090",
+      "busLocation": "0000:b1:00.0",
+      "isDiscrete": 1,
+      "l2CacheSize": 75497472,
+      "totalMemory": 50866487296,
+      "memoryBandwidth": 1008096000000,
+      "clockRate": 2520000000,
+      "smCount": 128,
+      "pwGpuId": 0,
+      "uuid": "46fa602c-5e20-1bdb-5260-8d3c6bd76bad",
+      "luid": 0,
+      "chipName": "AD102",
+      "cuDevice": 0,
+      "ctxswDevPath": "",
+      "ctrlDevPath": "",
+      "revision": 161,
+      "nodeMask": 0,
+      "constantMemory": 65536,
+      "maxIPC": 4,
+      "maxRegistersPerBlock": 65536,
+      "maxShmemPerBlock": 49152,
+      "maxShmemPerBlockOptin": 101376,
+      "maxShmemPerSm": 102400,
+      "maxRegistersPerSm": 65536,
+      "threadsPerWarp": 32,
+      "asyncEngines": 2,
+      "maxWarpsPerSm": 48,
+      "maxBlocksPerSm": 24,
+      "maxThreadsPerBlock": 1024,
+      "maxBlockDimX": 1024,
+      "maxBlockDimY": 1024,
+      "maxBlockDimZ": 64,
+      "maxGridDimX": 2147483647,
+      "maxGridDimY": 65535,
+      "maxGridDimZ": 65535,
+      "computeMajor": 8,
+      "computeMinor": 9,
+      "smMajor": 8,
+      "smMinor": 9
+    },
+    "frames": 3,
+    "scope": "Nsight Systems CUDA+NVTX; no performance counters",
+    "stage_kernel_sum_ms_per_frame": {
+      "prepare.visibility": 0.04082233333333333,
+      "prepare.geometry": 0.0030933333333333334,
+      "prepare.exposure": 0.10858899999999999,
+      "prepare.pu_pack": 0.3807126666666667,
+      "h16::encode": 3.0247290000000002,
+      "h16::importance": 0.010197333333333334,
+      "h16::splat": 0.06283866666666667,
+      "h16::fusion": 0.21248466666666666,
+      "h16::center_trunk": 0.07619366666666667,
+      "h16::gather": 0.016491333333333334,
+      "h16::native_h8": 0.41179566666666667,
+      "h16::native_h4": 1.3940896666666667,
+      "h16::join_h2": 0.5483003333333333,
+      "h16::decode_h2": 2.089796,
+      "h16::decode_h1": 7.8478129999999995,
+      "post.inverse": 0.09064733333333334,
+      "post.checked_writeback": 0.14997666666666667
+    },
+    "kernels": [
+      {
+        "stage": "h16::decode_h1",
+        "range": "conv:2,80,1760,1680,64:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          23100,
+          1,
+          1
+        ],
+        "mean_ms": 4.108593333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h1",
+        "range": "conv:2,64,1760,1680,32:tile0",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc8_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc8_execute_kernel__5x_cudnn",
+        "registers_per_thread": 144,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4096,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.25,
+        "grid": [
+          1,
+          46200,
+          1
+        ],
+        "mean_ms": 1.6241533333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc8_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc8_execute_kernel__5x_cudnn",
+        "registers_per_thread": 144,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4096,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.25,
+        "grid": [
+          1,
+          46200,
+          1
+        ],
+        "mean_ms": 0.5265538888888889,
+        "calls": 9
+      },
+      {
+        "stage": "h16::decode_h1",
+        "range": "join:64+9+7@1760x1680",
+        "kernel": "_join",
+        "demangled_name": "_join",
+        "registers_per_thread": 24,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          924000,
+          1,
+          1
+        ],
+        "mean_ms": 1.4216533333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h2",
+        "range": "conv:2,128,880,840,64:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          5775,
+          1,
+          1
+        ],
+        "mean_ms": 1.3506013333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "triton_poi_fused_max_pool2d_with_indices_0",
+        "demangled_name": "triton_poi_fused_max_pool2d_with_indices_0",
+        "registers_per_thread": 38,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          92400,
+          1,
+          1
+        ],
+        "mean_ms": 0.25440555555555555,
+        "calls": 9
+      },
+      {
+        "stage": "h16::native_h4",
+        "range": "conv:2,160,440,420,96:tile0",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 166,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 55296,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          1444,
+          3,
+          1
+        ],
+        "mean_ms": 0.741723,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h2",
+        "range": "conv:2,64,880,840,64:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          5775,
+          1,
+          1
+        ],
+        "mean_ms": 0.7391946666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::join_h2",
+        "range": "join:96+32+0@880x840",
+        "kernel": "_join",
+        "demangled_name": "_join",
+        "registers_per_thread": 16,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          369600,
+          1,
+          1
+        ],
+        "mean_ms": 0.5483003333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h1",
+        "range": "h16::decode_h1",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x16x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc4_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x16x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc4_execute_kernel__5x_cudnn",
+        "registers_per_thread": 94,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4096,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.4166666666666667,
+        "grid": [
+          1,
+          46200,
+          1
+        ],
+        "mean_ms": 0.5319373333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h4",
+        "range": "conv:2,96,440,420,96:tile0",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)32>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)32, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)32, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)32, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 166,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 55296,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          1444,
+          3,
+          1
+        ],
+        "mean_ms": 0.48608,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x16x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc4_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x16x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc4_execute_kernel__5x_cudnn",
+        "registers_per_thread": 94,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4096,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.4166666666666667,
+        "grid": [
+          3,
+          11550,
+          1
+        ],
+        "mean_ms": 0.46619733333333335,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.pu_pack",
+        "range": "prepare.pu_pack",
+        "kernel": "pack_kernel",
+        "demangled_name": "void pack_kernel<(bool)1>(const float *, const float *, const float *, const float *, __half *, int, int, Strides, Strides, Strides, float, int)",
+        "registers_per_thread": 32,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          23100,
+          1,
+          1
+        ],
+        "mean_ms": 0.38071266666666664,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h8",
+        "range": "conv:2,160,220,210,112:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          361,
+          2,
+          1
+        ],
+        "mean_ms": 0.21585566666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x64x32_stage3_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x64x32_stage3_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "registers_per_thread": 248,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 65536,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          1,
+          1444,
+          1
+        ],
+        "mean_ms": 0.20852766666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h8",
+        "range": "conv:2,112,220,210,112:tile1",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass::Kernel<cutlass::conv::kernel::ImplicitGemmConvolution<cutlass::conv::threadblock::ImplicitGemmMultistage<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::conv::threadblock::Conv2dFpropActivationTileAccessIteratorOptimized<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)256, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)0, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)256>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)0, cutlass::conv::threadblock::Conv2dFpropFilterTileAccessIteratorOptimized<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::TensorNHWC, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, cutlass::AlignedArray<cutlass::half_t, (int)8, (int)16>, (bool)0>, cutlass::transform::threadblock::RegularTileAccessIterator<cutlass::MatrixShape<(int)32, (int)64>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, (int)1, cutlass::transform::PitchLinearWarpRakedThreadMap<cutlass::PitchLinearShape<(int)32, (int)64>, (int)128, cutlass::PitchLinearShape<(int)4, (int)8>, (int)8>, (int)16>, (cutlass::arch::CacheOperation::Kind)1, cutlass::gemm::threadblock::MmaPolicy<cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, cutlass::MatrixShape<(int)0, (int)0>, cutlass::MatrixShape<(int)0, (int)0>, (int)1>, (int)3, bool>, cutlass::epilogue::threadblock::Epilogue<cutlass::gemm::GemmShape<(int)256, (int)64, (int)32>, cutlass::gemm::warp::MmaTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::half_t, cutlass::layout::RowMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, cutlass::half_t, cutlass::layout::ColumnMajorTensorOpMultiplicandCrosswise<(int)16, (int)32>, float, cutlass::layout::RowMajor, cutlass::gemm::warp::MmaTensorOpPolicy<cutlass::arch::Mma<cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, (int)32, cutlass::half_t, cutlass::layout::RowMajor, cutlass::half_t, cutlass::layout::ColumnMajor, float, cutlass::layout::RowMajor, cutlass::arch::OpMultiplyAdd>, cutlass::MatrixShape<(int)1, (int)1>>, (int)1, (bool)0, bool>, (int)1, cutlass::epilogue::threadblock::PredicatedTileIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>, cutlass::half_t, (bool)0, cutlass::layout::NoPermute, (bool)0>, cutlass::epilogue::warp::FragmentIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::Array<float, (int)4, (bool)1>, cutlass::layout::RowMajor>, cutlass::epilogue::warp::TileIteratorTensorOp<cutlass::gemm::GemmShape<(int)64, (int)64, (int)32>, cutlass::gemm::GemmShape<(int)16, (int)8, (int)16>, float, cutlass::layout::RowMajor>, cutlass::epilogue::threadblock::SharedLoadIterator<cutlass::epilogue::threadblock::OutputTileOptimalThreadMap<cutlass::epilogue::threadblock::OutputTileShape<(int)64, (int)8, (int)4, (int)1, (int)1>, cutlass::epilogue::threadblock::OutputTileShape<(int)1, (int)8, (int)1, (int)1, (int)8>, (int)128, (int)4, (int)16>::CompactedThreadMap, float, (int)16>, cutlass::epilogue::thread::LinearCombinationRelu<cutlass::half_t, (int)4, float, cutlass::half_t, (cutlass::epilogue::thread::ScaleType::Kind)1, (cutlass::FloatRoundStyle)2>, cutlass::MatrixShape<(int)0, (int)8>, (int)1, (int)1>, cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<(int)1>, (cutlass::conv::Operator)0, cutlass::conv::Conv2dProblemSize, (cutlass::conv::GroupMode)0>>(T1::Params)",
+        "registers_per_thread": 250,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 61440,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          361,
+          2,
+          1
+        ],
+        "mean_ms": 0.17559866666666665,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h4",
+        "range": "join:112+48+0@440x420",
+        "kernel": "_join",
+        "demangled_name": "_join",
+        "registers_per_thread": 16,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          57750,
+          1,
+          1
+        ],
+        "mean_ms": 0.16628666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::decode_h1",
+        "range": "h16::decode_h1",
+        "kernel": "_rgb_bias",
+        "demangled_name": "_rgb_bias",
+        "registers_per_thread": 16,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          69300,
+          1,
+          1
+        ],
+        "mean_ms": 0.16147566666666668,
+        "calls": 3
+      },
+      {
+        "stage": "post.checked_writeback",
+        "range": "post.checked_writeback",
+        "kernel": "writeback",
+        "demangled_name": "writeback(const float *, float *, int *, const int *, int, int, Strides, Strides)",
+        "registers_per_thread": 18,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          69300,
+          1,
+          1
+        ],
+        "mean_ms": 0.14997666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "Kernel",
+        "demangled_name": "void cutlass__5x_cudnn::Kernel<cutlass_tensorop_f16_s16816fprop_optimized_f16_128x64_64x3_nhwc_align8>(T1::Params)",
+        "registers_per_thread": 172,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 73728,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          582,
+          1,
+          1
+        ],
+        "mean_ms": 0.11157600000000001,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.exposure",
+        "range": "prepare.exposure",
+        "kernel": "bins_kernel",
+        "demangled_name": "void bins_kernel<(bool)1>(const float *, Strides, float *, int, int)",
+        "registers_per_thread": 16,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 1024,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          11550,
+          2,
+          1
+        ],
+        "mean_ms": 0.10248733333333333,
+        "calls": 3
+      },
+      {
+        "stage": "post.inverse",
+        "range": "post.inverse",
+        "kernel": "inverse",
+        "demangled_name": "inverse(const __half *, const float *, float *, int, float, float, float, float, float)",
+        "registers_per_thread": 16,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          69300,
+          1,
+          1
+        ],
+        "mean_ms": 0.09064733333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "sm86_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x32x32_stage5_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "demangled_name": "sm86_xmma_fprop_implicit_gemm_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x32x32_stage5_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "registers_per_thread": 182,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 92160,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          3,
+          146,
+          1
+        ],
+        "mean_ms": 0.05935066666666666,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.visibility",
+        "range": "prepare.visibility",
+        "kernel": "confidence",
+        "demangled_name": "confidence(const float *, const float *, const float *, const int *, const double *, const double *, const double *, float *, int, int, S, S, S, S)",
+        "registers_per_thread": 164,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 16,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.25,
+        "grid": [
+          181,
+          1,
+          1
+        ],
+        "mean_ms": 0.04082233333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::splat",
+        "range": "h16::splat",
+        "kernel": "scatter",
+        "demangled_name": "scatter(const __half *, const Meta *, float *, int, int, int, int)",
+        "registers_per_thread": 29,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          7219,
+          1,
+          1
+        ],
+        "mean_ms": 0.03489133333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc8_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x64_stage1_warpsize4x1x1_g1_tensor16x8x16_alignc8_execute_kernel__5x_cudnn",
+        "registers_per_thread": 144,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4096,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.25,
+        "grid": [
+          3,
+          146,
+          1
+        ],
+        "mean_ms": 0.032331,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x32x32_stage4_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize256x32x32_stage4_warpsize4x1x1_g1_tensor16x8x16_execute_kernel__5x_cudnn",
+        "registers_per_thread": 191,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 77824,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.08333333333333333,
+        "grid": [
+          3,
+          73,
+          1
+        ],
+        "mean_ms": 0.031168333333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::native_h8",
+        "range": "join:96+64+0@220x210",
+        "kernel": "_join_tiled",
+        "demangled_name": "_join_tiled",
+        "registers_per_thread": 26,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 1280,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1444,
+          10,
+          2
+        ],
+        "mean_ms": 0.020341333333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::gather",
+        "range": "h16::gather",
+        "kernel": "gather_pixel_kernel",
+        "demangled_name": "gather_pixel_kernel(const __half *, const __half *, const float *, const float *, __half *, int, int, int, int, int, int, Strides, Strides)",
+        "registers_per_thread": 38,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.016491333333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "nhwcAddPaddingKernel",
+        "demangled_name": "void nhwcAddPaddingKernel<__half, __half, float, (bool)1, (cudnnKernelDataType_t)0>(int, int, int, int, int, int, int, int, const T1 *, T2 *, int, int, int, int, T3, T3, cudnn::reduced_divisor, cudnn::reduced_divisor, cudnn::reduced_divisor)",
+        "registers_per_thread": 16,
+        "threads_per_block": 768,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          256,
+          1,
+          1
+        ],
+        "mean_ms": 0.007573333333333333,
+        "calls": 6
+      },
+      {
+        "stage": "h16::splat",
+        "range": "h16::splat",
+        "kernel": "normalize",
+        "demangled_name": "normalize(const float *, __half *, __half *, int, int, int)",
+        "registers_per_thread": 20,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          11619,
+          1,
+          1
+        ],
+        "mean_ms": 0.014048333333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::splat",
+        "range": "h16::splat",
+        "kernel": "metadata",
+        "demangled_name": "metadata(const __half *, const float *, const float *, const __half *, Meta *, int, int, int, int, int, int)",
+        "registers_per_thread": 24,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.013899,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_cat_0",
+        "demangled_name": "triton_poi_fused_cat_0",
+        "registers_per_thread": 64,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 8448,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.6666666666666666,
+        "grid": [
+          3,
+          581,
+          1
+        ],
+        "mean_ms": 0.011541666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::encode",
+        "range": "h16::encode",
+        "kernel": "triton_poi_fused_clone_max_pool2d_with_indices_0",
+        "demangled_name": "triton_poi_fused_clone_max_pool2d_with_indices_0",
+        "registers_per_thread": 33,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2112,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          3,
+          722,
+          1
+        ],
+        "mean_ms": 0.007125666666666666,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused__to_copy_add_clamp_min_div_gt_mul_5",
+        "demangled_name": "triton_poi_fused__to_copy_add_clamp_min_div_gt_mul_5",
+        "registers_per_thread": 64,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 16640,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.6666666666666666,
+        "grid": [
+          291,
+          2,
+          1
+        ],
+        "mean_ms": 0.006496333333333333,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.exposure",
+        "range": "prepare.exposure",
+        "kernel": "reduce_kernel",
+        "demangled_name": "reduce_kernel(const float *, float *, int)",
+        "registers_per_thread": 19,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 2048,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          2,
+          1,
+          1
+        ],
+        "mean_ms": 0.0050026666666666665,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_convolution_relu_2",
+        "demangled_name": "triton_poi_fused_convolution_relu_2",
+        "registers_per_thread": 16,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          5810,
+          1,
+          1
+        ],
+        "mean_ms": 0.004426666666666666,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_relu_4",
+        "demangled_name": "triton_poi_fused_convolution_relu_4",
+        "registers_per_thread": 28,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 8256,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          73,
+          6,
+          1
+        ],
+        "mean_ms": 0.004331,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "implicit_convolve_sgemm",
+        "demangled_name": "void implicit_convolve_sgemm<__half, __half, (int)1024, (int)5, (int)5, (int)3, (int)3, (int)3, (int)1, (bool)0, (bool)1, (bool)1>(int, int, int, const T1 *, int, T2 *, const T1 *, kernel_conv_params, unsigned long long, int, float, float, int, const T2 *, const T2 *, bool, bool, int, int)",
+        "registers_per_thread": 64,
+        "threads_per_block": 64,
+        "shared_bytes_per_block": 2304,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.6666666666666666,
+        "grid": [
+          722,
+          1,
+          1
+        ],
+        "mean_ms": 0.003168,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.geometry",
+        "range": "prepare.geometry",
+        "kernel": "geometry",
+        "demangled_name": "geometry(const float *, const float *, const float *, const float *, const float *, const float *, const float *, float *, float *, float *, int, int, S)",
+        "registers_per_thread": 40,
+        "threads_per_block": 256,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.0030933333333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_relu_2",
+        "demangled_name": "triton_poi_fused_convolution_relu_2",
+        "registers_per_thread": 24,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1743,
+          1,
+          1
+        ],
+        "mean_ms": 0.002837333333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x16_stage1_warpsize4x1x1_g1_tensor16x8x16_aligna2_alignc8_execute_kernel__5x_cudnn",
+        "demangled_name": "sm80_xmma_fprop_implicit_gemm_indexed_wo_smem_f16f16_f16f32_f32_nhwckrsc_nhwc_tilesize128x32x16_stage1_warpsize4x1x1_g1_tensor16x8x16_aligna2_alignc8_execute_kernel__5x_cudnn",
+        "registers_per_thread": 110,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4096,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.3333333333333333,
+        "grid": [
+          1,
+          181,
+          1
+        ],
+        "mean_ms": 0.0027413333333333335,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_0",
+        "demangled_name": "triton_poi_fused_convolution_0",
+        "registers_per_thread": 24,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2112,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          581,
+          3,
+          1
+        ],
+        "mean_ms": 0.002677333333333333,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "triton_poi_fused__to_copy_cat_0",
+        "demangled_name": "triton_poi_fused__to_copy_cat_0",
+        "registers_per_thread": 32,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 4608,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.0020053333333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_convolution_1",
+        "demangled_name": "triton_poi_fused_convolution_1",
+        "registers_per_thread": 30,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2080,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1,
+          203,
+          1
+        ],
+        "mean_ms": 0.0016746666666666668,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_relu_3",
+        "demangled_name": "triton_poi_fused_convolution_relu_3",
+        "registers_per_thread": 32,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2080,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1,
+          144,
+          1
+        ],
+        "mean_ms": 0.0014616666666666667,
+        "calls": 3
+      },
+      {
+        "stage": "h16::center_trunk",
+        "range": "h16::center_trunk",
+        "kernel": "triton_poi_fused_convolution_1",
+        "demangled_name": "triton_poi_fused_convolution_1",
+        "registers_per_thread": 32,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2080,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1,
+          120,
+          1
+        ],
+        "mean_ms": 0.001387,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_convolution_relu_3",
+        "demangled_name": "triton_poi_fused_convolution_relu_3",
+        "registers_per_thread": 32,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 2080,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          1,
+          100,
+          1
+        ],
+        "mean_ms": 0.001312,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "triton_poi_fused__to_copy_convolution_relu_1",
+        "demangled_name": "triton_poi_fused__to_copy_convolution_relu_1",
+        "registers_per_thread": 24,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          361,
+          1,
+          1
+        ],
+        "mean_ms": 0.0012373333333333333,
+        "calls": 3
+      },
+      {
+        "stage": "prepare.exposure",
+        "range": "prepare.exposure",
+        "kernel": "shared_kernel",
+        "demangled_name": "shared_kernel(const float *, float *)",
+        "registers_per_thread": 16,
+        "threads_per_block": 1,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 0.5,
+        "grid": [
+          1,
+          1,
+          1
+        ],
+        "mean_ms": 0.001099,
+        "calls": 3
+      },
+      {
+        "stage": "h16::importance",
+        "range": "h16::importance",
+        "kernel": "triton_poi_fused__to_copy_convolution_mul_relu_tanh_2",
+        "demangled_name": "triton_poi_fused__to_copy_convolution_mul_relu_tanh_2",
+        "registers_per_thread": 16,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          91,
+          1,
+          1
+        ],
+        "mean_ms": 0.0010453333333333334,
+        "calls": 3
+      },
+      {
+        "stage": "h16::fusion",
+        "range": "h16::fusion",
+        "kernel": "triton_poi_fused_add_clamp_4",
+        "demangled_name": "triton_poi_fused_add_clamp_4",
+        "registers_per_thread": 16,
+        "threads_per_block": 128,
+        "shared_bytes_per_block": 0,
+        "local_bytes_per_thread": 0,
+        "static_occupancy_upper_bound": 1.0,
+        "grid": [
+          73,
+          1,
+          1
+        ],
+        "mean_ms": 0.00096,
+        "calls": 3
+      }
+    ],
+    "runtime_api_counts": {
+      "cuProfilerStart": 1,
+      "cudaEventQuery_v3020": 6,
+      "cudaMemcpyAsync_v3020": 6,
+      "cudaStreamIsCapturing_v10000": 6,
+      "cudaEventRecordWithFlags_v11010": 6,
+      "cudaLaunchKernel_v7000": 69,
+      "cudaLaunchKernelExC_v11060": 33,
+      "cuLaunchKernel": 54,
+      "cudaMemsetAsync_v3020": 12,
+      "cuLaunchKernelEx": 15,
+      "cudaDeviceSynchronize_v3020": 3
+    },
+    "caveats": [
+      "static occupancy is an upper bound, not achieved occupancy",
+      "bytes/nominal bandwidth and FLOPs/nominal peak are models, not counter measurements",
+      "cudaDeviceSynchronize duration overlaps GPU work; it is not all idle overhead"
+    ]
+  },
+  "hashes": {
+    "/ssd7/syq/stereo-oidn-migration/repo/research/stereo_oidn/stereo_oidn/inference_h16_layout_opt.py": "5ec2b6a7b34208ec711ceb4825b4a9ba29313ca59cdc065624471e8e5b23c70c",
+    "/ssd7/syq/stereo-oidn-migration/repo/research/stereo_oidn/stereo_oidn/inference_h16_tail_opt.py": "15ba6dc1d1a5060c00edd76d4ec8f9d8e3c03b2f96af6634e07a7a877d6b57d6",
+    "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/scf-h16-nsight-20261111/experiment.py": "7fae12ad69f896dafdb97a7cc5b4af5a9b151334a8f3132fd19858ccabac8255",
+    "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/scf-h16-nsight-20261111/worker.py": "4666b613e1a9ee9d22279f3076b06cc55db5e4545f8cc0314995b40842cf7b1e",
+    "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/scf-h16-nsight-20261111/probe.py": "9bf46dae6452c3b806f04d41b39161596e7f76794344393c10f4de98a58b2e62",
+    "/ssd7/syq/stereo-oidn-migration/outputs/scf-h16-nsight-20261111/final/results.json": "79f1e438e2b6b4336c7eab191869c53717b3d1a74f4302ab1975df62c12057da",
+    "/ssd7/syq/stereo-oidn-migration/outputs/scf-h16-nsight-20261111/h16-final.nsys-rep": "9dfce7f42ec62935f280c3a2e78a9b519e3f20a249f3a8d55cdb2f3e13033bea"
+  }
+}

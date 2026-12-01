@@ -1,0 +1,122 @@
+SCF H16 and matched-model inference optimization / RTX A6000 GPU0
+STATUS: COMPLETE
+All models reuse-on, epoch2000. WideCanvas padding=(0,512) for all SCF models; Mono uses independent eyes batch2, same shared exposure convention.
+Per-eye resolution1680x1760. GPU1 training continued throughout; no dual-GPU inference. Telemetry saved per group. These are concurrent-system measurements, not exclusive-host performance.
+Identical renderer executable/flags/seeds/cameras per scene. 16 warmup frames (frame14 quality check excluded),80 unprofiled headline frames,16 separately event-profiled frames.
+Original=trained frozen eager network + reference online preparation, same checked final writeback. Optimized=shared native/cuDNN/compiled inference primitives + fresh CPU midpoint, fused visibility/geometry and frontend. No retraining, checkpoint conversion or fastMath.
+All camera values recomputed every frame; no static-camera cache-hit timing advantage. CPU midpoint is not bit-identical to GPU. Reference source and checkpoints verified before loading.
+Quality: live frame14, both eyes, same verified target/cameras;6 HDR repeats. Guard: HDR RMSE degradation<0.5%,PSNR loss<0.01dB,SSIM loss<0.0001. Absolute HDR changes>0.1% remain warnings. This is an optimization parity spot-check, not a replacement for full held-out quality evaluation.
+Initial strict original-exposure bitwise check failed on bathroom (1 FP32 ULP, identical FP16 input). Failed logs retained. Existing native exposure uses a different reduction tree. Reviewed frontend gate: exact equality to accepted clean+native Front, original exposure relative difference<1e-6, input max<=0.001 and RMSE<1e-5; end-to-end image quality gates UNCHANGED. Original bitwise failure remains recorded, not relabeled exact.
+
+MAIN SEVEN-SCENE AVERAGES (only complete rows below): ms / stereo frame
+model | mode | nscenes | render | online prep | forward | inverse/write | display/copy | bridge/other | real frame | mean scene P95
+h16 | optimized | 7 | 115.6991 | 3.4411 | 26.2583 | 0.4203 | 0.6842 | 3.3070 | 149.8099 | 153.1798
+h16 | original | 7 | 113.6730 | 17.2437 | 79.2949 | 3.6298 | 0.6847 | 3.2615 | 217.7876 | 222.3696
+h16-local | optimized | 7 | 115.5856 | 3.4585 | 26.7421 | 0.3889 | 0.6848 | 3.2624 | 150.1223 | 154.0209
+h16-local | original | 7 | 113.5012 | 17.1586 | 79.4821 | 3.6298 | 0.6842 | 3.1934 | 217.6493 | 220.3033
+h4 | optimized | 7 | 114.9440 | 3.2810 | 34.8894 | 0.3891 | 0.6845 | 3.2550 | 157.4430 | 159.1803
+h4-local-direct | optimized | 7 | 115.4546 | 3.2377 | 37.2840 | 0.3895 | 0.6844 | 3.4348 | 160.4850 | 161.9853
+h4-local-residual | optimized | 7 | 115.3810 | 3.2080 | 37.3994 | 0.3895 | 0.6851 | 3.3733 | 160.4363 | 162.0084
+h8 | optimized | 7 | 115.4419 | 3.3143 | 26.2839 | 0.3888 | 0.6842 | 3.2569 | 149.3700 | 151.7501
+h8-local | optimized | 7 | 115.7088 | 3.3202 | 27.0539 | 0.3894 | 0.6841 | 3.2371 | 150.3934 | 152.9335
+mono | optimized | 7 | 115.3100 | 1.0543 | 28.9333 | 0.3890 | 0.6844 | 3.2585 | 149.6296 | 151.0719
+
+PER-SCENE REAL FRAMES
+scene | model | mode | prep | forward | real frame | P95
+bathroom | h16-local | optimized | 3.3901 | 26.4827 | 185.1468 | 187.7891
+bathroom | h16 | optimized | 3.6354 | 26.7130 | 186.3281 | 193.1342
+bathroom | mono | optimized | 1.0222 | 28.8422 | 184.4814 | 185.8347
+bathroom2 | h16-local | optimized | 3.2581 | 26.3097 | 148.0555 | 151.5104
+bathroom2 | h16 | optimized | 3.8701 | 26.2619 | 148.3845 | 151.6443
+bathroom2 | h4-local-direct | optimized | 3.2451 | 37.5151 | 159.0970 | 160.3829
+bathroom2 | h4-local-residual | optimized | 3.1879 | 37.6009 | 158.7460 | 159.8615
+bathroom2 | h4 | optimized | 3.1673 | 35.1637 | 155.8365 | 157.0120
+bathroom2 | h8-local | optimized | 3.2234 | 26.8890 | 148.2373 | 150.3827
+bathroom2 | h8 | optimized | 3.4149 | 26.1854 | 147.8384 | 150.2681
+bathroom2 | mono | optimized | 1.0315 | 28.7493 | 148.1550 | 149.1161
+kitchen | h16-local | optimized | 3.7852 | 27.0886 | 149.7525 | 155.8059
+kitchen | h16 | optimized | 3.3566 | 26.0969 | 148.2867 | 150.6734
+kitchen | h4-local-direct | optimized | 3.2197 | 36.9598 | 159.2047 | 160.8744
+kitchen | h4-local-residual | optimized | 3.0562 | 37.1791 | 159.4792 | 161.8055
+kitchen | h4 | optimized | 3.3256 | 34.4473 | 155.5430 | 156.6624
+kitchen | h8-local | optimized | 3.0413 | 26.9763 | 149.1615 | 152.0138
+kitchen | h8 | optimized | 3.7903 | 26.2657 | 148.7327 | 150.7495
+kitchen | mono | optimized | 1.0695 | 28.9152 | 148.6591 | 150.1705
+living-room-2 | h16-local | optimized | 3.3993 | 26.6613 | 140.4463 | 143.5307
+living-room-2 | h16 | optimized | 3.2821 | 26.2210 | 139.9203 | 141.4339
+living-room-2 | h4-local-direct | optimized | 3.3578 | 37.5849 | 150.8220 | 153.1118
+living-room-2 | h4-local-residual | optimized | 3.4071 | 37.7813 | 151.6050 | 153.2219
+living-room-2 | h4 | optimized | 3.4065 | 35.3354 | 148.9730 | 150.8870
+living-room-2 | h8-local | optimized | 3.5133 | 27.2127 | 140.4835 | 142.7540
+living-room-2 | h8 | optimized | 3.0272 | 26.3882 | 139.4617 | 141.5764
+living-room-2 | mono | optimized | 1.0483 | 29.0898 | 140.2461 | 141.5438
+living-room | h16-local | optimized | 3.7947 | 26.9117 | 148.1488 | 150.2652
+living-room | h16 | optimized | 3.1970 | 26.0130 | 146.9094 | 149.1541
+living-room | h4-local-direct | optimized | 3.3914 | 37.0053 | 158.1072 | 159.7057
+living-room | h4-local-residual | optimized | 3.1937 | 37.1248 | 158.4335 | 159.9064
+living-room | h4 | optimized | 3.0367 | 34.5960 | 154.6953 | 156.6923
+living-room | h8-local | optimized | 3.6788 | 27.1673 | 149.3477 | 151.8992
+living-room | h8 | optimized | 3.1398 | 26.3257 | 147.4345 | 150.9316
+living-room | mono | optimized | 1.0729 | 28.9175 | 147.2918 | 148.3628
+modern-hall | h16-local | optimized | 3.3834 | 27.2655 | 155.6962 | 162.0854
+modern-hall | h16 | optimized | 3.2918 | 26.0749 | 154.8517 | 159.0015
+modern-hall | h4-local-direct | optimized | 2.9321 | 36.9867 | 164.5410 | 165.9422
+modern-hall | h4-local-residual | optimized | 3.3102 | 37.0855 | 165.1862 | 166.8538
+modern-hall | h4 | optimized | 3.3428 | 34.5804 | 162.3543 | 163.9435
+modern-hall | h8-local | optimized | 3.2892 | 27.0145 | 155.6003 | 158.1337
+modern-hall | h8 | optimized | 2.9184 | 26.1662 | 154.0359 | 156.1391
+modern-hall | mono | optimized | 1.0662 | 29.1126 | 155.2493 | 157.7860
+staircase | h16-local | optimized | 3.1988 | 26.4753 | 123.6104 | 127.1599
+staircase | h16 | optimized | 3.4544 | 26.4273 | 123.9886 | 127.2169
+staircase | h4-local-direct | optimized | 3.2544 | 37.4219 | 133.9754 | 135.5411
+staircase | h4-local-residual | optimized | 3.1947 | 37.5254 | 133.9090 | 135.0787
+staircase | h4 | optimized | 3.2730 | 35.0248 | 131.0241 | 133.1288
+staircase | h8-local | optimized | 3.6367 | 27.0586 | 124.2856 | 127.4481
+staircase | h8 | optimized | 3.9742 | 26.4173 | 123.6591 | 125.2629
+staircase | mono | optimized | 1.0696 | 28.9065 | 123.3246 | 124.6894
+bathroom | h4-local-direct | optimized | 3.2634 | 37.5144 | 197.6477 | 198.3393
+bathroom | h4-local-residual | optimized | 3.1063 | 37.4991 | 195.6951 | 197.3306
+bathroom | h4 | optimized | 3.4150 | 35.0782 | 193.6746 | 195.9358
+bathroom | h8-local | optimized | 2.8585 | 27.0586 | 185.6380 | 187.9031
+bathroom | h8 | optimized | 2.9356 | 26.2385 | 184.4280 | 187.3233
+bathroom | h16-local | original | 16.7672 | 79.0135 | 251.4142 | 254.9214
+bathroom | h16 | original | 17.4848 | 78.9917 | 252.4507 | 256.5295
+bathroom2 | h16-local | original | 17.3694 | 79.6734 | 217.0926 | 219.9848
+bathroom2 | h16 | original | 16.7320 | 79.4554 | 216.6674 | 220.6782
+kitchen | h16-local | original | 17.1718 | 79.3889 | 215.9962 | 217.2973
+kitchen | h16 | original | 17.5299 | 79.9467 | 217.7644 | 226.1747
+living-room-2 | h16-local | original | 16.8983 | 79.3483 | 207.4515 | 209.6069
+living-room-2 | h16 | original | 16.8313 | 78.7263 | 206.5426 | 208.7682
+living-room | h16-local | original | 16.8217 | 79.2613 | 215.3265 | 217.4982
+living-room | h16 | original | 18.0137 | 79.5740 | 217.0080 | 220.7526
+modern-hall | h16-local | original | 17.7126 | 79.9154 | 223.6701 | 226.4576
+modern-hall | h16 | original | 16.8171 | 79.0144 | 222.0205 | 224.0173
+staircase | h16-local | original | 17.3693 | 79.7736 | 192.5936 | 196.3569
+staircase | h16 | original | 17.2970 | 79.3554 | 192.0597 | 199.6664
+
+QUALITY DELTAS: worst per-eye degradation by model; negative differences are improvements
+model | nchecks | HDR relative% | PSNR loss dB | SSIM loss | strict HDR warnings
+h16 | 14 | 0.114617 | 0.003615 | 0.00000066 | 1
+h16-local | 14 | 0.117253 | 0.002055 | 0.00000191 | 2
+h4 | 7 | 0.051915 | 0.003111 | 0.00000030 | 0
+h4-local-direct | 7 | 0.014109 | 0.000989 | 0.00000316 | 0
+h4-local-residual | 7 | 0.141154 | 0.001095 | 0.00000191 | 1
+h8 | 7 | 0.072470 | 0.005136 | 0.00000650 | 0
+h8-local | 7 | 0.095281 | 0.007263 | 0.00000292 | 0
+mono | 7 | 0.174616 | 0.004511 | 0.00000131 | 2
+
+FRONTEND NUMERICAL DIAGNOSTICS VS ORIGINAL PYTORCH
+{
+  "input": 3.0517578125e-05,
+  "input_rmse": 6.232744453882333e-08,
+  "exposure": 2.384185791015625e-07,
+  "exposure_relative": 1.1622048390336204e-07,
+  "exposure_ulps": 1
+}
+These are not new architecture changes; the accepted native exposure sum tree is shared by every optimized model. Initial strict-exposure failures remain in live/main/bathroom-* logs; retries use independent directories.
+
+Optimized event-stage detail is in event-stages.csv. Inapplicable empty intervals are not real operations. These intervals include CPU dispatch gaps and instrumentation overhead: do not force their sum to equal the separately unprofiled forward total.
+P95 column in averages is the arithmetic mean of per-scene P95, not a pooled-tail statistic. Small differences during concurrent GPU1 training may be scheduling variance.
+Memory.json includes quality-oracle allocations and must not be labeled inference-only peak memory.
+For Mono, network.center_trunk in the CSV denotes two independent deep paths (batch2), NOT a shared central canvas. Mono has no importance/splat/fusion/gather/local-fusion stages. H4 has no separate native_h8/native_h4 interval; H8 has no separate native_h8 interval; non-LocalSkip models have no local-fusion stage.
+All pre-existing dirty/untracked files in the initial backup verified unchanged. No GPU1 training pause/resume or scheduler mutation was performed.

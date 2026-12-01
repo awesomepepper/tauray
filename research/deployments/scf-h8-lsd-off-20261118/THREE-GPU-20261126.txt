@@ -1,0 +1,44 @@
+2026-11-26 three-GPU continuation
+
+Active runtime entry: /ssd8/syq/scf-h8-lsd-off-20261118/launch-three.sh
+Default launch.sh also selects the three-GPU controller.
+Session: scf-h8-three-gpu
+Actual checkpoint/log/evaluation/cache/tmp storage:
+  /ssd3/syq/scf-h8-lsd-off-20261118/h8-lsd-off
+Original SSD8 writable paths are symlinks to SSD3, preserving serialized paths.
+All files temporarily written under /home/syq/stereo-training were verified,
+moved to SSD3 and removed from home on the user's request.
+
+Formal continuation starts from epoch1013, with 2000 total epochs.
+Rank GPU UUID order (current physical indices 1,0,2):
+  GPU-46fa602c-5e20-1bdb-5260-8d3c6bd76bad
+  GPU-7b2f3b15-f67f-60df-029f-e11c6da9a225
+  GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633
+The original rank0 stays on the same physical GPU despite index renumbering.
+
+Effective global batch remains eight stereo pairs. Every optimizer update uses
+3+3+2 distinct samples across ranks, with three microsteps per rank. Rank2's
+last forward/backward has zero loss weight to match DDP collective order.
+Real loss multiplier is3/8 before DDP's three-rank gradient average. Per epoch:
+192 distinct pairs,24 Adam steps; real per-rank counts72,72,48; padding0,0,24.
+CPU tests verify exact sample coverage and double-precision gradient/Adam
+agreement with ordinary batch8. This does not claim bitwise AMP equivalence.
+Model architecture, original config JSON, seed, official initialization,
+optimizer state, 2000-epoch OneCycle schedule and evaluation cohorts are kept.
+Existing-rank RNG is restored exactly; new ranks use explicit deterministic seeds.
+
+GPU validation advances an isolated copy1013->1014, exits, restores all three
+ranks and advances1014->1015. Verify model hashes, update counts, sample weights,
+optimizer/scheduler/scaler/RNG restoration and unchanged formal origin. This
+probe is never promoted. Gate world_size3 only after the proof is complete.
+Then resume the ORIGINAL formal epoch1013 checkpoint on three GPUs and perform
+the original four-cohort final evaluation after epoch2000.
+
+The controller owns its queue lease, the original global training lease, and
+three per-GPU leases. It checks actual NVIDIA memory/utilization/processes
+before launch. Quality testing completed before this continuation. It retains
+its own guardian launch hold to avoid duplicate training controllers.
+Pause via root/PAUSE or h8-lsd-off/PAUSE_AFTER_EPOCH; never kill unrelated jobs.
+Controller status remains root/status.json; full state is results/latest.training.pth.
+20GiB reserve is checked on the actual SSD3 results filesystem before saving.
+Audit: /ssd3/syq/scf-h8-lsd-off-20261118/three-gpu-audit-20261126

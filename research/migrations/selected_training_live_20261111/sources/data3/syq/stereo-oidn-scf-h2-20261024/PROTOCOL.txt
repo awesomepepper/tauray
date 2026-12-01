@@ -1,0 +1,32 @@
+SCF-H2->H2 (WideCanvas), created 2026-10-24
+
+Reference discussion: codex://threads/01a15731-f0c4-7142-afc7-17c646e3c4fc
+User clarification: shift BOTH cuts in SCF H4->H4 to their corresponding H2
+positions. This supersedes the untrained 96-channel return proposal:
+  eye enc_conv0/1 -> pool1 H/2 x32 -> source importance + FP32 soft splat
+  -> symmetric concat fusion 66->32->32 -> central enc_conv2 + pool2
+  -> official center H/4->H/8->H/16->H/4 -> nearest upsample H/2 x96
+  -> concat central fused pool1 x32 -> official central dec_conv2a/b + ReLU
+  -> gather H/2 x64 with SAME H/2 grid/validity, before next upsample
+  -> native-eye upsample H x64 -> concat raw eye input x9
+  -> official full-resolution dec_conv1a/b and dec_conv0.
+No private deep trunk, no newly learned eye fusion, no H/4 geometry consumed.
+H4 splat after pool2 corresponds to H2 splat after pool1; H4 gather after
+dec_conv3b+ReLU corresponds to H2 gather after dec_conv2b+ReLU. Importance and
+fusion remain SCF-style, not PA-W. Central fused pool1 is the H2 skip.
+WideCanvas size 1760x2704, eye size 1760x1680; transpose augment swaps padding.
+
+Reuse-on/off are separate fresh official-Balanced initializations, 2000 epochs
+each, original six training scenes, kitchen held out, no validation/selection.
+Same 192 pairs/mode, full frame, global8 pairs, two-rank DDP micro1/rank accum4,
+official Adam + epoch OneCycle max_lr5e-5, official PU/L1+MS-SSIM, shared exposure,
+all parameters trainable; no resume from SCF/PA/High checkpoints.
+Serial modes: on then off, two GPUs per run, after PA-VW train AND tests complete.
+Before formal training: full-frame DDP smoke2 -> exact resume3 -> evaluation smoke
+on each mode; finite updates, same ranks' model hashes, rank0 checkpoint writer.
+Unknown failures block; GPU-access failures wait for availability and retry own state.
+Checksums freeze experiment code/config/input manifests. No PA process is stopped.
+After each formal mode: same four cohorts, 104 pairs total; HDR RMSE, official
+display-mapped sRGB PSNR/SSIM; reports retain prior baselines, not native RT API.
+Per-epoch weights, atomic latest full state; archival full state every10 epochs.
+Keep 45GiB disk guard. All experiment writes live under /data3/syq.

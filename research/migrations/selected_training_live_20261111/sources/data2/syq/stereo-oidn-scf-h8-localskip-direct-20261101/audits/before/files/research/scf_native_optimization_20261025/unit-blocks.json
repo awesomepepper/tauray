@@ -1,0 +1,28 @@
+{
+  "complete": true,
+  "tests": [
+    {
+      "stage": "encode-input",
+      "rmse": 0.0
+    },
+    {
+      "stage": "encode-pool1",
+      "rmse": 0.00020951201440766454
+    },
+    {
+      "stage": "encode-pool2",
+      "rmse": 0.00022800033912062645
+    },
+    {
+      "stage": "trunk",
+      "pointwise_close": false,
+      "rmse": 0.0009007850894704461,
+      "max_abs": 0.010009765625
+    },
+    {
+      "stage": "h2",
+      "pointwise_close": true,
+      "rmse": 0.00041001749923452735
+    }
+  ]
+}

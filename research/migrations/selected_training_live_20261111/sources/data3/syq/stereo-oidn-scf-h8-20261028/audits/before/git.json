@@ -1,0 +1,5 @@
+{
+  "head": "959ccc64ea1a493f922cb598077f7b2d67e942b6",
+  "status": " M research/stereo_oidn/stereo_oidn/__init__.py\n M research/stereo_oidn/stereo_oidn/oidn_weights.py\n M research/stereo_oidn/stereo_oidn/scf_geometry.py\n M research/stereo_oidn/stereo_oidn/server_models.py\n M research/stereo_oidn/stereo_oidn/train.py\n?? research/scf_io_decoder_optimization_20261026/\n?? research/scf_native_optimization_20261025/\n?? research/stereo_oidn/docs/scf_2slot.txt\n?? research/stereo_oidn/docs/scf_h_full_resolution.md\n?? research/stereo_oidn/stereo_oidn/inference_aligned_tail.py\n?? research/stereo_oidn/stereo_oidn/inference_blocks.py\n?? research/stereo_oidn/stereo_oidn/inference_io_decoder.py\n?? research/stereo_oidn/stereo_oidn/inference_tail.py\n?? research/stereo_oidn/stereo_oidn/scf_2slot_model.py\n?? research/stereo_oidn/stereo_oidn/scf_h1_model.py\n?? research/stereo_oidn/tests/test_inference_io_decoder.py\n?? research/stereo_oidn/tests/test_inference_native.py\n?? research/stereo_oidn/tests/test_scf_2slot.py\n?? research/stereo_oidn/tests/test_scf_h1_oidn.py\n",
+  "unix": 1793162344.831906
+}

@@ -1,0 +1,111 @@
+{
+  "complete": true,
+  "completed_utc": "2026-09-23T11:03:12.249258+00:00",
+  "counts_by_final_spp": {
+    "16384": 0,
+    "32768": 0,
+    "4096": 0,
+    "65536": 0,
+    "8192": 1
+  },
+  "policy": {
+    "decision_source": "independent_reference_seed_disagreement",
+    "levels": [
+      4096,
+      8192,
+      16384,
+      32768,
+      65536
+    ],
+    "lower_spp_samples_reused": true,
+    "maximum_p99_relative_error": 0.02,
+    "minimum_psnr_asinh": 50.0,
+    "model_outputs_used": false,
+    "pixel_stride": 16,
+    "refinement": "weighted_independent_supplemental_chunks"
+  },
+  "profile": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/profiles/newpose/bathroom2-d1-n00.json",
+    "sha256": "d5148a9018717f4b41b0c5d618181c94303c61e5cf199dc6581f88535482f201"
+  },
+  "schema": "tauray.stereo-oidn.adaptive-reference.v1",
+  "state_count": 1,
+  "states": [
+    {
+      "audits": [
+        {
+          "asinh_robust_range_p001_p999": 5.012272926993273,
+          "asinh_scale": 1.3432165613591671,
+          "estimated_mean_psnr_asinh": 48.56489439727915,
+          "estimated_mean_rmse_asinh": 0.018697777660998217,
+          "p99_absolute_half_difference_asinh": 0.054331954055108406,
+          "p99_relative_half_difference": 0.01083978363638324,
+          "passed": false,
+          "reference_spp_per_seed": 4096,
+          "sampled_pixel_count": 369600,
+          "thresholds": {
+            "maximum_p99_relative_error": 0.02,
+            "minimum_psnr_asinh": 50.0
+          }
+        },
+        {
+          "asinh_robust_range_p001_p999": 5.0110636206684775,
+          "asinh_scale": 1.3446933658480644,
+          "estimated_mean_psnr_asinh": 51.56982015341352,
+          "estimated_mean_rmse_asinh": 0.01322631643777982,
+          "p99_absolute_half_difference_asinh": 0.038394178867846254,
+          "p99_relative_half_difference": 0.007661882142044019,
+          "passed": true,
+          "reference_spp_per_seed": 8192,
+          "sampled_pixel_count": 369600,
+          "thresholds": {
+            "maximum_p99_relative_error": 0.02,
+            "minimum_psnr_asinh": 50.0
+          }
+        }
+      ],
+      "exhausted_maximum": false,
+      "final_spp_per_seed": 8192,
+      "frame": 16,
+      "passed": true,
+      "pose_id": "n00",
+      "reference_branches": [
+        {
+          "construction": "weighted_independent_chunks",
+          "reference_seed_index": 0,
+          "streams": [
+            {
+              "seed": 950101,
+              "spp": 4096
+            },
+            {
+              "seed": 2558932270,
+              "spp": 4096
+            }
+          ]
+        },
+        {
+          "construction": "weighted_independent_chunks",
+          "reference_seed_index": 1,
+          "streams": [
+            {
+              "seed": 950102,
+              "spp": 4096
+            },
+            {
+              "seed": 1423128892,
+              "spp": 4096
+            }
+          ]
+        }
+      ],
+      "scene": "bathroom2-d1-n00",
+      "scene_family": "bathroom2"
+    }
+  ],
+  "tauray": {
+    "path": "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+    "sha256": "372aa4e431fd6ac9895df234b09346388f454c704ff0f9ae17a8fe4345196713"
+  },
+  "updated_utc": "2026-09-23T11:03:12.248784+00:00"
+}

@@ -1,0 +1,122 @@
+{
+  "complete": true,
+  "imports": [
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/loss.py",
+      "sha256": "1b0df175590d17cc94dacb2a4019b4376d692265a914027ca22396d76d7ee0d8",
+      "bytes": 2863
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/ssim.py",
+      "sha256": "91d2ec335cd66024581d949535a4f6bc6fafe429256b224d98a19ba5d3d57d95",
+      "bytes": 8982
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/color.py",
+      "sha256": "8927567047f8efc3f58cd5ff74cc7e4749d9e47834079255c0569a7b5b203d6a",
+      "bytes": 5536
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py",
+      "sha256": "d53bca547e146b1de30e25c4a0916b4d3182ce1a007522f7d648c45ee23b837f",
+      "bytes": 7726
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/dataset.py",
+      "sha256": "0da38973607c43c3c6ce0bcb1587b6707888f4edd0f8e4dee6a685b6b7c10360",
+      "bytes": 20120
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/tza.py",
+      "sha256": "4cf3be0758065c9e110d588ef78b5700c626af6a8147eb9516accfafd679a25a",
+      "bytes": 5870
+    }
+  ],
+  "loss": 0.8334586024284363,
+  "loss_gradient_parity": true,
+  "initialization": {
+    "pa": {
+      "info": {
+        "schema": "tauray.stereo-oidn.oidn-initialization.v1",
+        "status": "applied",
+        "source": {
+          "kind": "official-oidn-tza",
+          "registry_id": "oidn-2.5.1-rt-hdr-calb-cnrm-balanced",
+          "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+          "filename": "rt_hdr_calb_cnrm.tza",
+          "expected_filename": "rt_hdr_calb_cnrm.tza",
+          "size_bytes": 1841160,
+          "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+          "url": "https://media.githubusercontent.com/media/RenderKit/oidn-weights/28883d1769d5930e13cf7f1676dd852bd81ed9e7/rt_hdr_calb_cnrm.tza"
+        },
+        "oidn": {
+          "version": "2.5.1",
+          "source_commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+          "weights_commit": "28883d1769d5930e13cf7f1676dd852bd81ed9e7",
+          "filter": "RT",
+          "features": [
+            "hdr",
+            "clean_albedo",
+            "clean_normal"
+          ]
+        },
+        "license": {
+          "spdx": "Apache-2.0",
+          "url": "https://github.com/RenderKit/oidn-weights/blob/28883d1769d5930e13cf7f1676dd852bd81ed9e7/LICENSE.txt"
+        },
+        "archive": {
+          "format": "TZA",
+          "version": [
+            2,
+            0
+          ],
+          "tensor_count": 32,
+          "matched_tensor_count": 32,
+          "missing_keys": [],
+          "unexpected_keys": [],
+          "source_dtype": "float16",
+          "weight_layout": "oihw",
+          "bias_layout": "x"
+        },
+        "application": {
+          "target_class": "PreActivationH4H2CenteredTrunkStereoOIDN",
+          "target_prefix": "mono.",
+          "target_tensor_count": 32,
+          "matched_tensor_count": 32,
+          "missing_keys": [],
+          "unexpected_keys": [],
+          "source_dtype": "float16",
+          "target_dtypes": [
+            "torch.float32"
+          ],
+          "stereo_tensor_count": 13,
+          "stereo_state_preserved_bitwise": true
+        }
+      },
+      "sha256": "54922510b989ee4ccb862ebc2bb4b892ba6be90b9fa1124d4335799e69e24828"
+    },
+    "mono-ft": {
+      "info": {
+        "source": {
+          "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+          "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+          "bytes": 1841160
+        },
+        "official_tensor_count": 32,
+        "exact_load": true
+      },
+      "sha256": "b2bf7619a223c3d9324fab1ae5bab3363d5f679b22f4082292ce0ad380f72bbd"
+    }
+  },
+  "exact_augmentation_geometry_inverse": [
+    "bathroom-d1-p00__pt01__seed0",
+    "bathroom-d1-p00__pt01__seed1",
+    "bathroom-d1-p00__pt16__seed0",
+    "bathroom-d1-p00__pt16__seed1",
+    "living-room-d1-p00__pt01__seed0",
+    "living-room-d1-p00__pt01__seed1",
+    "living-room-d1-p00__pt16__seed0",
+    "living-room-d1-p00__pt16__seed1"
+  ],
+  "test_not_used": true
+}

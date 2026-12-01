@@ -1,0 +1,31 @@
+{
+  "complete": true,
+  "source_checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+  "checkpoint_sha256": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+  "export": "/data2/syq/stereo-oidn-native-ft-20261021/weights/mono-ft-on-epoch2000.tza",
+  "export_sha256": "fe53f2fbf18e642ff7e047bb02b0f3d2f5544a99cf6973fd99669dcab6fd43fc",
+  "export_tensors": 32,
+  "exact_fp16_roundtrip": true,
+  "official_library": "/data2/syq/residual-experts-oidn-test-20260915-jh0kuvyb/deps/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise_core.so.2.5.1",
+  "official_library_sha256": "34282521f0456c67e1005a1b2c29b65845223af354f173c0e7993c545cab033e",
+  "oidn_version": "2.5.1",
+  "upstream_commit": "6602ee2ca38a1a2a02135beed8f6e68eed630180",
+  "embedded_weights": {
+    "rt_hdr_calb_cnrm": {
+      "path": "/data2/syq/stereo-oidn-native-ft-20261021/weights/rt_hdr_calb_cnrm.tza",
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "symbol": "_ZN4oidn5blobs7weights16rt_hdr_calb_cnrmE",
+      "bytes": 1841160,
+      "tensors": 32,
+      "parameters": 919811
+    },
+    "rt_hdr_calb_cnrm_large": {
+      "path": "/data2/syq/stereo-oidn-native-ft-20261021/weights/rt_hdr_calb_cnrm_large.tza",
+      "sha256": "08130cdc4f33b7a513d0073757f089ac830f900613bb5bad72ca42c52b934465",
+      "symbol": "_ZN4oidn5blobs7weights22rt_hdr_calb_cnrm_largeE",
+      "bytes": 7698439,
+      "tensors": 38,
+      "parameters": 3848387
+    }
+  }
+}

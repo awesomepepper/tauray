@@ -1,0 +1,52 @@
+{
+  "complete": true,
+  "kind": "mono-ft",
+  "reuse": "on",
+  "compiled": false,
+  "global_pair_batch": 8,
+  "rows": [
+    {
+      "rank": 0,
+      "pid": 3582571,
+      "gpu_uuid": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+      "model_sha256": "2cddc705b1c1c25d9b2a31b8782b8767d94a33bd559e25d674bb7ddfa501d5cf",
+      "updates": [
+        2
+      ],
+      "losses": [
+        0.013963531702756882,
+        0.01387347187846899,
+        0.013838062062859535,
+        0.013732261024415493,
+        0.013946895487606525,
+        0.013855733908712864,
+        0.013819972984492779,
+        0.013715023174881935
+      ],
+      "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "gpu_name": "NVIDIA RTX A6000"
+    },
+    {
+      "rank": 1,
+      "pid": 3582572,
+      "gpu_uuid": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+      "model_sha256": "2cddc705b1c1c25d9b2a31b8782b8767d94a33bd559e25d674bb7ddfa501d5cf",
+      "updates": [
+        2
+      ],
+      "losses": [
+        0.01370156742632389,
+        0.013794967904686928,
+        0.013687917962670326,
+        0.013714656233787537,
+        0.013683225959539413,
+        0.013777279295027256,
+        0.013670177198946476,
+        0.013696768321096897
+      ],
+      "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "gpu_name": "NVIDIA RTX A6000"
+    }
+  ],
+  "unix": 1790035550.0888143
+}

@@ -1,0 +1,21 @@
+{
+  "scene": "modern-hall",
+  "sample": "modern-hall-d1-p00__s710101__f000016__reuse-on",
+  "exposure": 0.6440009079459815,
+  "metrics": [
+    {
+      "eye": 0,
+      "psnr": 41.975952970111905,
+      "ssim": 0.9826186895370483,
+      "hdr_rmse": 0.01779707692816634
+    },
+    {
+      "eye": 1,
+      "psnr": 42.14321428473732,
+      "ssim": 0.9836809039115906,
+      "hdr_rmse": 0.018665947612818395
+    }
+  ],
+  "prior_evaluation": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/evaluation/epoch-2000/newnoise/rank0/016.json",
+  "prior_sha256": "3d0c5ef637b6f536e22aae4db74dba789370ede9080a9a094ef1dfe00c25a884"
+}

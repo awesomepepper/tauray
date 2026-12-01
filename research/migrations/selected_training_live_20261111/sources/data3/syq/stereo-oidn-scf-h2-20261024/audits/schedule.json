@@ -1,0 +1,8 @@
+{
+  "installed": 1792787359.4061334,
+  "interval_minutes": 2,
+  "line": "*/2 * * * * NUMPY_MADVISE_HUGEPAGE=0 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=4 /data3/syq/mono-oidn-official-20260918/env/bin/python /data3/syq/stereo-oidn-scf-h2-20261024/workflow.py tick >> /data3/syq/stereo-oidn-scf-h2-20261024/logs/cron.log 2>&1 # scf-h2-after-pa-vw-20261024",
+  "predecessor": "PA-VW on/off training plus original four-cohort evaluations complete",
+  "sequence": "fullframe DDP smoke/resume/eval, fresh on2000/test, fresh off2000/test",
+  "workflow_sha256": "b1c58d78757e3e9524e5a16d942790357b6402f82206ad6765fa2dea6c5ca97d"
+}

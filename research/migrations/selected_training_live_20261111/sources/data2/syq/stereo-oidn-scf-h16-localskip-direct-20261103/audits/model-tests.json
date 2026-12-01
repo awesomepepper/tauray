@@ -1,0 +1,14 @@
+{
+  "complete": true,
+  "skipped": 0,
+  "tests": [
+    "test_official_identity_registry_and_frozen_baseline",
+    "test_native_cut_single_center_and_symmetry",
+    "test_gradients_update_local_dependency_and_signed_output",
+    "test_checkpoint_recomputation_and_empty_coverage",
+    "test_odd_native_and_center_grids"
+  ],
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "unix": 1793719923.4128475,
+  "imported": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/code/stereo_oidn/scf_h16_localskip_model.py"
+}

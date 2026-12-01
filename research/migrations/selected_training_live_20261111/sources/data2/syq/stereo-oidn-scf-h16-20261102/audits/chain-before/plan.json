@@ -1,0 +1,20 @@
+{
+  "created_unix": 1793607328.2186153,
+  "order": [
+    "h8-local-direct-on train+test",
+    "h1-on resume1308 train+test",
+    "h8-off train+test",
+    "2slot-off train+test"
+  ],
+  "h1_checkpoint": {
+    "path": "/data3/syq/stereo-oidn-scf-h1-20261027/on/results/scf-h1-on/latest.training.pth",
+    "sha256": "fff528b198980bd24acc66328bc48cad3984f37b3bb1cd0d297c2b30ad8a94df",
+    "bytes": 11445589
+  },
+  "pause_hashes": {
+    "/data3/syq/stereo-oidn-scf-h1-20261027": "3f6e3c061f521ad741df82e60b08670e0f8e80fdc559a02e48a75b2ff858a724",
+    "/data2/syq/stereo-oidn-missing-off-20261101": "ec3795cab7afdf491ffa48860d699e8015ce3b3b93670ef457859cb0d295938a"
+  },
+  "full_state_verified": true,
+  "gpu_count": 2
+}

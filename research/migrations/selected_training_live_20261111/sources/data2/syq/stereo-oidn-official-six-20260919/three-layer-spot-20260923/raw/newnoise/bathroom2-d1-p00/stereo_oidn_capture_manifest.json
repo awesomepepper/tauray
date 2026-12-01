@@ -1,0 +1,1570 @@
+{
+  "adaptive_reference_report": null,
+  "dimensions": {
+    "height": 1760,
+    "width": 1680
+  },
+  "experiment_root": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00",
+  "manifest_sha256": "69fdf0e76f6d988cb2858bac0c373cebf4a2c198a8d2282d0da5c80a23883b1c",
+  "planned": false,
+  "profile": {
+    "bytes": 2129,
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/profiles/newnoise/bathroom2-d1-p00.json",
+    "sha256": "2414877cbca2104aff4ffd7211e6b815ff9462c88504ca21d8c421b6f501dbdf"
+  },
+  "provenance": {
+    "created_utc": "2026-09-23T10:50:12.473577+00:00",
+    "git_dirty": null,
+    "git_revision": null,
+    "implementation": "CPython",
+    "packages": {
+      "OpenEXR": "3.3.2",
+      "numpy": "2.1.3",
+      "onnx": null,
+      "onnxruntime": null,
+      "safetensors": null,
+      "torch": "2.8.0+cu126"
+    },
+    "platform": "Linux-5.15.0-157-generic-x86_64-with-glibc2.35",
+    "python": "3.12.14",
+    "repository": "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime"
+  },
+  "reference_policy": {
+    "decision_source": "fixed",
+    "levels": [
+      8192
+    ],
+    "model_outputs_used": false
+  },
+  "reference_spp": 8192,
+  "renderer_manifest": {
+    "bytes": 12297,
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/manifest.json",
+    "sha256": "b66663a338ded8fa9accdf9aa08f80770c4223e252cd299850952dc94711702e"
+  },
+  "reuse_modes": [
+    "off",
+    "on"
+  ],
+  "samples": [
+    {
+      "algorithm": "B",
+      "camera_sequence_id": "bathroom2-p00-measure",
+      "camera_sequence_index": 16,
+      "cameras": {
+        "left": {
+          "inverse_projection": [
+            1.2140740156173706,
+            0.0,
+            -0.0,
+            0.0,
+            0.0,
+            1.1106125116348267,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -1.854742169380188,
+            -0.21407398581504822,
+            -0.00021034326346125454,
+            -0.9999999403953552,
+            1.8556698560714722
+          ],
+          "inverse_view": [
+            0.9933404326438904,
+            -4.0698790826354525e-07,
+            -0.1152152568101883,
+            0.0,
+            -0.01304966676980257,
+            0.9935645461082458,
+            -0.11251258105039597,
+            0.0,
+            0.1144738495349884,
+            0.11326682567596436,
+            0.9869478940963745,
+            0.0,
+            4.105895519256592,
+            16.9344482421875,
+            49.9493408203125,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            4.105895519256592,
+            16.9344482421875,
+            49.9493408203125
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            -0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.5391584634780884,
+            0.0
+          ],
+          "view": [
+            0.9933407306671143,
+            -0.013049669563770294,
+            0.11447387933731079,
+            -0.0,
+            -4.0698810721551126e-07,
+            0.9935647249221802,
+            0.11326685547828674,
+            0.0,
+            -0.11521529406309128,
+            -0.11251259595155716,
+            0.9869481921195984,
+            -0.0,
+            1.6763815879821777,
+            -11.151960372924805,
+            -51.685543060302734,
+            1.0
+          ],
+          "view_projection": [
+            0.7980031371116638,
+            -0.011771655641496181,
+            -0.11453113704919815,
+            -0.11447387933731079,
+            -0.019972337409853935,
+            0.8945882320404053,
+            -0.11332350969314575,
+            -0.11326685547828674,
+            -0.2689253091812134,
+            -0.1014937162399292,
+            -0.9874418377876282,
+            -0.9869481921195984,
+            10.494346618652344,
+            -10.031481742858887,
+            51.172237396240234,
+            51.685543060302734
+          ]
+        },
+        "right": {
+          "inverse_projection": [
+            1.2140740156173706,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.1106125116348267,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -1.854742169380188,
+            0.21407398581504822,
+            -0.00021034326346125454,
+            -0.9999999403953552,
+            1.8556698560714722
+          ],
+          "inverse_view": [
+            0.9933404326438904,
+            -4.0698790826354525e-07,
+            -0.1152152568101883,
+            0.0,
+            -0.01304966676980257,
+            0.9935645461082458,
+            -0.11251258105039597,
+            0.0,
+            0.1144738495349884,
+            0.11326682567596436,
+            0.9869478940963745,
+            0.0,
+            4.780374050140381,
+            16.934450149536133,
+            49.871116638183594,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            4.780374050140381,
+            16.934450149536133,
+            49.871116638183594
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.5391584634780884,
+            0.0
+          ],
+          "view": [
+            0.9933407306671143,
+            -0.013049669563770294,
+            0.11447387933731079,
+            -0.0,
+            -4.0698810721551126e-07,
+            0.9935647249221802,
+            0.11326685547828674,
+            0.0,
+            -0.11521529406309128,
+            -0.11251259595155716,
+            0.9869481921195984,
+            -0.0,
+            0.9973820447921753,
+            -11.151961326599121,
+            -51.685550689697266,
+            1.0
+          ],
+          "view_projection": [
+            0.8383727669715881,
+            -0.011771655641496181,
+            -0.11453113704919815,
+            -0.11447387933731079,
+            0.019971666857600212,
+            0.8945882320404053,
+            -0.11332350969314575,
+            -0.11326685547828674,
+            0.07912586629390717,
+            -0.1014937162399292,
+            -0.9874418377876282,
+            -0.9869481921195984,
+            -8.29203987121582,
+            -10.031482696533203,
+            51.172245025634766,
+            51.685550689697266
+          ]
+        }
+      },
+      "center_job": {
+        "requested": false,
+        "runtime_camera_created": false,
+        "state": "not_requested"
+      },
+      "data_tier": "D1-synthetic-static",
+      "files": {
+        "left": {
+          "albedo": {
+            "bytes": 1472726,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/left/albedo/albedo_000016.exr",
+            "sha256": "d749a99886d1514f20387aafa1943dab4d4beccedb62f6041598696b9894f9e7"
+          },
+          "beauty": {
+            "bytes": 20320201,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/left/beauty/beauty_000016.exr",
+            "sha256": "d2083a8e5f55913c6a4340a6fdb3634dc04bdd9154ee13a5a5477f4caf3edc6b"
+          },
+          "confidence": {
+            "bytes": 16667,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/left/confidence/confidence_000016.exr",
+            "sha256": "fab8307542802fa6e4a55bd7d0c046047f2d7559eab06cce067214763fac3fc8"
+          },
+          "depth": {
+            "bytes": 996194,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/left/depth/depth_000016.exr",
+            "sha256": "5c8f0f8c06e715eafd673e3d55eb0e144c743ca7f02418da9b9d5f1393e87e0a"
+          },
+          "flat_normal": {
+            "bytes": 4732393,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/left/flat_normal/flat_normal_000016.exr",
+            "sha256": "a266cc900892a9de77d6284904c1b141f04f6c00efa2947b62366814f853fc24"
+          },
+          "material": {
+            "bytes": 107712,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/left/material/material_000016.exr",
+            "sha256": "1c86d25fc652b21dbf7fc84dbccc148de0d547102e15fdc076be7d1dce1792ad"
+          },
+          "shading_normal": {
+            "bytes": 827336,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/left/shading_normal/shading_normal_000016.exr",
+            "sha256": "f5ecf334b510cf3a28f797ada140e58a169271b894cde804334b9c72aa05fa27"
+          },
+          "surface_key": {
+            "bytes": 23654496,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/left/surface_key/surface_key_000016.u32",
+            "sha256": "a6ac68bf6927bf8133bf6d6048260a113feb1a4aa57df492ab1fbcac33215cc9"
+          }
+        },
+        "right": {
+          "albedo": {
+            "bytes": 1475140,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/right/albedo/albedo_000016.exr",
+            "sha256": "c0b06f3066e76085286372ce38ddb6c1d8e0479a07b19240bb11a4c0f83cf7af"
+          },
+          "beauty": {
+            "bytes": 20432731,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/right/beauty/beauty_000016.exr",
+            "sha256": "9bbc7a46e8b3938a49d3584ce7ce96654bc512f08f747734f7a9b24bccfc344e"
+          },
+          "confidence": {
+            "bytes": 16667,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/right/confidence/confidence_000016.exr",
+            "sha256": "fab8307542802fa6e4a55bd7d0c046047f2d7559eab06cce067214763fac3fc8"
+          },
+          "depth": {
+            "bytes": 1291515,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/right/depth/depth_000016.exr",
+            "sha256": "d72b52318f83eedfdbbf81d508ed4fc6c6033ba648f6490b265b04050cdfdb1e"
+          },
+          "flat_normal": {
+            "bytes": 4778225,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/right/flat_normal/flat_normal_000016.exr",
+            "sha256": "8c78d09a36d2083a1ae63e7aa85d7f45a0e0fcf70585765ac1fced4d5870eead"
+          },
+          "material": {
+            "bytes": 108067,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/right/material/material_000016.exr",
+            "sha256": "6bf130a468aed189ac788580c73bac26e7d4d4779a342257b9be4cd24207c221"
+          },
+          "shading_normal": {
+            "bytes": 831342,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/right/shading_normal/shading_normal_000016.exr",
+            "sha256": "f562451c6e5c5cebeae5c854c6649776cea1c75bfcd115af4a9ea3a9995135af"
+          },
+          "surface_key": {
+            "bytes": 23654496,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/right/surface_key/surface_key_000016.u32",
+            "sha256": "60e3501ff8a7e2075dfa78c46a2701180bed5736b398765f57a1cfe1a3fa4d24"
+          }
+        }
+      },
+      "frame": 16,
+      "id": "bathroom2-d1-p00__s710101__f000016__reuse-off",
+      "ipd": 0.6789994835853577,
+      "pose_id": "p00",
+      "pose_index": 0,
+      "reference_spp": 8192,
+      "references": [
+        [
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_0_0.raw",
+            "sha256": "c2fbb77cd1d9e098fab39f113923dc0e52adbc812023782918ae1f5a865edfe7"
+          },
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_1_0.raw",
+            "sha256": "dd4eb62598cef87261af50128584ea563e08fd658c21117a135b5eb63ce7c9e0"
+          }
+        ],
+        [
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_0_0.raw",
+            "sha256": "3998a089d81b1113fac8c8e3f3fbac24621204ed016af604e4d2f66f1ed41ca1"
+          },
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_1_0.raw",
+            "sha256": "bd0853bab072268a9d64e92b1baa72e598cc2e5f6effac0529cfa59723e5d3e2"
+          }
+        ]
+      ],
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "scene": "bathroom2-d1-p00",
+      "scene_family": "bathroom2",
+      "scene_time_seconds": null,
+      "seed": 710101,
+      "split": "test",
+      "stage_manifest": {
+        "bytes": 10797,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/B/oidn-capture/manifest.json",
+        "sha256": "0febf7d25cc6d2f0d686c16229f5f9f099033f0ef2ab6bf8fc9272c4726e669b"
+      },
+      "stage_renderer": {
+        "global_seed": 710101,
+        "height": 1760,
+        "name": "stereo-restir-v2.1",
+        "recentering_distance": "infinity",
+        "restir": {
+          "canonical_samples": 1,
+          "max_bounces": 7,
+          "native_passes": 1,
+          "shift_mapping": "hybrid-shift",
+          "spatial_samples": 2,
+          "temporal_reuse": true
+        },
+        "samples_per_pixel": 1,
+        "stereo_reuse": false,
+        "taa_enabled_after_capture": false,
+        "width": 1680,
+        "wskp_enabled_after_capture": false
+      },
+      "synchronous": true
+    },
+    {
+      "algorithm": "C",
+      "camera_sequence_id": "bathroom2-p00-measure",
+      "camera_sequence_index": 16,
+      "cameras": {
+        "left": {
+          "inverse_projection": [
+            1.2140740156173706,
+            0.0,
+            -0.0,
+            0.0,
+            0.0,
+            1.1106125116348267,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -1.854742169380188,
+            -0.21407398581504822,
+            -0.00021034326346125454,
+            -0.9999999403953552,
+            1.8556698560714722
+          ],
+          "inverse_view": [
+            0.9933404326438904,
+            -4.0698790826354525e-07,
+            -0.1152152568101883,
+            0.0,
+            -0.01304966676980257,
+            0.9935645461082458,
+            -0.11251258105039597,
+            0.0,
+            0.1144738495349884,
+            0.11326682567596436,
+            0.9869478940963745,
+            0.0,
+            4.105895519256592,
+            16.9344482421875,
+            49.9493408203125,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            4.105895519256592,
+            16.9344482421875,
+            49.9493408203125
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            -0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.5391584634780884,
+            0.0
+          ],
+          "view": [
+            0.9933407306671143,
+            -0.013049669563770294,
+            0.11447387933731079,
+            -0.0,
+            -4.0698810721551126e-07,
+            0.9935647249221802,
+            0.11326685547828674,
+            0.0,
+            -0.11521529406309128,
+            -0.11251259595155716,
+            0.9869481921195984,
+            -0.0,
+            1.6763815879821777,
+            -11.151960372924805,
+            -51.685543060302734,
+            1.0
+          ],
+          "view_projection": [
+            0.7980031371116638,
+            -0.011771655641496181,
+            -0.11453113704919815,
+            -0.11447387933731079,
+            -0.019972337409853935,
+            0.8945882320404053,
+            -0.11332350969314575,
+            -0.11326685547828674,
+            -0.2689253091812134,
+            -0.1014937162399292,
+            -0.9874418377876282,
+            -0.9869481921195984,
+            10.494346618652344,
+            -10.031481742858887,
+            51.172237396240234,
+            51.685543060302734
+          ]
+        },
+        "right": {
+          "inverse_projection": [
+            1.2140740156173706,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.1106125116348267,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -1.854742169380188,
+            0.21407398581504822,
+            -0.00021034326346125454,
+            -0.9999999403953552,
+            1.8556698560714722
+          ],
+          "inverse_view": [
+            0.9933404326438904,
+            -4.0698790826354525e-07,
+            -0.1152152568101883,
+            0.0,
+            -0.01304966676980257,
+            0.9935645461082458,
+            -0.11251258105039597,
+            0.0,
+            0.1144738495349884,
+            0.11326682567596436,
+            0.9869478940963745,
+            0.0,
+            4.780374050140381,
+            16.934450149536133,
+            49.871116638183594,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            4.780374050140381,
+            16.934450149536133,
+            49.871116638183594
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.5391584634780884,
+            0.0
+          ],
+          "view": [
+            0.9933407306671143,
+            -0.013049669563770294,
+            0.11447387933731079,
+            -0.0,
+            -4.0698810721551126e-07,
+            0.9935647249221802,
+            0.11326685547828674,
+            0.0,
+            -0.11521529406309128,
+            -0.11251259595155716,
+            0.9869481921195984,
+            -0.0,
+            0.9973820447921753,
+            -11.151961326599121,
+            -51.685550689697266,
+            1.0
+          ],
+          "view_projection": [
+            0.8383727669715881,
+            -0.011771655641496181,
+            -0.11453113704919815,
+            -0.11447387933731079,
+            0.019971666857600212,
+            0.8945882320404053,
+            -0.11332350969314575,
+            -0.11326685547828674,
+            0.07912586629390717,
+            -0.1014937162399292,
+            -0.9874418377876282,
+            -0.9869481921195984,
+            -8.29203987121582,
+            -10.031482696533203,
+            51.172245025634766,
+            51.685550689697266
+          ]
+        }
+      },
+      "center_job": {
+        "requested": false,
+        "runtime_camera_created": false,
+        "state": "not_requested"
+      },
+      "data_tier": "D1-synthetic-static",
+      "files": {
+        "left": {
+          "albedo": {
+            "bytes": 1472726,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/left/albedo/albedo_000016.exr",
+            "sha256": "d749a99886d1514f20387aafa1943dab4d4beccedb62f6041598696b9894f9e7"
+          },
+          "beauty": {
+            "bytes": 19922651,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/left/beauty/beauty_000016.exr",
+            "sha256": "3bd710ff97115e3a8e084b674cff37b3e407bb7270c72e5904dc25d7ab186a15"
+          },
+          "confidence": {
+            "bytes": 72181,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/left/confidence/confidence_000016.exr",
+            "sha256": "ed15ce2284d77716b2bfb1de6c00535aac908319e7e008ea1b84b1f7a81d480f"
+          },
+          "depth": {
+            "bytes": 996194,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/left/depth/depth_000016.exr",
+            "sha256": "5c8f0f8c06e715eafd673e3d55eb0e144c743ca7f02418da9b9d5f1393e87e0a"
+          },
+          "flat_normal": {
+            "bytes": 4732393,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/left/flat_normal/flat_normal_000016.exr",
+            "sha256": "a266cc900892a9de77d6284904c1b141f04f6c00efa2947b62366814f853fc24"
+          },
+          "material": {
+            "bytes": 107712,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/left/material/material_000016.exr",
+            "sha256": "1c86d25fc652b21dbf7fc84dbccc148de0d547102e15fdc076be7d1dce1792ad"
+          },
+          "shading_normal": {
+            "bytes": 827336,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/left/shading_normal/shading_normal_000016.exr",
+            "sha256": "f5ecf334b510cf3a28f797ada140e58a169271b894cde804334b9c72aa05fa27"
+          },
+          "surface_key": {
+            "bytes": 23654496,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/left/surface_key/surface_key_000016.u32",
+            "sha256": "a6ac68bf6927bf8133bf6d6048260a113feb1a4aa57df492ab1fbcac33215cc9"
+          }
+        },
+        "right": {
+          "albedo": {
+            "bytes": 1475140,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/right/albedo/albedo_000016.exr",
+            "sha256": "c0b06f3066e76085286372ce38ddb6c1d8e0479a07b19240bb11a4c0f83cf7af"
+          },
+          "beauty": {
+            "bytes": 20054706,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/right/beauty/beauty_000016.exr",
+            "sha256": "a0620dfae9ec608984cc48eb859d270f223636583e358e763071cad342743fd8"
+          },
+          "confidence": {
+            "bytes": 71742,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/right/confidence/confidence_000016.exr",
+            "sha256": "b2d75ec03ae576cdb82edaacef87351eac31a4059a6a3025c746a53bee10242d"
+          },
+          "depth": {
+            "bytes": 1291515,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/right/depth/depth_000016.exr",
+            "sha256": "d72b52318f83eedfdbbf81d508ed4fc6c6033ba648f6490b265b04050cdfdb1e"
+          },
+          "flat_normal": {
+            "bytes": 4778225,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/right/flat_normal/flat_normal_000016.exr",
+            "sha256": "8c78d09a36d2083a1ae63e7aa85d7f45a0e0fcf70585765ac1fced4d5870eead"
+          },
+          "material": {
+            "bytes": 108067,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/right/material/material_000016.exr",
+            "sha256": "6bf130a468aed189ac788580c73bac26e7d4d4779a342257b9be4cd24207c221"
+          },
+          "shading_normal": {
+            "bytes": 831342,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/right/shading_normal/shading_normal_000016.exr",
+            "sha256": "f562451c6e5c5cebeae5c854c6649776cea1c75bfcd115af4a9ea3a9995135af"
+          },
+          "surface_key": {
+            "bytes": 23654496,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/right/surface_key/surface_key_000016.u32",
+            "sha256": "60e3501ff8a7e2075dfa78c46a2701180bed5736b398765f57a1cfe1a3fa4d24"
+          }
+        }
+      },
+      "frame": 16,
+      "id": "bathroom2-d1-p00__s710101__f000016__reuse-on",
+      "ipd": 0.6789994835853577,
+      "pose_id": "p00",
+      "pose_index": 0,
+      "reference_spp": 8192,
+      "references": [
+        [
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_0_0.raw",
+            "sha256": "c2fbb77cd1d9e098fab39f113923dc0e52adbc812023782918ae1f5a865edfe7"
+          },
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_1_0.raw",
+            "sha256": "dd4eb62598cef87261af50128584ea563e08fd658c21117a135b5eb63ce7c9e0"
+          }
+        ],
+        [
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_0_0.raw",
+            "sha256": "3998a089d81b1113fac8c8e3f3fbac24621204ed016af604e4d2f66f1ed41ca1"
+          },
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_1_0.raw",
+            "sha256": "bd0853bab072268a9d64e92b1baa72e598cc2e5f6effac0529cfa59723e5d3e2"
+          }
+        ]
+      ],
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "scene": "bathroom2-d1-p00",
+      "scene_family": "bathroom2",
+      "scene_time_seconds": null,
+      "seed": 710101,
+      "split": "test",
+      "stage_manifest": {
+        "bytes": 10796,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710101/C/oidn-capture/manifest.json",
+        "sha256": "7d2448897957743f7a421ea6c975550d002d6b306b409df0d04003c6ebc48e7e"
+      },
+      "stage_renderer": {
+        "global_seed": 710101,
+        "height": 1760,
+        "name": "stereo-restir-v2.1",
+        "recentering_distance": "infinity",
+        "restir": {
+          "canonical_samples": 1,
+          "max_bounces": 7,
+          "native_passes": 1,
+          "shift_mapping": "hybrid-shift",
+          "spatial_samples": 2,
+          "temporal_reuse": true
+        },
+        "samples_per_pixel": 1,
+        "stereo_reuse": true,
+        "taa_enabled_after_capture": false,
+        "width": 1680,
+        "wskp_enabled_after_capture": false
+      },
+      "synchronous": true
+    },
+    {
+      "algorithm": "B",
+      "camera_sequence_id": "bathroom2-p00-measure",
+      "camera_sequence_index": 16,
+      "cameras": {
+        "left": {
+          "inverse_projection": [
+            1.2140740156173706,
+            0.0,
+            -0.0,
+            0.0,
+            0.0,
+            1.1106125116348267,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -1.854742169380188,
+            -0.21407398581504822,
+            -0.00021034326346125454,
+            -0.9999999403953552,
+            1.8556698560714722
+          ],
+          "inverse_view": [
+            0.9933404326438904,
+            -4.0698790826354525e-07,
+            -0.1152152568101883,
+            0.0,
+            -0.01304966676980257,
+            0.9935645461082458,
+            -0.11251258105039597,
+            0.0,
+            0.1144738495349884,
+            0.11326682567596436,
+            0.9869478940963745,
+            0.0,
+            4.105895519256592,
+            16.9344482421875,
+            49.9493408203125,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            4.105895519256592,
+            16.9344482421875,
+            49.9493408203125
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            -0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.5391584634780884,
+            0.0
+          ],
+          "view": [
+            0.9933407306671143,
+            -0.013049669563770294,
+            0.11447387933731079,
+            -0.0,
+            -4.0698810721551126e-07,
+            0.9935647249221802,
+            0.11326685547828674,
+            0.0,
+            -0.11521529406309128,
+            -0.11251259595155716,
+            0.9869481921195984,
+            -0.0,
+            1.6763815879821777,
+            -11.151960372924805,
+            -51.685543060302734,
+            1.0
+          ],
+          "view_projection": [
+            0.7980031371116638,
+            -0.011771655641496181,
+            -0.11453113704919815,
+            -0.11447387933731079,
+            -0.019972337409853935,
+            0.8945882320404053,
+            -0.11332350969314575,
+            -0.11326685547828674,
+            -0.2689253091812134,
+            -0.1014937162399292,
+            -0.9874418377876282,
+            -0.9869481921195984,
+            10.494346618652344,
+            -10.031481742858887,
+            51.172237396240234,
+            51.685543060302734
+          ]
+        },
+        "right": {
+          "inverse_projection": [
+            1.2140740156173706,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.1106125116348267,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -1.854742169380188,
+            0.21407398581504822,
+            -0.00021034326346125454,
+            -0.9999999403953552,
+            1.8556698560714722
+          ],
+          "inverse_view": [
+            0.9933404326438904,
+            -4.0698790826354525e-07,
+            -0.1152152568101883,
+            0.0,
+            -0.01304966676980257,
+            0.9935645461082458,
+            -0.11251258105039597,
+            0.0,
+            0.1144738495349884,
+            0.11326682567596436,
+            0.9869478940963745,
+            0.0,
+            4.780374050140381,
+            16.934450149536133,
+            49.871116638183594,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            4.780374050140381,
+            16.934450149536133,
+            49.871116638183594
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.5391584634780884,
+            0.0
+          ],
+          "view": [
+            0.9933407306671143,
+            -0.013049669563770294,
+            0.11447387933731079,
+            -0.0,
+            -4.0698810721551126e-07,
+            0.9935647249221802,
+            0.11326685547828674,
+            0.0,
+            -0.11521529406309128,
+            -0.11251259595155716,
+            0.9869481921195984,
+            -0.0,
+            0.9973820447921753,
+            -11.151961326599121,
+            -51.685550689697266,
+            1.0
+          ],
+          "view_projection": [
+            0.8383727669715881,
+            -0.011771655641496181,
+            -0.11453113704919815,
+            -0.11447387933731079,
+            0.019971666857600212,
+            0.8945882320404053,
+            -0.11332350969314575,
+            -0.11326685547828674,
+            0.07912586629390717,
+            -0.1014937162399292,
+            -0.9874418377876282,
+            -0.9869481921195984,
+            -8.29203987121582,
+            -10.031482696533203,
+            51.172245025634766,
+            51.685550689697266
+          ]
+        }
+      },
+      "center_job": {
+        "requested": false,
+        "runtime_camera_created": false,
+        "state": "not_requested"
+      },
+      "data_tier": "D1-synthetic-static",
+      "files": {
+        "left": {
+          "albedo": {
+            "bytes": 1472726,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/left/albedo/albedo_000016.exr",
+            "sha256": "d749a99886d1514f20387aafa1943dab4d4beccedb62f6041598696b9894f9e7"
+          },
+          "beauty": {
+            "bytes": 20321979,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/left/beauty/beauty_000016.exr",
+            "sha256": "0ff005635103d03c81afb4e8363491723031001b0e0a7f78985e85c8fe15113d"
+          },
+          "confidence": {
+            "bytes": 16667,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/left/confidence/confidence_000016.exr",
+            "sha256": "fab8307542802fa6e4a55bd7d0c046047f2d7559eab06cce067214763fac3fc8"
+          },
+          "depth": {
+            "bytes": 996194,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/left/depth/depth_000016.exr",
+            "sha256": "5c8f0f8c06e715eafd673e3d55eb0e144c743ca7f02418da9b9d5f1393e87e0a"
+          },
+          "flat_normal": {
+            "bytes": 4732393,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/left/flat_normal/flat_normal_000016.exr",
+            "sha256": "a266cc900892a9de77d6284904c1b141f04f6c00efa2947b62366814f853fc24"
+          },
+          "material": {
+            "bytes": 107712,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/left/material/material_000016.exr",
+            "sha256": "1c86d25fc652b21dbf7fc84dbccc148de0d547102e15fdc076be7d1dce1792ad"
+          },
+          "shading_normal": {
+            "bytes": 827336,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/left/shading_normal/shading_normal_000016.exr",
+            "sha256": "f5ecf334b510cf3a28f797ada140e58a169271b894cde804334b9c72aa05fa27"
+          },
+          "surface_key": {
+            "bytes": 23654496,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/left/surface_key/surface_key_000016.u32",
+            "sha256": "a6ac68bf6927bf8133bf6d6048260a113feb1a4aa57df492ab1fbcac33215cc9"
+          }
+        },
+        "right": {
+          "albedo": {
+            "bytes": 1475140,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/right/albedo/albedo_000016.exr",
+            "sha256": "c0b06f3066e76085286372ce38ddb6c1d8e0479a07b19240bb11a4c0f83cf7af"
+          },
+          "beauty": {
+            "bytes": 20414154,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/right/beauty/beauty_000016.exr",
+            "sha256": "e6e170957a2d2b2455adf90d169773f5a248d9753aa322e08889a28471579c32"
+          },
+          "confidence": {
+            "bytes": 16667,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/right/confidence/confidence_000016.exr",
+            "sha256": "fab8307542802fa6e4a55bd7d0c046047f2d7559eab06cce067214763fac3fc8"
+          },
+          "depth": {
+            "bytes": 1291515,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/right/depth/depth_000016.exr",
+            "sha256": "d72b52318f83eedfdbbf81d508ed4fc6c6033ba648f6490b265b04050cdfdb1e"
+          },
+          "flat_normal": {
+            "bytes": 4778225,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/right/flat_normal/flat_normal_000016.exr",
+            "sha256": "8c78d09a36d2083a1ae63e7aa85d7f45a0e0fcf70585765ac1fced4d5870eead"
+          },
+          "material": {
+            "bytes": 108067,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/right/material/material_000016.exr",
+            "sha256": "6bf130a468aed189ac788580c73bac26e7d4d4779a342257b9be4cd24207c221"
+          },
+          "shading_normal": {
+            "bytes": 831342,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/right/shading_normal/shading_normal_000016.exr",
+            "sha256": "f562451c6e5c5cebeae5c854c6649776cea1c75bfcd115af4a9ea3a9995135af"
+          },
+          "surface_key": {
+            "bytes": 23654496,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/right/surface_key/surface_key_000016.u32",
+            "sha256": "60e3501ff8a7e2075dfa78c46a2701180bed5736b398765f57a1cfe1a3fa4d24"
+          }
+        }
+      },
+      "frame": 16,
+      "id": "bathroom2-d1-p00__s710102__f000016__reuse-off",
+      "ipd": 0.6789994835853577,
+      "pose_id": "p00",
+      "pose_index": 0,
+      "reference_spp": 8192,
+      "references": [
+        [
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_0_0.raw",
+            "sha256": "c2fbb77cd1d9e098fab39f113923dc0e52adbc812023782918ae1f5a865edfe7"
+          },
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_1_0.raw",
+            "sha256": "dd4eb62598cef87261af50128584ea563e08fd658c21117a135b5eb63ce7c9e0"
+          }
+        ],
+        [
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_0_0.raw",
+            "sha256": "3998a089d81b1113fac8c8e3f3fbac24621204ed016af604e4d2f66f1ed41ca1"
+          },
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_1_0.raw",
+            "sha256": "bd0853bab072268a9d64e92b1baa72e598cc2e5f6effac0529cfa59723e5d3e2"
+          }
+        ]
+      ],
+      "reuse": "off",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "scene": "bathroom2-d1-p00",
+      "scene_family": "bathroom2",
+      "scene_time_seconds": null,
+      "seed": 710102,
+      "split": "test",
+      "stage_manifest": {
+        "bytes": 10797,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/B/oidn-capture/manifest.json",
+        "sha256": "a2457f81bc8608eda135f52f64372cc6bdb8d3b260a6bf89ca4826fa0322ffb8"
+      },
+      "stage_renderer": {
+        "global_seed": 710102,
+        "height": 1760,
+        "name": "stereo-restir-v2.1",
+        "recentering_distance": "infinity",
+        "restir": {
+          "canonical_samples": 1,
+          "max_bounces": 7,
+          "native_passes": 1,
+          "shift_mapping": "hybrid-shift",
+          "spatial_samples": 2,
+          "temporal_reuse": true
+        },
+        "samples_per_pixel": 1,
+        "stereo_reuse": false,
+        "taa_enabled_after_capture": false,
+        "width": 1680,
+        "wskp_enabled_after_capture": false
+      },
+      "synchronous": true
+    },
+    {
+      "algorithm": "C",
+      "camera_sequence_id": "bathroom2-p00-measure",
+      "camera_sequence_index": 16,
+      "cameras": {
+        "left": {
+          "inverse_projection": [
+            1.2140740156173706,
+            0.0,
+            -0.0,
+            0.0,
+            0.0,
+            1.1106125116348267,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -1.854742169380188,
+            -0.21407398581504822,
+            -0.00021034326346125454,
+            -0.9999999403953552,
+            1.8556698560714722
+          ],
+          "inverse_view": [
+            0.9933404326438904,
+            -4.0698790826354525e-07,
+            -0.1152152568101883,
+            0.0,
+            -0.01304966676980257,
+            0.9935645461082458,
+            -0.11251258105039597,
+            0.0,
+            0.1144738495349884,
+            0.11326682567596436,
+            0.9869478940963745,
+            0.0,
+            4.105895519256592,
+            16.9344482421875,
+            49.9493408203125,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            4.105895519256592,
+            16.9344482421875,
+            49.9493408203125
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            -0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.5391584634780884,
+            0.0
+          ],
+          "view": [
+            0.9933407306671143,
+            -0.013049669563770294,
+            0.11447387933731079,
+            -0.0,
+            -4.0698810721551126e-07,
+            0.9935647249221802,
+            0.11326685547828674,
+            0.0,
+            -0.11521529406309128,
+            -0.11251259595155716,
+            0.9869481921195984,
+            -0.0,
+            1.6763815879821777,
+            -11.151960372924805,
+            -51.685543060302734,
+            1.0
+          ],
+          "view_projection": [
+            0.7980031371116638,
+            -0.011771655641496181,
+            -0.11453113704919815,
+            -0.11447387933731079,
+            -0.019972337409853935,
+            0.8945882320404053,
+            -0.11332350969314575,
+            -0.11326685547828674,
+            -0.2689253091812134,
+            -0.1014937162399292,
+            -0.9874418377876282,
+            -0.9869481921195984,
+            10.494346618652344,
+            -10.031481742858887,
+            51.172237396240234,
+            51.685543060302734
+          ]
+        },
+        "right": {
+          "inverse_projection": [
+            1.2140740156173706,
+            0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            1.1106125116348267,
+            0.0,
+            -0.0,
+            -0.0,
+            0.0,
+            -0.0,
+            -1.854742169380188,
+            0.21407398581504822,
+            -0.00021034326346125454,
+            -0.9999999403953552,
+            1.8556698560714722
+          ],
+          "inverse_view": [
+            0.9933404326438904,
+            -4.0698790826354525e-07,
+            -0.1152152568101883,
+            0.0,
+            -0.01304966676980257,
+            0.9935645461082458,
+            -0.11251258105039597,
+            0.0,
+            0.1144738495349884,
+            0.11326682567596436,
+            0.9869478940963745,
+            0.0,
+            4.780374050140381,
+            16.934450149536133,
+            49.871116638183594,
+            1.0
+          ],
+          "jitter": [
+            0.0,
+            -0.00018939393339678645
+          ],
+          "origin": [
+            4.780374050140381,
+            16.934450149536133,
+            49.871116638183594
+          ],
+          "projection": [
+            0.8236730098724365,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.9004040360450745,
+            0.0,
+            0.0,
+            0.17632697522640228,
+            -0.00018939393339678645,
+            -1.000500202178955,
+            -1.0,
+            0.0,
+            0.0,
+            -0.5391584634780884,
+            0.0
+          ],
+          "view": [
+            0.9933407306671143,
+            -0.013049669563770294,
+            0.11447387933731079,
+            -0.0,
+            -4.0698810721551126e-07,
+            0.9935647249221802,
+            0.11326685547828674,
+            0.0,
+            -0.11521529406309128,
+            -0.11251259595155716,
+            0.9869481921195984,
+            -0.0,
+            0.9973820447921753,
+            -11.151961326599121,
+            -51.685550689697266,
+            1.0
+          ],
+          "view_projection": [
+            0.8383727669715881,
+            -0.011771655641496181,
+            -0.11453113704919815,
+            -0.11447387933731079,
+            0.019971666857600212,
+            0.8945882320404053,
+            -0.11332350969314575,
+            -0.11326685547828674,
+            0.07912586629390717,
+            -0.1014937162399292,
+            -0.9874418377876282,
+            -0.9869481921195984,
+            -8.29203987121582,
+            -10.031482696533203,
+            51.172245025634766,
+            51.685550689697266
+          ]
+        }
+      },
+      "center_job": {
+        "requested": false,
+        "runtime_camera_created": false,
+        "state": "not_requested"
+      },
+      "data_tier": "D1-synthetic-static",
+      "files": {
+        "left": {
+          "albedo": {
+            "bytes": 1472726,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/left/albedo/albedo_000016.exr",
+            "sha256": "d749a99886d1514f20387aafa1943dab4d4beccedb62f6041598696b9894f9e7"
+          },
+          "beauty": {
+            "bytes": 19927658,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/left/beauty/beauty_000016.exr",
+            "sha256": "aab16cedd14b0acb21b6d55a231cbcf02a489c99c3e89ce12ed6694d218f6594"
+          },
+          "confidence": {
+            "bytes": 72003,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/left/confidence/confidence_000016.exr",
+            "sha256": "2e2d21bf702ab9ab2903965b7acfc970520b4fb3fc06f6642723cb5a839bc780"
+          },
+          "depth": {
+            "bytes": 996194,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/left/depth/depth_000016.exr",
+            "sha256": "5c8f0f8c06e715eafd673e3d55eb0e144c743ca7f02418da9b9d5f1393e87e0a"
+          },
+          "flat_normal": {
+            "bytes": 4732393,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/left/flat_normal/flat_normal_000016.exr",
+            "sha256": "a266cc900892a9de77d6284904c1b141f04f6c00efa2947b62366814f853fc24"
+          },
+          "material": {
+            "bytes": 107712,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/left/material/material_000016.exr",
+            "sha256": "1c86d25fc652b21dbf7fc84dbccc148de0d547102e15fdc076be7d1dce1792ad"
+          },
+          "shading_normal": {
+            "bytes": 827336,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/left/shading_normal/shading_normal_000016.exr",
+            "sha256": "f5ecf334b510cf3a28f797ada140e58a169271b894cde804334b9c72aa05fa27"
+          },
+          "surface_key": {
+            "bytes": 23654496,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/left/surface_key/surface_key_000016.u32",
+            "sha256": "a6ac68bf6927bf8133bf6d6048260a113feb1a4aa57df492ab1fbcac33215cc9"
+          }
+        },
+        "right": {
+          "albedo": {
+            "bytes": 1475140,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/right/albedo/albedo_000016.exr",
+            "sha256": "c0b06f3066e76085286372ce38ddb6c1d8e0479a07b19240bb11a4c0f83cf7af"
+          },
+          "beauty": {
+            "bytes": 20038736,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/right/beauty/beauty_000016.exr",
+            "sha256": "90024d6d86ae142870f67710cdeb3191c6e591f5fad7cfda47d7f9842de6b956"
+          },
+          "confidence": {
+            "bytes": 71503,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/right/confidence/confidence_000016.exr",
+            "sha256": "7b236fea6800f2dc64c224c221c8cc44719bfec35222c40d0d5d5a6f53088208"
+          },
+          "depth": {
+            "bytes": 1291515,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/right/depth/depth_000016.exr",
+            "sha256": "d72b52318f83eedfdbbf81d508ed4fc6c6033ba648f6490b265b04050cdfdb1e"
+          },
+          "flat_normal": {
+            "bytes": 4778225,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/right/flat_normal/flat_normal_000016.exr",
+            "sha256": "8c78d09a36d2083a1ae63e7aa85d7f45a0e0fcf70585765ac1fced4d5870eead"
+          },
+          "material": {
+            "bytes": 108067,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/right/material/material_000016.exr",
+            "sha256": "6bf130a468aed189ac788580c73bac26e7d4d4779a342257b9be4cd24207c221"
+          },
+          "shading_normal": {
+            "bytes": 831342,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/right/shading_normal/shading_normal_000016.exr",
+            "sha256": "f562451c6e5c5cebeae5c854c6649776cea1c75bfcd115af4a9ea3a9995135af"
+          },
+          "surface_key": {
+            "bytes": 23654496,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/right/surface_key/surface_key_000016.u32",
+            "sha256": "60e3501ff8a7e2075dfa78c46a2701180bed5736b398765f57a1cfe1a3fa4d24"
+          }
+        }
+      },
+      "frame": 16,
+      "id": "bathroom2-d1-p00__s710102__f000016__reuse-on",
+      "ipd": 0.6789994835853577,
+      "pose_id": "p00",
+      "pose_index": 0,
+      "reference_spp": 8192,
+      "references": [
+        [
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_0_0.raw",
+            "sha256": "c2fbb77cd1d9e098fab39f113923dc0e52adbc812023782918ae1f5a865edfe7"
+          },
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_1_0.raw",
+            "sha256": "dd4eb62598cef87261af50128584ea563e08fd658c21117a135b5eb63ce7c9e0"
+          }
+        ],
+        [
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_0_0.raw",
+            "sha256": "3998a089d81b1113fac8c8e3f3fbac24621204ed016af604e4d2f66f1ed41ca1"
+          },
+          {
+            "bytes": 47308800,
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_1_0.raw",
+            "sha256": "bd0853bab072268a9d64e92b1baa72e598cc2e5f6effac0529cfa59723e5d3e2"
+          }
+        ]
+      ],
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "scene": "bathroom2-d1-p00",
+      "scene_family": "bathroom2",
+      "scene_time_seconds": null,
+      "seed": 710102,
+      "split": "test",
+      "stage_manifest": {
+        "bytes": 10796,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/runs/bathroom2-d1-p00/710102/C/oidn-capture/manifest.json",
+        "sha256": "4a8cb7d3053ebf9284bcb8151410a6aaba3a2e29779d03c1ac246e1272448230"
+      },
+      "stage_renderer": {
+        "global_seed": 710102,
+        "height": 1760,
+        "name": "stereo-restir-v2.1",
+        "recentering_distance": "infinity",
+        "restir": {
+          "canonical_samples": 1,
+          "max_bounces": 7,
+          "native_passes": 1,
+          "shift_mapping": "hybrid-shift",
+          "spatial_samples": 2,
+          "temporal_reuse": true
+        },
+        "samples_per_pixel": 1,
+        "stereo_reuse": true,
+        "taa_enabled_after_capture": false,
+        "width": 1680,
+        "wskp_enabled_after_capture": false
+      },
+      "synchronous": true
+    }
+  ],
+  "scenes": [
+    {
+      "aovs": {},
+      "camera_sequence": {
+        "bytes": 30004,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newnoise/bathroom2/p00.json",
+        "sha256": "5670e8bd17d58581ae790f00cef83bbaf12a364e3594bfa32957716c01123d68"
+      },
+      "cameras": [],
+      "center_aovs": {},
+      "center_camera": null,
+      "data_tier": "D1-synthetic-static",
+      "geometry": null,
+      "name": "bathroom2-d1-p00",
+      "offline_center": null,
+      "offline_center_by_frame": {},
+      "pose_id": "p00",
+      "pose_index": 0,
+      "reference_spp": null,
+      "reference_spp_by_frame": {
+        "16": 8192
+      },
+      "references": [],
+      "references_by_frame": {
+        "16": [
+          [
+            {
+              "bytes": 47308800,
+              "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_0_0.raw",
+              "sha256": "c2fbb77cd1d9e098fab39f113923dc0e52adbc812023782918ae1f5a865edfe7"
+            },
+            {
+              "bytes": 47308800,
+              "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-0/frame_000016/eye_1_0.raw",
+              "sha256": "dd4eb62598cef87261af50128584ea563e08fd658c21117a135b5eb63ce7c9e0"
+            }
+          ],
+          [
+            {
+              "bytes": 47308800,
+              "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_0_0.raw",
+              "sha256": "3998a089d81b1113fac8c8e3f3fbac24621204ed016af604e4d2f66f1ed41ca1"
+            },
+            {
+              "bytes": 47308800,
+              "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/prepared/bathroom2-d1-p00/reference-1/frame_000016/eye_1_0.raw",
+              "sha256": "bd0853bab072268a9d64e92b1baa72e598cc2e5f6effac0529cfa59723e5d3e2"
+            }
+          ]
+        ]
+      },
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "scene_family": "bathroom2",
+      "split": "test",
+      "zero_disparity_distance": null
+    }
+  ],
+  "schema": "tauray.stereo-oidn.capture.v1",
+  "synchronous_stage": true
+}

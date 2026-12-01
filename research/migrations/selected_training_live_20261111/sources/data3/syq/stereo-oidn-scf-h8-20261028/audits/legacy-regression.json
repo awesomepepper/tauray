@@ -1,0 +1,10 @@
+{
+  "complete": true,
+  "tests": [
+    "legacy_splat_bitwise_two_shapes",
+    "legacy_geometry_bitwise_four_scales",
+    "test_official_init_and_identity",
+    "test_center_once_native_tail_and_gradients",
+    "test_recompute_matches_and_invalid_support"
+  ]
+}

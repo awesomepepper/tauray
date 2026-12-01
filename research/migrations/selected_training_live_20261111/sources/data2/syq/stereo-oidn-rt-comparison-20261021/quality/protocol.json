@@ -1,0 +1,79 @@
+{
+  "models": {
+    "rt-balanced": {
+      "library": "/data2/syq/residual-experts-oidn-test-20260915-jh0kuvyb/deps/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so.2.5.1",
+      "sha256": "8f8b88740eb4bec96c0d0aa84ad54758b3732ed4529ee77af7892e7df618ef79",
+      "version": 20501,
+      "quality": "rt-balanced",
+      "device": "CUDA 0, same PyTorch CUDA stream",
+      "hdr": true,
+      "cleanAux": true,
+      "inputScale": "native default per-eye autoexposure",
+      "weights": "embedded official RT weights, not custom TZA",
+      "eyes": "two independent RT filters, sequential on one GPU"
+    },
+    "rt-high": {
+      "library": "/data2/syq/residual-experts-oidn-test-20260915-jh0kuvyb/deps/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so.2.5.1",
+      "sha256": "8f8b88740eb4bec96c0d0aa84ad54758b3732ed4529ee77af7892e7df618ef79",
+      "version": 20501,
+      "quality": "rt-high",
+      "device": "CUDA 0, same PyTorch CUDA stream",
+      "hdr": true,
+      "cleanAux": true,
+      "inputScale": "native default per-eye autoexposure",
+      "weights": "embedded official RT weights, not custom TZA",
+      "eyes": "two independent RT filters, sequential on one GPU"
+    },
+    "mono-ft": {
+      "checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+      "sha256": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+      "epoch": 2000,
+      "inputScale": "official per-eye estimate, geometric-mean shared pair exposure",
+      "precision": "FP16 NCHW eager",
+      "canvas_padding": null
+    },
+    "scf-h4-wide": {
+      "checkpoint": "/data2/syq/stereo-oidn-scf-h4-20261020/on/results/scf-h4-on/attempts/1792503937948933671/checkpoints/epoch-2000.pth",
+      "sha256": "4795d0dc355c2f1e2d3799f82847aa009c024f576aa8232f56ab6f8eb2cc2519",
+      "epoch": 2000,
+      "inputScale": "official per-eye estimate, geometric-mean shared pair exposure",
+      "precision": "FP16 NCHW eager",
+      "canvas_padding": [
+        0,
+        512
+      ]
+    }
+  },
+  "metrics": "unmodified upstream Hable display exposure1 -> sRGB PSNR/SSIM; linear HDR RMSE; arithmetic eye-image means",
+  "input": "same immutable NPZ RGB/albedo/normal per sample, no resampling",
+  "scf_geometry": "validated existing geometry, excluded from quality timing; live latency recomputes geometry",
+  "manifests": {
+    "kitchen": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-on.json",
+      "sha256": "b65523ab5edb8146ea97b4591f3187a26fed837d3ed8cde3c87ef8c9d15faaef",
+      "bytes": 44436
+    },
+    "oldnoise": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/on/manifest.json",
+      "sha256": "1a858e404c8b00fb40174884a589b7671da25a0878d04e40804c973bd7bebc85",
+      "bytes": 34517
+    },
+    "newnoise": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newnoise-on.json",
+      "sha256": "f8eeaab26c903e3ea16ee82da18ebe4a66d6b34108f4c40f5108598b00e2b2e1",
+      "bytes": 34989
+    },
+    "newpose": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-on.json",
+      "sha256": "1225b605757599de169132379c353adec8e13d68e51b5d55117ebf296f3f2660",
+      "bytes": 34940
+    }
+  },
+  "geometry_index": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-20261020/on/geometry-index.json",
+    "sha256": "c316c1ed33ed4ecb812b05c25f9896057b67c1a6abc95a644ba8f38a4db88826",
+    "bytes": 216347
+  },
+  "quality_only": true,
+  "source": "2a4e9ac487eec568b668ce532a9ad7cbf99c4b899c57a5b877a9038c0aa7b0ef"
+}

@@ -1,0 +1,26 @@
+{
+  "strict_cpu_load": true,
+  "model_sha256": "93bc68b092e5664ec72ab055a17108fbb15eb39956eb687fa064f77be75a0d91",
+  "full_state_weights_identical": true,
+  "full_state_keys": [
+    "amp_skips",
+    "config",
+    "continuation_snapshot_sha256",
+    "epoch",
+    "initial_sha256",
+    "model_state",
+    "optimizer",
+    "ranks",
+    "scaler",
+    "scheduler",
+    "source_snapshot_sha256",
+    "step"
+  ],
+  "epoch": 400,
+  "model_id": "mono",
+  "kind": "mono-ft-pt",
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "torch": "2.8.0+cu126",
+  "gpu_used": false,
+  "sm89_validated": false
+}

@@ -1,0 +1,22 @@
+{
+  "sample": "bathroom2-d1-n00__s710201__f000016__reuse-on",
+  "scene": "bathroom2",
+  "pose": "n00",
+  "layer": "newpose",
+  "results": {
+    "mono-ft-native": [
+      {
+        "eye": 0,
+        "hdr_rmse": 0.49103529630793685,
+        "psnr": 40.33018823458456,
+        "ssim": 0.9812051057815552
+      },
+      {
+        "eye": 1,
+        "hdr_rmse": 0.6412407503986771,
+        "psnr": 40.350913965112284,
+        "ssim": 0.9806889891624451
+      }
+    ]
+  }
+}

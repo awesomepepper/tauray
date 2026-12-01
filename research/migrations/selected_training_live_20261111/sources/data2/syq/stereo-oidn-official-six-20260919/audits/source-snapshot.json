@@ -1,0 +1,12 @@
+{
+  "archive": "backups/formal-source-approved-20260919.tar.gz",
+  "archive_sha256": "b69f6acb2e1a8f747d58d70f09cff42cb710617e07fe258c879b853f5271a5c6",
+  "approval": "audits/approved.json",
+  "approval_sha256": "b379d696296643029972424b14d1ae6ed599f774afb92e72cb1d68e2023c4f6f",
+  "first_formal_name": "mono-ft-off",
+  "first_formal_rank_pids": [3374832, 3374833],
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "torch": "2.8.0+cu126",
+  "compile": "default, dynamic=False; no CUDA Graph; logged eager helper fallbacks",
+  "formal_command_record": "logs/formal-mono-ft-off.command.json"
+}

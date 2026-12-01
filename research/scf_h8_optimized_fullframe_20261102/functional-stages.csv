@@ -1,0 +1,295 @@
+scene,method,stage,ms
+kitchen,scf-h8-wide,Camera/midpoint GPU work,0.12285724999999999
+kitchen,scf-h8-wide,Surface visibility,0.217335875
+kitchen,scf-h8-wide,H8 central mapping,0.01043975
+kitchen,scf-h8-wide,Input sanitization,0.207404125
+kitchen,scf-h8-wide,RT input buffer copy,
+kitchen,scf-h8-wide,Exposure,0.118458125
+kitchen,scf-h8-wide,Input transform and pack,0.604621
+kitchen,scf-h8-wide,Eye encoder H to H8,4.5062195
+kitchen,scf-h8-wide,Importance,0.02162375
+kitchen,scf-h8-wide,Center splat,0.32857425
+kitchen,scf-h8-wide,Center fusion,0.81154925
+kitchen,scf-h8-wide,Trunk H8 to H16 to H8,0.797358125
+kitchen,scf-h8-wide,Return gather,0.082082375
+kitchen,scf-h8-wide,Eye decoder H8 to H4,2.607669125
+kitchen,scf-h8-wide,Eye decoder H4 to H2,3.83715125
+kitchen,scf-h8-wide,Eye decoder H2 to H,13.2006
+kitchen,scf-h8-wide,Output inverse transform,0.161285
+kitchen,scf-h8-wide,Finite check,0.583057375
+kitchen,scf-h8-wide,Output writeback,0.205296125
+kitchen,scf-h8-wide,Unattributed GPU activity,0.000428
+kitchen,scf-h8-wide,Total GPU busy,28.42401025
+kitchen,rt-balanced,Camera/midpoint GPU work,
+kitchen,rt-balanced,Surface visibility,
+kitchen,rt-balanced,H8 central mapping,
+kitchen,rt-balanced,Input sanitization,1.2574524999999999
+kitchen,rt-balanced,RT input buffer copy,0.63324
+kitchen,rt-balanced,Exposure,0.131325875
+kitchen,rt-balanced,Input transform and pack,0.6019043749999999
+kitchen,rt-balanced,Eye encoder H to H8,5.0700495
+kitchen,rt-balanced,Importance,
+kitchen,rt-balanced,Center splat,
+kitchen,rt-balanced,Center fusion,
+kitchen,rt-balanced,Trunk H8 to H16 to H8,1.074512375
+kitchen,rt-balanced,Return gather,
+kitchen,rt-balanced,Eye decoder H8 to H4,2.824687375
+kitchen,rt-balanced,Eye decoder H4 to H2,4.196185375
+kitchen,rt-balanced,Eye decoder H2 to H,13.24070475
+kitchen,rt-balanced,Output inverse transform,0.243975625
+kitchen,rt-balanced,Finite check,0.583765375
+kitchen,rt-balanced,Output writeback,0.205872125
+kitchen,rt-balanced,Unattributed GPU activity,0
+kitchen,rt-balanced,Total GPU busy,30.06367525
+bathroom,scf-h8-wide,Camera/midpoint GPU work,0.12360225000000002
+bathroom,scf-h8-wide,Surface visibility,0.215229
+bathroom,scf-h8-wide,H8 central mapping,0.010439625000000001
+bathroom,scf-h8-wide,Input sanitization,0.207221125
+bathroom,scf-h8-wide,RT input buffer copy,
+bathroom,scf-h8-wide,Exposure,0.11849412499999999
+bathroom,scf-h8-wide,Input transform and pack,0.602595125
+bathroom,scf-h8-wide,Eye encoder H to H8,4.509617375
+bathroom,scf-h8-wide,Importance,0.021607750000000002
+bathroom,scf-h8-wide,Center splat,0.337587125
+bathroom,scf-h8-wide,Center fusion,0.812388
+bathroom,scf-h8-wide,Trunk H8 to H16 to H8,0.800532625
+bathroom,scf-h8-wide,Return gather,0.081691
+bathroom,scf-h8-wide,Eye decoder H8 to H4,2.60736975
+bathroom,scf-h8-wide,Eye decoder H4 to H2,3.84184375
+bathroom,scf-h8-wide,Eye decoder H2 to H,13.226378125
+bathroom,scf-h8-wide,Output inverse transform,0.16347775
+bathroom,scf-h8-wide,Finite check,0.583583625
+bathroom,scf-h8-wide,Output writeback,0.205245
+bathroom,scf-h8-wide,Unattributed GPU activity,0.00041999999999999996
+bathroom,scf-h8-wide,Total GPU busy,28.469323125
+bathroom,rt-balanced,Camera/midpoint GPU work,
+bathroom,rt-balanced,Surface visibility,
+bathroom,rt-balanced,H8 central mapping,
+bathroom,rt-balanced,Input sanitization,1.2575097499999999
+bathroom,rt-balanced,RT input buffer copy,0.633334375
+bathroom,rt-balanced,Exposure,0.131534125
+bathroom,rt-balanced,Input transform and pack,0.6028832500000001
+bathroom,rt-balanced,Eye encoder H to H8,5.06623325
+bathroom,rt-balanced,Importance,
+bathroom,rt-balanced,Center splat,
+bathroom,rt-balanced,Center fusion,
+bathroom,rt-balanced,Trunk H8 to H16 to H8,1.075192625
+bathroom,rt-balanced,Return gather,
+bathroom,rt-balanced,Eye decoder H8 to H4,2.819509875
+bathroom,rt-balanced,Eye decoder H4 to H2,4.202722
+bathroom,rt-balanced,Eye decoder H2 to H,13.199501
+bathroom,rt-balanced,Output inverse transform,0.244659875
+bathroom,rt-balanced,Finite check,0.58275125
+bathroom,rt-balanced,Output writeback,0.20550912500000001
+bathroom,rt-balanced,Unattributed GPU activity,0
+bathroom,rt-balanced,Total GPU busy,30.0213405
+living-room-2,scf-h8-wide,Camera/midpoint GPU work,0.12262237499999999
+living-room-2,scf-h8-wide,Surface visibility,0.21671275
+living-room-2,scf-h8-wide,H8 central mapping,0.010428
+living-room-2,scf-h8-wide,Input sanitization,0.207408875
+living-room-2,scf-h8-wide,RT input buffer copy,
+living-room-2,scf-h8-wide,Exposure,0.11855425
+living-room-2,scf-h8-wide,Input transform and pack,0.603471
+living-room-2,scf-h8-wide,Eye encoder H to H8,4.496783875
+living-room-2,scf-h8-wide,Importance,0.021735749999999998
+living-room-2,scf-h8-wide,Center splat,0.338843125
+living-room-2,scf-h8-wide,Center fusion,0.8119075
+living-room-2,scf-h8-wide,Trunk H8 to H16 to H8,0.7947645
+living-room-2,scf-h8-wide,Return gather,0.08146275
+living-room-2,scf-h8-wide,Eye decoder H8 to H4,2.603004375
+living-room-2,scf-h8-wide,Eye decoder H4 to H2,3.8237542499999995
+living-room-2,scf-h8-wide,Eye decoder H2 to H,13.14354975
+living-room-2,scf-h8-wide,Output inverse transform,0.1614335
+living-room-2,scf-h8-wide,Finite check,0.583351
+living-room-2,scf-h8-wide,Output writeback,0.205373
+living-room-2,scf-h8-wide,Unattributed GPU activity,0.000428
+living-room-2,scf-h8-wide,Total GPU busy,28.345588624999998
+living-room-2,rt-balanced,Camera/midpoint GPU work,
+living-room-2,rt-balanced,Surface visibility,
+living-room-2,rt-balanced,H8 central mapping,
+living-room-2,rt-balanced,Input sanitization,1.257486375
+living-room-2,rt-balanced,RT input buffer copy,0.634055375
+living-room-2,rt-balanced,Exposure,0.131474
+living-room-2,rt-balanced,Input transform and pack,0.6012355
+living-room-2,rt-balanced,Eye encoder H to H8,5.064278
+living-room-2,rt-balanced,Importance,
+living-room-2,rt-balanced,Center splat,
+living-room-2,rt-balanced,Center fusion,
+living-room-2,rt-balanced,Trunk H8 to H16 to H8,1.074741
+living-room-2,rt-balanced,Return gather,
+living-room-2,rt-balanced,Eye decoder H8 to H4,2.811012875
+living-room-2,rt-balanced,Eye decoder H4 to H2,4.191638125
+living-room-2,rt-balanced,Eye decoder H2 to H,13.212380625
+living-room-2,rt-balanced,Output inverse transform,0.243916625
+living-room-2,rt-balanced,Finite check,0.583412125
+living-room-2,rt-balanced,Output writeback,0.205541125
+living-room-2,rt-balanced,Unattributed GPU activity,0
+living-room-2,rt-balanced,Total GPU busy,30.01117175
+modern-hall,scf-h8-wide,Camera/midpoint GPU work,0.12139775000000001
+modern-hall,scf-h8-wide,Surface visibility,0.216592875
+modern-hall,scf-h8-wide,H8 central mapping,0.010551875
+modern-hall,scf-h8-wide,Input sanitization,0.207192875
+modern-hall,scf-h8-wide,RT input buffer copy,
+modern-hall,scf-h8-wide,Exposure,0.11858624999999999
+modern-hall,scf-h8-wide,Input transform and pack,0.602955375
+modern-hall,scf-h8-wide,Eye encoder H to H8,4.493271375
+modern-hall,scf-h8-wide,Importance,0.021566875000000003
+modern-hall,scf-h8-wide,Center splat,0.326299125
+modern-hall,scf-h8-wide,Center fusion,0.811661
+modern-hall,scf-h8-wide,Trunk H8 to H16 to H8,0.796104875
+modern-hall,scf-h8-wide,Return gather,0.081526875
+modern-hall,scf-h8-wide,Eye decoder H8 to H4,2.5980945
+modern-hall,scf-h8-wide,Eye decoder H4 to H2,3.823877125
+modern-hall,scf-h8-wide,Eye decoder H2 to H,13.128987375
+modern-hall,scf-h8-wide,Output inverse transform,0.161417375
+modern-hall,scf-h8-wide,Finite check,0.583327875
+modern-hall,scf-h8-wide,Output writeback,0.20528925
+modern-hall,scf-h8-wide,Unattributed GPU activity,0.00041999999999999996
+modern-hall,scf-h8-wide,Total GPU busy,28.309120625
+modern-hall,rt-balanced,Camera/midpoint GPU work,
+modern-hall,rt-balanced,Surface visibility,
+modern-hall,rt-balanced,H8 central mapping,
+modern-hall,rt-balanced,Input sanitization,1.258337375
+modern-hall,rt-balanced,RT input buffer copy,0.63313475
+modern-hall,rt-balanced,Exposure,0.13138212500000002
+modern-hall,rt-balanced,Input transform and pack,0.60287925
+modern-hall,rt-balanced,Eye encoder H to H8,5.064633875
+modern-hall,rt-balanced,Importance,
+modern-hall,rt-balanced,Center splat,
+modern-hall,rt-balanced,Center fusion,
+modern-hall,rt-balanced,Trunk H8 to H16 to H8,1.0757287500000001
+modern-hall,rt-balanced,Return gather,
+modern-hall,rt-balanced,Eye decoder H8 to H4,2.82872225
+modern-hall,rt-balanced,Eye decoder H4 to H2,4.190738875
+modern-hall,rt-balanced,Eye decoder H2 to H,13.227930500000001
+modern-hall,rt-balanced,Output inverse transform,0.24400012499999998
+modern-hall,rt-balanced,Finite check,0.58325175
+modern-hall,rt-balanced,Output writeback,0.205752875
+modern-hall,rt-balanced,Unattributed GPU activity,0
+modern-hall,rt-balanced,Total GPU busy,30.046492500000003
+staircase,scf-h8-wide,Camera/midpoint GPU work,0.132269125
+staircase,scf-h8-wide,Surface visibility,0.21768025
+staircase,scf-h8-wide,H8 central mapping,0.01056775
+staircase,scf-h8-wide,Input sanitization,0.207364625
+staircase,scf-h8-wide,RT input buffer copy,
+staircase,scf-h8-wide,Exposure,0.118674
+staircase,scf-h8-wide,Input transform and pack,0.60285875
+staircase,scf-h8-wide,Eye encoder H to H8,4.505265875
+staircase,scf-h8-wide,Importance,0.021559625
+staircase,scf-h8-wide,Center splat,0.335138625
+staircase,scf-h8-wide,Center fusion,0.812599
+staircase,scf-h8-wide,Trunk H8 to H16 to H8,0.795716375
+staircase,scf-h8-wide,Return gather,0.081594875
+staircase,scf-h8-wide,Eye decoder H8 to H4,2.6028355
+staircase,scf-h8-wide,Eye decoder H4 to H2,3.8326003749999997
+staircase,scf-h8-wide,Eye decoder H2 to H,13.17379175
+staircase,scf-h8-wide,Output inverse transform,0.163669625
+staircase,scf-h8-wide,Finite check,0.58273075
+staircase,scf-h8-wide,Output writeback,0.205321
+staircase,scf-h8-wide,Unattributed GPU activity,0.000432
+staircase,scf-h8-wide,Total GPU busy,28.402669875
+staircase,rt-balanced,Camera/midpoint GPU work,
+staircase,rt-balanced,Surface visibility,
+staircase,rt-balanced,H8 central mapping,
+staircase,rt-balanced,Input sanitization,1.2581072500000001
+staircase,rt-balanced,RT input buffer copy,0.633895375
+staircase,rt-balanced,Exposure,0.13146650000000001
+staircase,rt-balanced,Input transform and pack,0.605607875
+staircase,rt-balanced,Eye encoder H to H8,5.067303375
+staircase,rt-balanced,Importance,
+staircase,rt-balanced,Center splat,
+staircase,rt-balanced,Center fusion,
+staircase,rt-balanced,Trunk H8 to H16 to H8,1.07610975
+staircase,rt-balanced,Return gather,
+staircase,rt-balanced,Eye decoder H8 to H4,2.816234
+staircase,rt-balanced,Eye decoder H4 to H2,4.19270375
+staircase,rt-balanced,Eye decoder H2 to H,13.257577625
+staircase,rt-balanced,Output inverse transform,0.243912125
+staircase,rt-balanced,Finite check,0.583012125
+staircase,rt-balanced,Output writeback,0.205489375
+staircase,rt-balanced,Unattributed GPU activity,0
+staircase,rt-balanced,Total GPU busy,30.071419125
+bathroom2,scf-h8-wide,Camera/midpoint GPU work,0.12343537499999999
+bathroom2,scf-h8-wide,Surface visibility,0.217115
+bathroom2,scf-h8-wide,H8 central mapping,0.010756
+bathroom2,scf-h8-wide,Input sanitization,0.20734325
+bathroom2,scf-h8-wide,RT input buffer copy,
+bathroom2,scf-h8-wide,Exposure,0.11877537499999999
+bathroom2,scf-h8-wide,Input transform and pack,0.602833125
+bathroom2,scf-h8-wide,Eye encoder H to H8,4.50122875
+bathroom2,scf-h8-wide,Importance,0.021772
+bathroom2,scf-h8-wide,Center splat,0.3473265
+bathroom2,scf-h8-wide,Center fusion,0.81348825
+bathroom2,scf-h8-wide,Trunk H8 to H16 to H8,0.799200625
+bathroom2,scf-h8-wide,Return gather,0.081115875
+bathroom2,scf-h8-wide,Eye decoder H8 to H4,2.6046926249999998
+bathroom2,scf-h8-wide,Eye decoder H4 to H2,3.8439391250000003
+bathroom2,scf-h8-wide,Eye decoder H2 to H,13.135966125
+bathroom2,scf-h8-wide,Output inverse transform,0.160227125
+bathroom2,scf-h8-wide,Finite check,0.583949625
+bathroom2,scf-h8-wide,Output writeback,0.205619125
+bathroom2,scf-h8-wide,Unattributed GPU activity,0.000416
+bathroom2,scf-h8-wide,Total GPU busy,28.379199875
+bathroom2,rt-balanced,Camera/midpoint GPU work,
+bathroom2,rt-balanced,Surface visibility,
+bathroom2,rt-balanced,H8 central mapping,
+bathroom2,rt-balanced,Input sanitization,1.2576446250000002
+bathroom2,rt-balanced,RT input buffer copy,0.63375625
+bathroom2,rt-balanced,Exposure,0.13139937499999998
+bathroom2,rt-balanced,Input transform and pack,0.6000283750000001
+bathroom2,rt-balanced,Eye encoder H to H8,5.079730625
+bathroom2,rt-balanced,Importance,
+bathroom2,rt-balanced,Center splat,
+bathroom2,rt-balanced,Center fusion,
+bathroom2,rt-balanced,Trunk H8 to H16 to H8,1.07901775
+bathroom2,rt-balanced,Return gather,
+bathroom2,rt-balanced,Eye decoder H8 to H4,2.8269995
+bathroom2,rt-balanced,Eye decoder H4 to H2,4.201607625
+bathroom2,rt-balanced,Eye decoder H2 to H,13.269723125
+bathroom2,rt-balanced,Output inverse transform,0.243466625
+bathroom2,rt-balanced,Finite check,0.58356075
+bathroom2,rt-balanced,Output writeback,0.205534625
+bathroom2,rt-balanced,Unattributed GPU activity,0
+bathroom2,rt-balanced,Total GPU busy,30.11246925
+living-room,scf-h8-wide,Camera/midpoint GPU work,0.13214825
+living-room,scf-h8-wide,Surface visibility,0.216424375
+living-room,scf-h8-wide,H8 central mapping,0.010616
+living-room,scf-h8-wide,Input sanitization,0.207316625
+living-room,scf-h8-wide,RT input buffer copy,
+living-room,scf-h8-wide,Exposure,0.118684125
+living-room,scf-h8-wide,Input transform and pack,0.6024895
+living-room,scf-h8-wide,Eye encoder H to H8,4.5190695
+living-room,scf-h8-wide,Importance,0.021716
+living-room,scf-h8-wide,Center splat,0.327780875
+living-room,scf-h8-wide,Center fusion,0.813513875
+living-room,scf-h8-wide,Trunk H8 to H16 to H8,0.797033875
+living-room,scf-h8-wide,Return gather,0.0822
+living-room,scf-h8-wide,Eye decoder H8 to H4,2.606845625
+living-room,scf-h8-wide,Eye decoder H4 to H2,3.8476202500000003
+living-room,scf-h8-wide,Eye decoder H2 to H,13.208124125
+living-room,scf-h8-wide,Output inverse transform,0.163476375
+living-room,scf-h8-wide,Finite check,0.583249
+living-room,scf-h8-wide,Output writeback,0.20534437500000002
+living-room,scf-h8-wide,Unattributed GPU activity,0.000428
+living-room,scf-h8-wide,Total GPU busy,28.46408075
+living-room,rt-balanced,Camera/midpoint GPU work,
+living-room,rt-balanced,Surface visibility,
+living-room,rt-balanced,H8 central mapping,
+living-room,rt-balanced,Input sanitization,1.2581790000000002
+living-room,rt-balanced,RT input buffer copy,0.6335175
+living-room,rt-balanced,Exposure,0.131476375
+living-room,rt-balanced,Input transform and pack,0.6069973750000001
+living-room,rt-balanced,Eye encoder H to H8,5.079227625
+living-room,rt-balanced,Importance,
+living-room,rt-balanced,Center splat,
+living-room,rt-balanced,Center fusion,
+living-room,rt-balanced,Trunk H8 to H16 to H8,1.076962125
+living-room,rt-balanced,Return gather,
+living-room,rt-balanced,Eye decoder H8 to H4,2.820186125
+living-room,rt-balanced,Eye decoder H4 to H2,4.20080975
+living-room,rt-balanced,Eye decoder H2 to H,13.29055
+living-room,rt-balanced,Output inverse transform,0.244076625
+living-room,rt-balanced,Finite check,0.5836852499999999
+living-room,rt-balanced,Output writeback,0.205596375
+living-room,rt-balanced,Unattributed GPU activity,0
+living-room,rt-balanced,Total GPU busy,30.131264125

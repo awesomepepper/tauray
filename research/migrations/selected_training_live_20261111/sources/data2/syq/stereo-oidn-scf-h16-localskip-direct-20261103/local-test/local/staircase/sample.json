@@ -1,0 +1,21 @@
+{
+  "scene": "staircase",
+  "sample": "staircase-d1-p00__s710101__f000016__reuse-on",
+  "exposure": 4.61655858037748,
+  "metrics": [
+    {
+      "eye": 0,
+      "psnr": 37.75050423059972,
+      "ssim": 0.9803811311721802,
+      "hdr_rmse": 0.06725573598554109
+    },
+    {
+      "eye": 1,
+      "psnr": 37.806538947499256,
+      "ssim": 0.9805517196655273,
+      "hdr_rmse": 0.06807028461157774
+    }
+  ],
+  "prior_evaluation": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/on/evaluation/epoch-2000/newnoise/rank0/020.json",
+  "prior_sha256": "b39e3ee0cb9951457ee7a274e7540a1a217249de3c3a9a1b000820dc504400c9"
+}

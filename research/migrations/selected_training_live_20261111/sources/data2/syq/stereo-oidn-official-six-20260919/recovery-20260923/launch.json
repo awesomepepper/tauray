@@ -1,0 +1,57 @@
+{
+  "unix": 1790155778.7692096,
+  "command": [
+    "recovery-20260923/resume_pa.py"
+  ],
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "gpu": "GPU-e2d175d1-1274-a896-ab0d-9d3323a1ade6",
+  "original_status": {
+    "stage": "training",
+    "name": "pa-on",
+    "epoch": 1984,
+    "total_epochs": 2000,
+    "step": 47616,
+    "steps_per_epoch": 24,
+    "microsteps_per_epoch": 192,
+    "train_loss": 0.004025702675183614,
+    "lr": 1.112744182077575e-08,
+    "next_lr": 9.804281645534058e-09,
+    "model_sha256": "fd450cc293534716258376b80a94683e9e04e5d13510b85d0a0d6d5e381491c5",
+    "optimizer_updates": [
+      47601
+    ],
+    "amp_skips": 15,
+    "amp_scale": 16777216.0,
+    "elapsed_seconds": 55.46692204475403,
+    "total_seconds": 116693.97611308098,
+    "unix": 1790152839.9949563,
+    "checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-on/checkpoints/epoch-1984.pth",
+    "checkpoint_writer_rank": 0,
+    "world_size": 1,
+    "global_pair_batch": 8,
+    "gpu_uuid": "GPU-7edb6ed7-7d31-fd39-bc64-ffed654d327f",
+    "peak_allocated_gib": 16.842002868652344,
+    "resumed_from_epoch": 0,
+    "ranks": [
+      {
+        "rank": 0,
+        "pid": 3588840,
+        "sha256": "fd450cc293534716258376b80a94683e9e04e5d13510b85d0a0d6d5e381491c5",
+        "updates": [
+          47601
+        ],
+        "amp_skips": 15,
+        "gpu_name": "NVIDIA RTX A6000"
+      }
+    ]
+  },
+  "resume": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-on/checkpoints/epoch-1980.training.pth",
+    "sha256": "11485e1568bbffd1f73c3530438aba8612f8e22b1ea10ec076d121462aaf277c",
+    "bytes": 8048929
+  },
+  "output": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-on-recovery-20260923",
+  "reason": "original PA/on SIGKILL -9; user approved full-state recovery",
+  "original_1981_1984_preserved": true,
+  "test_results_not_used": true
+}

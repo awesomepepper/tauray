@@ -1,0 +1,17 @@
+{
+  "script": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-hdr-20260923/run.py",
+    "sha256": "91f2578af93f0ad15d06dc7951f602c81a93686b4acdac99e57bb166c133c7b5",
+    "bytes": 2750
+  },
+  "base_evaluator": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-20260923/evaluate.py",
+    "sha256": "58952e91fcd62049f1a9b38cf78127931ccb252142f9619f6e2f114c56d9c0b6",
+    "bytes": 7035
+  },
+  "gpu": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "hdr_metric": "per-eye sqrt(mean over RGB and all pixels of squared original-linear-HDR error); mean over 64 eye images",
+  "global_hdr_rmse_also_saved": true,
+  "previous_report": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-final-20260923/on/summary.json"
+}

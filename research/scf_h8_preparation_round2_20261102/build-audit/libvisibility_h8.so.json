@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/usr/local/cuda-12.8/bin/nvcc",
+    "-O3",
+    "--shared",
+    "-std=c++17",
+    "-Xcompiler=-fPIC",
+    "--fmad=false",
+    "-gencode=arch=compute_86,code=sm_86",
+    "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/visibility_h8.cu",
+    "-o",
+    "/data2/syq/stereo-oidn-h8-prep-round2-20261102/build/libvisibility_h8.so"
+  ],
+  "source_sha256": "2d11f9322f661088acaae389b0ce7dd30f3f7b11ec860e3f488789aae2f11d47",
+  "library_sha256": "12ff04e2772aff577566e57c37a5b73fa385ad94c05ec0a0acf7b033ae97d5a2"
+}

@@ -1,0 +1,6 @@
+{
+  "installed": true,
+  "line": "*/2 * * * * PYTHONDONTWRITEBYTECODE=1 NUMPY_MADVISE_HUGEPAGE=0 /data3/syq/mono-oidn-official-20260918/env/bin/python /data2/syq/stereo-oidn-scf-h4-localskip-20261028/workflow.py tick >> /data2/syq/stereo-oidn-scf-h4-localskip-20261028/logs/cron.log 2>&1 # scf-h4-localskip-after-h8-20261028",
+  "unix": 1793201301.9660053,
+  "backup": "/data2/syq/stereo-oidn-scf-h4-localskip-20261028/audits/crontab-before.txt"
+}

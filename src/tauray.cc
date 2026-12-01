@@ -1962,8 +1962,28 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
         ctx.get_progress_tracker().begin(popt);
     }
 
+    // Opt-in wall-clock trajectory sampling for sequential live VR recordings.
+    const char* motion_log_path = std::getenv("TAURAY_WALL_MOTION_LOG");
+    std::ofstream motion_log;
+    std::chrono::steady_clock::time_point motion_epoch;
+    if(motion_log_path)
+    {
+        if(!stereo_camera_replay || opt.stereo_camera_replay_frame >= 0)
+            throw std::runtime_error("Wall motion requires an unfrozen stereo replay");
+        motion_log.open(motion_log_path);
+        if(!motion_log) throw std::runtime_error("Cannot open wall motion log");
+        motion_log.precision(17);
+    }
     for(size_t i = 0; i < frame_count; ++i)
     {
+        double motion_elapsed = 0;
+        if(motion_log_path && i >= 30)
+        {
+            const auto now = std::chrono::steady_clock::now();
+            if(i == 30) motion_epoch = now;
+            motion_elapsed = std::chrono::duration<double>(now-motion_epoch).count();
+            if(motion_elapsed >= 10.0) break;
+        }
         if(!opt.frames && !stereo_camera_replay &&
            is_animated && !is_playing(s))
             break;
@@ -1971,8 +1991,9 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
         const stereo_camera_replay_frame* stereo_frame = nullptr;
         if(stereo_camera_replay)
         {
-            const size_t source_frame = opt.stereo_camera_replay_frame >= 0 ?
-                size_t(opt.stereo_camera_replay_frame) : i;
+            const size_t source_frame = motion_log_path ?
+                std::min(size_t(motion_elapsed*1000), stereo_camera_replay->frames.size()-1) :
+                (opt.stereo_camera_replay_frame >= 0 ? size_t(opt.stereo_camera_replay_frame) : i);
             stereo_frame = &stereo_camera_replay->frames[source_frame];
         }
 
@@ -2055,6 +2076,13 @@ void replay_viewer(context& ctx, scene_data& sd, options& opt)
             else break;
         }
 
+        if(motion_log_path && i >= 30)
+        {
+            const double completed = std::chrono::duration<double>(
+                std::chrono::steady_clock::now()-motion_epoch).count();
+            motion_log << "{\"frame\":" << i << ",\"pose_time_s\":" << motion_elapsed
+                       << ",\"complete_time_s\":" << completed << "}\n";
+        }
         lb.update(*rr);
     }
 

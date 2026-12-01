@@ -1,0 +1,47 @@
+{
+  "script": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/evaluate.py",
+    "sha256": "f4cc597babb627904a82eeb22cb57d7c93e1a90876d817bc9251008c0cf9efe0",
+    "bytes": 4730
+  },
+  "inference": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-20260923/evaluate.py",
+    "sha256": "58952e91fcd62049f1a9b38cf78127931ccb252142f9619f6e2f114c56d9c0b6",
+    "bytes": 7035
+  },
+  "manifest": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-on.json",
+    "sha256": "1225b605757599de169132379c353adec8e13d68e51b5d55117ebf296f3f2660",
+    "bytes": 34940
+  },
+  "sources": {
+    "mono-ft-on": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+      "sha256": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+      "bytes": 3692853
+    },
+    "pa-on": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-on-recovery-20260923/checkpoints/epoch-2000.pth",
+      "sha256": "5d78dd6475111671bde5248057fbfe39c18f35092b828ddbee7b8a211fe1884f",
+      "bytes": 4021557
+    },
+    "c-on": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/c-on/checkpoints/epoch-2000.pth",
+      "sha256": "8fbb737951a9082140301c0f730d99a61af924dd29b95677acf0cf74d94b3de0",
+      "bytes": 4039477
+    },
+    "official-weight": {
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "bytes": 1841160
+    }
+  },
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "gpu": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+  "hdr": "per-eye original linear HDR RMSE then mean over 48 eyes; no masks or highlight clipping",
+  "srgb": "official Hable, fixed display exposure1, official PSNR and SSIM",
+  "exposure": "noisy-only official autoexposure per eye then geometric mean shared by both eyes",
+  "independent": "new noisy not used for training; newpose cameras absent from all 16 training cameras per scene",
+  "full_frame": true,
+  "model_selection": false
+}

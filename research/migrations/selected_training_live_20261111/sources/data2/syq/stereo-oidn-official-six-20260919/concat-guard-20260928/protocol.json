@@ -1,0 +1,169 @@
+{
+  "script": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/concat-guard-20260928/run.py",
+    "sha256": "db613753c4f7079b7aceb86b70619d426b655d085e8d286988ba503b6bbffeb1",
+    "bytes": 9641
+  },
+  "official_code": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py",
+    "sha256": "d53bca547e146b1de30e25c4a0916b4d3182ce1a007522f7d648c45ee23b837f",
+    "bytes": 7726
+  },
+  "core": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/core.py",
+    "sha256": "0a36815e30ab9750a783607d02a2476a51e8050850b23991d3b5bd42a1690c59",
+    "bytes": 9375
+  },
+  "initialization": {
+    "source": {
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "bytes": 1841160
+    },
+    "official_tensor_count": 32,
+    "exact_load": true
+  },
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "torch": "2.8.0+cu126",
+  "gpu": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+  "device": "NVIDIA RTX A6000",
+  "gap": 256,
+  "gap_fill": "zero in all nine preprocessed PU/albedo/normal channels",
+  "input_shape": [
+    1,
+    9,
+    1760,
+    3616
+  ],
+  "source_eye_shape": [
+    1760,
+    1680
+  ],
+  "alignment": 16,
+  "exposure": "fixed noisy-only shared geometric mean; no exposure estimation on packed canvas",
+  "inference": "official Balanced UNet/TZA, FP16 eager; not native RT API; no training",
+  "metrics": "previous official HDR RMSE/Hable display1 sRGB PSNR/SSIM, mean per eye",
+  "cohorts": [
+    {
+      "layer": "kitchen",
+      "reuse": "off",
+      "manifest": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-off.json",
+        "sha256": "f6a0e32842e92140a23ec458970e1500ee78071185a8f590a4674d8384ec9aba",
+        "bytes": 44532
+      },
+      "pairs": 32,
+      "prior": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-hdr-20260923/off/samples.jsonl",
+        "sha256": "1d44479b59c868d946138c70c580d3771c531b6468381ec43290cc537e203e7e",
+        "bytes": 104206
+      }
+    },
+    {
+      "layer": "kitchen",
+      "reuse": "on",
+      "manifest": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-on.json",
+        "sha256": "b65523ab5edb8146ea97b4591f3187a26fed837d3ed8cde3c87ef8c9d15faaef",
+        "bytes": 44436
+      },
+      "pairs": 32,
+      "prior": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-hdr-20260923/on/samples.jsonl",
+        "sha256": "841f0d4a451d62416849222fc46ac5bdc703204752b83e52a49bf4a757457f00",
+        "bytes": 103861
+      }
+    },
+    {
+      "layer": "oldnoise",
+      "reuse": "off",
+      "manifest": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/off/manifest.json",
+        "sha256": "65c33cc01b342262d9156317f34b92d1c31a650de123bf088b560055f1c9f745",
+        "bytes": 34590
+      },
+      "pairs": 24,
+      "prior": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/off/samples.jsonl",
+        "sha256": "9481e57e55a0af49c78ecbb6ccbe500642d27ccb258a2769c5076ae96e2acca1",
+        "bytes": 63860
+      }
+    },
+    {
+      "layer": "oldnoise",
+      "reuse": "on",
+      "manifest": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/on/manifest.json",
+        "sha256": "1a858e404c8b00fb40174884a589b7671da25a0878d04e40804c973bd7bebc85",
+        "bytes": 34517
+      },
+      "pairs": 24,
+      "prior": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/on/samples.jsonl",
+        "sha256": "85186cbf9ac0c4870dc9e1d2c5f7503a242f8330a86cdc0537a41be1e0ac44fe",
+        "bytes": 63603
+      }
+    },
+    {
+      "layer": "newnoise",
+      "reuse": "off",
+      "manifest": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newnoise-off.json",
+        "sha256": "916e068a2e2de4e1e3b5c9f055c6de7ec5de9e354c3e141c9f14601cea9516a3",
+        "bytes": 35062
+      },
+      "pairs": 24,
+      "prior": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/evaluation/newnoise/off/samples.jsonl",
+        "sha256": "3af9e6c2b11ec909318d777ad8115ba472f4912297000d6ae2841c70adbabc23",
+        "bytes": 63848
+      }
+    },
+    {
+      "layer": "newnoise",
+      "reuse": "on",
+      "manifest": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newnoise-on.json",
+        "sha256": "f8eeaab26c903e3ea16ee82da18ebe4a66d6b34108f4c40f5108598b00e2b2e1",
+        "bytes": 34989
+      },
+      "pairs": 24,
+      "prior": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/evaluation/newnoise/on/samples.jsonl",
+        "sha256": "7bb4d7f2019c63edb005ad1a922d7b8950a05e8cd07018f5b5bf9978cd75444d",
+        "bytes": 63563
+      }
+    },
+    {
+      "layer": "newpose",
+      "reuse": "off",
+      "manifest": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-off.json",
+        "sha256": "88ed546ba68382ff02c308674714c3f7aafc12c89f91570abfddbd684adf53ed",
+        "bytes": 35013
+      },
+      "pairs": 24,
+      "prior": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/evaluation/newpose/off/samples.jsonl",
+        "sha256": "2d52f3ad394f2ad471ca4189d0a3145795d9b67dec34271dc56273e9c2d75924",
+        "bytes": 63866
+      }
+    },
+    {
+      "layer": "newpose",
+      "reuse": "on",
+      "manifest": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-on.json",
+        "sha256": "1225b605757599de169132379c353adec8e13d68e51b5d55117ebf296f3f2660",
+        "bytes": 34940
+      },
+      "pairs": 24,
+      "prior": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/evaluation/newpose/on/samples.jsonl",
+        "sha256": "b40037fc2a4e647715b9660e29668db114f00c254a98340fce9768b8c260ae97",
+        "bytes": 63535
+      }
+    }
+  ],
+  "comparison": "noisy, Mono-FT, PA, C prior exact-cohort results; official batch2 and gap256 freshly measured"
+}

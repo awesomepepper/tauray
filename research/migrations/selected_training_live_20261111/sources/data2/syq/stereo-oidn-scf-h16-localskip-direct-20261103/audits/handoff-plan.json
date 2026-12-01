@@ -1,0 +1,23 @@
+{
+  "created_unix": 1793719952.5032346,
+  "order": [
+    "h16-local-direct-on train2000+global/local tests",
+    "h1-on resume1788 train+test",
+    "h8-off train+test",
+    "2slot-off train+test"
+  ],
+  "h1_checkpoint": {
+    "path": "/data3/syq/stereo-oidn-scf-h1-20261027/on/results/scf-h1-on/latest.training.pth",
+    "sha256": "2971da4081862613218557d52616293164df257c49269995335e740e67cb56e0",
+    "bytes": 11445589
+  },
+  "pause_hashes": {
+    "/data3/syq/stereo-oidn-scf-h1-20261027": "d248cc8dd20f11016776468f3dd017d3955260e87a68dd23dc2039e2ba7a9e93",
+    "/data2/syq/stereo-oidn-missing-off-20261101": "ec3795cab7afdf491ffa48860d699e8015ce3b3b93670ef457859cb0d295938a"
+  },
+  "full_state_verified": true,
+  "gpu_count": 2,
+  "h1_resume_epoch": 1788,
+  "source": "/data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103",
+  "source_name": "scf-h16-local-direct-on"
+}

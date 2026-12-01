@@ -1,0 +1,365 @@
+{
+  "complete": true,
+  "measured_frames": 2100,
+  "quality_pairs": 104,
+  "tasks": 70,
+  "source_hashes_unchanged": true,
+  "checkpoints": {
+    "mono-ft": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+    "scf-h4-wide": "4795d0dc355c2f1e2d3799f82847aa009c024f576aa8232f56ab6f8eb2cc2519"
+  },
+  "gpu1_idle_before_each_run": true,
+  "jitter": {
+    "perf-bathroom-p00-none": {
+      "median": 146.835,
+      "max": 148.129,
+      "max_over_median": 1.0088126127966763
+    },
+    "perf-bathroom-p00-rt-balanced": {
+      "median": 182.0815,
+      "max": 184.542,
+      "max_over_median": 1.0135131795377346
+    },
+    "perf-bathroom-p00-rt-high": {
+      "median": 214.426,
+      "max": 216.697,
+      "max_over_median": 1.0105910663818753
+    },
+    "perf-bathroom-p00-mono-ft": {
+      "median": 241.3835,
+      "max": 243.165,
+      "max_over_median": 1.0073803718978307
+    },
+    "perf-bathroom-p00-scf-h4-wide": {
+      "median": 399.24649999999997,
+      "max": 411.754,
+      "max_over_median": 1.0313277636748226
+    },
+    "perf-bathroom-p08-rt-balanced": {
+      "median": 187.305,
+      "max": 188.968,
+      "max_over_median": 1.008878567043058
+    },
+    "perf-bathroom-p08-rt-high": {
+      "median": 218.4995,
+      "max": 226.88,
+      "max_over_median": 1.0383547788438874
+    },
+    "perf-bathroom-p08-mono-ft": {
+      "median": 245.7095,
+      "max": 250.595,
+      "max_over_median": 1.0198832360979124
+    },
+    "perf-bathroom-p08-scf-h4-wide": {
+      "median": 402.1705,
+      "max": 404.389,
+      "max_over_median": 1.0055163170844206
+    },
+    "perf-bathroom-p08-none": {
+      "median": 151.9595,
+      "max": 154.653,
+      "max_over_median": 1.0177251175477677
+    },
+    "perf-living-room-2-p00-rt-balanced": {
+      "median": 139.4835,
+      "max": 140.461,
+      "max_over_median": 1.0070079973616952
+    },
+    "perf-living-room-2-p00-rt-high": {
+      "median": 169.9765,
+      "max": 171.94,
+      "max_over_median": 1.0115515968383866
+    },
+    "perf-living-room-2-p00-mono-ft": {
+      "median": 197.9315,
+      "max": 206.743,
+      "max_over_median": 1.0445179266564442
+    },
+    "perf-living-room-2-p00-scf-h4-wide": {
+      "median": 355.9915,
+      "max": 362.578,
+      "max_over_median": 1.018501846251947
+    },
+    "perf-living-room-2-p00-none": {
+      "median": 103.5505,
+      "max": 105.255,
+      "max_over_median": 1.0164605675491667
+    },
+    "perf-living-room-2-p08-rt-high": {
+      "median": 169.8085,
+      "max": 172.312,
+      "max_over_median": 1.014743078232244
+    },
+    "perf-living-room-2-p08-mono-ft": {
+      "median": 198.0105,
+      "max": 199.197,
+      "max_over_median": 1.005992106479202
+    },
+    "perf-living-room-2-p08-scf-h4-wide": {
+      "median": 355.49850000000004,
+      "max": 363.833,
+      "max_over_median": 1.0234445433665684
+    },
+    "perf-living-room-2-p08-none": {
+      "median": 103.136,
+      "max": 105.423,
+      "max_over_median": 1.022174604405833
+    },
+    "perf-living-room-2-p08-rt-balanced": {
+      "median": 138.923,
+      "max": 140.675,
+      "max_over_median": 1.0126113026640657
+    },
+    "perf-modern-hall-p00-rt-high": {
+      "median": 184.9265,
+      "max": 185.994,
+      "max_over_median": 1.0057725636942245
+    },
+    "perf-modern-hall-p00-mono-ft": {
+      "median": 212.7655,
+      "max": 219.809,
+      "max_over_median": 1.0331045211747205
+    },
+    "perf-modern-hall-p00-scf-h4-wide": {
+      "median": 368.22450000000003,
+      "max": 370.659,
+      "max_over_median": 1.0066114557830887
+    },
+    "perf-modern-hall-p00-none": {
+      "median": 118.213,
+      "max": 120.045,
+      "max_over_median": 1.0154974495190885
+    },
+    "perf-modern-hall-p00-rt-balanced": {
+      "median": 153.7765,
+      "max": 154.914,
+      "max_over_median": 1.0073970990365888
+    },
+    "perf-modern-hall-p08-mono-ft": {
+      "median": 209.83800000000002,
+      "max": 211.453,
+      "max_over_median": 1.0076964134236888
+    },
+    "perf-modern-hall-p08-scf-h4-wide": {
+      "median": 368.121,
+      "max": 387.456,
+      "max_over_median": 1.0525234909173886
+    },
+    "perf-modern-hall-p08-none": {
+      "median": 115.477,
+      "max": 131.204,
+      "max_over_median": 1.1361916225741924
+    },
+    "perf-modern-hall-p08-rt-balanced": {
+      "median": 151.5115,
+      "max": 158.126,
+      "max_over_median": 1.0436567521277262
+    },
+    "perf-modern-hall-p08-rt-high": {
+      "median": 182.3905,
+      "max": 195.316,
+      "max_over_median": 1.070867177840951
+    },
+    "perf-staircase-p00-mono-ft": {
+      "median": 181.1215,
+      "max": 183.917,
+      "max_over_median": 1.015434390726667
+    },
+    "perf-staircase-p00-scf-h4-wide": {
+      "median": 338.8315,
+      "max": 352.319,
+      "max_over_median": 1.039805921232235
+    },
+    "perf-staircase-p00-none": {
+      "median": 86.92355,
+      "max": 88.5086,
+      "max_over_median": 1.0182349892520497
+    },
+    "perf-staircase-p00-rt-balanced": {
+      "median": 122.7225,
+      "max": 134.212,
+      "max_over_median": 1.093621788995498
+    },
+    "perf-staircase-p00-rt-high": {
+      "median": 153.6435,
+      "max": 164.906,
+      "max_over_median": 1.0733028081240015
+    },
+    "perf-staircase-p08-scf-h4-wide": {
+      "median": 338.61350000000004,
+      "max": 343.343,
+      "max_over_median": 1.013967251748675
+    },
+    "perf-staircase-p08-none": {
+      "median": 86.8905,
+      "max": 88.8262,
+      "max_over_median": 1.022277464164667
+    },
+    "perf-staircase-p08-rt-balanced": {
+      "median": 123.08850000000001,
+      "max": 132.726,
+      "max_over_median": 1.0782973226580874
+    },
+    "perf-staircase-p08-rt-high": {
+      "median": 153.0925,
+      "max": 162.727,
+      "max_over_median": 1.0629325407841665
+    },
+    "perf-staircase-p08-mono-ft": {
+      "median": 181.1705,
+      "max": 190.638,
+      "max_over_median": 1.0522574039371753
+    },
+    "perf-bathroom2-p00-scf-h4-wide": {
+      "median": 362.76250000000005,
+      "max": 368.18,
+      "max_over_median": 1.0149340133007132
+    },
+    "perf-bathroom2-p00-none": {
+      "median": 111.545,
+      "max": 122.494,
+      "max_over_median": 1.098157694204133
+    },
+    "perf-bathroom2-p00-rt-balanced": {
+      "median": 147.0935,
+      "max": 159.751,
+      "max_over_median": 1.0860507092427605
+    },
+    "perf-bathroom2-p00-rt-high": {
+      "median": 178.127,
+      "max": 191.128,
+      "max_over_median": 1.072987250669466
+    },
+    "perf-bathroom2-p00-mono-ft": {
+      "median": 205.2625,
+      "max": 207.499,
+      "max_over_median": 1.0108958041532186
+    },
+    "perf-bathroom2-p08-none": {
+      "median": 108.701,
+      "max": 110.629,
+      "max_over_median": 1.0177367273530142
+    },
+    "perf-bathroom2-p08-rt-balanced": {
+      "median": 144.29149999999998,
+      "max": 146.676,
+      "max_over_median": 1.0165255749645683
+    },
+    "perf-bathroom2-p08-rt-high": {
+      "median": 175.159,
+      "max": 176.605,
+      "max_over_median": 1.0082553565617525
+    },
+    "perf-bathroom2-p08-mono-ft": {
+      "median": 202.24450000000002,
+      "max": 203.968,
+      "max_over_median": 1.0085218633881265
+    },
+    "perf-bathroom2-p08-scf-h4-wide": {
+      "median": 359.05,
+      "max": 361.492,
+      "max_over_median": 1.0068012811586131
+    },
+    "perf-living-room-p00-none": {
+      "median": 39.810199999999995,
+      "max": 41.8105,
+      "max_over_median": 1.0502459168755747
+    },
+    "perf-living-room-p00-rt-balanced": {
+      "median": 73.0404,
+      "max": 74.8071,
+      "max_over_median": 1.0241879836364534
+    },
+    "perf-living-room-p00-rt-high": {
+      "median": 103.772,
+      "max": 108.606,
+      "max_over_median": 1.0465828932660062
+    },
+    "perf-living-room-p00-mono-ft": {
+      "median": 132.3725,
+      "max": 133.725,
+      "max_over_median": 1.0102173789873274
+    },
+    "perf-living-room-p00-scf-h4-wide": {
+      "median": 289.3275,
+      "max": 322.766,
+      "max_over_median": 1.115573182639051
+    },
+    "perf-living-room-p08-rt-balanced": {
+      "median": 73.23345,
+      "max": 77.2788,
+      "max_over_median": 1.0552391018038887
+    },
+    "perf-living-room-p08-rt-high": {
+      "median": 103.5435,
+      "max": 104.328,
+      "max_over_median": 1.0075765258079938
+    },
+    "perf-living-room-p08-mono-ft": {
+      "median": 132.10000000000002,
+      "max": 133.267,
+      "max_over_median": 1.0088342165026494
+    },
+    "perf-living-room-p08-scf-h4-wide": {
+      "median": 289.971,
+      "max": 313.491,
+      "max_over_median": 1.0811115594318053
+    },
+    "perf-living-room-p08-none": {
+      "median": 39.7766,
+      "max": 41.7292,
+      "max_over_median": 1.0490891629752166
+    },
+    "perf-kitchen-p00-rt-balanced": {
+      "median": 147.3725,
+      "max": 149.7,
+      "max_over_median": 1.0157933128636618
+    },
+    "perf-kitchen-p00-rt-high": {
+      "median": 178.0765,
+      "max": 182.966,
+      "max_over_median": 1.027457300654494
+    },
+    "perf-kitchen-p00-mono-ft": {
+      "median": 205.26100000000002,
+      "max": 207.873,
+      "max_over_median": 1.0127252619835232
+    },
+    "perf-kitchen-p00-scf-h4-wide": {
+      "median": 361.60900000000004,
+      "max": 365.967,
+      "max_over_median": 1.0120516911913142
+    },
+    "perf-kitchen-p00-none": {
+      "median": 112.435,
+      "max": 113.145,
+      "max_over_median": 1.0063147596389024
+    },
+    "perf-kitchen-p08-rt-high": {
+      "median": 178.872,
+      "max": 179.489,
+      "max_over_median": 1.0034493939800526
+    },
+    "perf-kitchen-p08-mono-ft": {
+      "median": 205.94549999999998,
+      "max": 231.458,
+      "max_over_median": 1.1238798614196475
+    },
+    "perf-kitchen-p08-scf-h4-wide": {
+      "median": 364.1735,
+      "max": 374.543,
+      "max_over_median": 1.028474065246373
+    },
+    "perf-kitchen-p08-none": {
+      "median": 111.2185,
+      "max": 111.784,
+      "max_over_median": 1.0050845857478747
+    },
+    "perf-kitchen-p08-rt-balanced": {
+      "median": 147.816,
+      "max": 151.424,
+      "max_over_median": 1.0244087243600153
+    }
+  },
+  "unix": 1792571469.482969
+}

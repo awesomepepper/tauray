@@ -1,0 +1,5 @@
+{
+  "head": "5180ad3a22ac3b7bd2e6e6562b70c92c1d517d5f",
+  "status": " M CMakeLists.txt\n M research/stereo_oidn/stereo_oidn/__init__.py\n M research/stereo_oidn/stereo_oidn/oidn_weights.py\n M research/stereo_oidn/stereo_oidn/server_models.py\n M research/stereo_oidn/stereo_oidn/train.py\n M research/stereo_oidn/tests/test_server_models.py\n M src/context.cc\n M src/stereo_restir_v21_renderer.cc\n M src/stereo_restir_v21_renderer.hh\n?? research/stereo_oidn/docs/scf_h4_return.md\n?? research/stereo_oidn/stereo_oidn/scf_h4_model.py\n?? research/stereo_oidn/tests/test_scf_h4_oidn.py\n?? shader/scf_live_unpack.comp\n?? src/scf_live_stage.cc\n?? src/scf_live_stage.hh\n",
+  "unix": 1792786672.8606524
+}

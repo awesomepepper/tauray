@@ -1,0 +1,22 @@
+import json,os,signal,time
+from pathlib import Path
+P=Path(__file__).resolve().parent
+PA=Path('/data2/syq/stereo-oidn-pa-ablation-20261007')
+def read(p):return json.loads(p.read_text())
+jobs={n:read(PA/'jobs'/f'train-{n}.json') for n in ('pa-vw-on','pa-vw-off')}
+epochs={n:read(PA/'results'/n/'status.json')['epoch'] for n in jobs}
+paused={}
+deadline=time.time()+600
+while len(paused)<2:
+    assert time.time()<deadline,'Pause boundary timeout'
+    for n,j in jobs.items():
+        if n in paused:continue
+        s=read(PA/'results'/n/'status.json')
+        if s['epoch']<=epochs[n]:continue
+        pid=j['pid'];assert os.getpgid(pid)==pid
+        assert b'controller.py' in Path(f'/proc/{pid}/cmdline').read_bytes()
+        os.killpg(pid,signal.SIGSTOP)
+        paused[n]=dict(job=j,status=s,pgid=pid,unix=time.time())
+        (P/'paused.json').write_text(json.dumps(paused,indent=2)+'\n')
+        print('PAUSED',n,s['epoch'],pid,flush=True)
+    time.sleep(.05)

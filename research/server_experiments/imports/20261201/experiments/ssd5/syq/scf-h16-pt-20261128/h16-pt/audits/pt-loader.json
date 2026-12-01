@@ -1,0 +1,139 @@
+{
+  "complete": true,
+  "original_loader_parity": [
+    {
+      "index": 0,
+      "id": "bathroom-d1-p00__pt01__seed0",
+      "size": [
+        1680,
+        1760
+      ],
+      "input_target_bitwise_equal": true,
+      "black": false
+    },
+    {
+      "index": 1,
+      "id": "bathroom-d1-p00__pt01__seed1",
+      "size": [
+        1760,
+        1680
+      ],
+      "input_target_bitwise_equal": true,
+      "black": false
+    },
+    {
+      "index": 2,
+      "id": "bathroom-d1-p00__pt02__seed0",
+      "size": [
+        1680,
+        1760
+      ],
+      "input_target_bitwise_equal": true,
+      "black": false
+    },
+    {
+      "index": 3,
+      "id": "bathroom-d1-p00__pt02__seed1",
+      "size": [
+        1680,
+        1760
+      ],
+      "input_target_bitwise_equal": true,
+      "black": false
+    },
+    {
+      "index": 4,
+      "id": "bathroom-d1-p00__pt04__seed0",
+      "size": [
+        1680,
+        1760
+      ],
+      "input_target_bitwise_equal": true,
+      "black": false
+    },
+    {
+      "index": 8,
+      "id": "bathroom-d1-p00__pt16__seed0",
+      "size": [
+        1760,
+        1680
+      ],
+      "input_target_bitwise_equal": true,
+      "black": false
+    },
+    {
+      "index": 12,
+      "id": "bathroom-d1-p01__pt02__seed0",
+      "size": [
+        1760,
+        1680
+      ],
+      "input_target_bitwise_equal": true,
+      "black": false
+    },
+    {
+      "index": 19,
+      "id": "bathroom-d1-p01__pt16__seed1",
+      "size": [
+        1760,
+        1680
+      ],
+      "input_target_bitwise_equal": true,
+      "black": false
+    },
+    {
+      "index": 109,
+      "id": "bathroom-d1-p10__pt16__seed1",
+      "size": [
+        1760,
+        1680
+      ],
+      "input_target_bitwise_equal": true,
+      "black": true
+    }
+  ],
+  "preprocessing": [
+    {
+      "state": "bathroom-d1-p00",
+      "exposure_exact": true,
+      "target_pu_max_abs_delta": 0.0001220703125,
+      "aux_bitwise_equal": true
+    },
+    {
+      "state": "bathroom2-d1-p00",
+      "exposure_exact": true,
+      "target_pu_max_abs_delta": 0.0,
+      "aux_bitwise_equal": true
+    },
+    {
+      "state": "living-room-2-d1-p00",
+      "exposure_exact": true,
+      "target_pu_max_abs_delta": 0.0001220703125,
+      "aux_bitwise_equal": true
+    },
+    {
+      "state": "living-room-d1-p00",
+      "exposure_exact": true,
+      "target_pu_max_abs_delta": 0.0001220703125,
+      "aux_bitwise_equal": true
+    },
+    {
+      "state": "modern-hall-d1-p00",
+      "exposure_exact": true,
+      "target_pu_max_abs_delta": 0.0001220703125,
+      "aux_bitwise_equal": true
+    },
+    {
+      "state": "staircase-d1-p00",
+      "exposure_exact": true,
+      "target_pu_max_abs_delta": 0.0001220703125,
+      "aux_bitwise_equal": true
+    }
+  ],
+  "all_eight_spatial_transforms": true,
+  "black_augmentation": true,
+  "raw_read": false,
+  "double_preprocessing": false,
+  "legacy_pt_geometry_consumed": false,
+  "model_inputs_train_only": true
+}

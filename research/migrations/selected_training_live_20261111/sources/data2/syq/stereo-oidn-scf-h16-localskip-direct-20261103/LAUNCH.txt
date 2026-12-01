@@ -1,0 +1,20 @@
+Model: SCF H16->H16 LocalSkip-Direct WideCanvas / reuse-on
+Persistent session: scf-h16-local-direct-on-20261103
+Launch:
+tmux new-session -d -s scf-h16-local-direct-on-20261103 -c /data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103 'exec env PYTHONDONTWRITEBYTECODE=1 NUMPY_MADVISE_HUGEPAGE=0 /data3/syq/mono-oidn-official-20260918/env/bin/python -u /data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/workflow.py >> /data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103/logs/worker.log 2>&1'
+
+Workflow launches torch.distributed.run --standalone --nproc_per_node=2
+with the frozen on/train.py, then on/evaluate.py, using these GPU UUIDs:
+GPU-9b007ef7-fb93-d395-3913-b87617b626b3
+GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625
+Global8 stereo pairs, accumulation4, one pair/rank/microstep, 2000 epochs.
+Before formal: full-frame DDP smoke2, exact resume to3, eval smoke2 pairs.
+Formal initialization is fresh official Balanced, not smoke or trained H16.
+Final: four global cohorts104 pairs (two-GPU sharded), then seven fixed
+frames for 30+30+6 ROI checks (GPU0 quality-only), report and tile validation.
+
+Completion handoff (existing cron every2 minutes):
+/data2/syq/stereo-oidn-resume-chain-20261102/dispatch.py
+H1-on exact resume1788 -> H8-off -> 2Slot-off, each including final tests.
+Only after this experiment's global and local tests pass and GPUs are idle.
+Unexpected failure records blocked status; no blind restart/foreign task kill.

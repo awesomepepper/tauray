@@ -1,0 +1,12 @@
+{
+  "complete": true,
+  "world_size": 2,
+  "pairs": 2,
+  "epoch": 3,
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-high-ft-off-20261022/smoke/high-ft-off/attempts/1792667685708603222/checkpoints/epoch-0003.pth",
+    "sha256": "92875330cae8c47161ecdd05563f9f5fec39ca3de730e4d858041aa55cd26eed",
+    "bytes": 15410009
+  },
+  "seconds": 6.320803165435791
+}

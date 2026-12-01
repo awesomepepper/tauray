@@ -1,0 +1,674 @@
+[
+  {
+    "scene": "bathroom",
+    "pose": "p00",
+    "method": "none",
+    "name": "perf-bathroom-p00-none"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p00",
+    "method": "rt-balanced",
+    "name": "perf-bathroom-p00-rt-balanced"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p00",
+    "method": "rt-high",
+    "name": "perf-bathroom-p00-rt-high"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p00",
+    "method": "mono-ft",
+    "name": "perf-bathroom-p00-mono-ft"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p00",
+    "method": "high-ft",
+    "name": "perf-bathroom-p00-high-ft"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p00",
+    "method": "scf-original",
+    "name": "perf-bathroom-p00-scf-original"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p00",
+    "method": "scf-h2-wide",
+    "name": "perf-bathroom-p00-scf-h2-wide"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p00",
+    "method": "scf-h4-wide",
+    "name": "perf-bathroom-p00-scf-h4-wide"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p08",
+    "method": "rt-balanced",
+    "name": "perf-bathroom-p08-rt-balanced"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p08",
+    "method": "rt-high",
+    "name": "perf-bathroom-p08-rt-high"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p08",
+    "method": "mono-ft",
+    "name": "perf-bathroom-p08-mono-ft"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p08",
+    "method": "high-ft",
+    "name": "perf-bathroom-p08-high-ft"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p08",
+    "method": "scf-original",
+    "name": "perf-bathroom-p08-scf-original"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p08",
+    "method": "scf-h2-wide",
+    "name": "perf-bathroom-p08-scf-h2-wide"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p08",
+    "method": "scf-h4-wide",
+    "name": "perf-bathroom-p08-scf-h4-wide"
+  },
+  {
+    "scene": "bathroom",
+    "pose": "p08",
+    "method": "none",
+    "name": "perf-bathroom-p08-none"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p00",
+    "method": "rt-high",
+    "name": "perf-living-room-2-p00-rt-high"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p00",
+    "method": "mono-ft",
+    "name": "perf-living-room-2-p00-mono-ft"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p00",
+    "method": "high-ft",
+    "name": "perf-living-room-2-p00-high-ft"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p00",
+    "method": "scf-original",
+    "name": "perf-living-room-2-p00-scf-original"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p00",
+    "method": "scf-h2-wide",
+    "name": "perf-living-room-2-p00-scf-h2-wide"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p00",
+    "method": "scf-h4-wide",
+    "name": "perf-living-room-2-p00-scf-h4-wide"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p00",
+    "method": "none",
+    "name": "perf-living-room-2-p00-none"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p00",
+    "method": "rt-balanced",
+    "name": "perf-living-room-2-p00-rt-balanced"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p08",
+    "method": "mono-ft",
+    "name": "perf-living-room-2-p08-mono-ft"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p08",
+    "method": "high-ft",
+    "name": "perf-living-room-2-p08-high-ft"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p08",
+    "method": "scf-original",
+    "name": "perf-living-room-2-p08-scf-original"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p08",
+    "method": "scf-h2-wide",
+    "name": "perf-living-room-2-p08-scf-h2-wide"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p08",
+    "method": "scf-h4-wide",
+    "name": "perf-living-room-2-p08-scf-h4-wide"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p08",
+    "method": "none",
+    "name": "perf-living-room-2-p08-none"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p08",
+    "method": "rt-balanced",
+    "name": "perf-living-room-2-p08-rt-balanced"
+  },
+  {
+    "scene": "living-room-2",
+    "pose": "p08",
+    "method": "rt-high",
+    "name": "perf-living-room-2-p08-rt-high"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p00",
+    "method": "high-ft",
+    "name": "perf-modern-hall-p00-high-ft"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p00",
+    "method": "scf-original",
+    "name": "perf-modern-hall-p00-scf-original"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p00",
+    "method": "scf-h2-wide",
+    "name": "perf-modern-hall-p00-scf-h2-wide"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p00",
+    "method": "scf-h4-wide",
+    "name": "perf-modern-hall-p00-scf-h4-wide"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p00",
+    "method": "none",
+    "name": "perf-modern-hall-p00-none"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p00",
+    "method": "rt-balanced",
+    "name": "perf-modern-hall-p00-rt-balanced"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p00",
+    "method": "rt-high",
+    "name": "perf-modern-hall-p00-rt-high"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p00",
+    "method": "mono-ft",
+    "name": "perf-modern-hall-p00-mono-ft"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p08",
+    "method": "scf-original",
+    "name": "perf-modern-hall-p08-scf-original"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p08",
+    "method": "scf-h2-wide",
+    "name": "perf-modern-hall-p08-scf-h2-wide"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p08",
+    "method": "scf-h4-wide",
+    "name": "perf-modern-hall-p08-scf-h4-wide"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p08",
+    "method": "none",
+    "name": "perf-modern-hall-p08-none"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p08",
+    "method": "rt-balanced",
+    "name": "perf-modern-hall-p08-rt-balanced"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p08",
+    "method": "rt-high",
+    "name": "perf-modern-hall-p08-rt-high"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p08",
+    "method": "mono-ft",
+    "name": "perf-modern-hall-p08-mono-ft"
+  },
+  {
+    "scene": "modern-hall",
+    "pose": "p08",
+    "method": "high-ft",
+    "name": "perf-modern-hall-p08-high-ft"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p00",
+    "method": "scf-h2-wide",
+    "name": "perf-staircase-p00-scf-h2-wide"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p00",
+    "method": "scf-h4-wide",
+    "name": "perf-staircase-p00-scf-h4-wide"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p00",
+    "method": "none",
+    "name": "perf-staircase-p00-none"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p00",
+    "method": "rt-balanced",
+    "name": "perf-staircase-p00-rt-balanced"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p00",
+    "method": "rt-high",
+    "name": "perf-staircase-p00-rt-high"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p00",
+    "method": "mono-ft",
+    "name": "perf-staircase-p00-mono-ft"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p00",
+    "method": "high-ft",
+    "name": "perf-staircase-p00-high-ft"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p00",
+    "method": "scf-original",
+    "name": "perf-staircase-p00-scf-original"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p08",
+    "method": "scf-h4-wide",
+    "name": "perf-staircase-p08-scf-h4-wide"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p08",
+    "method": "none",
+    "name": "perf-staircase-p08-none"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p08",
+    "method": "rt-balanced",
+    "name": "perf-staircase-p08-rt-balanced"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p08",
+    "method": "rt-high",
+    "name": "perf-staircase-p08-rt-high"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p08",
+    "method": "mono-ft",
+    "name": "perf-staircase-p08-mono-ft"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p08",
+    "method": "high-ft",
+    "name": "perf-staircase-p08-high-ft"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p08",
+    "method": "scf-original",
+    "name": "perf-staircase-p08-scf-original"
+  },
+  {
+    "scene": "staircase",
+    "pose": "p08",
+    "method": "scf-h2-wide",
+    "name": "perf-staircase-p08-scf-h2-wide"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p00",
+    "method": "none",
+    "name": "perf-bathroom2-p00-none"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p00",
+    "method": "rt-balanced",
+    "name": "perf-bathroom2-p00-rt-balanced"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p00",
+    "method": "rt-high",
+    "name": "perf-bathroom2-p00-rt-high"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p00",
+    "method": "mono-ft",
+    "name": "perf-bathroom2-p00-mono-ft"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p00",
+    "method": "high-ft",
+    "name": "perf-bathroom2-p00-high-ft"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p00",
+    "method": "scf-original",
+    "name": "perf-bathroom2-p00-scf-original"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p00",
+    "method": "scf-h2-wide",
+    "name": "perf-bathroom2-p00-scf-h2-wide"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p00",
+    "method": "scf-h4-wide",
+    "name": "perf-bathroom2-p00-scf-h4-wide"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p08",
+    "method": "rt-balanced",
+    "name": "perf-bathroom2-p08-rt-balanced"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p08",
+    "method": "rt-high",
+    "name": "perf-bathroom2-p08-rt-high"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p08",
+    "method": "mono-ft",
+    "name": "perf-bathroom2-p08-mono-ft"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p08",
+    "method": "high-ft",
+    "name": "perf-bathroom2-p08-high-ft"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p08",
+    "method": "scf-original",
+    "name": "perf-bathroom2-p08-scf-original"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p08",
+    "method": "scf-h2-wide",
+    "name": "perf-bathroom2-p08-scf-h2-wide"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p08",
+    "method": "scf-h4-wide",
+    "name": "perf-bathroom2-p08-scf-h4-wide"
+  },
+  {
+    "scene": "bathroom2",
+    "pose": "p08",
+    "method": "none",
+    "name": "perf-bathroom2-p08-none"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p00",
+    "method": "rt-high",
+    "name": "perf-living-room-p00-rt-high"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p00",
+    "method": "mono-ft",
+    "name": "perf-living-room-p00-mono-ft"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p00",
+    "method": "high-ft",
+    "name": "perf-living-room-p00-high-ft"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p00",
+    "method": "scf-original",
+    "name": "perf-living-room-p00-scf-original"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p00",
+    "method": "scf-h2-wide",
+    "name": "perf-living-room-p00-scf-h2-wide"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p00",
+    "method": "scf-h4-wide",
+    "name": "perf-living-room-p00-scf-h4-wide"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p00",
+    "method": "none",
+    "name": "perf-living-room-p00-none"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p00",
+    "method": "rt-balanced",
+    "name": "perf-living-room-p00-rt-balanced"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p08",
+    "method": "mono-ft",
+    "name": "perf-living-room-p08-mono-ft"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p08",
+    "method": "high-ft",
+    "name": "perf-living-room-p08-high-ft"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p08",
+    "method": "scf-original",
+    "name": "perf-living-room-p08-scf-original"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p08",
+    "method": "scf-h2-wide",
+    "name": "perf-living-room-p08-scf-h2-wide"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p08",
+    "method": "scf-h4-wide",
+    "name": "perf-living-room-p08-scf-h4-wide"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p08",
+    "method": "none",
+    "name": "perf-living-room-p08-none"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p08",
+    "method": "rt-balanced",
+    "name": "perf-living-room-p08-rt-balanced"
+  },
+  {
+    "scene": "living-room",
+    "pose": "p08",
+    "method": "rt-high",
+    "name": "perf-living-room-p08-rt-high"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p00",
+    "method": "high-ft",
+    "name": "perf-kitchen-p00-high-ft"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p00",
+    "method": "scf-original",
+    "name": "perf-kitchen-p00-scf-original"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p00",
+    "method": "scf-h2-wide",
+    "name": "perf-kitchen-p00-scf-h2-wide"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p00",
+    "method": "scf-h4-wide",
+    "name": "perf-kitchen-p00-scf-h4-wide"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p00",
+    "method": "none",
+    "name": "perf-kitchen-p00-none"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p00",
+    "method": "rt-balanced",
+    "name": "perf-kitchen-p00-rt-balanced"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p00",
+    "method": "rt-high",
+    "name": "perf-kitchen-p00-rt-high"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p00",
+    "method": "mono-ft",
+    "name": "perf-kitchen-p00-mono-ft"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p08",
+    "method": "scf-original",
+    "name": "perf-kitchen-p08-scf-original"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p08",
+    "method": "scf-h2-wide",
+    "name": "perf-kitchen-p08-scf-h2-wide"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p08",
+    "method": "scf-h4-wide",
+    "name": "perf-kitchen-p08-scf-h4-wide"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p08",
+    "method": "none",
+    "name": "perf-kitchen-p08-none"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p08",
+    "method": "rt-balanced",
+    "name": "perf-kitchen-p08-rt-balanced"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p08",
+    "method": "rt-high",
+    "name": "perf-kitchen-p08-rt-high"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p08",
+    "method": "mono-ft",
+    "name": "perf-kitchen-p08-mono-ft"
+  },
+  {
+    "scene": "kitchen",
+    "pose": "p08",
+    "method": "high-ft",
+    "name": "perf-kitchen-p08-high-ft"
+  }
+]

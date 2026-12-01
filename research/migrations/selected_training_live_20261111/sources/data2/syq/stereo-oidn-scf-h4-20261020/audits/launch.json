@@ -1,0 +1,48 @@
+{
+  "unix": 1792488632.4644754,
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "session": "scf-h4-on-20261020",
+  "command": [
+    "tmux",
+    "new-session",
+    "-d",
+    "-s",
+    "scf-h4-on-20261020",
+    "-c",
+    "/data2/syq/stereo-oidn-scf-h4-20261020",
+    "env PYTHONDONTWRITEBYTECODE=1 NUMPY_MADVISE_HUGEPAGE=0 /data3/syq/mono-oidn-official-20260918/env/bin/python /data2/syq/stereo-oidn-scf-h4-20261020/runner.py >> /data2/syq/stereo-oidn-scf-h4-20261020/logs/runner.log 2>&1"
+  ],
+  "train_command": [
+    "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+    "-m",
+    "torch.distributed.run",
+    "--standalone",
+    "--nproc-per-node=2",
+    "/data2/syq/stereo-oidn-scf-h4-20261020/on/train.py"
+  ],
+  "test_command": [
+    "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+    "-m",
+    "torch.distributed.run",
+    "--standalone",
+    "--nproc-per-node=2",
+    "/data2/syq/stereo-oidn-scf-h4-20261020/on/evaluate.py"
+  ],
+  "gpu_uuids": [
+    "GPU-9b007ef7-fb93-d395-3913-b87617b626b3",
+    "GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625"
+  ],
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "CUDA_VISIBLE_DEVICES": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3,GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625",
+    "NUMPY_MADVISE_HUGEPAGE": "0",
+    "OMP_NUM_THREADS": "4",
+    "MKL_NUM_THREADS": "4",
+    "OPENBLAS_NUM_THREADS": "1",
+    "TORCHINDUCTOR_COMPILE_THREADS": "1",
+    "TMPDIR": "/data2/syq/stereo-oidn-scf-h4-20261020/on/tmp",
+    "XDG_CACHE_HOME": "/data2/syq/stereo-oidn-scf-h4-20261020/on/cache",
+    "TORCHINDUCTOR_CACHE_DIR": "/data2/syq/stereo-oidn-scf-h4-20261020/on/cache/inductor"
+  },
+  "preflight_sha256": "b2067d4a6877ecc7f2ed70c9cb7074e466841d5d50dbce8ce72908254ddbc6cf"
+}

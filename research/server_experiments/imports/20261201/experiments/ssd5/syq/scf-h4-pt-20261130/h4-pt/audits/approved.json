@@ -1,0 +1,17 @@
+{
+  "complete": true,
+  "world_sizes": [
+    2
+  ],
+  "validation": {
+    "path": "/ssd5/syq/scf-h4-pt-20261130/h4-pt/audits/dual-validation.json",
+    "sha256": "2fad41b6d633541b2555c68ac83ea4314d7932399cc46eb4a20ef22e438664a1",
+    "bytes": 686
+  },
+  "source": {
+    "path": "/ssd5/syq/scf-h4-pt-20261130/h4-pt/audits/sources.json",
+    "sha256": "5cedfdac2d3d9608ef5ebcfaa8bc5d1320ec6aa8c4ebe8bd7657a40b75310a30",
+    "bytes": 10824
+  },
+  "unix": 1796053715.2231872
+}

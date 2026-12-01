@@ -1,0 +1,18 @@
+Persistent session: scf-h8-on-20261028
+tmux new-session -d -s scf-h8-on-20261028 'NUMPY_MADVISE_HUGEPAGE=0 PYTHONDONTWRITEBYTECODE=1 /data3/syq/mono-oidn-official-20260918/env/bin/python /data3/syq/stereo-oidn-scf-h8-20261028/workflow.py >> /data3/syq/stereo-oidn-scf-h8-20261028/logs/worker.log 2>&1'
+
+Workflow: two-GPU full-frame2epoch smoke, resume to3, inference smoke, fresh
+formal2000epoch training, original four-cohort tests. Do not bypass smoke gates.
+GPUs: GPU-9b007ef7-fb93-d395-3913-b87617b626b3,GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625
+Config: on/config/scf-h8-on.json
+Output: on/results/scf-h8-on
+Runtime stage/command/log: status.json
+Code/config/input provenance: audits/frozen.json
+Previous dirty repository backup: audits/before
+
+Formal invocation (workflow sets GPU UUIDs and data-disk caches):
+/data3/syq/mono-oidn-official-20260918/env/bin/python -m torch.distributed.run --standalone --nproc_per_node=2 /data3/syq/stereo-oidn-scf-h8-20261028/on/train.py
+
+Write PAUSE_AFTER_EPOCH in this run directory to pause after a full-state save.
+Previous 2Slot run and its H1-resume watcher remain paused/disabled; no automatic
+resumption of those runs has been configured behind this priority H8 experiment.

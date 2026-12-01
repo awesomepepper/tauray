@@ -1,0 +1,16 @@
+{
+  "h4-h2": {
+    "conv_mac_percent": 7.449575799270169,
+    "core_eager_percent": 7.5719536956772915,
+    "core_graph_percent": 7.835048296432601,
+    "pipeline_eager_percent": 6.931491453358918,
+    "pipeline_graph_percent": 6.932412344688799
+  },
+  "h4-h4": {
+    "conv_mac_percent": 7.449575799270169,
+    "core_eager_percent": 5.698109812486485,
+    "core_graph_percent": 5.64966521587178,
+    "pipeline_eager_percent": 5.1232085927201965,
+    "pipeline_graph_percent": 5.197261770763806
+  }
+}

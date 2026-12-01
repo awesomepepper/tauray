@@ -1,0 +1,779 @@
+{
+  "samples": [
+    {
+      "camera_sequence_id": "bathroom-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "bathroom-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 168470406,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/geometry/bathroom-d1-n00__f000016.npz",
+        "sha256": "a256e62bdc5675eb8ce463f0e91a05f48f6f65ef5d549b3c3315e7ee2d6cca71"
+      },
+      "id": "bathroom-d1-n00__s710201__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 90466309,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/samples/bathroom-d1-n00__s710201__f000016__reuse-on.npz",
+        "sha256": "be23c38ce87fd61f5cd789d3ec832fad340340ea27d26bc565e22180cee839f7"
+      },
+      "scene": "bathroom",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 50006290,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/static/bathroom-d1-n00__f000016.npz",
+        "sha256": "08dcaa66a49bbbe83975e940c60f1a72ed6aafa36755db307a6fd38782101eda"
+      }
+    },
+    {
+      "camera_sequence_id": "bathroom-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "bathroom-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 168470406,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/geometry/bathroom-d1-n00__f000016.npz",
+        "sha256": "a256e62bdc5675eb8ce463f0e91a05f48f6f65ef5d549b3c3315e7ee2d6cca71"
+      },
+      "id": "bathroom-d1-n00__s710202__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 90466760,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/samples/bathroom-d1-n00__s710202__f000016__reuse-on.npz",
+        "sha256": "9b10f9ff742ca7ac287e3fde531ce6e827ef8ba5cd6a938e32a4b0019a1fb02e"
+      },
+      "scene": "bathroom",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 50006290,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n00/static/bathroom-d1-n00__f000016.npz",
+        "sha256": "08dcaa66a49bbbe83975e940c60f1a72ed6aafa36755db307a6fd38782101eda"
+      }
+    },
+    {
+      "camera_sequence_id": "bathroom-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "bathroom-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 165853376,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/geometry/bathroom-d1-n06__f000016.npz",
+        "sha256": "db75063014dea98d7cf39ea9a3b759023546b4a871c286d375e5ff9d093cd885"
+      },
+      "id": "bathroom-d1-n06__s710201__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 92512415,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/samples/bathroom-d1-n06__s710201__f000016__reuse-on.npz",
+        "sha256": "e45a8a2f048d73b1831dbcbd4b15e02973930dbcc0de5fb5828b6ccebb3b9499"
+      },
+      "scene": "bathroom",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 49838097,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/static/bathroom-d1-n06__f000016.npz",
+        "sha256": "3a9baf8fe56c92e86cfbb610034d2b2060ac73cfbcdb387c37792a72440b9bf2"
+      }
+    },
+    {
+      "camera_sequence_id": "bathroom-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "bathroom-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 165853376,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/geometry/bathroom-d1-n06__f000016.npz",
+        "sha256": "db75063014dea98d7cf39ea9a3b759023546b4a871c286d375e5ff9d093cd885"
+      },
+      "id": "bathroom-d1-n06__s710202__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 92510964,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/samples/bathroom-d1-n06__s710202__f000016__reuse-on.npz",
+        "sha256": "15c63b15835a4d1dbf3e303a7c182624406c1e096a309ab878b968afd14fa59e"
+      },
+      "scene": "bathroom",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 49838097,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/bathroom-d1-n06/static/bathroom-d1-n06__f000016.npz",
+        "sha256": "3a9baf8fe56c92e86cfbb610034d2b2060ac73cfbcdb387c37792a72440b9bf2"
+      }
+    },
+    {
+      "camera_sequence_id": "bathroom2-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "bathroom2-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 174459451,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/geometry/bathroom2-d1-n00__f000016.npz",
+        "sha256": "3d253c129fdb043c91ff7a2bd714636b02ab9e257f771f461cba955e8a29e89c"
+      },
+      "id": "bathroom2-d1-n00__s710201__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 8192,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 61610194,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/samples/bathroom2-d1-n00__s710201__f000016__reuse-on.npz",
+        "sha256": "ec6af14b55c617ec2ae5c35fc62cc73870409c240204b50c3eae417b4c9b71fb"
+      },
+      "scene": "bathroom2",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 39088357,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/static/bathroom2-d1-n00__f000016.npz",
+        "sha256": "653e747187d8846698096ff68086652c668126ba3d92381f878b2ff8847a7db9"
+      }
+    },
+    {
+      "camera_sequence_id": "bathroom2-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "bathroom2-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 174459451,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/geometry/bathroom2-d1-n00__f000016.npz",
+        "sha256": "3d253c129fdb043c91ff7a2bd714636b02ab9e257f771f461cba955e8a29e89c"
+      },
+      "id": "bathroom2-d1-n00__s710202__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 8192,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 61606538,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/samples/bathroom2-d1-n00__s710202__f000016__reuse-on.npz",
+        "sha256": "b74ffb99d6483480364c9b8445c717f06c1e2c57df88dae471fb5319eb585fe9"
+      },
+      "scene": "bathroom2",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 39088357,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n00/static/bathroom2-d1-n00__f000016.npz",
+        "sha256": "653e747187d8846698096ff68086652c668126ba3d92381f878b2ff8847a7db9"
+      }
+    },
+    {
+      "camera_sequence_id": "bathroom2-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "bathroom2-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 175993532,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/geometry/bathroom2-d1-n06__f000016.npz",
+        "sha256": "17fd880c2e14166ef94e93df33c217cc0e3b5fb366ee535e8f73bfaa68830913"
+      },
+      "id": "bathroom2-d1-n06__s710201__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 8192,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 63410221,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/samples/bathroom2-d1-n06__s710201__f000016__reuse-on.npz",
+        "sha256": "278c74ad39e96b6e0a73cfb67b77e0e182faad76c256091cf6a0f6d3705a7331"
+      },
+      "scene": "bathroom2",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 39113394,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/static/bathroom2-d1-n06__f000016.npz",
+        "sha256": "71c2d54da2affa243ec19791bb515316c9cc81c5db12e4e57e79ef599c902e13"
+      }
+    },
+    {
+      "camera_sequence_id": "bathroom2-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "bathroom2-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 175993532,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/geometry/bathroom2-d1-n06__f000016.npz",
+        "sha256": "17fd880c2e14166ef94e93df33c217cc0e3b5fb366ee535e8f73bfaa68830913"
+      },
+      "id": "bathroom2-d1-n06__s710202__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 8192,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 63406194,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/samples/bathroom2-d1-n06__s710202__f000016__reuse-on.npz",
+        "sha256": "d868886c2eaf192ed22d0bae474cec61754c79ee830bad6340580c8086ca6244"
+      },
+      "scene": "bathroom2",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 39113394,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/bathroom2-d1-n06/static/bathroom2-d1-n06__f000016.npz",
+        "sha256": "71c2d54da2affa243ec19791bb515316c9cc81c5db12e4e57e79ef599c902e13"
+      }
+    },
+    {
+      "camera_sequence_id": "living-room-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "living-room-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 160255223,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/geometry/living-room-d1-n00__f000016.npz",
+        "sha256": "c3f3e537050cf822e51c98f5c62c422178d388d115c510355839d0886eca2ad0"
+      },
+      "id": "living-room-d1-n00__s710201__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 32768,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 79025080,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/samples/living-room-d1-n00__s710201__f000016__reuse-on.npz",
+        "sha256": "39fff4f64ecde2fa36ace2f04f2c7ed950959a98bf7fd9cac547fa65cb620f53"
+      },
+      "scene": "living-room",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 52046635,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/static/living-room-d1-n00__f000016.npz",
+        "sha256": "b0b4c3774d239c184b0dbaccda29b9aac5ebb56639001d2136e05e2e4c001f95"
+      }
+    },
+    {
+      "camera_sequence_id": "living-room-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "living-room-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 160255223,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/geometry/living-room-d1-n00__f000016.npz",
+        "sha256": "c3f3e537050cf822e51c98f5c62c422178d388d115c510355839d0886eca2ad0"
+      },
+      "id": "living-room-d1-n00__s710202__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 32768,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 79038130,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/samples/living-room-d1-n00__s710202__f000016__reuse-on.npz",
+        "sha256": "75ba61308ab901e80c74ed84388e63420b0bcac2fc7669db9aca01cd4fe5d53a"
+      },
+      "scene": "living-room",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 52046635,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n00/static/living-room-d1-n00__f000016.npz",
+        "sha256": "b0b4c3774d239c184b0dbaccda29b9aac5ebb56639001d2136e05e2e4c001f95"
+      }
+    },
+    {
+      "camera_sequence_id": "living-room-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "living-room-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 166513066,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/geometry/living-room-d1-n06__f000016.npz",
+        "sha256": "8093fc3776930f33dff6654249f3bb6d2a631ecd50223efa968ffbcf6e00f61b"
+      },
+      "id": "living-room-d1-n06__s710201__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 32768,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 80333046,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/samples/living-room-d1-n06__s710201__f000016__reuse-on.npz",
+        "sha256": "80f7c031bf58f8ae47d9e8d02e39e1d1ba91ecf470a79bd16461c7e7fa0afa98"
+      },
+      "scene": "living-room",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 52130079,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/static/living-room-d1-n06__f000016.npz",
+        "sha256": "6b02824c6eaf2b949662af5bd15672185e371135bfbe0eb647ab3800609f53e1"
+      }
+    },
+    {
+      "camera_sequence_id": "living-room-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "living-room-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 166513066,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/geometry/living-room-d1-n06__f000016.npz",
+        "sha256": "8093fc3776930f33dff6654249f3bb6d2a631ecd50223efa968ffbcf6e00f61b"
+      },
+      "id": "living-room-d1-n06__s710202__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 32768,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 80347392,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/samples/living-room-d1-n06__s710202__f000016__reuse-on.npz",
+        "sha256": "e5e3cf1fcb69c71ec5760903d476a74fa0d309ec315ddce98ea258ad3f86bf43"
+      },
+      "scene": "living-room",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 52130079,
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/dataset/newpose/living-room-d1-n06/static/living-room-d1-n06__f000016.npz",
+        "sha256": "6b02824c6eaf2b949662af5bd15672185e371135bfbe0eb647ab3800609f53e1"
+      }
+    },
+    {
+      "camera_sequence_id": "living-room-2-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "living-room-2-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 163039119,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/geometry/living-room-2-d1-n00__f000016.npz",
+        "sha256": "193cd7fbe70d57c3a6a3fa1b626909462df665b921924eac66dd814953ce7fab"
+      },
+      "id": "living-room-2-d1-n00__s710201__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 4096,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 80038572,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/samples/living-room-2-d1-n00__s710201__f000016__reuse-on.npz",
+        "sha256": "e6785c8b822ffc18302cfb96a9e68b758aa214155aaef40a3bbfd32ff1aefe15"
+      },
+      "scene": "living-room-2",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 42057922,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/static/living-room-2-d1-n00__f000016.npz",
+        "sha256": "315cb995427aac79747fd24605388df56eccb965e257c676ca1967f0066ec1b7"
+      }
+    },
+    {
+      "camera_sequence_id": "living-room-2-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "living-room-2-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 163039119,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/geometry/living-room-2-d1-n00__f000016.npz",
+        "sha256": "193cd7fbe70d57c3a6a3fa1b626909462df665b921924eac66dd814953ce7fab"
+      },
+      "id": "living-room-2-d1-n00__s710202__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 4096,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 80031408,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/samples/living-room-2-d1-n00__s710202__f000016__reuse-on.npz",
+        "sha256": "36f8ea2a36e5a7f780f076725aa504b069f0ee246493aa85e7506fb207c88f2b"
+      },
+      "scene": "living-room-2",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 42057922,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n00/static/living-room-2-d1-n00__f000016.npz",
+        "sha256": "315cb995427aac79747fd24605388df56eccb965e257c676ca1967f0066ec1b7"
+      }
+    },
+    {
+      "camera_sequence_id": "living-room-2-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "living-room-2-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 167911873,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/geometry/living-room-2-d1-n06__f000016.npz",
+        "sha256": "9f3d42a4dff422d0b3ad2bb233ebf165a19245c14cd200a911f6f6ec1d4d73c7"
+      },
+      "id": "living-room-2-d1-n06__s710201__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 4096,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 79624226,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/samples/living-room-2-d1-n06__s710201__f000016__reuse-on.npz",
+        "sha256": "55e701f4725450ec46d27816de91a17722a0c83177f8d11cf9483515f19f874c"
+      },
+      "scene": "living-room-2",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 41915009,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/static/living-room-2-d1-n06__f000016.npz",
+        "sha256": "56d3b01be484f18cff5fe6c5edb029094ff66978c5f4498148f33d0e9afcc3e1"
+      }
+    },
+    {
+      "camera_sequence_id": "living-room-2-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "living-room-2-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 167911873,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/geometry/living-room-2-d1-n06__f000016.npz",
+        "sha256": "9f3d42a4dff422d0b3ad2bb233ebf165a19245c14cd200a911f6f6ec1d4d73c7"
+      },
+      "id": "living-room-2-d1-n06__s710202__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 4096,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 79622492,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/samples/living-room-2-d1-n06__s710202__f000016__reuse-on.npz",
+        "sha256": "2c208f57615a7ec6f1e6120721e1753412cc83715380ba66b84adf39ced65f89"
+      },
+      "scene": "living-room-2",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 41915009,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/living-room-2-d1-n06/static/living-room-2-d1-n06__f000016.npz",
+        "sha256": "56d3b01be484f18cff5fe6c5edb029094ff66978c5f4498148f33d0e9afcc3e1"
+      }
+    },
+    {
+      "camera_sequence_id": "modern-hall-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "modern-hall-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 126493416,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/geometry/modern-hall-d1-n00__f000016.npz",
+        "sha256": "ba14844eedcc2b30d82c3cc705c9b2ecad058bec058746093122e4584b3b114b"
+      },
+      "id": "modern-hall-d1-n00__s710201__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 50428134,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/samples/modern-hall-d1-n00__s710201__f000016__reuse-on.npz",
+        "sha256": "a09e79afabd00cc86132c62b7c75f2a4d39b92bfa6ab440730e5463d0c89b66a"
+      },
+      "scene": "modern-hall",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44994354,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/static/modern-hall-d1-n00__f000016.npz",
+        "sha256": "74da99a64c2d6c0506132189b75b6694ab4206fdccd231e68c8e642e7bfdeec2"
+      }
+    },
+    {
+      "camera_sequence_id": "modern-hall-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "modern-hall-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 126493416,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/geometry/modern-hall-d1-n00__f000016.npz",
+        "sha256": "ba14844eedcc2b30d82c3cc705c9b2ecad058bec058746093122e4584b3b114b"
+      },
+      "id": "modern-hall-d1-n00__s710202__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 50419650,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/samples/modern-hall-d1-n00__s710202__f000016__reuse-on.npz",
+        "sha256": "27b71d415343fd82ee8d8cd29c9fa7da05d108b8e3849eb6a6f5f91d540d5f16"
+      },
+      "scene": "modern-hall",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 44994354,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n00/static/modern-hall-d1-n00__f000016.npz",
+        "sha256": "74da99a64c2d6c0506132189b75b6694ab4206fdccd231e68c8e642e7bfdeec2"
+      }
+    },
+    {
+      "camera_sequence_id": "modern-hall-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "modern-hall-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 155098257,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/geometry/modern-hall-d1-n06__f000016.npz",
+        "sha256": "712a7e48df91d76acdb8e5e699ebf9dee74697abd35bb007112d4190e684877f"
+      },
+      "id": "modern-hall-d1-n06__s710201__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 64287086,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/samples/modern-hall-d1-n06__s710201__f000016__reuse-on.npz",
+        "sha256": "e33e2040a315eed54c889fdae61206159682279c570c474fa36b52d3bb9c2ebe"
+      },
+      "scene": "modern-hall",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45095559,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/static/modern-hall-d1-n06__f000016.npz",
+        "sha256": "b60cbc1f3d46082ded86f390dafdb5bddcb24c532548104cc7e5429e62eb4280"
+      }
+    },
+    {
+      "camera_sequence_id": "modern-hall-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "modern-hall-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 155098257,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/geometry/modern-hall-d1-n06__f000016.npz",
+        "sha256": "712a7e48df91d76acdb8e5e699ebf9dee74697abd35bb007112d4190e684877f"
+      },
+      "id": "modern-hall-d1-n06__s710202__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 64283010,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/samples/modern-hall-d1-n06__s710202__f000016__reuse-on.npz",
+        "sha256": "43f4c299c7ce38fb65868dc1f766d5453e307feff7abb9f00ad4351de10497c1"
+      },
+      "scene": "modern-hall",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 45095559,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/modern-hall-d1-n06/static/modern-hall-d1-n06__f000016.npz",
+        "sha256": "b60cbc1f3d46082ded86f390dafdb5bddcb24c532548104cc7e5429e62eb4280"
+      }
+    },
+    {
+      "camera_sequence_id": "staircase-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "staircase-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 161741356,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/geometry/staircase-d1-n00__f000016.npz",
+        "sha256": "be4335babab74c438a2286ded8fe441361bd0161bb9161672c97275e1cde348b"
+      },
+      "id": "staircase-d1-n00__s710201__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 78688957,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/samples/staircase-d1-n00__s710201__f000016__reuse-on.npz",
+        "sha256": "8f417d1dfe48bcd8cc90f4fd4b7ef07f1985373fb3d72a9969dc2d0825c4a42e"
+      },
+      "scene": "staircase",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 51563022,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/static/staircase-d1-n00__f000016.npz",
+        "sha256": "fbf0e9a3ed747a54e2be301ceb1f6939070b3ed275fc1fd73ee4d8a8639bab03"
+      }
+    },
+    {
+      "camera_sequence_id": "staircase-n00-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "staircase-d1-n00",
+      "data_tier": "D1-synthetic-static",
+      "frame": 16,
+      "geometry_archive": {
+        "bytes": 161741356,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/geometry/staircase-d1-n00__f000016.npz",
+        "sha256": "be4335babab74c438a2286ded8fe441361bd0161bb9161672c97275e1cde348b"
+      },
+      "id": "staircase-d1-n00__s710202__f000016__reuse-on",
+      "pose_id": "n00",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 78693675,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/samples/staircase-d1-n00__s710202__f000016__reuse-on.npz",
+        "sha256": "3704e5dbf17989c9522bf56706f7996586cbbe241ca226578464599bc3205a2e"
+      },
+      "scene": "staircase",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 51563022,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n00/static/staircase-d1-n00__f000016.npz",
+        "sha256": "fbf0e9a3ed747a54e2be301ceb1f6939070b3ed275fc1fd73ee4d8a8639bab03"
+      }
+    },
+    {
+      "camera_sequence_id": "staircase-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "staircase-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 172149505,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/geometry/staircase-d1-n06__f000016.npz",
+        "sha256": "3a861379d5a7f2837bcedd0875d785977a562f3c39748417381e98347e5e25f5"
+      },
+      "id": "staircase-d1-n06__s710201__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 81836638,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/samples/staircase-d1-n06__s710201__f000016__reuse-on.npz",
+        "sha256": "66444e92e908090b8b2e458d5a93295e6d1d55d1a97f46768e66855e24764d32"
+      },
+      "scene": "staircase",
+      "scene_time_seconds": null,
+      "seed": 710201,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 51537515,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/static/staircase-d1-n06__f000016.npz",
+        "sha256": "1638c1dff02f581b90bf4e9d7e3675cffa7d2abb5175acc23593dbc16c8b8373"
+      }
+    },
+    {
+      "camera_sequence_id": "staircase-n06-measure",
+      "camera_sequence_index": 16,
+      "capture_scene": "staircase-d1-n06",
+      "data_tier": "D1-synthetic-static",
+      "frame": 22,
+      "geometry_archive": {
+        "bytes": 172149505,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/geometry/staircase-d1-n06__f000016.npz",
+        "sha256": "3a861379d5a7f2837bcedd0875d785977a562f3c39748417381e98347e5e25f5"
+      },
+      "id": "staircase-d1-n06__s710202__f000016__reuse-on",
+      "pose_id": "n06",
+      "reference_spp": 16384,
+      "reuse": "on",
+      "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+      "sample_archive": {
+        "bytes": 81836721,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/samples/staircase-d1-n06__s710202__f000016__reuse-on.npz",
+        "sha256": "5c3b28c200965ff2a8062aa5b7e4013f2f2bfa5ff5a4b14375df8e84ac97fe29"
+      },
+      "scene": "staircase",
+      "scene_time_seconds": null,
+      "seed": 710202,
+      "source_frame": 16,
+      "split": "test",
+      "static_archive": {
+        "bytes": 51537515,
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/dataset/staircase-d1-n06/static/staircase-d1-n06__f000016.npz",
+        "sha256": "1638c1dff02f581b90bf4e9d7e3675cffa7d2abb5175acc23593dbc16c8b8373"
+      }
+    }
+  ],
+  "layer": "newpose",
+  "reuse": "on",
+  "plan": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/plan.json",
+    "sha256": "82d186319026fd9307038ef21e8c4db11cd75d399a9af28aa8a0dda764e6f0af",
+    "bytes": 177658
+  }
+}

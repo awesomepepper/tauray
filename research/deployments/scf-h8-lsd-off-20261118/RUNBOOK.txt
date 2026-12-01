@@ -1,0 +1,55 @@
+SCF H8 LS-D reuse off — persistent any-free-GPU training, 2026-11-18
+
+Runtime/storage: /ssd8/syq/scf-h8-lsd-off-20261118
+Session: scf-h8-lsd-off-monitor
+Launch: bash /ssd8/syq/scf-h8-lsd-off-20261118/launch.sh
+State: status.json; monitoring: gpu-watch.json and gpu-checks.jsonl.
+Per-stage training: h8-lsd-off/results/status.json and latest.training.pth.
+
+Architecture is the frozen completed H8 LS-D reuse-on implementation, exact
+176->112->112 post-gather native H8 fusion, signed output, Dirac identity
+initialization. All new training starts from official OIDN balanced weights,
+not trained on weights. Reuse-off noisy data are distinct. Only immutable
+geometry is shared after checking capture/frame/static/geometry identities.
+Full frame 1760x1680; 2000 epochs, seed20260919, official Adam/OneCycle/L1-MS-SSIM,
+FP16 with FP32 geometry; global8 pairs, micro1, accumulation8 single/4 dual.
+
+CPU architecture/official-weight/gradient/regression tests and data checksum
+checks completed before monitoring. First available card runs 2 full-frame
+smoke epochs in separate processes, verifies optimizer/scheduler/scaler/RNG
+restore and required gradients, evaluates one training sample and creates the
+launch gate. These smoke weights are never promoted into formal training.
+If both cards are available, validate two-GPU smoke+restart before formal DDP.
+
+Every60 seconds, inspect utilization, allocated memory AND compute PIDs.
+Availability requires <=128MiB, <=2% utilization, no visible compute PIDs,
+no quality-job reservation and no other training GPU lease, continuously600s.
+Missing GPU/telemetry errors reset the idle window. GPU1 render gaps remain
+reserved until the quality worker releases the device or exits. H16 owns GPU0
+until its training and final evaluation complete, including process gaps.
+
+Monitoring CONTINUES inside every training process wait loop. Once the second
+card is available, request an epoch-boundary full save; recheck and lease both
+cards, test one isolated full epoch from the current state, validate exact
+optimizer/scheduler/scaler restore and matching ranks, then resume the ORIGINAL
+formal checkpoint with two ranks. The probe is never promoted. Primary rank
+stays on its original physical card. If the second GPU becomes busy, continue
+single-card training and keep watching. No bitwise single/DDP equivalence claim.
+
+H16 controller was handed off at a saved epoch boundary to session
+scf-h16-single-finish. It remains on GPU0 (h16_single_owner.py) to avoid racing
+the H8 scheduler for the newly available other card. Its numerical training
+sources and optimizer/schedule were not changed. The quality supervisor itself
+was not restarted or signaled. Both controllers cooperate through per-GPU
+leases under /ssd8/syq/gpu-training-leases; H16 also retains its original queue
+lease. H8 does not wait for the obsolete both-GPU queue lease when only one
+card is occupied by H16. GPU visibility plus explicit per-card ownership are
+mandatory; no occupied card is preempted.
+
+All H8 writable outputs stay here on SSD8. Estimated training checkpoint cost
+plus margin ~12.5GiB; each save requires >20GiB actual filesystem free space.
+The final checkpoint receives the four fixed evaluation cohorts before done.
+Failures stop the queue with status=failed; they never bypass validation.
+Pause H8 at an epoch boundary: touch this root/PAUSE. Controller also sets
+h8-lsd-off/PAUSE_AFTER_EPOCH. Inspect and remove both only when resuming.
+No H1/H2 queue or paused KernelHead training is started by this controller.

@@ -1,0 +1,16 @@
+{
+  "complete": true,
+  "source": "/ssd9/syq/scf-h16-pt-20261128-before-ssd5-20261129",
+  "destination": "/ssd5/syq/scf-h16-pt-20261128",
+  "compatibility_link": "/ssd9/syq/scf-h16-pt-20261128",
+  "verified_files": 282,
+  "copied_bytes": 907920892,
+  "remaining_estimated_bytes": 1367600914,
+  "free_after_copy": 16930783232,
+  "minimum_free_gib": 10,
+  "origin_epoch": 174,
+  "origin_full_checkpoint_sha256": "640bb1917115a4128fb72164b23abd191402bf0afbbf79090911ab09a63b6c8c",
+  "original_config_sha256": "d619a72d0dc74ede96006c4b494d27eeb5eb247d3de1e2a7e78386304d556a4a",
+  "rollback_copy_retained": true,
+  "unix": 1795966021.1149604
+}

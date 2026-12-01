@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "watcher": "/ssd9/syq/training-continuation-20261126/watch.py",
+  "status": "/ssd9/syq/training-continuation-20261126/status.json",
+  "session": "scf-after-h16-pt-20261126",
+  "trigger": "H16 LS-D PT epoch400 complete and GPUs released",
+  "next": "H8 LS-D reuse off",
+  "resume_epoch": 1778,
+  "target_epoch": 2000,
+  "world_size": 2,
+  "storage": "/ssd9/syq/scf-h8-lsd-off-20261118/h8-lsd-off",
+  "unix": 1795722719.1301064
+}

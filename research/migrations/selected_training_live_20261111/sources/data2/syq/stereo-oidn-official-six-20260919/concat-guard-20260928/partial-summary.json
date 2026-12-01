@@ -1,0 +1,530 @@
+{
+  "kitchen-off": {
+    "fresh": {
+      "batch2": {
+        "hdr_rmse": 0.14473514373563895,
+        "psnr": 36.52049324958746,
+        "ssim": 0.9715820336714387,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.1448133797741854,
+        "inner_edge_psnr": 42.05826141026275,
+        "inner_edge_ssim": 0.9771630968898535
+      },
+      "gap256": {
+        "hdr_rmse": 0.14473620429497325,
+        "psnr": 36.50913317633195,
+        "ssim": 0.9715761383995414,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.1448144297467003,
+        "inner_edge_psnr": 41.55808355612445,
+        "inner_edge_ssim": 0.9770797789096832
+      }
+    },
+    "prior": {
+      "c-off": {
+        "hdr_rmse": 0.16384609097179598,
+        "psnr": 36.07947377886294,
+        "ssim": 0.9641032442450523,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.1638840043409236
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.1360712611403807,
+        "psnr": 36.985110366967504,
+        "ssim": 0.9737094612792134,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.13610142173969894
+      },
+      "noisy": {
+        "hdr_rmse": 0.1814737838878357,
+        "psnr": 24.14768669861988,
+        "ssim": 0.34808408096432686,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.18149496768105952
+      },
+      "official-weight": {
+        "hdr_rmse": 0.14473514373563895,
+        "psnr": 36.52049324958746,
+        "ssim": 0.9715820336714387,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.1448133797741854
+      },
+      "pa-off": {
+        "hdr_rmse": 0.15659587980792525,
+        "psnr": 36.81456104965345,
+        "ssim": 0.9708752045407891,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.15662273389081338
+      }
+    }
+  },
+  "kitchen-on": {
+    "fresh": {
+      "batch2": {
+        "hdr_rmse": 0.14385653819356992,
+        "psnr": 36.734280478207005,
+        "ssim": 0.9719999311491847,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.14393336897124495,
+        "inner_edge_psnr": 42.18675558429938,
+        "inner_edge_ssim": 0.9769652336835861
+      },
+      "gap256": {
+        "hdr_rmse": 0.14385744234888456,
+        "psnr": 36.72417250395412,
+        "ssim": 0.9719935674220324,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.1439342662735354,
+        "inner_edge_psnr": 41.74415074715215,
+        "inner_edge_ssim": 0.9768752036616206
+      }
+    },
+    "prior": {
+      "c-on": {
+        "hdr_rmse": 0.15866270595424134,
+        "psnr": 36.46252393074505,
+        "ssim": 0.966349926777184,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.15869632291729488
+      },
+      "mono-ft-on": {
+        "hdr_rmse": 0.13358187912836136,
+        "psnr": 37.16688523370791,
+        "ssim": 0.9742438802495599,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.1336078315500465
+      },
+      "noisy": {
+        "hdr_rmse": 0.1739932696626184,
+        "psnr": 24.916726122305825,
+        "ssim": 0.3769009346142411,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.1740137785391183
+      },
+      "official-weight": {
+        "hdr_rmse": 0.14385653819356992,
+        "psnr": 36.734280478207005,
+        "ssim": 0.9719999311491847,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.14393336897124495
+      },
+      "pa-on": {
+        "hdr_rmse": 0.14551596284171328,
+        "psnr": 37.16443084708421,
+        "ssim": 0.9719746364280581,
+        "pairs": 32,
+        "eye_images": 64,
+        "hdr_rmse_global": 0.14553797748008626
+      }
+    }
+  },
+  "oldnoise-off": {
+    "fresh": {
+      "batch2": {
+        "hdr_rmse": 0.28737636844739106,
+        "psnr": 33.89839203758716,
+        "ssim": 0.9524712723990282,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.4225188153707893,
+        "inner_edge_psnr": 37.69176316915723,
+        "inner_edge_ssim": 0.961828442911307
+      },
+      "gap256": {
+        "hdr_rmse": 0.2873821627542404,
+        "psnr": 33.893772720068604,
+        "ssim": 0.9524664369722208,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42252486100477,
+        "inner_edge_psnr": 37.49515575191568,
+        "inner_edge_ssim": 0.9617599758009115
+      }
+    },
+    "prior": {
+      "c-off": {
+        "hdr_rmse": 0.27171165338485004,
+        "psnr": 34.928866616615835,
+        "ssim": 0.9557994243999323,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3902780613182268
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.20338297249836534,
+        "psnr": 37.855667235413314,
+        "ssim": 0.9705597994228204,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.2925829366148696
+      },
+      "noisy": {
+        "hdr_rmse": 0.29899347144127936,
+        "psnr": 23.90013716834614,
+        "ssim": 0.4071640403320392,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.372739324134058
+      },
+      "official-weight": {
+        "hdr_rmse": 0.287378239305852,
+        "psnr": 33.89839808041154,
+        "ssim": 0.9524713233113289,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42252106950382334
+      },
+      "pa-off": {
+        "hdr_rmse": 0.2475156327207356,
+        "psnr": 36.322661540938185,
+        "ssim": 0.9640019896129767,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.358981334639462
+      }
+    }
+  },
+  "oldnoise-on": {
+    "fresh": {
+      "batch2": {
+        "hdr_rmse": 0.2819033199653319,
+        "psnr": 34.000463928994314,
+        "ssim": 0.9529951823254427,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.41464144790461843,
+        "inner_edge_psnr": 37.761357340652275,
+        "inner_edge_ssim": 0.9620327055454254
+      },
+      "gap256": {
+        "hdr_rmse": 0.2819083494092599,
+        "psnr": 33.99640040989881,
+        "ssim": 0.9529908373951912,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.41464680108100804,
+        "inner_edge_psnr": 37.58928659260709,
+        "inner_edge_ssim": 0.9619711774090925
+      }
+    },
+    "prior": {
+      "c-on": {
+        "hdr_rmse": 0.26521235609340216,
+        "psnr": 35.387836425885205,
+        "ssim": 0.9580263085663319,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.37938976637317295
+      },
+      "mono-ft-on": {
+        "hdr_rmse": 0.19885565683722856,
+        "psnr": 37.98887383812708,
+        "ssim": 0.9708811404804388,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.284899664411714
+      },
+      "noisy": {
+        "hdr_rmse": 0.2789466499081502,
+        "psnr": 24.672906396575048,
+        "ssim": 0.4328517944862445,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.35379100854291573
+      },
+      "official-weight": {
+        "hdr_rmse": 0.2819033199653319,
+        "psnr": 34.000463928994314,
+        "ssim": 0.9529951823254427,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.41464144790461843
+      },
+      "pa-on": {
+        "hdr_rmse": 0.23092467590451982,
+        "psnr": 36.6019118193118,
+        "ssim": 0.9651330932974815,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.33748056936655485
+      }
+    }
+  },
+  "newnoise-off": {
+    "fresh": {
+      "batch2": {
+        "hdr_rmse": 0.28779091497172304,
+        "psnr": 33.91201575185866,
+        "ssim": 0.9524613097310066,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42297174310079233,
+        "inner_edge_psnr": 37.778570543403255,
+        "inner_edge_ssim": 0.961622795710961
+      },
+      "gap256": {
+        "hdr_rmse": 0.28779631060878325,
+        "psnr": 33.907484091969934,
+        "ssim": 0.9524558956424395,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42297731894735885,
+        "inner_edge_psnr": 37.58014887830037,
+        "inner_edge_ssim": 0.9615460832913717
+      }
+    },
+    "prior": {
+      "c-off": {
+        "hdr_rmse": 0.27196604921391065,
+        "psnr": 34.93552049304962,
+        "ssim": 0.9558095186948776,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.39043567935793755
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.20330425574586894,
+        "psnr": 37.821037935521055,
+        "ssim": 0.970500203470389,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.2921443580407948
+      },
+      "noisy": {
+        "hdr_rmse": 0.29878636487696014,
+        "psnr": 23.904006756134926,
+        "ssim": 0.4070506114512682,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.37281949248737006
+      },
+      "official-weight": {
+        "hdr_rmse": 0.28779091497172304,
+        "psnr": 33.91201575185866,
+        "ssim": 0.9524613097310066,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42297174310079233
+      },
+      "pa-off": {
+        "hdr_rmse": 0.24807104768578214,
+        "psnr": 36.32475060657795,
+        "ssim": 0.9639917152623335,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.35965385184457993
+      }
+    }
+  },
+  "newnoise-on": {
+    "fresh": {
+      "batch2": {
+        "hdr_rmse": 0.2821271246171739,
+        "psnr": 34.01572216582367,
+        "ssim": 0.9530007267991701,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.41486218766915944,
+        "inner_edge_psnr": 37.83554391414613,
+        "inner_edge_ssim": 0.9618765339255333
+      },
+      "gap256": {
+        "hdr_rmse": 0.28213199747539264,
+        "psnr": 34.01166503976696,
+        "ssim": 0.9529950556655725,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.4148673979088845,
+        "inner_edge_psnr": 37.656427910152914,
+        "inner_edge_ssim": 0.9617962514360746
+      }
+    },
+    "prior": {
+      "c-on": {
+        "hdr_rmse": 0.2650792048144594,
+        "psnr": 35.39448934791435,
+        "ssim": 0.9580444147189459,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.37913421256729035
+      },
+      "mono-ft-on": {
+        "hdr_rmse": 0.19968245693022788,
+        "psnr": 37.963536720807795,
+        "ssim": 0.9708282301823298,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.2864927817889427
+      },
+      "noisy": {
+        "hdr_rmse": 0.2786778837187754,
+        "psnr": 24.67679067721374,
+        "ssim": 0.4327482059597969,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3538453821643583
+      },
+      "official-weight": {
+        "hdr_rmse": 0.2821271246171739,
+        "psnr": 34.01572216582367,
+        "ssim": 0.9530007267991701,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.41486218766915944
+      },
+      "pa-on": {
+        "hdr_rmse": 0.23020906068023259,
+        "psnr": 36.606545590450715,
+        "ssim": 0.9651283410688242,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3362424855878372
+      }
+    }
+  },
+  "newpose-off": {
+    "fresh": {
+      "batch2": {
+        "hdr_rmse": 0.2888950007192389,
+        "psnr": 33.845393046129246,
+        "ssim": 0.9522071046133836,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.4240877669365043,
+        "inner_edge_psnr": 37.470624314645995,
+        "inner_edge_ssim": 0.960992094129324
+      },
+      "gap256": {
+        "hdr_rmse": 0.2889003138888606,
+        "psnr": 33.84113243822569,
+        "ssim": 0.9522008796532949,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42409322046186976,
+        "inner_edge_psnr": 37.28773317209181,
+        "inner_edge_ssim": 0.9609038159251213
+      }
+    },
+    "prior": {
+      "c-off": {
+        "hdr_rmse": 0.27415181335291416,
+        "psnr": 34.912682905885546,
+        "ssim": 0.9556122856835524,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3942665814918635
+      },
+      "mono-ft-off": {
+        "hdr_rmse": 0.2079004496239898,
+        "psnr": 37.76842314730591,
+        "ssim": 0.9703338481485844,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3026409627764759
+      },
+      "noisy": {
+        "hdr_rmse": 0.29738002922294515,
+        "psnr": 23.87950959310115,
+        "ssim": 0.4045101559410493,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3707266870183638
+      },
+      "official-weight": {
+        "hdr_rmse": 0.28889123084899154,
+        "psnr": 33.84539610663094,
+        "ssim": 0.9522071021298567,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.42408293756285853
+      },
+      "pa-off": {
+        "hdr_rmse": 0.24370886892941548,
+        "psnr": 36.28491278959679,
+        "ssim": 0.9638457174102465,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.35448602783127675
+      }
+    }
+  },
+  "newpose-on": {
+    "fresh": {
+      "batch2": {
+        "hdr_rmse": 0.2834599534622504,
+        "psnr": 33.94726778767113,
+        "ssim": 0.9527506741384665,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.4160590844896319,
+        "inner_edge_psnr": 37.5456301605357,
+        "inner_edge_ssim": 0.9612626706560453
+      },
+      "gap256": {
+        "hdr_rmse": 0.2834647931116506,
+        "psnr": 33.943305373685426,
+        "ssim": 0.952744240562121,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.416064171151649,
+        "inner_edge_psnr": 37.37605407536026,
+        "inner_edge_ssim": 0.9611714072525501
+      }
+    },
+    "prior": {
+      "c-on": {
+        "hdr_rmse": 0.2661308055272542,
+        "psnr": 35.369551051511934,
+        "ssim": 0.9578512522081534,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3809336520721784
+      },
+      "mono-ft-on": {
+        "hdr_rmse": 0.19929324605784113,
+        "psnr": 37.915396586396234,
+        "ssim": 0.9706813047329584,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.28879320780118445
+      },
+      "noisy": {
+        "hdr_rmse": 0.2770007808849501,
+        "psnr": 24.657889625745284,
+        "ssim": 0.4305521361529827,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.35126036905330266
+      },
+      "official-weight": {
+        "hdr_rmse": 0.2834599534622504,
+        "psnr": 33.94726778767113,
+        "ssim": 0.9527506741384665,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.4160590844896319
+      },
+      "pa-on": {
+        "hdr_rmse": 0.22812972663691566,
+        "psnr": 36.569587292514306,
+        "ssim": 0.9649803675711155,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.33263135157338697
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "complete": true,
+  "tests": [
+    "reject_formal-training",
+    "reject_final-testing",
+    "reject_paused",
+    "reject_blocked",
+    "accept_all_four_cohorts_and_matching_final_checkpoint",
+    "reject_wrong_epoch",
+    "reject_wrong_hash",
+    "reject_duplicate_samples",
+    "reject_incomplete_test"
+  ],
+  "gpu_jobs_started": false
+}

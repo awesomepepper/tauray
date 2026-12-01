@@ -1,0 +1,119 @@
+{
+  "source_root": "/data3/syq/stereo-oidn-scf-native-opt-20261025",
+  "files": [
+    {
+      "file": "experiment.py",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/experiment.py",
+      "source_sha256": "6853b0c5913fd72712ff471bdbb8d660801148bdd8425d6f0ea824d006f3c1d0",
+      "sha256": "6853b0c5913fd72712ff471bdbb8d660801148bdd8425d6f0ea824d006f3c1d0",
+      "bytes": 6023
+    },
+    {
+      "file": "graph_bench.py",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/graph_bench.py",
+      "source_sha256": "9371f6cec2f4f2452d75acbf538bcd05d59aaa7dafd5fe3e461017f489bb7fbd",
+      "sha256": "9371f6cec2f4f2452d75acbf538bcd05d59aaa7dafd5fe3e461017f489bb7fbd",
+      "bytes": 2812
+    },
+    {
+      "file": "post_suite.py",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/post_suite.py",
+      "source_sha256": "85686c1da92a883578d698f716ef0f7fee4157b5090a1f709708bf507d735cde",
+      "sha256": "85686c1da92a883578d698f716ef0f7fee4157b5090a1f709708bf507d735cde",
+      "bytes": 929
+    },
+    {
+      "file": "profile_selected.py",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/profile_selected.py",
+      "source_sha256": "6cd38e4940b6b82a15da88e59a3811509b4b4ec883df7dd9bcf614fff37406df",
+      "sha256": "6cd38e4940b6b82a15da88e59a3811509b4b4ec883df7dd9bcf614fff37406df",
+      "bytes": 2058
+    },
+    {
+      "file": "suite.py",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/suite.py",
+      "source_sha256": "0df0b44a7c33aecafa4eed80ba2bd9c7833ded4ad005acc1ba73631169f85ff9",
+      "sha256": "0df0b44a7c33aecafa4eed80ba2bd9c7833ded4ad005acc1ba73631169f85ff9",
+      "bytes": 1475
+    },
+    {
+      "file": "summarize.py",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/summarize.py",
+      "source_sha256": "45c22048568976fe78b5885b83ecca391af9064df0242718ae16334e13941f6a",
+      "sha256": "45c22048568976fe78b5885b83ecca391af9064df0242718ae16334e13941f6a",
+      "bytes": 5647
+    },
+    {
+      "file": "test_blocks.py",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/test_blocks.py",
+      "source_sha256": "a04c6973992d96e4f1b88e045190ea158e8b57654ce21555f9c17b92c2ec6192",
+      "sha256": "a04c6973992d96e4f1b88e045190ea158e8b57654ce21555f9c17b92c2ec6192",
+      "bytes": 1435
+    },
+    {
+      "file": "test_tail.py",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/test_tail.py",
+      "source_sha256": "fd17d8503e31275ef08d33ff465f0a036ce9dd0e80eba1de15a33bf9ae64ca77",
+      "sha256": "fd17d8503e31275ef08d33ff465f0a036ce9dd0e80eba1de15a33bf9ae64ca77",
+      "bytes": 1096
+    },
+    {
+      "file": "training_control.py",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/training_control.py",
+      "source_sha256": "42fa59e91cec2bab2589257833c884a940598975cae5c05cbfd558e41598ca22",
+      "sha256": "42fa59e91cec2bab2589257833c884a940598975cae5c05cbfd558e41598ca22",
+      "bytes": 1649
+    },
+    {
+      "file": "RESULTS.txt",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/RESULTS.txt",
+      "source_sha256": "3372f06213c67429bc7c935c699e1d69a2959551694e4ae890b7736ab2fe73a1",
+      "sha256": "3372f06213c67429bc7c935c699e1d69a2959551694e4ae890b7736ab2fe73a1",
+      "bytes": 2753
+    },
+    {
+      "file": "summary.json",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/summary.json",
+      "source_sha256": "db09cb29c930e0bd7be785b6b020183c01908416bd1aec8aba409a40ccbd72ca",
+      "sha256": "db09cb29c930e0bd7be785b6b020183c01908416bd1aec8aba409a40ccbd72ca",
+      "bytes": 6531
+    },
+    {
+      "file": "stages.csv",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/stages.csv",
+      "source_sha256": "fc86794536276be337909c8615b47b73220dce85efe1fe2b96cd2288458c8798",
+      "sha256": "971679468d260afcf6d05db878fae6f7b4ca7abb4809cc72f360171a895f487e",
+      "bytes": 3273
+    },
+    {
+      "file": "unit-tests.json",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/unit-tests.json",
+      "source_sha256": "3793eed3d8a58e114f8359b6b92a67c339471e24ab0af06082f2eb07e5e2a0cf",
+      "sha256": "3793eed3d8a58e114f8359b6b92a67c339471e24ab0af06082f2eb07e5e2a0cf",
+      "bytes": 1610
+    },
+    {
+      "file": "unit-blocks.json",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/unit-blocks.json",
+      "source_sha256": "1bc1256ab16d6986b3a424d9a90d2aad6227f89c3fb9f504142a324763bd6205",
+      "sha256": "1bc1256ab16d6986b3a424d9a90d2aad6227f89c3fb9f504142a324763bd6205",
+      "bytes": 504
+    },
+    {
+      "file": "graph-baseline.json",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/graph-baseline.json",
+      "source_sha256": "87e21931e2aa15ba7c71dcbe2a574d9621ac7a1c7a200cb8d17e86b4bcbfc9c9",
+      "sha256": "87e21931e2aa15ba7c71dcbe2a574d9621ac7a1c7a200cb8d17e86b4bcbfc9c9",
+      "bytes": 8488
+    },
+    {
+      "file": "graph-aligned-encode.json",
+      "source": "/data3/syq/stereo-oidn-scf-native-opt-20261025/graph-aligned-encode.json",
+      "source_sha256": "8e55ff2d1566f27a6207c6c2cad2a4394e4d428523ea2263083c90539c2f9445",
+      "sha256": "8e55ff2d1566f27a6207c6c2cad2a4394e4d428523ea2263083c90539c2f9445",
+      "bytes": 8470
+    }
+  ],
+  "normalization": "Text newlines normalized to LF",
+  "runnable_without_path_configuration": false
+}

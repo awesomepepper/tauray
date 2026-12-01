@@ -1,0 +1,6 @@
+.........................................................CPU midpoint diagnostic: {'max_gpu_difference': 1.7285346984863281e-06, 'strict_1e6_passed': False}
+.CPU midpoint diagnostic: {'max_gpu_difference': 1.7285346984863281e-06, 'strict_1e6_passed': False}
+.CPU midpoint diagnostic: {'max_gpu_difference': 1.7285346984863281e-06, 'strict_1e6_passed': False}
+.CPU midpoint diagnostic: {'max_gpu_difference': 1.7285346984863281e-06, 'strict_1e6_passed': False}
+..........
+70 passed in 8.46s

@@ -1,0 +1,66 @@
+{
+  "complete": true,
+  "results": {
+    "scf-h8-on": {
+      "hdr_rmse": 0.13556017590004998,
+      "psnr": 37.316067070295524,
+      "ssim": 0.974273519590497,
+      "pairs": 32,
+      "eye_images": 64,
+      "median_forward_ms_pair": 85.43783891946077
+    }
+  },
+  "samples": [
+    "kitchen-d1-p00__s330001__f000016__reuse-on",
+    "kitchen-d1-p00__s330002__f000016__reuse-on",
+    "kitchen-d1-p01__s330001__f000016__reuse-on",
+    "kitchen-d1-p01__s330002__f000016__reuse-on",
+    "kitchen-d1-p02__s330001__f000016__reuse-on",
+    "kitchen-d1-p02__s330002__f000016__reuse-on",
+    "kitchen-d1-p03__s330001__f000016__reuse-on",
+    "kitchen-d1-p03__s330002__f000016__reuse-on",
+    "kitchen-d1-p04__s330001__f000016__reuse-on",
+    "kitchen-d1-p04__s330002__f000016__reuse-on",
+    "kitchen-d1-p05__s330001__f000016__reuse-on",
+    "kitchen-d1-p05__s330002__f000016__reuse-on",
+    "kitchen-d1-p06__s330001__f000016__reuse-on",
+    "kitchen-d1-p06__s330002__f000016__reuse-on",
+    "kitchen-d1-p07__s330001__f000016__reuse-on",
+    "kitchen-d1-p07__s330002__f000016__reuse-on",
+    "kitchen-d1-p08__s330001__f000016__reuse-on",
+    "kitchen-d1-p08__s330002__f000016__reuse-on",
+    "kitchen-d1-p09__s330001__f000016__reuse-on",
+    "kitchen-d1-p09__s330002__f000016__reuse-on",
+    "kitchen-d1-p10__s330001__f000016__reuse-on",
+    "kitchen-d1-p10__s330002__f000016__reuse-on",
+    "kitchen-d1-p11__s330001__f000016__reuse-on",
+    "kitchen-d1-p11__s330002__f000016__reuse-on",
+    "kitchen-d1-p12__s330001__f000016__reuse-on",
+    "kitchen-d1-p12__s330002__f000016__reuse-on",
+    "kitchen-d1-p13__s330001__f000016__reuse-on",
+    "kitchen-d1-p13__s330002__f000016__reuse-on",
+    "kitchen-d1-p14__s330001__f000016__reuse-on",
+    "kitchen-d1-p14__s330002__f000016__reuse-on",
+    "kitchen-d1-p15__s330001__f000016__reuse-on",
+    "kitchen-d1-p15__s330002__f000016__reuse-on"
+  ],
+  "ranks": [
+    0,
+    1
+  ],
+  "checkpoint": {
+    "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/results/scf-h8-on/attempts/1793204195032165949/checkpoints/epoch-2000.pth",
+    "sha256": "259ab63396be3e73acce4bcc07166bb4439045e0af90d69697a4822199a3c311",
+    "bytes": 4144687
+  },
+  "by_scene": {
+    "kitchen": {
+      "hdr_rmse": 0.13556017590004998,
+      "psnr": 37.316067070295524,
+      "ssim": 0.974273519590497,
+      "pairs": 32,
+      "eye_images": 64,
+      "median_forward_ms_pair": 85.43783891946077
+    }
+  }
+}

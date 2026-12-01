@@ -1,0 +1,34 @@
+{
+  "command_sha256": "b6f7195883911f0c3db35263ccf9ee90ff8955d025a167382b9b350e0ebec503",
+  "completed_utc": "2026-09-23T11:03:10.846267+00:00",
+  "input_fingerprint": "071137205f37ba8245f94feb7c3b9a04f8af798cf7c579d09387bb7e6b484bde",
+  "kind": "reference-1-frame-16",
+  "metadata": {
+    "construction": "weighted_independent_chunks",
+    "reference_seed_index": 1,
+    "reference_spp": 8192,
+    "reference_streams": [
+      {
+        "seed": 950102,
+        "spp": 4096
+      },
+      {
+        "seed": 1423128892,
+        "spp": 4096
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "path": "eye_0_0.raw",
+      "sha256": "d49c5e3669269599b952a483884ac3ff11d43079f0e5c11f645ec4a9dfa63654",
+      "size": 47308800
+    },
+    {
+      "path": "eye_1_0.raw",
+      "sha256": "2a760f9ca760d8e86d6ed35a40111c2c584ce14d1db7535dda45a27bdd5dd57a",
+      "size": 47308800
+    }
+  ],
+  "schema": "tauray.stereo-v21.prepared-cache.v1"
+}

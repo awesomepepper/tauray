@@ -1,0 +1,18 @@
+{
+  "unix": 1793608561.7439706,
+  "session": "scf-h1-after-h8-local-direct-20261102",
+  "command": [
+    "env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "NUMPY_MADVISE_HUGEPAGE=0",
+    "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+    "-u",
+    "/data3/syq/stereo-oidn-scf-h1-20261027/workflow.py"
+  ],
+  "from_epoch": 1308,
+  "checkpoint": {
+    "path": "/data3/syq/stereo-oidn-scf-h1-20261027/on/results/scf-h1-on/latest.training.pth",
+    "sha256": "fff528b198980bd24acc66328bc48cad3984f37b3bb1cd0d297c2b30ad8a94df",
+    "bytes": 11445589
+  }
+}

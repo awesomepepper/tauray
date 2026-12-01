@@ -15,7 +15,7 @@ def fixture(kind, size=32):
     y,x=torch.meshgrid(torch.arange(h),torch.arange(w),indexing='ij')
     grid=torch.stack(((x+.5)*2/w-1,(y+.5)*2/h-1),-1).float()[None,None].repeat(1,2,1,1,1)
     ones=torch.ones(1,2,1,h,w)
-    if kind=='scf':
+    if kind in ('scf', 'scf-h4', 'scf-h2'):
         levels={}
         for s in (2,4):
             ys,xs=torch.meshgrid(torch.arange(h//s),torch.arange(w//s),indexing='ij')

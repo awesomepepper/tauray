@@ -1,0 +1,8 @@
+{
+  "pid": 72821,
+  "started": 1792573724.8961549,
+  "command": [
+    "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+    "/data2/syq/stereo-oidn-native-ft-20261021/test_runner.py"
+  ]
+}

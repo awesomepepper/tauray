@@ -1,0 +1,128 @@
+H8 online preparation round 2, 2026-11-02 Asia/Shanghai
+Raw audit: /data2/syq/stereo-oidn-h8-prep-round2-20261102
+Code before report commit: bd6baf01256d702368ec54a78937d01a2cf69cdc
+Ordinary SCF H8->H8 WideCanvas reuse-on epoch2000; NOT LocalSkip/direct. Same frozen weights, rendering flags, scene lighting and FP16 network/FP64 surface geometry.
+Main: seven scenes x p00 x four methods, GPU0 RTX A6000, 1680x1760/eye. GPU1 idle; training paused at a full checkpoint.
+Each task:16 warmup,80 unprofiled headline frames,20 event-profiled frames,4 CUPTI traces. Equal scene weights. Per-scene P95, not an average-pose or historical RT substitution.
+RT Balanced was remeasured here with the same external acknowledgement-before-telemetry ordering. RT execute includes internal exposure and input/output transforms; it is not pure network time.
+All renderer poses are fixed for repeatable timing. The fresh candidate deliberately misses camera cache on EVERY frame, including measured frames; it measures recomputation cost without benefiting from fixed-pose reuse. Separate CPU cache-hit column is ONLY for bit-identical current camera metadata. Real changed-camera correctness was additionally tested, not inferred from these static renders.
+
+ACCEPTED / LIMITATIONS
+Raw input cleaning fused into exposure and pack; bitwise frontend tests include NaN/Inf, negative values, signed zeros and strided layouts. Initial signed-zero prototype failed and was corrected; rejected library retained.
+CPU FP32 SVD/inverse is an opt-in numerical variant, NOT GPU-bit-identical. Original strict 1e-6 matrix test FAILED: max difference1.7285347e-6 over64 changed-camera cases. Failure log and original test retained. CPU implementation tests compare to its NumPy definition; they are not a claim that the failed GPU threshold passed.
+Accepted real-frame gates: identical inputs/exposure/valid/visibility; grid max<1e-4; HDR degradation<0.5%,PSNR loss<0.01dB,SSIM loss<0.0001. Absolute HDR changes>0.1% remain strict warnings. Earlier original-eager-vs-optimized warnings are not erased.
+Optional exact camera cache checks all128 current metadata values and dimensions. No pose prediction, stale depth/map reuse or relaxed visibility thresholds.
+Candidate: cpufresh
+Ordered variant, if selected: queue independent current-pixel exposure/pack before CPU camera work; same CUDA stream, same-frame dependencies and checked output fence retained. Timing substage attribution changes with overlap, but the full prepare and real frame include the critical-path work.
+H8 visibility footprint row index corrected from b[k*8+4] to b[k*4+2]. Standard/modified inverse-projection and invalid-data regressions match the reference exactly; this is not a claim all historical images were wrong.
+Small camera CUDA Graph REJECTED: current SVD backend disallows capture. Original graph test process exited; subsequent GPU work used fresh processes. Do not enable the prototype.
+Visibility block-size trial REJECTED: real staircase output identical, but median128=0.22294ms,64=0.22599ms,256=0.25298ms. Original128 retained; isolated diagnostic, not a whole-frame result.
+Frontend-first scheduling had mixed full-frame results: repeated kitchen fresh147.771ms vs ordered148.982ms (slower), living-room fresh148.422ms vs ordered147.681ms (faster). No per-scene cherry-picked mode switching. If candidate is not ordered, do not enable this scheduling trial.
+Fixed tensor views / single metadata parse are mathematically identical to the CPU reference, but did not establish additional real-frame benefit in screening (fastfresh kitchen prepare3.328ms, frame148.821ms vs fresh repeat prepare3.411ms, frame147.771ms). They remain optional, NOT enabled by final cpufresh mode.
+This round stops after tested lower-risk branches failed to produce stable additional frame gains or were unsupported. This is a practical tested boundary, not a proof that a different native camera backend or renderer interface could never improve performance.
+
+REAL FRAME PHASES: ms/stereo frame
+phase | baseline | cpufresh | cpu | rt
+render_ms | 115.55510 | 115.65888 | 115.96429 | 114.81344
+prepare_ms | 5.46898 | 3.56483 | 1.60767 | 1.96281
+forward_ms | 26.26142 | 26.29196 | 26.40377 | 27.40136
+post_ms | 0.38857 | 0.38872 | 0.39001 | 0.99575
+display_ms | 0.68304 | 0.68414 | 0.68477 | 0.68345
+other_ms | 3.20874 | 3.29175 | 3.27772 | 3.15540
+frame_ms | 151.56585 | 149.88028 | 148.32823 | 149.01221
+
+PER-SCENE: mean/P95 ms | baseline | cpufresh | cpu | rt
+kitchen | 150.61497/154.06350 | 148.37515/150.31910 | 147.13368/149.33050 | 148.82666/149.72480
+bathroom | 188.24349/190.70560 | 185.90030/188.61885 | 184.56197/186.31240 | 184.96725/186.57455
+living-room-2 | 142.11966/144.82415 | 140.84744/142.56535 | 139.53358/140.10475 | 139.48847/140.46580
+modern-hall | 156.68201/158.38825 | 154.42150/156.03530 | 153.22124/155.64025 | 154.36230/155.09325
+staircase | 125.11713/127.34705 | 123.27745/125.02055 | 121.46941/123.04860 | 122.11861/123.07235
+bathroom2 | 150.16089/152.92260 | 148.45320/150.24595 | 146.62304/148.66060 | 147.03606/148.37815
+living-room | 148.02279/150.63980 | 147.88689/152.56420 | 145.75473/147.07480 | 146.28612/148.19760
+
+SECOND-POSE CHECKS (not added to the seven-scene mean)
+kitchen p08 baseline: frame=149.20063, P95=152.84620, prepare=5.20758
+kitchen p08 cpufresh: frame=146.60532, P95=149.05300, prepare=3.35519
+living-room p08 baseline: frame=148.45466, P95=152.53805, prepare=4.78439
+living-room p08 cpufresh: frame=147.23004, P95=150.13900, prepare=3.52441
+staircase p08 baseline: frame=124.60407, P95=127.53420, prepare=5.13922
+staircase p08 cpufresh: frame=124.22845, P95=126.34500, prepare=3.73916
+
+QUALITY WORST (accepted main and second-pose candidates)
+{
+  "hdr_relative_degradation": 0.001504027433704147,
+  "hdr_relative_absolute": 0.001504027433704147,
+  "psnr_loss": 0.0014099512793990243,
+  "psnr_absolute": 0.0025804513012275265,
+  "ssim_loss": 4.0531158447265625e-06,
+  "ssim_absolute": 7.331371307373047e-06,
+  "grid_max": 1.7285346984863281e-06
+}
+
+TRAINING RESTORE
+{
+  "verified": true,
+  "unix": 1793585614.3661635,
+  "status": {
+    "stage": "training",
+    "name": "scf-h8-local-direct-on",
+    "epoch": 1319,
+    "total_epochs": 2000,
+    "step": 31656,
+    "train_loss": 0.002927171066403389,
+    "lr": 1.7318657741313416e-05,
+    "seconds_per_epoch": 33.30366063117981,
+    "total_seconds": 44599.48046994209,
+    "unix": 1793585605.737665,
+    "checkpoint": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793585447124424120/checkpoints/epoch-1319.pth",
+    "checkpoint_sha256": "e33f5452297f4b4607397c0ad300c879fc9eec0d1e49c0f86fdb5d5ec77251fc",
+    "model_sha256": "c1093fc042a6d073842ca43e4b33ac5478d139415f8e706b038e56e941d16e99",
+    "checkpoint_writer_rank": 0,
+    "world_size": 2,
+    "global_pair_batch": 8,
+    "optimizer_updates": [
+      31642
+    ],
+    "amp_skips": 14,
+    "ranks": [
+      {
+        "rank": 0,
+        "pid": 632584,
+        "model_sha256": "c1093fc042a6d073842ca43e4b33ac5478d139415f8e706b038e56e941d16e99",
+        "updates": [
+          31642
+        ],
+        "amp_skips": 14,
+        "peak_gib": 13.691888809204102
+      },
+      {
+        "rank": 1,
+        "pid": 632585,
+        "model_sha256": "c1093fc042a6d073842ca43e4b33ac5478d139415f8e706b038e56e941d16e99",
+        "updates": [
+          31642
+        ],
+        "amp_skips": 14,
+        "peak_gib": 13.691888809204102
+      }
+    ]
+  },
+  "resume": {
+    "epoch": 1317,
+    "own_scf_only": true,
+    "optimizer_scheduler_scaler_exact": true,
+    "ranks_rng_restored": 2
+  },
+  "attempt": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793585447124424120",
+  "restored_from_epoch": 1317,
+  "historical_amp_skips": 14,
+  "new_amp_skips": 0,
+  "tmux": "scf-h8-local-direct-20261101",
+  "launch": "exec env PYTHONDONTWRITEBYTECODE=1 /data3/syq/mono-oidn-official-20260918/env/bin/python -u workflow.py >> logs/worker.log 2>&1",
+  "gpu": "0, GPU-9b007ef7-fb93-d395-3913-b87617b626b3, 99 %, 4784 MiB\n1, GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625, 97 %, 4786 MiB\n",
+  "processes": "419512, [Not Found], 4776 MiB, GPU-9b007ef7-fb93-d395-3913-b87617b626b3\n419513, [Not Found], 4778 MiB, GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625\n",
+  "h1_pause_untouched": true
+}
+
+No claim of mathematical optimality or universal dynamic-camera performance. Keep GPU-midpoint path available for stricter equivalence. Existing other launchers are not silently redirected.
+All21 preexisting dirty/untracked model/training files preserved byte-for-byte. No Git push. Event intervals include host scheduling gaps; do not add GPU-busy traces to them.

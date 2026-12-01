@@ -1,0 +1,8 @@
+{
+  "stage": "complete",
+  "complete": true,
+  "checkpoint": "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090-h1/on/results/scf-h1-on/attempts/1793812104248581116/checkpoints/epoch-2000.pth",
+  "checkpoint_sha256": "ee9d69aefeca5d5e4ef6cb0f0ab2d2ebabedff6d6f944c7141566d0f7fb1f719",
+  "report": "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090-h1/on/RESULTS.txt",
+  "unix": 1793823557.6857903
+}

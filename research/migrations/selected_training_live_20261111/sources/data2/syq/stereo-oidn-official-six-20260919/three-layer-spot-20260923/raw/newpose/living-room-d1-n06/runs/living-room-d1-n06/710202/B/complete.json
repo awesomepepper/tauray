@@ -1,0 +1,94 @@
+{
+  "algorithm": "B",
+  "command_sha256": "539d7a1bc8bfed5ab4ba443fb593a42d1ef0df373a90af0658a6ff6252c69453",
+  "completed_utc": "2026-09-23T12:00:39.246548+00:00",
+  "scene": "living-room-d1-n06",
+  "seed": 710202,
+  "synchronous_capture_files": [
+    {
+      "path": "oidn-capture/left/albedo/albedo_000016.exr",
+      "sha256": "333eb111f796ecec644b7e45334d81448a12f0981b4b3cb4336d2679cee6462b",
+      "size": 6707898
+    },
+    {
+      "path": "oidn-capture/left/beauty/beauty_000016.exr",
+      "sha256": "bf75eaa01fea56ece7aca5fd96eddc8406abe3c98702a8fd3111176778e5c1c5",
+      "size": 23470412
+    },
+    {
+      "path": "oidn-capture/left/confidence/confidence_000016.exr",
+      "sha256": "a830b9632bca3238ee0ba0f0c9a6811c1f42206083405e84e387f478a41214ed",
+      "size": 35947
+    },
+    {
+      "path": "oidn-capture/left/depth/depth_000016.exr",
+      "sha256": "602ff4cf757b1bc69deb81081576ba6e92a9a440624b2f4e73da1925cadce9ad",
+      "size": 2334875
+    },
+    {
+      "path": "oidn-capture/left/flat_normal/flat_normal_000016.exr",
+      "sha256": "6bf803560f8b1be2ccc4751bbfde920442a0fe589e5402353d60b761c337d20d",
+      "size": 5382761
+    },
+    {
+      "path": "oidn-capture/left/material/material_000016.exr",
+      "sha256": "50716512b23d5ce5a2cb26bbd9756cbd1b7741ebcd2b01911a2a86599bf86847",
+      "size": 136264
+    },
+    {
+      "path": "oidn-capture/left/shading_normal/shading_normal_000016.exr",
+      "sha256": "71422c1b35c2d8a794dea0e2325e47a941870ad860e35eed13d1029c5b088729",
+      "size": 2731935
+    },
+    {
+      "path": "oidn-capture/left/surface_key/surface_key_000016.u32",
+      "sha256": "752f06ee7a67a94c78858b6ff13afedc12b9ca6586db1a83198e518377e12ad5",
+      "size": 23654496
+    },
+    {
+      "path": "oidn-capture/manifest.json",
+      "sha256": "b45b7dcaeed4716c3588929dd1dae4d29c9a43064aa47edeb79e2e0d04ef3cf8",
+      "size": 10769
+    },
+    {
+      "path": "oidn-capture/right/albedo/albedo_000016.exr",
+      "sha256": "779cc3062dbc0d9864b99d3b939544223b8380e9e0574bc0e6c6ae108cebdcca",
+      "size": 6749130
+    },
+    {
+      "path": "oidn-capture/right/beauty/beauty_000016.exr",
+      "sha256": "aff3d6247c0505cbadfcd2e2200b80decb68c0d45be8c5b3719075ce159bc3f8",
+      "size": 23494278
+    },
+    {
+      "path": "oidn-capture/right/confidence/confidence_000016.exr",
+      "sha256": "f85399adea475b215c716003721aaeddaa6427d0e79a738f302392bdca0fef6e",
+      "size": 37728
+    },
+    {
+      "path": "oidn-capture/right/depth/depth_000016.exr",
+      "sha256": "e8f007d961794760971e5cbbe8eb1af399e055d114e2a500da3a0584b8d3e9e5",
+      "size": 2378725
+    },
+    {
+      "path": "oidn-capture/right/flat_normal/flat_normal_000016.exr",
+      "sha256": "5c19965a72d7169a56628fd35820349479051f3a6bfec30f8a1cb86eeeafd2ed",
+      "size": 7514271
+    },
+    {
+      "path": "oidn-capture/right/material/material_000016.exr",
+      "sha256": "654deca2946c8bb8bddf49bb3ee7540a719eb1865a47210564542d05633ed7d3",
+      "size": 148007
+    },
+    {
+      "path": "oidn-capture/right/shading_normal/shading_normal_000016.exr",
+      "sha256": "7c8a26f3941abb39dbb09a2850a3dfbd0420df84d60301d2241fe7e571acc1c4",
+      "size": 3064533
+    },
+    {
+      "path": "oidn-capture/right/surface_key/surface_key_000016.u32",
+      "sha256": "3edaad6c799a98128b9889dc738e666db681e74ae47ef0b2ad6f393a69ba5637",
+      "size": 23654496
+    }
+  ]
+}

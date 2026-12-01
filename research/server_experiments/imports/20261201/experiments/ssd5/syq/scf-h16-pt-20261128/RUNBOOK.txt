@@ -1,0 +1,35 @@
+H16 without LS-D — PT input, single authorized GPU
+
+Run: /ssd9/syq/scf-h16-pt-20261128/h16-pt
+GPU UUID: GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633
+Current visible index0; select by UUID, not historical index.
+
+Standard centered-trunk-h16-h16-scf-splat, local_fusion=null.
+Fresh official OIDN Balanced initialization, standard SCF stereo initialization.
+No trained ReSTIR, LS-D or smoke weight is used for formal initialization.
+960 PT train pairs; same authenticated cache, reference/aux conventions, and actual
+native H16 geometry as H16 LS-D PT. Kitchen160 pairs stay outside training.
+400 epochs x120 planned updates=48000; official Adam/L1-MS-SSIM; maxLR5e-5.
+OneCycle2000 points, warmup0.15, advance every24 planned updates.
+Single GPU x micro-pair1 x accumulation8 = global8pairs/16eyes.
+Full frame1760x1680, AMP FP16 with FP32 geometry, no clipping or weight decay.
+
+Validation: CPU model identity/regression/backward tests, data audit reuse with
+all3250 immutable file identities checked against prior full SHA256 audit,
+original PT loader parity and preprocessing tests, then real single-GPU smoke.
+Smoke runs4 epochs x48 train pairs and restarts after epoch1. All24 updates,
+first scheduler tick, optimizer/scaler/RNG restore and SCF parameter learning
+must pass. Formal training always starts fresh, never promotes smoke weights.
+
+Start/resume: tmux new-session -d -s scf-h16-pt-20261128 /bin/bash <run>/launch.sh
+Pause at epoch boundary: touch <run>/PAUSE_AFTER_EPOCH.
+Resume: remove only this run's pause marker and restart its controller.
+Monitor: status.json, h16-pt/results/progress.json, h16-pt/results/status.json,
+h16-pt/logs/formal.log. Full restart state latest.training.pth each epoch;
+weights each epoch; archived full states every50 epochs and the planned end.
+The latest full state is saved every epoch, including an epoch-boundary pause.
+No automatic world-size switch or further training queue is configured.
+
+Training requires no PT RAW. Original noisy-only HDR evaluation awaits missing
+RAW; training-exposure PU cache is never substituted for evaluation inputs.
+Existing H16 LS-D PT, ReSTIR H16 and Mono-FT-PT outputs remain unchanged.

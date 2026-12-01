@@ -1,0 +1,89 @@
+{
+  "complete": true,
+  "validation_scope": "three kitchen cases only; full matrix explicitly deferred",
+  "baseline_git_commit": "19c8b2328068b31b5d4ff19543ec4acc69fbb6ef",
+  "kernel_checks": 21,
+  "join_configuration_checks": 16,
+  "all_kernel_bits_equal": true,
+  "live_exact_checks": 9,
+  "quality_cases_passed": 3,
+  "cupti_traces": 12,
+  "unattributed_gpu_ms": 0,
+  "worst_hdr_relative": 0.0001509470205494079,
+  "worst_psnr_delta": -0.004142245672063893,
+  "worst_ssim_delta": -5.364418029785156e-07,
+  "paired_forward": [
+    {
+      "model": "scf-h4-on",
+      "mean_ms": {
+        "reference": 20.926102352142333,
+        "central_only": 19.582873630523682,
+        "gather_only": 20.06005916595459,
+        "both": 18.722825527191162
+      },
+      "saved_ms": 2.203276824951171,
+      "reduction_percent": 10.528844731210102
+    },
+    {
+      "model": "scf-h4-local-direct-on",
+      "mean_ms": {
+        "reference": 22.78748149871826,
+        "central_only": 21.450899124145508,
+        "gather_only": 21.90125904083252,
+        "both": 20.596881675720216
+      },
+      "saved_ms": 2.1905998229980455,
+      "reduction_percent": 9.613172140682863
+    },
+    {
+      "model": "scf-h4-local-residual-on",
+      "mean_ms": {
+        "reference": 22.89520483016968,
+        "central_only": 21.575015830993653,
+        "gather_only": 22.01808967590332,
+        "both": 20.69528474807739
+      },
+      "saved_ms": 2.1999200820922873,
+      "reduction_percent": 9.608649926526924
+    }
+  ],
+  "functional_comparison": [
+    {
+      "model": "scf-h4-on",
+      "central_before_ms": 3.180438,
+      "central_after_ms": 1.83502625,
+      "gather_before_ms": 1.005034,
+      "gather_after_ms": 0.1446975
+    },
+    {
+      "model": "scf-h4-local-direct-on",
+      "central_before_ms": 3.1832975,
+      "central_after_ms": 1.83735575,
+      "gather_before_ms": 1.01261125,
+      "gather_after_ms": 0.14280975
+    },
+    {
+      "model": "scf-h4-local-residual-on",
+      "central_before_ms": 3.182512,
+      "central_after_ms": 1.83589075,
+      "gather_before_ms": 1.0103547499999999,
+      "gather_after_ms": 0.1442735
+    }
+  ],
+  "source_hashes": {
+    "research/deployments/scf-h4-layout-opt-20261111/benchmark.py": "a10ff12da248871a5281484a12b7ab8090422f6da386fa7ae46cd923c7532158",
+    "research/deployments/scf-h4-layout-opt-20261111/experiment.py": "1810f104c8b776b396d606e140aab4905580eda8ea2cb7efe40c7250c18458a7",
+    "research/deployments/scf-h4-layout-opt-20261111/worker.py": "817067eac057906062672f1125a8583ff0deb71412d1574024350da5073f77b0",
+    "research/deployments/scf-h4-layout-opt-20261111/probe.py": "8c99d282dcd2bea7138e8154193faf1840db65fb7986d7122b08c6c22b6ea5a6",
+    "research/stereo_oidn/stereo_oidn/inference_h4_layout_opt.py": "d5a40db987f3cece40bc380f1f04f5475f7758d448d1493f1612b9eff13e5c2c",
+    "research/stereo_oidn/stereo_oidn/inference_join_opt.py": "c6951f38f524d38a17d3c15c81d76b679de3448e99f7b3a27a8efdfca27b2f42",
+    "research/deployments/scf-h4-layout-opt-20261111/report.py": "7be5262073d09f8721c38bc9ce0ab0ed5563ddabc4d8b3bcaf4e82bbf3a4187f"
+  },
+  "artifact_sha256": {
+    "outputs/scf-h4-layout-opt-20261111/kernel-probe.json": "7e25674200c4e4b914c6814a9b8019b869c518c5457141020363c478cffba00e",
+    "outputs/scf-h4-layout-opt-20261111/comparison.json": "5f201bb64e80be60a1d9dc5f73719d3dd091942aa8363105c6e40fe04738527b",
+    "outputs/scf-h4-layout-opt-20261111/kitchen/results.json": "9ffa0c3c1e9e65d8fe5f37444daa95a66ce7ffb52c8bb7b667c300354f0bd11f",
+    "outputs/scf-h4-layout-opt-20261111/kitchen/matrix.json": "c4e36110211ce0d1483399026ad696b8fa92a3ae448c76b4c8381afa1210211a",
+    "outputs/scf-h4-layout-opt-20261111/kitchen/status.json": "77e9bb21a4a1c1d617741fad24410548fd2150f7fce1b170e31302f08f0f09d0"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "path": "/data2/syq/stereo-oidn-pt-input-20260924/formal/mono-ft-pt/checkpoints/epoch-0030.training.pth",
+  "sha256": "8f83218c0bf9bd2cbd69732a2119a0335324990c7cae21aafca8fc3ec602d90c",
+  "epoch": 30,
+  "step": 3600,
+  "complete_state_verified": true
+}

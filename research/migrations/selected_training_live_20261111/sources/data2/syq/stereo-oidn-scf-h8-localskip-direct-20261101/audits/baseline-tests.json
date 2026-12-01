@@ -1,0 +1,12 @@
+{
+  "complete": true,
+  "tests": [
+    "test_official_init_identity_and_registry",
+    "test_center_once_correct_cut_skip_and_eye_symmetry",
+    "test_gradients_optimizer_and_wide_canvas",
+    "test_recomputation_and_invalid_support",
+    "test_real_h8_ray_centers"
+  ],
+  "skipped": 0,
+  "unix": 1793530072.1730983
+}

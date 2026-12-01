@@ -1,0 +1,25 @@
+SCF-H4-LocalSkip-Direct / Residual: reuse-off, 2026-10-30
+
+Isolated copy of the completed reuse-on model implementation. No change to
+architecture, official Balanced initialization, loss, exposure, augmentation,
+full-frame resolution, WideCanvas geometry, seed, optimizer, schedule or budget.
+2000 epochs each; two GPUs per model, sequential Direct then Residual.
+Global batch 8 stereo pairs, per-rank microbatch 1, accumulation 4.
+Fresh official weights per formal model; smoke checkpoints never initialize formal.
+Prior reuse-on outputs and source remain untouched.
+
+Data: existing 192 reuse-off training pairs, six training scenes. Official paired
+preprocessing and off-only geometry index verified. No validation selection.
+Tests: fixed kitchen + old-pose/old-noise + old-pose/new-noise + new-pose/new-noise,
+104 stereo pairs total, reuse-off. Final epoch2000 checkpoints only.
+Reuse-off reference baselines, including original SCF H4->H4 WideCanvas, are
+reused only with identical test sample IDs. No claim of matched deployment timings.
+
+Before each formal run: two-GPU smoke epochs1-2, exact-state resume to3,
+two-pair evaluation smoke. Require finite states, successful updates, identical
+rank parameter hashes, rank0 checkpoint writes and exact resume evidence.
+Cron every2min dispatches persistent tmux, uses locks and GPU-idle checks.
+PAUSE_AFTER_EPOCH at experiment root pauses at an epoch boundary.
+Failures other than recognized GPU availability issues latch blocked for review.
+Code/config/data provenance hashes: audits/frozen.json.
+Launch commands/log paths: launches.jsonl, logs/.

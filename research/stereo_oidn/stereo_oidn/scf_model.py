@@ -15,7 +15,7 @@ MODEL_ID = 'centered-trunk-h4-h2-scf-splat'
 
 
 @torch.compiler.disable
-def importance_splat(features: Tensor, grid: Tensor, valid: Tensor, logits: Tensor):
+def importance_splat(features: Tensor, grid: Tensor, valid: Tensor, logits: Tensor, output_size=None):
     """Differentiable FP32 normalized soft splat, without a hard Z cutoff.
 
     valid is projection/surface validity only. Support is geometric coverage,
@@ -23,6 +23,7 @@ def importance_splat(features: Tensor, grid: Tensor, valid: Tensor, logits: Tens
     so a NaN in an excluded source cannot contaminate valid destinations.
     """
     n, c, h, w = features.shape
+    oh, ow = (h, w) if output_size is None else output_size
     if grid.shape != (n, h, w, 2) or valid.shape != (n, 1, h, w) or logits.shape != valid.shape:
         raise ValueError('incompatible soft splat shapes')
     with torch.autocast(device_type=features.device.type, enabled=False):
@@ -33,28 +34,28 @@ def importance_splat(features: Tensor, grid: Tensor, valid: Tensor, logits: Tens
         # Coordinates far outside the image have no support; clamp before int conversion.
         active &= (g.abs() <= 2).all(-1)
         g = g.clamp(-2, 2)
-        x = ((g[..., 0] + 1) * w - 1) * .5
-        y = ((g[..., 1] + 1) * h - 1) * .5
+        x = ((g[..., 0] + 1) * ow - 1) * .5
+        y = ((g[..., 1] + 1) * oh - 1) * .5
         x0, y0 = x.floor(), y.floor()
         fx, fy = x - x0, y - y0
         vf = torch.where(active[:, None], f, 0).permute(0, 2, 3, 1).reshape(-1, c)
         importance = torch.exp(torch.where(active, score[:, 0], 0).clamp(-12, 12)).reshape(-1)
-        batch = torch.arange(n, device=f.device)[:, None, None] * (h * w)
-        numerator = f.new_zeros((n * h * w, c))
-        denominator = f.new_zeros(n * h * w)
-        coverage = f.new_zeros(n * h * w)
+        batch = torch.arange(n, device=f.device)[:, None, None] * (oh * ow)
+        numerator = f.new_zeros((n * oh * ow, c))
+        denominator = f.new_zeros(n * oh * ow)
+        coverage = f.new_zeros(n * oh * ow)
         for ox, oy, bw in ((0, 0, (1-fx)*(1-fy)), (1, 0, fx*(1-fy)),
                            (0, 1, (1-fx)*fy), (1, 1, fx*fy)):
             px, py = x0.long() + ox, y0.long() + oy
-            inside = active & (px >= 0) & (px < w) & (py >= 0) & (py < h)
-            index = (batch + py.clamp(0, h-1)*w + px.clamp(0, w-1)).reshape(-1)
+            inside = active & (px >= 0) & (px < ow) & (py >= 0) & (py < oh)
+            index = (batch + py.clamp(0, oh-1)*ow + px.clamp(0, ow-1)).reshape(-1)
             geom = torch.where(inside, bw * m[:, 0].nan_to_num().clamp(0, 1), 0).reshape(-1)
             weight = geom * importance
             numerator.index_add_(0, index, vf * weight[:, None])
             denominator.index_add_(0, index, weight)
             coverage.index_add_(0, index, geom)
         out = numerator / denominator.clamp_min(1e-12)[:, None]
-        return out.reshape(n, h, w, c).permute(0, 3, 1, 2), coverage.reshape(n, 1, h, w).clamp(0, 1)
+        return out.reshape(n, oh, ow, c).permute(0, 3, 1, 2), coverage.reshape(n, 1, oh, ow).clamp(0, 1)
 
 
 class SymmetricConcatFusion(nn.Module):

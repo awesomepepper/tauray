@@ -1,0 +1,154 @@
+SCF H8->H8 WideCanvas versus native OIDN RT Balanced: live-frame profiling
+Date: 2026-11-02 Asia/Shanghai. Raw data: /data2/syq/stereo-oidn-h8-optimized-fullframe-20261102
+Code: 348245cc998b6ccf535b46ea4a6e3a8f7c86f268
+Target: ordinary SCF H8->H8 WideCanvas / reuse-on / epoch 2000, NOT LocalSkip/direct.
+RTX A6000 GPU0, 1680x1760 per eye; canvas 2704x1760; both eyes included.
+7 scenes x p00,p08. 16 warmup, 30 unprofiled headline frames, 16 CUDA-event stage frames, 4 CUPTI frames per task.
+28 tasks, 840 headline frames. Same renderer, camera, seed, lighting and resolution for both methods.
+RT: native shipped OIDN 2.5.1 RT Balanced, HDR and cleanAux, two independent eye filters serial on one GPU.
+SCF: unchanged trained weights; FP16 inference, FP32 splat accumulation/PU, FP64 surface geometry, TF32 off.
+No retraining, reduced-precision surface matching, fastMath or full CUDA Graph.
+
+REAL FRAME AND COARSE PHASES (ms/stereo frame; unprofiled pass)
+scene method render prepare execute post display bridge_other real_frame P95
+kitchen rt-balanced 112.7616 1.9664 27.3202 0.9179 0.6830 3.4138 147.0629 148.5531
+kitchen scf-h8-wide 113.5709 5.0348 28.5032 1.1686 0.6842 3.3218 152.2835 166.9280
+bathroom rt-balanced 150.8259 1.9562 27.3124 0.9647 0.6852 3.3561 185.1005 187.8777
+bathroom scf-h8-wide 151.7032 4.9251 26.9960 1.0237 0.6847 3.3967 188.7293 191.8133
+living-room-2 rt-balanced 104.4396 1.9571 27.2753 0.9116 0.6839 3.2103 138.4778 139.8673
+living-room-2 scf-h8-wide 104.7514 4.7230 26.8625 1.0157 0.6835 3.0836 141.1197 144.3052
+modern-hall rt-balanced 117.8808 1.9278 27.2537 0.8938 0.6829 2.9090 151.5480 153.5336
+modern-hall scf-h8-wide 119.0717 4.5478 26.8591 1.0114 0.6838 3.0332 155.2070 157.5960
+staircase rt-balanced 88.0733 2.0269 27.3302 0.9079 0.6824 3.5917 122.6124 124.0334
+staircase scf-h8-wide 88.9953 4.7509 27.1544 1.0264 0.6811 3.9041 126.5122 131.5445
+bathroom2 rt-balanced 111.9349 1.9768 27.3324 0.9335 0.6819 3.3390 146.1986 148.4315
+bathroom2 scf-h8-wide 112.7295 4.7641 26.8557 1.2611 0.6813 3.0955 149.3872 152.8192
+living-room rt-balanced 111.9812 1.9602 27.3784 1.2964 0.6815 3.1912 146.4889 147.7068
+living-room scf-h8-wide 112.8202 4.6642 28.0606 1.9062 0.6834 2.9044 151.0389 164.2947
+MEAN rt-balanced 113.9853 1.9673 27.3147 0.9751 0.6830 3.2873 148.2127
+MEAN scf-h8-wide 114.8060 4.7728 27.3273 1.2019 0.6831 3.2485 152.0397
+
+RT execute includes native internal autoexposure/input/output transforms; SCF execute is network only.
+External prepare columns are therefore not function-aligned. Use the next table for function-aligned GPU work.
+Bridge_other is measured frame residual: CPU/IPC/synchronization and timing-boundary gaps, not a standalone GPU kernel.
+No profiler frames enter the headline frame averages/P95.
+
+FUNCTION-ALIGNED GPU BUSY (ms/stereo frame, independent CUPTI pass)
+Columns are symmetric. No such stage is NOT zero work hidden elsewhere.
+Kernel/copy/memset durations only; excludes CPU waits and inter-launch gaps. Do not sum this to real-frame latency.
+The two methods were both measured with CUPTI. These are functional, not identical-shape/identical-operation comparisons.
+stage | SCF H8 | native RT Balanced
+Camera/midpoint GPU work | 0.1255 | No such stage
+Surface visibility | 0.2167 | No such stage
+H8 central mapping | 0.0105 | No such stage
+Input sanitization | 0.2073 | 1.2578
+RT input buffer copy | No such stage | 0.6336
+Exposure | 0.1186 | 0.1314
+Input transform and pack | 0.6031 | 0.6031
+Eye encoder H to H8 | 4.5045 | 5.0702
+Importance | 0.0217 | No such stage
+Center splat | 0.3345 | No such stage
+Center fusion | 0.8124 | No such stage
+Trunk H8 to H16 to H8 | 0.7972 | 1.0760
+Return gather | 0.0817 | No such stage
+Eye decoder H8 to H4 | 2.6044 | 2.8211
+Eye decoder H4 to H2 | 3.8358 | 4.1966
+Eye decoder H2 to H | 13.1739 | 13.2426
+Output inverse transform | 0.1621 | 0.2440
+Finite check | 0.5833 | 0.5833
+Output writeback | 0.2054 | 0.2056
+Unattributed GPU activity | 0.0004 | 0.0000
+Total GPU busy | 28.3991 | 30.0654
+
+Per-scene functional stages: functional-stages.csv. All individual RT kernel stages: gpu-busy-stages.csv.
+SCF instrumented CUDA-event stages: event-stages.csv (includes timeline gaps, separate timing scope).
+Profiler diagnostics: profile-diagnostics.csv. Raw traces remain under the raw data directory.
+
+QUALITY PARITY
+14 fresh-render inputs x 2 eyes. Actual camera matrices and reference archive SHA256 verified.
+Compared original model forward/original preparation with optimized preparation/forward, same checkpoint/input.
+12 independent forward repeats for HDR RMSE due to atomic accumulation variability; first-pair PSNR/SSIM.
+Valid/support masks identical. Initial strict parity guard: HDR absolute delta < max(1e-5, original*0.001), PSNR delta <0.01 dB, SSIM delta <0.0001.
+Initial staircase/p00 stopped: right HDR RMSE improved 0.1384%, exceeding the absolute-parity threshold; left degraded 0.0955%, within threshold. Failed attempt preserved under failed/.
+Reviewed exception for staircase/p00 only: a failing absolute HDR delta may proceed only if it is an improvement; degradation tolerance and PSNR/SSIM guards unchanged. strict_parity_passed remains false where applicable.
+Final reviewed exceptions: []
+Repeat staircase/p00 failed HDR degradation guard: left 0.0891357803 -> 0.0892763335 (+0.1577%). PSNR/SSIM and masks passed. Preserved separately; not relabeled as quality pass.
+Final quality warnings: []
+Bathroom2/p08 also exceeded absolute HDR parity in the improvement direction (0.5293958 -> 0.5288205); retained under failed/.
+Performance collection may proceed for reviewed staircase/p00 and bathroom2/p08 warnings only; this does NOT override their quality results. Opt-in inference remains experimental for strict HDR parity; default forward is unchanged.
+Worst observed metric differences: {"hdr_abs": 0.00046196064151127203, "hdr_rel": 0.0009094236354241225, "psnr": 0.0042763907580578575, "ssim": 4.410743713378906e-06}
+Worst relative HDR RMSE degradation (not absolute change): 0.0009094236354241225
+Worst relative HDR degradation including retained failed trials: 0.0015768442780428327
+This checks optimization parity, not a new exhaustive quality comparison with native RT.
+GPU unit tests: 28 passed, no skips.
+
+TRAINING RESTORATION
+{
+  "verified": true,
+  "unix": 1793575895.0579662,
+  "status": {
+    "stage": "training",
+    "name": "scf-h8-local-direct-on",
+    "epoch": 1183,
+    "total_epochs": 2000,
+    "step": 28392,
+    "train_loss": 0.0029810977478822074,
+    "lr": 2.3476454487599133e-05,
+    "seconds_per_epoch": 33.42580842971802,
+    "total_seconds": 39871.166665792465,
+    "unix": 1793575893.2611973,
+    "checkpoint": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793575737011188557/checkpoints/epoch-1183.pth",
+    "checkpoint_sha256": "0b5b12080d0767f74949027da4847b692180102e080ce321b28cb320501ccd9f",
+    "model_sha256": "37483b68b7cf0d3631dd179e448c34ad694851266cbe9a0b541ffb9b5150b000",
+    "checkpoint_writer_rank": 0,
+    "world_size": 2,
+    "global_pair_batch": 8,
+    "optimizer_updates": [
+      28379
+    ],
+    "amp_skips": 13,
+    "ranks": [
+      {
+        "rank": 0,
+        "pid": 590045,
+        "model_sha256": "37483b68b7cf0d3631dd179e448c34ad694851266cbe9a0b541ffb9b5150b000",
+        "updates": [
+          28379
+        ],
+        "amp_skips": 13,
+        "peak_gib": 13.691888809204102
+      },
+      {
+        "rank": 1,
+        "pid": 590046,
+        "model_sha256": "37483b68b7cf0d3631dd179e448c34ad694851266cbe9a0b541ffb9b5150b000",
+        "updates": [
+          28379
+        ],
+        "amp_skips": 13,
+        "peak_gib": 13.691888809204102
+      }
+    ]
+  },
+  "resume": {
+    "epoch": 1181,
+    "own_scf_only": true,
+    "optimizer_scheduler_scaler_exact": true,
+    "ranks_rng_restored": 2
+  },
+  "attempt": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793575737011188557",
+  "restored_from_epoch": 1181,
+  "historical_amp_skips": 13,
+  "new_amp_skips": 0,
+  "tmux": "scf-h8-local-direct-20261101",
+  "launch": "exec env PYTHONDONTWRITEBYTECODE=1 /data3/syq/mono-oidn-official-20260918/env/bin/python -u workflow.py >> logs/worker.log 2>&1",
+  "gpu": "0, GPU-9b007ef7-fb93-d395-3913-b87617b626b3, 99 %, 4784 MiB\n1, GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625, 100 %, 4786 MiB\n",
+  "processes": "153870, [Not Found], 4776 MiB, GPU-9b007ef7-fb93-d395-3913-b87617b626b3\n153871, [Not Found], 4778 MiB, GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625\n",
+  "h1_pause_untouched": true
+}
+
+REPRODUCIBILITY
+Harness and hashes archived here. Machine-specific assets/frozen model package are referenced by their audited absolute paths.
+Run report.py and tables.py in the original raw-data directory to reproduce CSVs.
+All 21 preexisting dirty/untracked model/training files remain byte-identical to before the test.
+Training unchanged; inference is opt-in. No Git push performed.

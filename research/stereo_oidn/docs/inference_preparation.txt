@@ -1,0 +1,58 @@
+H8 online preparation, second optimization round (2026-11-02)
+==========================================================
+
+All APIs remain opt-in. Do not change training, weights, geometry thresholds,
+exposure policy or precision of surface visibility. SM86 validation only.
+
+RawFront folds nan/inf -> zero and nonnegative color cleaning into both exposure
+and PU packing. It preserves the original bin reduction tree and PU arithmetic.
+The separate clean-color buffer/pass is omitted. Negative zero is canonicalized
+to positive zero, matching the tested CUDA clamp path. Auxiliary cleaning and
+padding are unchanged. Use an explicitly built library with exposure_raw and
+pack_raw; old Front entry points remain available.
+
+ExactCameraCache snapshots all 128 float64 camera values as bytes, plus image
+and canvas dimensions, on EVERY frame. A hit requires identical current values
+and the same state object/device/stream. In-place JSON changes, signed-zero
+changes, dimension changes and camera changes miss. A miss revalidates metadata
+and recomputes the midpoint; never reuse scene depth, visibility, exposure, grids
+or pixels. The cache owns its camera tensors; callers must not mutate them.
+
+The default cache miss uses the original GPU FP32 SVD/inversion. cpu=True is a
+separate, experimental numerical variant: CPU FP32 SVD/inversion computes the
+same mathematical midpoint, but is NOT bit-identical to GPU. A diagnostic
+1e-6 matrix bound failed (max 1.7285347e-6 in 64 cases). That failure must remain
+in reports; passing CPU-vs-NumPy implementation tests does not erase it.
+Adoption additionally requires real-frame grid/mask and final-image quality
+checks against the previous optimized GPU path. Do not silently enable it for
+other models, resolutions or camera distributions without validation.
+
+Scheduling trial: GPU exposure and packing depend on current pixels, not camera
+metadata. They may be enqueued first, then CPU camera validation/midpoint work,
+then current-frame geometry and network inference on the same CUDA stream.
+This can overlap host work with GPU work without stale inputs or extra streams.
+Check the whole frame, not just individual profiled intervals: overlapping work
+changes stage attribution. Never acknowledge a frame before GPU completion and
+finite/error checks.
+
+Rejected small-camera CUDA Graph: the current SVD backend forbids capture.
+Failed graph capture can poison process-local CUDA state; exit that test process
+and use a fresh process, rather than trying to continue a benchmark inside it.
+
+H8 visibility correction: the footprint's third matrix column is b[k*4+2], not
+b[k*8+4]. The latter can read beyond one 4x4 matrix. Standard perspective inputs
+often multiply that term by zero; this does not make the out-of-matrix read safe.
+Regression tests include nonstandard inverse projection and NaN guard storage.
+
+Results, failed candidates, build hashes, real renderer commands and exact
+training restoration evidence: research/scf_h8_preparation_round2_20261102.
+
+Round-2 selection: cpufresh (CPU midpoint recomputed each frame, raw frontend,
+original camera->geometry->input ordering). Keep fixed_views=False and
+fast_pack=False for the measured selected path. Static metadata reuse is a
+separate option, reported separately, not a proxy for moving-headset latency.
+The fixed-view/single-parse alternatives are numerically identical to the CPU
+reference but did not establish additional full-frame benefit in screening.
+The frontend-first ordering was mixed across repeated scenes; do not choose
+different orders per scene just to improve a report. Visibility launch sizes64
+and256 lost to128 in the isolated real-AOV diagnostic; default128 is retained.

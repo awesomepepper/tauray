@@ -1,0 +1,12 @@
+{
+  "complete": true,
+  "world_size": 2,
+  "pairs": 2,
+  "epoch": 3,
+  "checkpoint": {
+    "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/smoke/scf-h8-on/attempts/1793162772011511815/checkpoints/epoch-0003.pth",
+    "sha256": "ab2870e37a96df09a927f547569b29d9ef83f1773d96a0639c92dd411f0395ce",
+    "bytes": 4144687
+  },
+  "seconds": 7.935699939727783
+}

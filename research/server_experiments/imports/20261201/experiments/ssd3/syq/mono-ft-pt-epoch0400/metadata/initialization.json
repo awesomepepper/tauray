@@ -1,0 +1,22 @@
+{
+  "official": {
+    "source": {
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "bytes": 1841160
+    },
+    "official_tensor_count": 32,
+    "exact_load": true
+  },
+  "initial_sha256": "b2bf7619a223c3d9324fab1ae5bab3363d5f679b22f4082292ce0ad380f72bbd",
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "torch": "2.8.0+cu126",
+  "core_import": "/data2/syq/stereo-oidn-official-six-20260919/core.py",
+  "network_import": "/data2/syq/stereo-oidn-official-six-20260919/upstream/training/model.py",
+  "gpu_uuid": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+  "gpu_name": "NVIDIA RTX A6000",
+  "pid": 3889023,
+  "resume": null,
+  "all_parameters_trainable": true,
+  "source_snapshot_sha256": "8e529f8f83c6f3150e9895c1affb22cee339b144cca8f700202c2eb9857b5d8a"
+}

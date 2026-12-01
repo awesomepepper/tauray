@@ -1,0 +1,16 @@
+{
+  "complete": true,
+  "cron_period_minutes": 2,
+  "chain": "/data2/syq/stereo-oidn-resume-chain-20261102",
+  "order": [
+    "h16-on train2000+test",
+    "h1-on resume1584 train+test",
+    "h8-off train+test",
+    "2slot-off train+test"
+  ],
+  "status": {
+    "stage": "waiting_h16_training_and_tests",
+    "unix": 1793634826.1046293
+  },
+  "unix": 1793634826.1115973
+}

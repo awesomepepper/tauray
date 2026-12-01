@@ -1,0 +1,30 @@
+SCF 中央画布扩宽的计算量与 GPU 耗时 / 2026-10-20
+
+原画布1680×1760，宽画布2704×1760；面积增加60.9524%。
+同一 A6000、相同 SCF-on epoch2000 权重、batch1双目、NCHW FP16，几何计算FP32。
+bathroom、modern-hall、living-room 各1个旧姿态新噪声样本，双眼。
+每项8次预热、3组交错顺序×10次计时；表格为3个场景各自中位数的算术平均。
+Graph为CUDA Graph replay，非torch.compile、非原生OIDN；所有前向关闭debug。
+只在测试副本中预先创建固定画布比例常量，原训练源码未修改，输出一致性检查已通过。
+
+| 方法 | 卷积 GMAC/双目帧 | 前向 eager ms | 前向 Graph ms | GPU流程 eager ms | GPU流程 Graph ms | 流程Graph P95 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| SCF H4→H2 / 原画布 | 702.406 | 108.732 | 108.342 | 116.998 | 116.518 | 117.159 |
+| SCF H4→H2 / WideCanvas | 754.732 | 116.965 | 116.830 | 125.108 | 124.595 | 126.529 |
+| SCF H4→H4 / 原画布 | 702.406 | 88.192 | 87.873 | 96.546 | 95.890 | 96.308 |
+| SCF H4→H4 / WideCanvas | 754.732 | 93.217 | 92.837 | 101.492 | 100.873 | 101.218 |
+
+扩宽增幅：
+h4-h2: {"conv_mac_percent": 7.449575799270169, "core_eager_percent": 7.5719536956772915, "core_graph_percent": 7.835048296432601, "pipeline_eager_percent": 6.931491453358918, "pipeline_graph_percent": 6.932412344688799}
+h4-h4: {"conv_mac_percent": 7.449575799270169, "core_eager_percent": 5.698109812486485, "core_graph_percent": 5.64966521587178, "pipeline_eager_percent": 5.1232085927201965, "pipeline_graph_percent": 5.197261770763806}
+
+原画布按模块卷积GMAC：{"native_eye_encoder_decoder": 616.5282816, "source_importance": 0.029568, "center_trunk": 62.53632, "center_fusion": 23.3114112}
+随中央画布扩大的卷积占原整网卷积 12.2220%。
+因此理论整网卷积增幅=(2704/1680-1)×该占比=7.4496%。
+
+卷积MAC不包含偏置、激活、采样和内存流量；按1MAC=2FLOPs换算仅为卷积FLOPs。
+GPU前向实测包含所有卷积、splat/scatter、gather、上采样、融合、逐元素、类型转换和设备内存访问。
+GPU流程另外包含GPU上的PU输入处理/辅助特征打包/逆PU和曝光还原。
+不包括文件IO、CPU自动曝光、CPU/GPU拷贝、由深度相机生成几何映射、显示色调映射。
+固定几何已驻留GPU；因此这些不是渲染器集成后的完整帧延迟。
+未用Nsight计量实际DRAM字节量；不把内存流量冒充FLOPs。原始逐次计时、时钟遥测和协议均保留。

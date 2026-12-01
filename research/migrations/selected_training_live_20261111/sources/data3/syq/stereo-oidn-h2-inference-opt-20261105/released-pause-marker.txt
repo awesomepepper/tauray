@@ -1,0 +1,1 @@
+User-approved pause for H2 optimization and matched-six profiling, 2026-11-05. Resume after validation and benchmarks finish.

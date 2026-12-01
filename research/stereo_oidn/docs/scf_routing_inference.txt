@@ -1,0 +1,66 @@
+SCF H4->H4 WideCanvas inference routing, 2026-11-01
+
+Scope
+  Opt-in CUDA splat and gather only. No online preparation, camera geometry,
+  learned importance, fusion formula, checkpoint, loss or training-path change.
+  Validated target: RTX A6000 SM86, FP16 features with FP32 arithmetic/atomics,
+  reuse-on epoch-2000 H4->H4 WideCanvas. Do not enable for training/backward.
+  Other architectures, precision modes or devices require independent tests.
+
+Reference
+  https://github.com/Zachary-Zuo/StereoFG
+  commit 85569503799cc7a632c019db122c2ac87d620e22
+  src/utils/softsplat.py uses one-pass CUDA atomic scatter with weighted
+  numerator/denominator. We independently implement that approach for SCF.
+  Its warp_utils.py uses grid_sample, not a ready-made fused deployment kernel.
+  Our fused gather is SCF-specific; do not attribute this kernel to StereoFG.
+  In particular, we do NOT import its align_corners=True/border behavior or
+  substitute its epsilon for SCF's normalization. No upstream code is executed.
+
+Changes
+  Splat computes corner metadata once, uses one feature-scatter launch rather
+  than four high-level corner/index-add sequences, then normalizes. FP32
+  denominator and geometric support remain distinct: importance must not be
+  interpreted as coverage. Zero accumulators explicitly before every frame.
+  Splat outputs NCHW half tensors. This propagates through the compiled center
+  trunk and changes its layout/algorithm choice; the performance impact must
+  be included, not credited solely as gather-kernel speedup.
+  Gather samples center/support directly, applies original support and valid
+  masks and writes FP16 NCHW output. It avoids a packed FP32 97-channel tensor,
+  concatenated eye grids and intermediate sampled tensors. Pixel-mode computes
+  coordinates/support once, loops channels, and is selected with NCHW center.
+  Mode 0 is retained as a rejected diagnostic alternative (slower).
+
+Numerical contract
+  align_corners=False, zero padding, bilinear weights, importance clamped to
+  [-12,12], denominator clamped at 1e-12, support clamped to [0,1]. No fastMath
+  or FMA contraction. Atomic reduction ordering is nondeterministic and is NOT
+  bitwise equivalent to the PyTorch baseline. cuDNN layout changes can also
+  change rounding. Validate output quality, not just feature tolerances.
+  Gather expects finite center, coverage, grids and masks from the validated
+  preprocessing pipeline (invalid projections use finite sentinel 2). It is
+  NOT a general-purpose replacement for grid_sample on arbitrary NaN inputs.
+  All tensors must be on the current CUDA device; infer on the current stream.
+
+Build/use
+  python tools/build_scf_routing.py --output /data2/syq/<experiment>/librouting.so
+  Binary is external, explicitly selected; source and binary hashes are saved.
+  from stereo_oidn.inference_routing import Routing, H4RoutingForward
+  routing = Routing(library='/absolute/librouting.so', gather_mode=1)
+  optimized = H4RoutingForward(existing_staged_h4_adapter, routing)
+  with torch.inference_mode(), torch.autocast('cuda', dtype=torch.float16):
+      output = optimized(inputs, geometry)
+  The base adapter must expose fn_encode, fn_importance, fn_fusion, fn_trunk,
+  fn_join, fn_h2 and fn_h1 with the validated H4-return stage contracts.
+  No implicit replacement of other models or existing renderer worker occurs.
+
+Validation
+  SCF_ROUTING_LIBRARY=/absolute/librouting.so pytest -q tests/test_inference_routing.py
+  CUDA tests must run, not skip. Real-scene paired gates: absolute HDR RMSE
+  delta < max(1e-5, baseline RMSE * 0.001); PSNR delta < 0.01 dB;
+  SSIM delta < 0.0001. Source/command/quality/stage evidence lives in:
+  /data2/syq/stereo-oidn-routing-opt-20261101
+  Tests use seven scenes, p00/p08, both eyes, same inputs/exposure/checkpoint.
+  CUDA-event stage times include work executed between stage events; these
+  are neither CUPTI kernel-only times nor measured live-renderer frame latency.
+  Whole-forward timings are measured separately without intermediate events.

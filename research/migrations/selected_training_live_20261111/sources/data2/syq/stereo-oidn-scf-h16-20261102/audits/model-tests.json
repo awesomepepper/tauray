@@ -1,0 +1,15 @@
+{
+  "complete": true,
+  "skipped": 0,
+  "tests": [
+    "test_official_init_identity_and_registry",
+    "test_center_once_correct_cut_skip_and_eye_symmetry",
+    "test_gradients_optimizer_and_wide_canvas",
+    "test_recomputation_and_invalid_support",
+    "test_real_h16_ray_centers",
+    "test_odd_h16_and_wide_canvas"
+  ],
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "unix": 1793634694.7014933,
+  "imported": "/data2/syq/stereo-oidn-scf-h16-20261102/code/stereo_oidn/scf_h16_model.py"
+}

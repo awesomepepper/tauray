@@ -1,0 +1,26 @@
+{
+  "sample": "bathroom2-d1-p08__s710102__f000016__reuse-on",
+  "scene": "bathroom2",
+  "model": "scf-h4-local-direct-on",
+  "reuse": "on",
+  "layer": "newnoise",
+  "metrics": [
+    {
+      "eye": 0,
+      "hdr_mse": 0.2839555019752204,
+      "hdr_rmse": 0.5328747526156784,
+      "psnr": 40.52259963427093,
+      "ssim": 0.981965184211731
+    },
+    {
+      "eye": 1,
+      "hdr_mse": 0.3379670783036266,
+      "hdr_rmse": 0.5813493599408419,
+      "psnr": 40.51899759510141,
+      "ssim": 0.9815937280654907
+    }
+  ],
+  "forward_ms_pair": 101.37749742716551,
+  "rank": 1,
+  "checkpoint_sha256": "6ad98412a403ce877351c71cd9863709cb558eac2283ce89c40038700d29d68e"
+}

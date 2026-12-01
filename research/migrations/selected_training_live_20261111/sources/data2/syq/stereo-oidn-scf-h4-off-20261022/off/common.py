@@ -1,0 +1,85 @@
+import os,sys,json,hashlib,math,time,shutil,argparse
+from pathlib import Path
+OUT=Path(__file__).resolve().parent
+os.environ.setdefault('NUMPY_MADVISE_HUGEPAGE','0')
+os.environ.setdefault('TMPDIR',str(OUT/'tmp'))
+os.environ.setdefault('XDG_CACHE_HOME',str(OUT/'cache'))
+os.environ.setdefault('TORCHINDUCTOR_CACHE_DIR',str(OUT/'cache/inductor'))
+BASE=Path('/data2/syq/stereo-oidn-official-six-20260919')
+PY='/data3/syq/mono-oidn-official-20260918/env/bin/python'
+CACHE=Path('/data1/syq/stereo-oidn-scf-wide-20261018/off/geometry')
+WEIGHT=Path('/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza')
+sys.path.insert(0,str(OUT.parent/'code'))
+from stereo_oidn.scf_h4_model import H4ReturnStereoCenterFusionOIDN as StereoCenterFusionOIDN,MODEL_ID
+from stereo_oidn.scf_geometry import SCFGeometry,SCFLevel,geometry_from_ndc_capture
+from stereo_oidn.oidn_weights import apply_official_mono_weights,validate_official_initialization_record
+sys.path.insert(0,str(BASE))
+import core as base
+import numpy as np
+import torch
+read=base.read;write=base.write;sha=base.sha;record=base.record;state_hash=base.state_hash
+CANVAS_PADDING=tuple(read(OUT.parent/'canvas.json')['padding_yx'])
+def geometry_bundle(g, image_size):
+    h,w=image_size
+    py,px=CANVAS_PADDING
+    if (h,w)==(1680,1760):py,px=px,py
+    elif (h,w)!=(1760,1680):raise ValueError('unexpected full-frame size')
+    levels={s:SCFLevel(*(g[f'{s}_{k}'] for k in ('grid','valid','center_depth','visibility'))) for s in (2,4)}
+    return SCFGeometry(levels,tuple(image_size),center_size=(h+2*py,w+2*px))
+def save(path,value):
+    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+    tmp=path.with_name(path.name+f'.{os.getpid()}.tmp');torch.save(value,tmp);tmp.replace(path)
+def source_audit():
+    a=read(OUT/'audits/approved.json');assert a['complete']
+    for p,h in a['files'].items():assert sha(p)==h,p
+def cohort(layer):
+    if layer=='kitchen':return BASE/'config/test-off.json',BASE/'evaluation-hdr-20260923/off'
+    if layer=='oldnoise':return BASE/'evaluation-train-spot-20260923/off/manifest.json',BASE/'evaluation-train-spot-20260923/off'
+    return BASE/'three-layer-spot-20260923/manifests'/f'{layer}-off.json',BASE/'three-layer-spot-20260923/evaluation'/layer/'off'
+class Pair(torch.nn.Module):
+    def __init__(self):
+        super().__init__();torch.manual_seed(20260919)
+        self.network=StereoCenterFusionOIDN()
+        self.initialization=apply_official_mono_weights(self.network,WEIGHT)
+        validate_official_initialization_record(self.initialization,model_id=MODEL_ID)
+    def forward(self,x,g):
+        return self.network(x,geometry_bundle(g,tuple(x.shape[-2:])))
+def load_geometry(sample,index,flags=(False,False,False)):
+    directory=CACHE/index[sample['id']]['key'];vf,hf,tr=flags;out={}
+    for scale in (2,4):
+        for field in ('grid','valid','center_depth','visibility'):
+            k=f'{scale}_{field}';a=np.load(directory/(k+'.npy'),mmap_mode='r')
+            a=base.spatial(a,vf,hf,tr,field=='grid').copy()
+            if field=='grid':
+                if hf:a[...,0]*=-1
+                if vf:a[...,1]*=-1
+                if tr:a=a[...,::-1].copy()
+            out[k]=torch.from_numpy(np.ascontiguousarray(a))
+    return out
+class Dataset(torch.utils.data.Dataset):
+    def __init__(self,smoke=False):
+        self.samples=read(BASE/'config/train-off.json')['samples']
+        assert len(self.samples)==192 and all(s['reuse']=='off' for s in self.samples)
+        if smoke:self.samples=self.samples[:8]
+        self.index=read(OUT/'geometry-index.json')['samples']
+        self._epoch=torch.tensor([1],dtype=torch.int64).share_memory_()
+    @property
+    def epoch(self):return int(self._epoch[0])
+    @epoch.setter
+    def epoch(self,x):self._epoch[0]=x
+    def __len__(self):return len(self.samples)
+    def __getitem__(self,i):
+        s=self.samples[i];d=base.CACHE/'states'/s['capture_scene']
+        gen=torch.Generator().manual_seed(20260919+self.epoch*100000+i)
+        color=torch.randperm(3,generator=gen).tolist();normal=torch.randperm(3,generator=gen).tolist()
+        channels=color+[c+3 for c in color]+[c+6 for c in normal]
+        x=np.array(np.load(d/(s['id']+'.npy'),mmap_mode='r')[:,channels],copy=True)
+        y=np.array(np.load(d/'target.npy',mmap_mode='r')[:,color],copy=True)
+        flags=tuple(torch.rand((),generator=gen).item()<.5 for _ in range(3))
+        x=base.spatial(x,*flags);y=base.spatial(y,*flags)
+        if torch.rand((),generator=gen).item()<.01:x[:,:3]=0;y[:]=0
+        return dict(input=torch.from_numpy(np.ascontiguousarray(x)),target=torch.from_numpy(np.ascontiguousarray(y)),
+                    geometry=load_geometry(s,self.index,flags),id=s['id'])
+def to_device(batch,device):
+    return batch['input'].to(device,non_blocking=True),batch['target'].to(device,non_blocking=True),{
+        k:v.to(device,non_blocking=True).float() for k,v in batch['geometry'].items()}

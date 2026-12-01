@@ -1,0 +1,22 @@
+{
+  "scf_model.py": {
+    "source": "/data2/syq/stereo-oidn-scf-h4-20261020/code/stereo_oidn/scf_model.py",
+    "source_sha256": "617435ec06f53150c2e526b6922cb37fbd7e96a6b56dafc3e6b8cec0a25848b7",
+    "copy": "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/code/scf_model.py",
+    "copy_sha256": "bf49f00de20db61687aa0929bdbdfb5279d6fbf03b6cf40726997bc705a65f89",
+    "only_replacement": {
+      "before": "ratio = source.grid.new_tensor((cw/geometry.image_size[1], ch/geometry.image_size[0]))",
+      "after": "ratio = self._canvas_ratio"
+    }
+  },
+  "scf_h4_model.py": {
+    "source": "/data2/syq/stereo-oidn-scf-h4-20261020/code/stereo_oidn/scf_h4_model.py",
+    "source_sha256": "50e433ba3937493bdc411243b34c08a72f48bd46bbfd6d1f35ef0ee37a28d3af",
+    "copy": "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/code/scf_h4_model.py",
+    "copy_sha256": "07b34879d3a9d3881e5a3f68474d5a32f4c2f6841bf63e7dc559ca8f3e33671d",
+    "only_replacement": {
+      "before": "ratio = source.grid.new_tensor(\n            (cw / geometry.image_size[1], ch / geometry.image_size[0])\n        )",
+      "after": "ratio = self._canvas_ratio"
+    }
+  }
+}

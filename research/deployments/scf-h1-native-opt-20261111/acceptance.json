@@ -1,0 +1,236 @@
+{
+  "scope": "One kitchen case only; not full-scene acceptance",
+  "quality": {
+    "quality_guard_passed": true,
+    "before": [
+      {
+        "hdr_rmse": 0.163620613334195,
+        "psnr": 37.292928157870236,
+        "ssim": 0.9783196449279785
+      },
+      {
+        "hdr_rmse": 0.15611414967446466,
+        "psnr": 37.00668845646015,
+        "ssim": 0.9766855239868164
+      }
+    ],
+    "after": [
+      {
+        "hdr_rmse": 0.1635983278059076,
+        "psnr": 37.29389159263565,
+        "ssim": 0.9783186912536621
+      },
+      {
+        "hdr_rmse": 0.15612083485866068,
+        "psnr": 37.00740069467163,
+        "ssim": 0.9766866564750671
+      }
+    ],
+    "delta": [
+      {
+        "hdr_relative": -0.00013620244927137204,
+        "psnr_delta": 0.0009634347654170483,
+        "ssim_delta": -9.5367431640625e-07
+      },
+      {
+        "hdr_relative": 4.2822410460274796e-05,
+        "psnr_delta": 0.0007122382114843617,
+        "ssim_delta": 1.1324882507324219e-06
+      }
+    ],
+    "repeats": {
+      "original": [
+        [
+          0.16363300506406092,
+          0.15611658421319705
+        ],
+        [
+          0.1636184652683841,
+          0.1561198685189829
+        ],
+        [
+          0.1636208251451637,
+          0.15611828325716337
+        ],
+        [
+          0.16361149616240614,
+          0.15610469485015493
+        ],
+        [
+          0.16361644191671137,
+          0.15612231682677027
+        ],
+        [
+          0.1636234464484437,
+          0.1561031503805195
+        ]
+      ],
+      "optimized": [
+        [
+          0.163599285474578,
+          0.156128604534292
+        ],
+        [
+          0.1635935897512687,
+          0.15612492936081673
+        ],
+        [
+          0.1635974185462479,
+          0.15611456460463294
+        ],
+        [
+          0.16359704325453997,
+          0.1561306883679728
+        ],
+        [
+          0.16361336326061257,
+          0.15612327349599225
+        ],
+        [
+          0.1635892665481985,
+          0.1561029487882573
+        ]
+      ]
+    },
+    "geometry_max": {
+      "grid": 7.152557373046875e-07,
+      "valid": 0.0,
+      "center_depth": 9.5367431640625e-07,
+      "visibility": 0.0
+    },
+    "cache_geometry_max": {
+      "grid": 1.1324882507324219e-06,
+      "valid": 0.0,
+      "center_depth": 1.9073486328125e-06,
+      "visibility": 3.159046173095703e-06
+    },
+    "input_max": {
+      "max": 1.52587890625e-05,
+      "rmse": 5.533779656730076e-09,
+      "exposure_relative": 1.4539934056756465e-07
+    },
+    "target": {
+      "bytes": 46022387,
+      "path": "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+      "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+    },
+    "camera_identity_checked": true,
+    "scale": 1,
+    "cache_used_only_as_oracle": true
+  },
+  "kernel_checks": [
+    {
+      "shape": [
+        2,
+        2,
+        7,
+        15,
+        19
+      ],
+      "rmse": 0.0,
+      "max_abs": 0.0,
+      "exact": true
+    },
+    {
+      "shape": [
+        1,
+        2,
+        64,
+        1760,
+        1680
+      ],
+      "rmse": 1.892477826004324e-06,
+      "max_abs": 0.001953125,
+      "exact": false
+    }
+  ],
+  "forward_comparison": {
+    "ms": {
+      "original": [
+        156.69970703125,
+        156.8184356689453,
+        156.75698852539062,
+        156.5296630859375,
+        156.666748046875,
+        156.6228485107422,
+        156.55935668945312,
+        156.65151977539062,
+        156.68223571777344,
+        156.71913146972656,
+        156.58700561523438,
+        156.61871337890625,
+        156.91775512695312,
+        156.8511962890625,
+        156.6228485107422,
+        156.843994140625,
+        156.548095703125,
+        156.67507934570312,
+        156.47129821777344,
+        156.6361541748047
+      ],
+      "staged_nchw": [
+        61.699073791503906,
+        61.20857620239258,
+        61.663230895996094,
+        61.125633239746094,
+        61.423614501953125,
+        61.14924621582031,
+        61.55763244628906,
+        61.13894271850586,
+        61.39904022216797,
+        61.31916809082031,
+        61.493247985839844,
+        61.15532684326172,
+        61.606910705566406,
+        61.33760070800781,
+        61.43584060668945,
+        61.09388732910156,
+        61.33350372314453,
+        61.042686462402344,
+        61.45228958129883,
+        61.1143684387207
+      ]
+    },
+    "mean_ms": {
+      "original": 156.6739387512207,
+      "staged_nchw": 61.337491035461426
+    },
+    "warmup": 8,
+    "samples": 20,
+    "scope": "network forward only; identical prepared live input and H1 geometry"
+  },
+  "metadata": {
+    "model": "scf-h1-on",
+    "source": {
+      "model": "scf-h1-on",
+      "checkpoint_sha256": "ee9d69aefeca5d5e4ef6cb0f0ab2d2ebabedff6d6f944c7141566d0f7fb1f719",
+      "scale": 1,
+      "geometry": "full-resolution live AOVs, recomputed every frame",
+      "network": "native H1 splat, compiled symmetric fusion, central joins, fused central-upsample gather, batched native tail",
+      "channels_last": "native per-stage layouts",
+      "libraries": {
+        "/ssd7/syq/stereo-oidn-migration/build/sm89-h1/libvisibility_h1.so": "e75252c7b8c3e4418d4f97fc143755b3d70697dbdbfc53698467c058de26a5b6",
+        "/ssd7/syq/stereo-oidn-migration/build/sm89-h1/libgeometry.so": "92eaf358c57fd3facba8e7c5c258913c164303cadae91ad0a42b6ad3e5d88408",
+        "/ssd7/syq/stereo-oidn-migration/build/sm89/native.so": "40d582ebac9d6d2b4ad7ed82858603fa13aaa3650b32ebe85d916c37d0e2ffd2",
+        "/ssd7/syq/stereo-oidn-migration/build/sm89/libfrontend.so": "022296f4c9979a62c0ca5915d4415c8b2bb8d357a57899ce186bf22ed382f0ad"
+      },
+      "original_weights_unchanged": true,
+      "candidate_sources": {
+        "/ssd7/syq/stereo-oidn-migration/repo/research/deployments/scf-h1-native-opt-20261111/experiment.py": "0d7e2bc508f84c4c64a4b1d5260775d7a40a54c010e406abb8cc006153d5ba7b",
+        "/ssd7/syq/stereo-oidn-migration/repo/research/stereo_oidn/stereo_oidn/inference_h1_native.py": "c971e62625216ff9a0ba69fcb46da5e161a3c7c76942fa184754200b8beb310e"
+      }
+    },
+    "python": "/ssd7/syq/stereo-oidn-migration/environment/rtx4090/bin/python",
+    "torch": "2.8.0+cu126",
+    "gpu": "NVIDIA GeForce RTX 4090",
+    "size": [
+      1760,
+      1680
+    ],
+    "pose": "p00"
+  },
+  "identity_verified": true,
+  "results_sha256": "3eac7e51aeda28e6baaaeddeb8868ccc2ce8e3d4ade66b05f6cdd68d99260600",
+  "unattributed_gpu_copy_ms": 0.000352,
+  "legacy_candidate_key": "staged_nchw identifies the new native adapter in the original worker schema"
+}

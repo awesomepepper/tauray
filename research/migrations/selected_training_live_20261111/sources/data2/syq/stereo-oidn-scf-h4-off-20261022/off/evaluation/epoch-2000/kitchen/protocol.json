@@ -1,0 +1,26 @@
+{
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-off-20261022/off/results/scf-h4-off/attempts/1792667799497838804/checkpoints/epoch-2000.pth",
+    "sha256": "ce58102244f4d0070b88b105b0577d34de674fe12150dfc95682b5dc3ea8b2a5",
+    "bytes": 3949615
+  },
+  "manifest": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-off.json",
+    "sha256": "f6a0e32842e92140a23ec458970e1500ee78071185a8f590a4674d8384ec9aba",
+    "bytes": 44532
+  },
+  "geometry_index": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-off-20261022/off/geometry-index.json",
+    "sha256": "7061d2eeb8cef879e21a422c38c1854cf7015d024466b069e342acf04823fdc8",
+    "bytes": 216896
+  },
+  "exposure": "shared geometric-mean pair, noisy-offly inference",
+  "metrics": "official Hable display exposure1 + sRGB PSNR/SSIM; linear HDR RMSE",
+  "world_size": 2,
+  "sharding": "sample index modulo2; disjoint rank files",
+  "source": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-off-20261022/off/evaluate.py",
+    "sha256": "536a482ee803ec3a0e0e7053cb38f06f8989176ad33e2beb5f70080f7f3bb370",
+    "bytes": 8528
+  }
+}

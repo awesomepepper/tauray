@@ -1,0 +1,38 @@
+SCF-H4-LocalSkip-Direct / SCF-H4-LocalSkip-Residual, reuse-on only
+
+Base: completed SCF H4->H4 WideCanvas (not H2, PA, H8 or 2-slot).
+H4 center gather 96ch + original native pool2 48ch -> concat144 ->
+Conv3x3(144,96) -> ReLU -> Conv3x3(96,96), signed final output.
+Direct: output=G(concat). Residual: output=center+R(concat).
+Both have 1,190,628 parameters; fusion alone 207,552. Same weights shared by eyes.
+Direct starts as identity(center); Residual first conv identical, last conv zero.
+Both reproduce the original SCF at initialization for nonnegative gathered H4
+post-ReLU features. Two-layer nonlinear fusion avoids a merely affine
+reparameterization of a single linear convolution plus identity.
+Different fusion parameterizations/initializations are part of this comparison.
+No native deep encoder/trunk; H2 pool1 skip and original H2/H decoder unchanged.
+Main repository includes a no-op H4 fusion hook; original H4 numerical output
+checked against the untouched frozen H4 implementation.
+
+Fresh official Balanced rt_hdr_calb_cnrm.tza initialization for BOTH models.
+No old trained H4 checkpoint, no warm-start, no main-trunk freezing.
+Same six training scenes, 192 pairs, reuse-on only; no validation selection.
+Full frame 1760x1680; WideCanvas1760x2704, existing physical H4 geometry cache.
+2000 epochs, global batch8 stereo pairs, 2-GPU DDP, micro1/rank, accumulation4.
+Official Adam/OneCycle max_lr5e-5, official L1+MS-SSIM, same shared exposure,
+augmentations, seed and precision as completed H4 formal run.
+
+Queue waits for H8 epoch2000 AND its existing fixed final tests, and two idle
+GPUs. No H8 pause/kill or existing scheduler changes. Cron dispatch every2min
+into persistent tmux. Direct then Residual, each uses BOTH GPUs.
+Per model: full-frame DDP smoke2 -> exact optimizer/RNG resume3 -> smoke eval
+2 pairs -> approval -> fresh formal2000 -> same fixed four-cohort104pair eval.
+Smoke cannot initialize formal training; outputs isolated by model and mode.
+Checkpoint rank0 only, every epoch weights plus atomic full-state latest,
+archival full-state every10 epochs. Resume only own configuration/checkpoint.
+No timing comparison across these workflows. Final eval timings are diagnostic.
+
+GPU access failures retry only recognized access errors (max8); other errors
+latch blocked for inspection. Busy unrelated GPUs wait; never killed.
+PAUSE_AFTER_EPOCH at this experiment root pauses at a complete epoch boundary.
+Data/code/checkpoints/cache stay under /data{1,2,3}/syq. No NAS/root storage.

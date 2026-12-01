@@ -1,0 +1,15 @@
+{
+  "complete": true,
+  "unix": 1793720172.7733178,
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-h16-20261102/on/results/scf-h16-on/attempts/1793635065383160663/checkpoints/epoch-2000.pth",
+    "sha256": "2374d76aad3fa2de9c9cafa52be285d7b6e2aab2c808f8510906699cbc06e7a6",
+    "bytes": 4394863
+  },
+  "global_pairs": 104,
+  "local_pairs": 7,
+  "historical_rois": 30,
+  "h8_regression_rois": 30,
+  "kitchen_rois": 6,
+  "script_sha256": "1c507cfb89cc3540a305160084ea3e3f485909549bb80c02d607b5ee40017a51"
+}

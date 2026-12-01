@@ -1,0 +1,58 @@
+{
+  "pa-vw-on": {
+    "epoch": 134,
+    "backup": {
+      "path": "/data2/syq/stereo-oidn-high-ft-20261021/pa-resume/pa-vw-on-epoch0134.training.pth",
+      "sha256": "4932968661fa26648deabf029bd2f88ccd33f545f415ff50a9626909f97b4d90",
+      "bytes": 12075267
+    },
+    "original": {
+      "path": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-on/latest.training.pth",
+      "sha256": "4932968661fa26648deabf029bd2f88ccd33f545f415ff50a9626909f97b4d90",
+      "bytes": 12075267
+    },
+    "pgid": 47988,
+    "job": {
+      "task": "train:pa-vw-on",
+      "gpu": "GPU-8042e5e1-c09e-fb70-fa5f-60b7905fb625",
+      "attempt": 2,
+      "pid": 47988,
+      "stage": "running",
+      "started": 1792569002.134021,
+      "log": "/data2/syq/stereo-oidn-pa-ablation-20261007/logs/train-pa-vw-on-attempt2.log",
+      "command": [
+        "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+        "/data2/syq/stereo-oidn-pa-ablation-20261007/train_variant.py",
+        "pa-vw-on"
+      ]
+    }
+  },
+  "pa-vw-off": {
+    "epoch": 147,
+    "backup": {
+      "path": "/data2/syq/stereo-oidn-high-ft-20261021/pa-resume/pa-vw-off-epoch0147.training.pth",
+      "sha256": "85b38b3d89eaa78fac434f7a910dfd4873bbd690a6fac3f16c52143bce1ae42f",
+      "bytes": 12075267
+    },
+    "original": {
+      "path": "/data2/syq/stereo-oidn-pa-ablation-20261007/results/pa-vw-off/latest.training.pth",
+      "sha256": "85b38b3d89eaa78fac434f7a910dfd4873bbd690a6fac3f16c52143bce1ae42f",
+      "bytes": 12075267
+    },
+    "pgid": 47844,
+    "job": {
+      "task": "train:pa-vw-off",
+      "gpu": "GPU-9b007ef7-fb93-d395-3913-b87617b626b3",
+      "attempt": 2,
+      "pid": 47844,
+      "stage": "running",
+      "started": 1792568715.3625565,
+      "log": "/data2/syq/stereo-oidn-pa-ablation-20261007/logs/train-pa-vw-off-attempt2.log",
+      "command": [
+        "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+        "/data2/syq/stereo-oidn-pa-ablation-20261007/train_variant.py",
+        "pa-vw-off"
+      ]
+    }
+  }
+}

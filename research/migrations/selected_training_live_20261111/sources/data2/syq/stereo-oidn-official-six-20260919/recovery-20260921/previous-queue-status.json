@@ -1,0 +1,6 @@
+{
+  "stage": "failed",
+  "error": "CalledProcessError(1, ['/data3/syq/mono-oidn-official-20260918/env/bin/python', '-B', '-u', '-m', 'torch.distributed.run', '--standalone', '--nproc_per_node=2', '/data2/syq/stereo-oidn-official-six-20260919/train.py', 'c-off'])",
+  "traceback": "Traceback (most recent call last):\n  File \"/data2/syq/stereo-oidn-official-six-20260919/run_pipeline.py\", line 38, in main\n    run('formal-'+name,[PY,'-B','-u','-m','torch.distributed.run','--standalone','--nproc_per_node=2',str(ROOT/'train.py'),name])\n  File \"/data2/syq/stereo-oidn-official-six-20260919/run_pipeline.py\", line 8, in run\n    subprocess.run(command,env=os.environ.copy(),stdout=out,stderr=subprocess.STDOUT,check=True)\n  File \"/data2/syq/envs/stereo-oidn/lib/python3.12/subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['/data3/syq/mono-oidn-official-20260918/env/bin/python', '-B', '-u', '-m', 'torch.distributed.run', '--standalone', '--nproc_per_node=2', '/data2/syq/stereo-oidn-official-six-20260919/train.py', 'c-off']' returned non-zero exit status 1.\n",
+  "unix": 1789938950.4806778
+}

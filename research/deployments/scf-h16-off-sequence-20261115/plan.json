@@ -1,0 +1,25 @@
+{
+  "stages": [
+    "h16-off",
+    "h16-lsd-off"
+  ],
+  "gpu_uuid": [
+    "GPU-46fa602c-5e20-1bdb-5260-8d3c6bd76bad",
+    "GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633"
+  ],
+  "gpu0_uuid": "GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633",
+  "check_interval_seconds": 60,
+  "continuous_idle_seconds": 600,
+  "idle_max_memory_mib": 128,
+  "idle_max_utilization": 2,
+  "tmp_dirs": {
+    "h16-off": "/ssd8/syq/scf-h16-off-sequence-20261115/h16-off/tmp",
+    "h16-lsd-off": "/ssd8/syq/scf-h16-off-sequence-20261115/h16-lsd-off/tmp"
+  },
+  "global_pair_batch": 8,
+  "initial_world_size": 1,
+  "epochs_per_model": 2000,
+  "after_training": "fixed four-cohort evaluation then next model",
+  "prior_queue": "scf-lsd-sequence-20261112 held pending; not automatically restarted by this queue",
+  "storage_root": "/ssd8/syq/scf-h16-off-sequence-20261115"
+}

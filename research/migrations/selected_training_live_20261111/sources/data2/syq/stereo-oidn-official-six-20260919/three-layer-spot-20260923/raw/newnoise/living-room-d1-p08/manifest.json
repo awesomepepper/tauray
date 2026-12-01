@@ -1,0 +1,267 @@
+{
+  "commands": [
+    {
+      "command": [
+        "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+        "--preset=stereo-restir-v2.1-reuse-off",
+        "--rng-seed=710101",
+        "--headless=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/B/eye_",
+        "--timing=on",
+        "--timing-output=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/B/timing.log",
+        "--stereo-restir-v21.stats-output=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/B/stats.jsonl",
+        "--stereo-oidn.capture-directory=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/B/oidn-capture",
+        "--stereo-oidn.capture-frames=16",
+        "--display=headless",
+        "--devices=0",
+        "--width=1680",
+        "--height=1760",
+        "--frames=17",
+        "--force-double-sided=on",
+        "--tonemap=linear",
+        "--exposure=1",
+        "--filetype=none",
+        "--accumulation=off",
+        "--denoiser=none",
+        "--taa.sequence-length=1",
+        "--stereo-camera-replay=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newnoise/living-room/p08.json",
+        "--max-ray-depth=8",
+        "--restir.temporal-reuse=on",
+        "--restir.canonical-samples=1",
+        "--restir.spatial-samples=2",
+        "--restir.shift-mapping-type=hybrid-shift",
+        "--gltf-pbrt-metadata-lights=on",
+        "/data2/syq/scenes/gltf-research-scenes/scenes/living-room/gltf/living_room_extended.gltf"
+      ],
+      "finished_utc": "2026-09-23T10:53:33.039651+00:00",
+      "log": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/B/render.log",
+      "returncode": 0,
+      "started_utc": "2026-09-23T10:53:08.985950+00:00"
+    },
+    {
+      "command": [
+        "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+        "--preset=stereo-restir-v2.1-reuse-on",
+        "--rng-seed=710101",
+        "--headless=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/C/eye_",
+        "--timing=on",
+        "--timing-output=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/C/timing.log",
+        "--stereo-restir-v21.stats-output=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/C/stats.jsonl",
+        "--stereo-oidn.capture-directory=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/C/oidn-capture",
+        "--stereo-oidn.capture-frames=16",
+        "--display=headless",
+        "--devices=0",
+        "--width=1680",
+        "--height=1760",
+        "--frames=17",
+        "--force-double-sided=on",
+        "--tonemap=linear",
+        "--exposure=1",
+        "--filetype=none",
+        "--accumulation=off",
+        "--denoiser=none",
+        "--taa.sequence-length=1",
+        "--stereo-camera-replay=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newnoise/living-room/p08.json",
+        "--max-ray-depth=8",
+        "--restir.temporal-reuse=on",
+        "--restir.canonical-samples=1",
+        "--restir.spatial-samples=2",
+        "--restir.shift-mapping-type=hybrid-shift",
+        "--gltf-pbrt-metadata-lights=on",
+        "/data2/syq/scenes/gltf-research-scenes/scenes/living-room/gltf/living_room_extended.gltf"
+      ],
+      "finished_utc": "2026-09-23T10:53:57.329851+00:00",
+      "log": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710101/C/render.log",
+      "returncode": 0,
+      "started_utc": "2026-09-23T10:53:33.289201+00:00"
+    },
+    {
+      "command": [
+        "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+        "--preset=stereo-restir-v2.1-reuse-off",
+        "--rng-seed=710102",
+        "--headless=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/B/eye_",
+        "--timing=on",
+        "--timing-output=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/B/timing.log",
+        "--stereo-restir-v21.stats-output=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/B/stats.jsonl",
+        "--stereo-oidn.capture-directory=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/B/oidn-capture",
+        "--stereo-oidn.capture-frames=16",
+        "--display=headless",
+        "--devices=0",
+        "--width=1680",
+        "--height=1760",
+        "--frames=17",
+        "--force-double-sided=on",
+        "--tonemap=linear",
+        "--exposure=1",
+        "--filetype=none",
+        "--accumulation=off",
+        "--denoiser=none",
+        "--taa.sequence-length=1",
+        "--stereo-camera-replay=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newnoise/living-room/p08.json",
+        "--max-ray-depth=8",
+        "--restir.temporal-reuse=on",
+        "--restir.canonical-samples=1",
+        "--restir.spatial-samples=2",
+        "--restir.shift-mapping-type=hybrid-shift",
+        "--gltf-pbrt-metadata-lights=on",
+        "/data2/syq/scenes/gltf-research-scenes/scenes/living-room/gltf/living_room_extended.gltf"
+      ],
+      "finished_utc": "2026-09-23T10:54:20.556460+00:00",
+      "log": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/B/render.log",
+      "returncode": 0,
+      "started_utc": "2026-09-23T10:53:57.604774+00:00"
+    },
+    {
+      "command": [
+        "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+        "--preset=stereo-restir-v2.1-reuse-on",
+        "--rng-seed=710102",
+        "--headless=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/C/eye_",
+        "--timing=on",
+        "--timing-output=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/C/timing.log",
+        "--stereo-restir-v21.stats-output=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/C/stats.jsonl",
+        "--stereo-oidn.capture-directory=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/C/oidn-capture",
+        "--stereo-oidn.capture-frames=16",
+        "--display=headless",
+        "--devices=0",
+        "--width=1680",
+        "--height=1760",
+        "--frames=17",
+        "--force-double-sided=on",
+        "--tonemap=linear",
+        "--exposure=1",
+        "--filetype=none",
+        "--accumulation=off",
+        "--denoiser=none",
+        "--taa.sequence-length=1",
+        "--stereo-camera-replay=/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newnoise/living-room/p08.json",
+        "--max-ray-depth=8",
+        "--restir.temporal-reuse=on",
+        "--restir.canonical-samples=1",
+        "--restir.spatial-samples=2",
+        "--restir.shift-mapping-type=hybrid-shift",
+        "--gltf-pbrt-metadata-lights=on",
+        "/data2/syq/scenes/gltf-research-scenes/scenes/living-room/gltf/living_room_extended.gltf"
+      ],
+      "finished_utc": "2026-09-23T10:54:54.720979+00:00",
+      "log": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/runs/living-room-d1-p08/710102/C/render.log",
+      "returncode": 0,
+      "started_utc": "2026-09-23T10:54:20.719250+00:00"
+    }
+  ],
+  "created_utc": "2026-09-23T10:53:08.263746+00:00",
+  "fingerprint": {
+    "metrics": "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/stereo-v21-metrics",
+    "metrics_sha256": "d6446dc2863debecdc74e5cb0a9169dd11a99e6cc97637bc8bdeb3d98838dcc8",
+    "profile": "living-room-d1-p08",
+    "profile_path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/profiles/newnoise/living-room-d1-p08.json",
+    "profile_sha256": "6cd611ed5ad36b410fd05a114d07c9185d02a8b5db79bbe0778cd54d6d043712",
+    "scene_inputs": [
+      {
+        "dependency_tree": [
+          {
+            "path": "/data2/syq/scenes/gltf-research-scenes/scenes/living-room/gltf/living_room.bin",
+            "sha256": "842471ef48d2571db9cf97600d79cad7eaba23a3672b6f5ba3625fdf883908f6",
+            "size": 13593772
+          }
+        ],
+        "entry": {
+          "path": "/data2/syq/scenes/gltf-research-scenes/scenes/living-room/gltf/living_room_extended.gltf",
+          "sha256": "04c32a8755e756539823238c3e2cd2e36287cc5338f17132d8e8df1a538be125",
+          "size": 112615
+        },
+        "explicit_resources": [
+          {
+            "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newnoise/living-room/p08.json",
+            "sha256": "6c7f10aacc5a9b6c03aa997997c513ba5dd1f57bf04ca624cc8c679f3d92260c",
+            "size": 30107
+          }
+        ],
+        "name": "living-room-d1-p08"
+      }
+    ],
+    "tauray": "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+    "tauray_sha256": "372aa4e431fd6ac9895df234b09346388f454c704ff0f9ae17a8fe4345196713"
+  },
+  "last_opened_utc": "2026-09-23T10:53:08.263767+00:00",
+  "profile": {
+    "adaptive_reference": {
+      "enabled": false,
+      "levels": [
+        4096,
+        8192,
+        16384,
+        32768,
+        65536
+      ],
+      "maximum_p99_relative_error": 0.02,
+      "minimum_psnr_asinh": 50.0,
+      "pixel_stride": 16
+    },
+    "capture_algorithms": [
+      "B",
+      "C"
+    ],
+    "capture_headless_outputs": false,
+    "capture_status_outputs": false,
+    "common_args": [
+      "--max-ray-depth=8",
+      "--restir.temporal-reuse=on",
+      "--restir.canonical-samples=1",
+      "--restir.spatial-samples=2",
+      "--restir.shift-mapping-type=hybrid-shift"
+    ],
+    "data_classification": {
+      "D1": "synthetic fixed static head poses; Quest 3 eye-texture resolution matched; no measured headset trace",
+      "D2": "not captured",
+      "D3": "not captured"
+    },
+    "devices": [
+      0
+    ],
+    "executable": "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/tauray",
+    "height": 1760,
+    "independent_evaluation": {
+      "never_train_on_this_data": true,
+      "suite": "newnoise",
+      "test_only": true
+    },
+    "master_seed": 20260830,
+    "measurement_frames": 1,
+    "metrics_executable": "/data2/syq/stereo-oidn-quest3-d1-small-v1/regeneration-mask-20260914/runtime/build/stereo-v21-metrics",
+    "name": "living-room-d1-p08",
+    "reference_chunk_spp": 64,
+    "reference_seeds": [
+      940001,
+      940002
+    ],
+    "reference_spp": 32768,
+    "request_exact_center": false,
+    "scene_root": "/data2/syq/scenes/gltf-research-scenes",
+    "scenes": [
+      {
+        "arguments": [
+          "--gltf-pbrt-metadata-lights=on"
+        ],
+        "data_tier": "D1-synthetic-static",
+        "name": "living-room-d1-p08",
+        "path": "/data2/syq/scenes/gltf-research-scenes/scenes/living-room/gltf/living_room_extended.gltf",
+        "pose_id": "p08",
+        "pose_index": 8,
+        "reference_distance_world": 5.0,
+        "rig_profile_id": "quest3-resolution-matched-synthetic-63mm-v1",
+        "scene_family": "living-room",
+        "split": "test",
+        "stereo_camera_replay": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/replays/newnoise/living-room/p08.json"
+      }
+    ],
+    "seeds": [
+      710101,
+      710102
+    ],
+    "split_seed": 20260830,
+    "warmup_frames": 16,
+    "width": 1680
+  },
+  "schema": "tauray.stereo-v21-experiment.manifest.v1"
+}

@@ -1,0 +1,64 @@
+{
+  "manifest": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-on.json",
+    "sha256": "b65523ab5edb8146ea97b4591f3187a26fed837d3ed8cde3c87ef8c9d15faaef",
+    "bytes": 44436
+  },
+  "sources": {
+    "mono-ft-on": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+      "sha256": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+      "bytes": 3692853
+    },
+    "pa-on": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/pa-on-recovery-20260923/checkpoints/epoch-2000.pth",
+      "sha256": "5d78dd6475111671bde5248057fbfe39c18f35092b828ddbee7b8a211fe1884f",
+      "bytes": 4021557
+    },
+    "c-on": {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/results/c-on/checkpoints/epoch-2000.pth",
+      "sha256": "8fbb737951a9082140301c0f730d99a61af924dd29b95677acf0cf74d94b3de0",
+      "bytes": 4039477
+    },
+    "official-weight": {
+      "path": "/data2/syq/weights/oidn-2.5.1/rt_hdr_calb_cnrm.tza",
+      "sha256": "d0057057bd76c64e3e67b449728ef8f4fd2f11ccfb74c1e59b9d50dafd50ee0e",
+      "bytes": 1841160
+    }
+  },
+  "missing": [],
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "torch": "2.8.0+cu126",
+  "gpu": "GPU-17b043b5-1d91-1224-f151-ae4faeffe4fc",
+  "code": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-20260923/evaluate.py",
+    "sha256": "58952e91fcd62049f1a9b38cf78127931ccb252142f9619f6e2f114c56d9c0b6",
+    "bytes": 7035
+  },
+  "upstream": {
+    "upstream/training/color.py": "8927567047f8efc3f58cd5ff74cc7e4749d9e47834079255c0569a7b5b203d6a",
+    "upstream/training/compare_image.py": "8e816dd1ce81a46cd6446d83b3d3154c17eda6f4661c3e08a8aef74d8ceeabb4",
+    "upstream/training/config.py": "fbb6d28ade43b99808f2b47a56923c52ae307c1f3e41e25bdad1a7a5cb506268",
+    "upstream/training/convert_image.py": "5a91a298da561eafb12ebcca9049c7f5893379e8fb5d7446a1932e435c785a85",
+    "upstream/training/dataset.py": "0da38973607c43c3c6ce0bcb1587b6707888f4edd0f8e4dee6a685b6b7c10360",
+    "upstream/training/export.py": "f19fc50dc0e67a3bf8f7e3443d03808f0b7092dd2b86bc12fbdfb61ec0d695fa",
+    "upstream/training/find_lr.py": "601ed15cb29498bc0d10fa13e619ae1baf585cd7dc1746838aed4b90689d1936",
+    "upstream/training/image.py": "8af0eb4f2256d9445b1e3364b7f515fa4bb550cafa4f5509b96216eb454e66de",
+    "upstream/training/infer.py": "f1874612f17893b5736ce231eb8963def2f68bc4fe5906eea10e683fff380814",
+    "upstream/training/loss.py": "1b0df175590d17cc94dacb2a4019b4376d692265a914027ca22396d76d7ee0d8",
+    "upstream/training/model.py": "d53bca547e146b1de30e25c4a0916b4d3182ce1a007522f7d648c45ee23b837f",
+    "upstream/training/preprocess.py": "443f8e7563db7f0e84c68d2988ba5022ebd836c6ac90b10a2b84be073bfea710",
+    "upstream/training/result.py": "8ac6d2c491f57f0b81b4d63159cfe04383d19956c80fbdb0e07519b6421a2cb2",
+    "upstream/training/split_exr.py": "ae9848c774704f8f797e9c8560868010fc339aa350ce445c3e9461fa6a57b6f8",
+    "upstream/training/ssim.py": "91d2ec335cd66024581d949535a4f6bc6fafe429256b224d98a19ba5d3d57d95",
+    "upstream/training/train.py": "551ed0cb1d1a3659adbaeef3bd03a5922066725af5bacaff02adaf8221ca66b1",
+    "upstream/training/tza.py": "4cf3be0758065c9e110d588ef78b5700c626af6a8147eb9516accfafd679a25a",
+    "upstream/training/util.py": "8897563e9b482e3d4bd4df03df193d718850540165e34b6b11b7f579adc8573b",
+    "upstream/training/visualize.py": "9d216979a93aaf9275bd56883f67ef25feeca9d2444afd371776f937eb8b8de0"
+  },
+  "inference": "full-frame half weights+FP16 autocast, FP32 geometry, noisy-only geometric-mean pair autoexposure, official PU forward/inverse",
+  "metrics": "unmodified official compare_images: Hable+sRGB, display exposure=1; additional ms_ssim RT weights [.2]*5",
+  "aggregation": "arithmetic mean over all 64 eye images per reuse; no masks or crops",
+  "official_weight": "official UNet and TZA, shared pair exposure; NOT native OIDN RT API",
+  "timings": "eager GPU forward+inversePU only, synchronized; not optimized deployment benchmarks"
+}

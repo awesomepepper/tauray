@@ -1,0 +1,157 @@
+{
+  "complete": true,
+  "quality_pairs": 104,
+  "quality_eyes": 208,
+  "performance_cases": 14,
+  "valid_frames": 420,
+  "unchanged_previous_rows": true,
+  "unchanged_sources": true,
+  "renderer_writeback": {
+    "max_abs": 0.0,
+    "rmse": 0.0,
+    "conversion": "positive HDR -> rgba16f round toward zero -> linear tonemap -> EXR",
+    "exact_equal": true,
+    "shape": [
+      2,
+      3,
+      336,
+      320
+    ]
+  },
+  "parity": {
+    "complete": true,
+    "latency_not_measured": true,
+    "rows": [
+      {
+        "sample": "kitchen-d1-p00__s330001__f000016__reuse-on",
+        "pt": [
+          {
+            "eye": 0,
+            "hdr_rmse": 0.1353158966011677,
+            "psnr": 37.52736252859443,
+            "ssim": 0.9785313606262207
+          },
+          {
+            "eye": 1,
+            "hdr_rmse": 0.13289505443926444,
+            "psnr": 37.078940966837585,
+            "ssim": 0.9768399000167847
+          }
+        ],
+        "native": [
+          {
+            "eye": 0,
+            "hdr_rmse": 0.1360940761369778,
+            "psnr": 37.51002182699977,
+            "ssim": 0.9780899286270142
+          },
+          {
+            "eye": 1,
+            "hdr_rmse": 0.13355304186701653,
+            "psnr": 37.048996221593285,
+            "ssim": 0.9763872027397156
+          }
+        ],
+        "metric_max_abs_delta": {
+          "hdr_rmse": 0.0007781795358101085,
+          "psnr": 0.029944745244300464,
+          "ssim": 0.0004526972770690918
+        },
+        "hdr_output_abs_max": 0.7823028564453125,
+        "hdr_output_rmse": 0.01575356255674476,
+        "shared_exposure": 1.6440094709396362,
+        "high_extracted_vs_embedded_abs_max": 0.0
+      },
+      {
+        "sample": "kitchen-d1-p00__s330002__f000016__reuse-on",
+        "pt": [
+          {
+            "eye": 0,
+            "hdr_rmse": 0.13606892374292628,
+            "psnr": 37.471753327087455,
+            "ssim": 0.9784845113754272
+          },
+          {
+            "eye": 1,
+            "hdr_rmse": 0.1314343777581616,
+            "psnr": 37.08203307479535,
+            "ssim": 0.9768157005310059
+          }
+        ],
+        "native": [
+          {
+            "eye": 0,
+            "hdr_rmse": 0.1368362978972148,
+            "psnr": 37.454538209312226,
+            "ssim": 0.9780410528182983
+          },
+          {
+            "eye": 1,
+            "hdr_rmse": 0.1320827872472078,
+            "psnr": 37.05229660318661,
+            "ssim": 0.9763635993003845
+          }
+        ],
+        "metric_max_abs_delta": {
+          "hdr_rmse": 0.0007673741542885137,
+          "psnr": 0.029736471608735826,
+          "ssim": 0.0004521012306213379
+        },
+        "hdr_output_abs_max": 0.7886543273925781,
+        "hdr_output_rmse": 0.015705133433283173,
+        "shared_exposure": 1.6437768936157227,
+        "high_extracted_vs_embedded_abs_max": 0.0
+      }
+    ],
+    "native": {
+      "library": "/data2/syq/residual-experts-oidn-test-20260915-jh0kuvyb/deps/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so.2.5.1",
+      "sha256": "8f8b88740eb4bec96c0d0aa84ad54758b3732ed4529ee77af7892e7df618ef79",
+      "version": 20501,
+      "quality": "rt-balanced",
+      "device": "CUDA 0, same PyTorch CUDA stream",
+      "hdr": true,
+      "cleanAux": true,
+      "inputScale": "same official noisy-only per-eye estimator, geometric-mean pair exposure; oidnSetFilterFloat for both eyes each frame",
+      "weights": {
+        "path": "/data2/syq/stereo-oidn-native-ft-20261021/weights/mono-ft-on-epoch2000.tza",
+        "sha256": "fe53f2fbf18e642ff7e047bb02b0f3d2f5544a99cf6973fd99669dcab6fd43fc"
+      },
+      "eyes": "two independent RT filters, sequential on one GPU",
+      "source_checkpoint": "/data2/syq/stereo-oidn-official-six-20260919/results/mono-ft-on/checkpoints/epoch-2000.pth",
+      "source_checkpoint_sha256": "7e8cd58b177fbcf1b4385d41edc6e5f244287bd71fff5a7b4d367c5e332aba4b",
+      "quality_note": "custom archive determines architecture; quality also controls native fastMath",
+      "source": "43a0c15320e11d0667df90e1ae1ffa8358188d4311848fb69cca8e37733b92d2"
+    },
+    "high": {
+      "library": "/data2/syq/residual-experts-oidn-test-20260915-jh0kuvyb/deps/oidn-2.5.1.x86_64.linux/lib/libOpenImageDenoise.so.2.5.1",
+      "sha256": "8f8b88740eb4bec96c0d0aa84ad54758b3732ed4529ee77af7892e7df618ef79",
+      "version": 20501,
+      "quality": "rt-high",
+      "device": "CUDA 0, same PyTorch CUDA stream",
+      "hdr": true,
+      "cleanAux": true,
+      "inputScale": "same official noisy-only per-eye estimator, geometric-mean pair exposure; oidnSetFilterFloat for both eyes each frame",
+      "weights": {
+        "path": "/data2/syq/stereo-oidn-native-ft-20261021/weights/rt_hdr_calb_cnrm_large.tza",
+        "sha256": "08130cdc4f33b7a513d0073757f089ac830f900613bb5bad72ca42c52b934465"
+      },
+      "eyes": "two independent RT filters, sequential on one GPU",
+      "quality_note": "custom archive determines architecture; quality also controls native fastMath",
+      "source": "43a0c15320e11d0667df90e1ae1ffa8358188d4311848fb69cca8e37733b92d2"
+    }
+  },
+  "quality_backend_max_abs_delta": {
+    "hdr_rmse": 0.002703717021344698,
+    "psnr": 0.04557510586460012,
+    "ssim": 0.0004934072494506836
+  },
+  "quality_backend_mean_delta": {
+    "hdr_rmse": 0.0009245507854254498,
+    "psnr": -0.018724066858982227,
+    "ssim": -0.0003777676476882054
+  },
+  "report": {
+    "path": "/data2/syq/stereo-oidn-native-ft-20261021/RESULTS-with-native-ft.txt",
+    "sha256": "81f966db831a8b3f8dd7729f3c6e6a0035f42754ec2b4c5bf6a8dbd6e4c96b9d"
+  }
+}

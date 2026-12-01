@@ -1,0 +1,21 @@
+{
+  "epoch": 572,
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-20261020/on/results/scf-h4-on/latest.training.pth",
+    "sha256": "dfaa47fab92f528b09fa99416f817c7305aebfead9468ae1f379e9672e812c5b",
+    "bytes": 11863595
+  },
+  "optimizer_state_present": true,
+  "model_sha256": "aadbf529b74c97427beb7d298afa0e13dccab70e25d3f5922a51d3f1d5847df2",
+  "command": [
+    "tmux",
+    "new-session",
+    "-d",
+    "-s",
+    "scf-h4-on-20261020",
+    "-c",
+    "/data2/syq/stereo-oidn-scf-h4-20261020",
+    "env PYTHONDONTWRITEBYTECODE=1 NUMPY_MADVISE_HUGEPAGE=0 /data3/syq/mono-oidn-official-20260918/env/bin/python /data2/syq/stereo-oidn-scf-h4-20261020/runner.py >> /data2/syq/stereo-oidn-scf-h4-20261020/logs/runner.log 2>&1"
+  ],
+  "unix": 1792503927.1631048
+}

@@ -1,0 +1,32 @@
+SCF H8->H8 WideCanvas
+====================
+ID: centered-trunk-h8-h8-scf-splat. Server key: scf-h8.
+This is single-slot SCF with the H4 source/return cuts shifted one level deeper.
+
+Per eye: raw9 -> enc0/1 -> pool1(32,H2) -> enc2 -> pool2(48,H4)
+          -> enc3+ReLU -> pool3(64,H8) -> importance splat to WideCanvas H8.
+Center: symmetric concat fusion(130->64->64 residual) -> enc4(64->80)
+        -> pool -> enc5a/b(96,H16) -> upsample H8
+        -> concat fused pool3(96+64) -> dec4a/b(112,H8).
+Return: gather112ch at exactly the same H8 grid/validity used to splat.
+Per eye: upsample H4 + native pool2 -> dec3a/b(96)
+         -> upsample H2 + native pool1 -> dec2a/b(64)
+         -> upsample H + raw9 -> dec1a/b/0 -> cleanRGB.
+
+All32 official mono tensors retain their shapes and are loaded strictly from
+Balanced RT HDR cleanAux weights. No old stereo checkpoint, dual slots, expanded
+backbone, additional loss or frozen trunk. Source/gather are both H8, with native
+upsampling AFTER gather. Shifting layers is a structural ablation, not a claim
+that outputs equal H4 under nonidentity projection (pooling/warping do not commute).
+
+Geometry is rebuilt from actual raw NDC depth and recorded cameras at H8 feature
+pixel centers, nearest-exact depth sampling; never resized from H4 grids. Same
+WideCanvas padding0,512 full-resolution pixels and paired augmentations as H4.
+
+Isolated run: /data3/syq/stereo-oidn-scf-h8-20261028.
+192 reuse-on training pairs from six scenes; no validation; kitchen test only.
+Full-frame1760x1680, official loss/exposure pipeline,2000epochs, Adam maxLR5e-5,
+global8stereo pairs,2GPUs x microbatch1 x accumulation4. Training weights do not
+come from smoke checkpoints. Mandatory two-GPU smoke, full-state resume and eval
+smoke precede formal training. Existing final four-cohort testing follows training.
+Prior 2Slot training is paused at1695 and its H1 auto-resume watcher is disabled.

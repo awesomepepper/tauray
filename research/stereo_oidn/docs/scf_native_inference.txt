@@ -1,0 +1,81 @@
+Opt-in native-style SCF inference backend (2026-10-28)
+====================================================
+
+Scope
+-----
+SCF H4-return WideCanvas, reuse-on, frozen epoch-2000 checkpoint, RTX A6000
+(SM86), FP16 activations and FP32 convolution accumulation. This is an
+inference adapter, not a new model, training recipe, or checkpoint conversion.
+It is not installed as the default training or renderer path.
+
+Implemented
+-----------
+* CUTLASS convolution with half-rounded bias/ReLU epilogue in one kernel.
+  Like OIDN's CUDA epilogue, computation converts FP32 accumulators to FP16
+  before the FP16 epilogue. No half accumulation and no --use_fast_math.
+* Separate tile choices for H/2 decoding, full-resolution 64-channel output,
+  32-channel output, and padded RGB output. Weight packing is done once.
+* Fused PU forward/sanitize/pack and PU inverse kernels. Explicit RN arithmetic
+  preserves PyTorch's scalar reciprocal and intermediate rounding conventions.
+  Input color must already be finite and nonnegative. Exposure remains the
+  original shared binocular exposure; no per-eye/exposure-policy change.
+  NaNs in the network output remain NaNs through the inverse transform, so
+  the pipeline's finite-output check still detects them instead of hiding them.
+* The existing coalesced HWC upsample+concat kernel is retained. A two-pass
+  native-style split/accumulate candidate was tested separately and rejected:
+  slower than the selected backend and exceeded the conservative PSNR gate.
+
+Unchanged
+---------
+Checkpoint, training code, weights, WideCanvas geometry, source importance,
+central splat/fusion, returned support, exposure policy, input resolution.
+No pruning, reduced-resolution inference, retraining, approximate activation,
+or quality-changing fastMath setting is enabled.
+
+Build
+-----
+Supply CUTLASS commit d55f6beeebb6df501a250dc82827db97660f06e0 (the OIDN 2.5.1
+pin), CUDA 12.8, and a new output path on a data disk:
+
+  python tools/build_scf_native.py --cutlass /path/to/pinned/cutlass \
+      --nvcc /usr/local/cuda-12.8/bin/nvcc --output /path/to/build/native.so
+
+The builder refuses to overwrite an existing library and records its command
+and source/library hashes. Dependencies and binaries are not vendored here.
+Pass the library explicitly to inference_native_cuda.Native(pu, library).
+Use torch.inference_mode(), CUDA FP16 weights, and the tested HWC adapters:
+
+  backend = Native(official_pu, library_path)
+  tail = Tail(HWCTail(AlignedDecoderTail(mono)), backend)
+  old_h2 = HWCH2(mono)
+  decoder_h2 = H2(old_h2, backend)
+  # Keep old_h2.join as the H/4->H/2 join operation.
+  # Use backend.pack and backend.inverse at the matching pipeline boundaries.
+
+Never silently replace a different architecture's decoder. Validate new
+weights, image sizes, GPUs, compilers and PU implementations independently.
+The C ABI is internal; direct callers must satisfy the wrapper preconditions.
+
+Tests and timing
+----------------
+Run test_inference_native_cuda.py with SCF_NATIVE_LIBRARY set to the built
+library and a CUDA GPU. Skipped tests do NOT constitute CUDA validation.
+The end-to-end experiment additionally checks 14 stereo pairs / 28 eyes from
+seven scenes, including kitchen, using the previous quality gates:
+abs HDR RMSE delta < max(1e-5, reference*0.001), abs PSNR delta < 0.01 dB,
+abs SSIM delta < 0.0001. Metrics are FP32, outside autocast.
+
+Native-style is not a claim that the full SCF network is identical to OIDN.
+RT computes two independent deep paths; SCF computes one enlarged central
+path and additional stereo geometry/splat/fusion/gather. Compare matching
+functions, retain unmatched stages, and distinguish common-stage aggregate,
+individual-stage superiority and real renderer frame latency.
+
+Experiment records (server):
+  /data2/syq/stereo-oidn-scf-native-equivalence-20261028
+The final binary is native-v2.so. native.so and native-add.so are retained
+prototype artifacts, NOT the final deployment selection. The v2 source is
+identical to the repository kernels.cu, with recorded source/library hashes.
+The experiment measures BOTH implementations with CUPTI for common kernel
+busy time. Real frame latency is measured separately without profiling.
+It must not be inferred by adding fine profiled stage medians.

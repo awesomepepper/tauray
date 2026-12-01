@@ -1,0 +1,21 @@
+SCF H16->H16 WideCanvas (reuse-on experiment)
+
+ID: centered-trunk-h16-h16-scf-splat
+Native enc_conv0..4, pool4 H16x80 -> learned-importance SCF splat
+-> symmetric center fusion (162->80->80 residual)
+-> central enc_conv5a/b + ReLU H16x96 -> gather to each native eye
+-> upsample to H8 + native pool3 -> official dec_conv4a/b
+-> H4 + native pool2 -> official dec_conv3a/b
+-> H2 + native pool1 -> official dec_conv2a/b -> original full-res tail.
+
+No new H32 level. No independent eye bottlenecks. The H16 bottleneck is
+the shared region; all decoder upsampling and skip concatenation are native.
+All 32 official Balanced tensors are loaded; all parameters trainable.
+Geometry is reconstructed from raw NDC depth/cameras at H16 pixel centers,
+not resized from H8. WideCanvas uses horizontal padding 512 full-res pixels.
+Training protocol is inherited unchanged from H8: reuse-on, six scenes,
+2000 epochs, full frames, two-GPU DDP/global8 pairs, official L1+MS-SSIM,
+shared stereo exposure. No validation/test checkpoint selection.
+
+Experiment: /data2/syq/stereo-oidn-scf-h16-20261102
+Frozen sources, configuration, geometry hashes and launch audit are there.

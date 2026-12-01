@@ -1,0 +1,9 @@
+{
+  "complete": true,
+  "skipped": 0,
+  "tests": 4,
+  "parameterized_checks": 7,
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "unix": 1793201246.2585256,
+  "imported": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/scf_h4_localskip_model.py"
+}

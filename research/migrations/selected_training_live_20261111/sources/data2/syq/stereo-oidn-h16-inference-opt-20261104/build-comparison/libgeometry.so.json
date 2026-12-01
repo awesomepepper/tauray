@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/usr/local/cuda-12.8/bin/nvcc",
+    "-O3",
+    "--shared",
+    "-std=c++17",
+    "-Xcompiler=-fPIC",
+    "--fmad=false",
+    "-gencode=arch=compute_86,code=sm_86",
+    "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/native_inference/geometry.cu",
+    "-o",
+    "/data2/syq/stereo-oidn-h16-inference-opt-20261104/build-comparison/libgeometry.so"
+  ],
+  "source_sha256": "e63bcf591d7f2c7cec2ec3c494a74c9f4846382158f32272cdaf4cf5a8448abf",
+  "library_sha256": "91814f922fdce301e0515bea08ac38155dd606a5ec33de6bfc74646c7142b419"
+}

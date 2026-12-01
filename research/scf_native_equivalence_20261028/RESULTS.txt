@@ -1,0 +1,43 @@
+SCF H4->H4 WideCanvas / reuse-on: final native-style optimization
+
+Common stages: matched CUPTI kernel busy time, ms per stereo frame; mean of 7 scenes / 2 poses.
+Stage	SCF previous	SCF final	RT Balanced
+Exposure	0.7362	0.7360	0.1315
+Input PU / pack	2.3069	1.0614	0.6034
+Encoder + layout / pooling	4.8655	4.8669	4.6807
+Deep / center trunk	2.8646	2.8655	4.3007
+H4 -> H2 decode incl. join	4.7903	3.8529	4.2026
+Full-resolution decoder incl. join / layout	15.3290	13.1723	13.2735
+Output inverse	2.2427	0.1627	0.2440
+Common functional aggregate	33.1351	26.7176	27.4364
+
+Unprofiled real renderer frame latency; 60 frames per scene/method (not a sum of profiled stage times).
+Scene	SCF previous	SCF final	RT Balanced
+kitchen	173.1355	168.2786	146.8265
+bathroom	211.4101	205.4523	185.6168
+living-room-2	165.9414	157.6654	139.1281
+modern-hall	181.4847	172.9435	152.3816
+staircase	148.4609	141.1971	122.2988
+bathroom2	172.5402	166.6816	145.7691
+living-room	172.6328	165.8917	147.5853
+
+Real-frame stage means (unprofiled):
+Stage	SCF previous	SCF final	RT Balanced
+render_ms	115.4202	114.6117	114.0559
+prepare_ms	11.4710	10.4825	1.9583
+forward_ms	41.0340	38.1243	27.3525
+inverse_write_ms	3.2029	1.1343	1.1329
+display_ms	0.6854	0.6853	0.6831
+bridge_other_ms	3.2729	3.2633	3.3324
+frame_ms	175.0865	168.3015	148.5152
+
+Validation: 18 CUDA unit tests; 14 full-image stereo pairs / 28 eyes; exact input pack and inverse on real samples.
+Worst absolute/relative quality differences: {"psnr": 9.351413336133874e-05, "ssim": 9.5367431640625e-07, "hdr_absolute": 3.842781007522278e-05, "hdr_relative": 0.0006723914899892135}
+Common aggregate faster by scene: {"bathroom2": true, "bathroom": true, "modern-hall": true, "living-room": true, "kitchen": true, "staircase": true, "living-room-2": true}
+Important: aggregate superiority is NOT superiority of every individual stage or of real frame latency.
+SCF center trunk and RT per-eye deep paths perform corresponding functions, not identical amounts of work.
+SCF-only camera/visibility/geometry, importance, splat, fusion, gather are excluded from common subtotal but fully included in real frame latency.
+Final library: /data2/syq/stereo-oidn-scf-native-equivalence-20261028/native-v2.so
+Final source/build provenance: native-v2.so.json and audit.json.
+Rejected: two-pass split/accumulate decoder (slower; exceeded conservative 0.01 dB gate).
+Earlier native.so was superseded after NaN-clamp review; the final binary preserves NaN for the existing finite-output check.

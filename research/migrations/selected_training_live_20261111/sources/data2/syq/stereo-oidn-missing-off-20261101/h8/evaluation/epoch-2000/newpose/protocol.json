@@ -1,0 +1,26 @@
+{
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-missing-off-20261101/h8/results/scf-h8-off/attempts/1794155388264948411/checkpoints/epoch-2000.pth",
+    "sha256": "e3ce4000bb47b30caa888b46b8da01d7571b7a3c17e18cfe760fe9bbf6c31f3e",
+    "bytes": 4144815
+  },
+  "manifest": {
+    "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-off.json",
+    "sha256": "88ed546ba68382ff02c308674714c3f7aafc12c89f91570abfddbd684adf53ed",
+    "bytes": 35013
+  },
+  "geometry_index": {
+    "path": "/data2/syq/stereo-oidn-missing-off-20261101/h8/geometry-index.json",
+    "sha256": "c8cafb30920585b77153278aae3a1fa4f74a11be0d9381e5368920db976a4c89",
+    "bytes": 176470
+  },
+  "exposure": "shared geometric-mean pair, noisy-offly inference",
+  "metrics": "official Hable display exposure1 + sRGB PSNR/SSIM; linear HDR RMSE",
+  "world_size": 1,
+  "sharding": "sequential single GPU; logical file shards modulo2",
+  "source": {
+    "path": "/data3/syq/stereo-oidn-dual-gpu-handoff-20261105/h8-evaluate.py",
+    "sha256": "0df04b3a7726489aafc5fb920598a12716a3f546d6616e385532e78f257cf765",
+    "bytes": 8638
+  }
+}

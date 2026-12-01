@@ -1,0 +1,13 @@
+{
+  "source_experiment": "/ssd7/syq/stereo-oidn-migration/repo/research/migrations/selected_training_live_20261111/sources/data3/syq/stereo-oidn-h2-inference-opt-20261105/experiment.py",
+  "source_worker": "/ssd7/syq/stereo-oidn-migration/repo/research/migrations/selected_training_live_20261111/sources/data3/syq/stereo-oidn-h2-inference-opt-20261105/worker.py",
+  "changes": [
+    "runtime paths and model registry",
+    "SM89 rebuilt libraries",
+    "canonical relocation-aware source approval checks",
+    "same 116-frame timing boundaries",
+    "High-FT official eager stage wrapper",
+    "RT Fast enum=4"
+  ],
+  "original_snapshot_unchanged": true
+}

@@ -1,0 +1,3847 @@
+{
+  "complete": true,
+  "samples": {
+    "bathroom-d1-p00__s330001__f000016__reuse-on": {
+      "key": "127edd6127337300b47ee77e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/127edd6127337300b47ee77e/ready.json",
+        "sha256": "4b8dffdff225064d017038f0e71b2930af73a6e0557746a8d9541d507faff028",
+        "bytes": 5865
+      }
+    },
+    "bathroom-d1-p00__s330002__f000016__reuse-on": {
+      "key": "127edd6127337300b47ee77e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/127edd6127337300b47ee77e/ready.json",
+        "sha256": "4b8dffdff225064d017038f0e71b2930af73a6e0557746a8d9541d507faff028",
+        "bytes": 5865
+      }
+    },
+    "bathroom-d1-p01__s330001__f000016__reuse-on": {
+      "key": "9f9de81e60804d01ffe9767c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9f9de81e60804d01ffe9767c/ready.json",
+        "sha256": "a414aa4452d72093278320f6d11ec4a5d013f26e147f9b2405ebeaf68154470e",
+        "bytes": 5859
+      }
+    },
+    "bathroom-d1-p01__s330002__f000016__reuse-on": {
+      "key": "9f9de81e60804d01ffe9767c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9f9de81e60804d01ffe9767c/ready.json",
+        "sha256": "a414aa4452d72093278320f6d11ec4a5d013f26e147f9b2405ebeaf68154470e",
+        "bytes": 5859
+      }
+    },
+    "bathroom-d1-p02__s330001__f000016__reuse-on": {
+      "key": "cd99d93a6b423bdcc2a2edd4",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/cd99d93a6b423bdcc2a2edd4/ready.json",
+        "sha256": "7584a3e6b7e0eb4570c1dc5213641e7b0f27c95db0d306d30e5976792e827b88",
+        "bytes": 5848
+      }
+    },
+    "bathroom-d1-p02__s330002__f000016__reuse-on": {
+      "key": "cd99d93a6b423bdcc2a2edd4",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/cd99d93a6b423bdcc2a2edd4/ready.json",
+        "sha256": "7584a3e6b7e0eb4570c1dc5213641e7b0f27c95db0d306d30e5976792e827b88",
+        "bytes": 5848
+      }
+    },
+    "bathroom-d1-p03__s330001__f000016__reuse-on": {
+      "key": "612fac24b8bdb00d08ada580",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/612fac24b8bdb00d08ada580/ready.json",
+        "sha256": "b4e77a440e3c579a98fcea539b2f79b0d53cf0e0db27af1fb7877f16c42a38a6",
+        "bytes": 5870
+      }
+    },
+    "bathroom-d1-p03__s330002__f000016__reuse-on": {
+      "key": "612fac24b8bdb00d08ada580",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/612fac24b8bdb00d08ada580/ready.json",
+        "sha256": "b4e77a440e3c579a98fcea539b2f79b0d53cf0e0db27af1fb7877f16c42a38a6",
+        "bytes": 5870
+      }
+    },
+    "bathroom-d1-p04__s330001__f000016__reuse-on": {
+      "key": "01504565096f19f0bf56b4a6",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/01504565096f19f0bf56b4a6/ready.json",
+        "sha256": "979af43745b45405190ef638a653dd1871c5b2b3befa16d5abfb7761f2c3f17e",
+        "bytes": 5850
+      }
+    },
+    "bathroom-d1-p04__s330002__f000016__reuse-on": {
+      "key": "01504565096f19f0bf56b4a6",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/01504565096f19f0bf56b4a6/ready.json",
+        "sha256": "979af43745b45405190ef638a653dd1871c5b2b3befa16d5abfb7761f2c3f17e",
+        "bytes": 5850
+      }
+    },
+    "bathroom-d1-p05__s330001__f000016__reuse-on": {
+      "key": "0f7a7f3b5f8c24965a2337c7",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0f7a7f3b5f8c24965a2337c7/ready.json",
+        "sha256": "71a19c86e1ec000ccbea4f0fb92b6c48e6487419bd46e3557e445eecf4d4d0ee",
+        "bytes": 5868
+      }
+    },
+    "bathroom-d1-p05__s330002__f000016__reuse-on": {
+      "key": "0f7a7f3b5f8c24965a2337c7",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0f7a7f3b5f8c24965a2337c7/ready.json",
+        "sha256": "71a19c86e1ec000ccbea4f0fb92b6c48e6487419bd46e3557e445eecf4d4d0ee",
+        "bytes": 5868
+      }
+    },
+    "bathroom-d1-p06__s330001__f000016__reuse-on": {
+      "key": "4fc3e6072c82ae448cc2cbd8",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4fc3e6072c82ae448cc2cbd8/ready.json",
+        "sha256": "1e82c56c4cecf3287ace3a7f87ab752e9034db55e927544a21236d532bc7621b",
+        "bytes": 5848
+      }
+    },
+    "bathroom-d1-p06__s330002__f000016__reuse-on": {
+      "key": "4fc3e6072c82ae448cc2cbd8",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4fc3e6072c82ae448cc2cbd8/ready.json",
+        "sha256": "1e82c56c4cecf3287ace3a7f87ab752e9034db55e927544a21236d532bc7621b",
+        "bytes": 5848
+      }
+    },
+    "bathroom-d1-p07__s330001__f000016__reuse-on": {
+      "key": "23ed22380789a8892de817c7",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/23ed22380789a8892de817c7/ready.json",
+        "sha256": "8d15bd6de9cef1b6b25b67bd8f88bf565a87f8c62b1dee98422569dab652f82d",
+        "bytes": 5855
+      }
+    },
+    "bathroom-d1-p07__s330002__f000016__reuse-on": {
+      "key": "23ed22380789a8892de817c7",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/23ed22380789a8892de817c7/ready.json",
+        "sha256": "8d15bd6de9cef1b6b25b67bd8f88bf565a87f8c62b1dee98422569dab652f82d",
+        "bytes": 5855
+      }
+    },
+    "bathroom-d1-p08__s330001__f000016__reuse-on": {
+      "key": "858033462b0b8af15e8d9f5d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/858033462b0b8af15e8d9f5d/ready.json",
+        "sha256": "abc4bed051e8df1f9712744fa6963df6f658dde43384c00d36f336cbbc9b64c2",
+        "bytes": 5847
+      }
+    },
+    "bathroom-d1-p08__s330002__f000016__reuse-on": {
+      "key": "858033462b0b8af15e8d9f5d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/858033462b0b8af15e8d9f5d/ready.json",
+        "sha256": "abc4bed051e8df1f9712744fa6963df6f658dde43384c00d36f336cbbc9b64c2",
+        "bytes": 5847
+      }
+    },
+    "bathroom-d1-p09__s330001__f000016__reuse-on": {
+      "key": "68c455881aabdf23cac9a0f0",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/68c455881aabdf23cac9a0f0/ready.json",
+        "sha256": "98e280612253edaa9f1de07a7bd7cdb972a92f21787755f14e31270a78cb7400",
+        "bytes": 5846
+      }
+    },
+    "bathroom-d1-p09__s330002__f000016__reuse-on": {
+      "key": "68c455881aabdf23cac9a0f0",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/68c455881aabdf23cac9a0f0/ready.json",
+        "sha256": "98e280612253edaa9f1de07a7bd7cdb972a92f21787755f14e31270a78cb7400",
+        "bytes": 5846
+      }
+    },
+    "bathroom-d1-p10__s330001__f000016__reuse-on": {
+      "key": "8c143165f3f97cef57a76be1",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8c143165f3f97cef57a76be1/ready.json",
+        "sha256": "5ec9f0e6606dbc14eea51ed1b3a3e4d18cdd2eed339da49326de4afbe2164308",
+        "bytes": 5840
+      }
+    },
+    "bathroom-d1-p10__s330002__f000016__reuse-on": {
+      "key": "8c143165f3f97cef57a76be1",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8c143165f3f97cef57a76be1/ready.json",
+        "sha256": "5ec9f0e6606dbc14eea51ed1b3a3e4d18cdd2eed339da49326de4afbe2164308",
+        "bytes": 5840
+      }
+    },
+    "bathroom-d1-p11__s330001__f000016__reuse-on": {
+      "key": "77436e5f2c18f1cce7f7e58a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/77436e5f2c18f1cce7f7e58a/ready.json",
+        "sha256": "5bbe9d49b73f5be26c025e1102e3af8f6b0cb1297b9d9c32b869bc0db1754968",
+        "bytes": 5841
+      }
+    },
+    "bathroom-d1-p11__s330002__f000016__reuse-on": {
+      "key": "77436e5f2c18f1cce7f7e58a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/77436e5f2c18f1cce7f7e58a/ready.json",
+        "sha256": "5bbe9d49b73f5be26c025e1102e3af8f6b0cb1297b9d9c32b869bc0db1754968",
+        "bytes": 5841
+      }
+    },
+    "bathroom-d1-p12__s330001__f000016__reuse-on": {
+      "key": "07b73994f162d369a0c6eda2",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07b73994f162d369a0c6eda2/ready.json",
+        "sha256": "9ccae89ce51631e0937c472774da112746734859d5c733defbd8d4f31ca59dc4",
+        "bytes": 5836
+      }
+    },
+    "bathroom-d1-p12__s330002__f000016__reuse-on": {
+      "key": "07b73994f162d369a0c6eda2",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07b73994f162d369a0c6eda2/ready.json",
+        "sha256": "9ccae89ce51631e0937c472774da112746734859d5c733defbd8d4f31ca59dc4",
+        "bytes": 5836
+      }
+    },
+    "bathroom-d1-p13__s330001__f000016__reuse-on": {
+      "key": "80f0d2f42340c157fe28641a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/80f0d2f42340c157fe28641a/ready.json",
+        "sha256": "cef9b52328c20e457543d1a6e65905ae7a0cb818c70ad3ffbdcf19091c715861",
+        "bytes": 5875
+      }
+    },
+    "bathroom-d1-p13__s330002__f000016__reuse-on": {
+      "key": "80f0d2f42340c157fe28641a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/80f0d2f42340c157fe28641a/ready.json",
+        "sha256": "cef9b52328c20e457543d1a6e65905ae7a0cb818c70ad3ffbdcf19091c715861",
+        "bytes": 5875
+      }
+    },
+    "bathroom-d1-p14__s330001__f000016__reuse-on": {
+      "key": "120090361497fb74431f70df",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/120090361497fb74431f70df/ready.json",
+        "sha256": "bf6cf40ad7cf12292970306b037faef07adfd459419514b3eb7e2d59202c5c0e",
+        "bytes": 5863
+      }
+    },
+    "bathroom-d1-p14__s330002__f000016__reuse-on": {
+      "key": "120090361497fb74431f70df",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/120090361497fb74431f70df/ready.json",
+        "sha256": "bf6cf40ad7cf12292970306b037faef07adfd459419514b3eb7e2d59202c5c0e",
+        "bytes": 5863
+      }
+    },
+    "bathroom-d1-p15__s330001__f000016__reuse-on": {
+      "key": "3d02f34022444f598921c432",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/3d02f34022444f598921c432/ready.json",
+        "sha256": "d9a59a84a8cb99a2f294f51e5b3c81544ae7b1b0f1bf3d7baef97fa42bc3ee1c",
+        "bytes": 5831
+      }
+    },
+    "bathroom-d1-p15__s330002__f000016__reuse-on": {
+      "key": "3d02f34022444f598921c432",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/3d02f34022444f598921c432/ready.json",
+        "sha256": "d9a59a84a8cb99a2f294f51e5b3c81544ae7b1b0f1bf3d7baef97fa42bc3ee1c",
+        "bytes": 5831
+      }
+    },
+    "bathroom2-d1-p00__s330001__f000016__reuse-on": {
+      "key": "c2be61c04ad3c9a4f0b67324",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c2be61c04ad3c9a4f0b67324/ready.json",
+        "sha256": "8fbdde1983786a5345fa10470c7647dbbcfd02aa66a1350f768edd4264a9f53a",
+        "bytes": 5880
+      }
+    },
+    "bathroom2-d1-p00__s330002__f000016__reuse-on": {
+      "key": "c2be61c04ad3c9a4f0b67324",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c2be61c04ad3c9a4f0b67324/ready.json",
+        "sha256": "8fbdde1983786a5345fa10470c7647dbbcfd02aa66a1350f768edd4264a9f53a",
+        "bytes": 5880
+      }
+    },
+    "bathroom2-d1-p01__s330001__f000016__reuse-on": {
+      "key": "30dae5d4a1a798fcc51d8c53",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/30dae5d4a1a798fcc51d8c53/ready.json",
+        "sha256": "7eca9ce1db3dba5f5159d3a2dd5008a39c6b5987c65e9928dc680e6362e38b4a",
+        "bytes": 5868
+      }
+    },
+    "bathroom2-d1-p01__s330002__f000016__reuse-on": {
+      "key": "30dae5d4a1a798fcc51d8c53",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/30dae5d4a1a798fcc51d8c53/ready.json",
+        "sha256": "7eca9ce1db3dba5f5159d3a2dd5008a39c6b5987c65e9928dc680e6362e38b4a",
+        "bytes": 5868
+      }
+    },
+    "bathroom2-d1-p02__s330001__f000016__reuse-on": {
+      "key": "5e7122dda9fb7e99c6d8bab9",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/5e7122dda9fb7e99c6d8bab9/ready.json",
+        "sha256": "a894f99b87ee80e02f159fb6a5ac1c450dcebfe0c660d235ffbf50e8228dc2a4",
+        "bytes": 5864
+      }
+    },
+    "bathroom2-d1-p02__s330002__f000016__reuse-on": {
+      "key": "5e7122dda9fb7e99c6d8bab9",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/5e7122dda9fb7e99c6d8bab9/ready.json",
+        "sha256": "a894f99b87ee80e02f159fb6a5ac1c450dcebfe0c660d235ffbf50e8228dc2a4",
+        "bytes": 5864
+      }
+    },
+    "bathroom2-d1-p03__s330001__f000016__reuse-on": {
+      "key": "f304df9adc7eb33a81465f05",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/f304df9adc7eb33a81465f05/ready.json",
+        "sha256": "6deffa6805b76688bbc4d25a0034ccb0fe4ce66dafcb457afefb1af77fa7bc31",
+        "bytes": 5868
+      }
+    },
+    "bathroom2-d1-p03__s330002__f000016__reuse-on": {
+      "key": "f304df9adc7eb33a81465f05",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/f304df9adc7eb33a81465f05/ready.json",
+        "sha256": "6deffa6805b76688bbc4d25a0034ccb0fe4ce66dafcb457afefb1af77fa7bc31",
+        "bytes": 5868
+      }
+    },
+    "bathroom2-d1-p04__s330001__f000016__reuse-on": {
+      "key": "18fcce2045173530d30f2296",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/18fcce2045173530d30f2296/ready.json",
+        "sha256": "eccf229e16f2a47985d6cdb7f9862672f0d7ee642447f078dbf5a5cb0dfb90c1",
+        "bytes": 5887
+      }
+    },
+    "bathroom2-d1-p04__s330002__f000016__reuse-on": {
+      "key": "18fcce2045173530d30f2296",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/18fcce2045173530d30f2296/ready.json",
+        "sha256": "eccf229e16f2a47985d6cdb7f9862672f0d7ee642447f078dbf5a5cb0dfb90c1",
+        "bytes": 5887
+      }
+    },
+    "bathroom2-d1-p05__s330001__f000016__reuse-on": {
+      "key": "c04fddcca235a3bfb4f48ec4",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c04fddcca235a3bfb4f48ec4/ready.json",
+        "sha256": "a7fbe46818296ad2ba70596a72a48042895ef53390dc0cf4478c4c3699bb8805",
+        "bytes": 5880
+      }
+    },
+    "bathroom2-d1-p05__s330002__f000016__reuse-on": {
+      "key": "c04fddcca235a3bfb4f48ec4",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c04fddcca235a3bfb4f48ec4/ready.json",
+        "sha256": "a7fbe46818296ad2ba70596a72a48042895ef53390dc0cf4478c4c3699bb8805",
+        "bytes": 5880
+      }
+    },
+    "bathroom2-d1-p06__s330001__f000016__reuse-on": {
+      "key": "1100f2f53037a1369d568ac1",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1100f2f53037a1369d568ac1/ready.json",
+        "sha256": "b56be952e7631f06245d820b920cc1f4c4ae37db778336fa48f584b884556190",
+        "bytes": 5877
+      }
+    },
+    "bathroom2-d1-p06__s330002__f000016__reuse-on": {
+      "key": "1100f2f53037a1369d568ac1",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1100f2f53037a1369d568ac1/ready.json",
+        "sha256": "b56be952e7631f06245d820b920cc1f4c4ae37db778336fa48f584b884556190",
+        "bytes": 5877
+      }
+    },
+    "bathroom2-d1-p07__s330001__f000016__reuse-on": {
+      "key": "4a1d9e94ab22bdab424d8336",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4a1d9e94ab22bdab424d8336/ready.json",
+        "sha256": "5f54a660f6ab5c11f2a04cc8fcc74f19fd23a9b4d11d1cc15b4499b4f0a307e9",
+        "bytes": 5868
+      }
+    },
+    "bathroom2-d1-p07__s330002__f000016__reuse-on": {
+      "key": "4a1d9e94ab22bdab424d8336",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4a1d9e94ab22bdab424d8336/ready.json",
+        "sha256": "5f54a660f6ab5c11f2a04cc8fcc74f19fd23a9b4d11d1cc15b4499b4f0a307e9",
+        "bytes": 5868
+      }
+    },
+    "bathroom2-d1-p08__s330001__f000016__reuse-on": {
+      "key": "832249e7c9bfbe500ab7ae4c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/832249e7c9bfbe500ab7ae4c/ready.json",
+        "sha256": "c0441ebd9af4d76e15efb09ad5c3d037074093a50f774a53b51b75d8fb0a66e5",
+        "bytes": 5878
+      }
+    },
+    "bathroom2-d1-p08__s330002__f000016__reuse-on": {
+      "key": "832249e7c9bfbe500ab7ae4c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/832249e7c9bfbe500ab7ae4c/ready.json",
+        "sha256": "c0441ebd9af4d76e15efb09ad5c3d037074093a50f774a53b51b75d8fb0a66e5",
+        "bytes": 5878
+      }
+    },
+    "bathroom2-d1-p09__s330001__f000016__reuse-on": {
+      "key": "1dc35e3fa417219acddbeae0",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1dc35e3fa417219acddbeae0/ready.json",
+        "sha256": "05de3f8a1275e42118f119011cc2b0203740820bc83ff87681429fe7a6cceab0",
+        "bytes": 5862
+      }
+    },
+    "bathroom2-d1-p09__s330002__f000016__reuse-on": {
+      "key": "1dc35e3fa417219acddbeae0",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1dc35e3fa417219acddbeae0/ready.json",
+        "sha256": "05de3f8a1275e42118f119011cc2b0203740820bc83ff87681429fe7a6cceab0",
+        "bytes": 5862
+      }
+    },
+    "bathroom2-d1-p10__s330001__f000016__reuse-on": {
+      "key": "9fa7ab4f71a4379bbf0f2520",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9fa7ab4f71a4379bbf0f2520/ready.json",
+        "sha256": "9911bd9e076f153adfd33586fd489ad02ece1182c22da37beb578334a8071d46",
+        "bytes": 5887
+      }
+    },
+    "bathroom2-d1-p10__s330002__f000016__reuse-on": {
+      "key": "9fa7ab4f71a4379bbf0f2520",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9fa7ab4f71a4379bbf0f2520/ready.json",
+        "sha256": "9911bd9e076f153adfd33586fd489ad02ece1182c22da37beb578334a8071d46",
+        "bytes": 5887
+      }
+    },
+    "bathroom2-d1-p11__s330001__f000016__reuse-on": {
+      "key": "187bc5d6f8692571673c7b16",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/187bc5d6f8692571673c7b16/ready.json",
+        "sha256": "cf34774f83b4fbd03f5d8a6d6c1eecc67e8ea1313e6d66b32cafef5406632ee3",
+        "bytes": 5846
+      }
+    },
+    "bathroom2-d1-p11__s330002__f000016__reuse-on": {
+      "key": "187bc5d6f8692571673c7b16",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/187bc5d6f8692571673c7b16/ready.json",
+        "sha256": "cf34774f83b4fbd03f5d8a6d6c1eecc67e8ea1313e6d66b32cafef5406632ee3",
+        "bytes": 5846
+      }
+    },
+    "bathroom2-d1-p12__s330001__f000016__reuse-on": {
+      "key": "4dfb3b28529331f1bcf8b6cd",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4dfb3b28529331f1bcf8b6cd/ready.json",
+        "sha256": "a1d15c6fa2d95cea0176df7aa448ad987d1feef95cddf88ad30b41814bfb214b",
+        "bytes": 5856
+      }
+    },
+    "bathroom2-d1-p12__s330002__f000016__reuse-on": {
+      "key": "4dfb3b28529331f1bcf8b6cd",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4dfb3b28529331f1bcf8b6cd/ready.json",
+        "sha256": "a1d15c6fa2d95cea0176df7aa448ad987d1feef95cddf88ad30b41814bfb214b",
+        "bytes": 5856
+      }
+    },
+    "bathroom2-d1-p13__s330001__f000016__reuse-on": {
+      "key": "10fc01b3780b98f4a49fbd78",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/10fc01b3780b98f4a49fbd78/ready.json",
+        "sha256": "92ff08e7cd4ae7d656965dd2487468a69590e7e8f28d98235a999383079440e7",
+        "bytes": 5880
+      }
+    },
+    "bathroom2-d1-p13__s330002__f000016__reuse-on": {
+      "key": "10fc01b3780b98f4a49fbd78",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/10fc01b3780b98f4a49fbd78/ready.json",
+        "sha256": "92ff08e7cd4ae7d656965dd2487468a69590e7e8f28d98235a999383079440e7",
+        "bytes": 5880
+      }
+    },
+    "bathroom2-d1-p14__s330001__f000016__reuse-on": {
+      "key": "393bf865153419266560f49d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/393bf865153419266560f49d/ready.json",
+        "sha256": "8536014e1518025cda50e6cc34feaee12c78c9a53d97de936d627ba03c8930b6",
+        "bytes": 5866
+      }
+    },
+    "bathroom2-d1-p14__s330002__f000016__reuse-on": {
+      "key": "393bf865153419266560f49d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/393bf865153419266560f49d/ready.json",
+        "sha256": "8536014e1518025cda50e6cc34feaee12c78c9a53d97de936d627ba03c8930b6",
+        "bytes": 5866
+      }
+    },
+    "bathroom2-d1-p15__s330001__f000016__reuse-on": {
+      "key": "a2f82a7fe1e701f88944bf06",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a2f82a7fe1e701f88944bf06/ready.json",
+        "sha256": "a07dfeb5cc7bd50b426c55e8fce9192f60d7662c73235efd821abf39021f4359",
+        "bytes": 5851
+      }
+    },
+    "bathroom2-d1-p15__s330002__f000016__reuse-on": {
+      "key": "a2f82a7fe1e701f88944bf06",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a2f82a7fe1e701f88944bf06/ready.json",
+        "sha256": "a07dfeb5cc7bd50b426c55e8fce9192f60d7662c73235efd821abf39021f4359",
+        "bytes": 5851
+      }
+    },
+    "living-room-2-d1-p00__s330001__f000016__reuse-on": {
+      "key": "a53eb41e4d4fd59d35deb4bd",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a53eb41e4d4fd59d35deb4bd/ready.json",
+        "sha256": "3b6b4c97ebd3c765266f4cae4768a84a32ee35003dc9c409b2fabb33a6dd73ad",
+        "bytes": 5828
+      }
+    },
+    "living-room-2-d1-p00__s330002__f000016__reuse-on": {
+      "key": "a53eb41e4d4fd59d35deb4bd",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a53eb41e4d4fd59d35deb4bd/ready.json",
+        "sha256": "3b6b4c97ebd3c765266f4cae4768a84a32ee35003dc9c409b2fabb33a6dd73ad",
+        "bytes": 5828
+      }
+    },
+    "living-room-2-d1-p01__s330001__f000016__reuse-on": {
+      "key": "2be531d4c5334fbe98daf8fe",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/2be531d4c5334fbe98daf8fe/ready.json",
+        "sha256": "a9e2abc935e9b03ec00c41ff66e764713e37a2c8425739a776cf9dcca556c3dd",
+        "bytes": 5819
+      }
+    },
+    "living-room-2-d1-p01__s330002__f000016__reuse-on": {
+      "key": "2be531d4c5334fbe98daf8fe",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/2be531d4c5334fbe98daf8fe/ready.json",
+        "sha256": "a9e2abc935e9b03ec00c41ff66e764713e37a2c8425739a776cf9dcca556c3dd",
+        "bytes": 5819
+      }
+    },
+    "living-room-2-d1-p02__s330001__f000016__reuse-on": {
+      "key": "9287cbf60583ea58b01d4597",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9287cbf60583ea58b01d4597/ready.json",
+        "sha256": "e6c68664f43f0b7d8c5afad0c5b018aa430792d38be6164750bb381410c353d1",
+        "bytes": 5823
+      }
+    },
+    "living-room-2-d1-p02__s330002__f000016__reuse-on": {
+      "key": "9287cbf60583ea58b01d4597",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9287cbf60583ea58b01d4597/ready.json",
+        "sha256": "e6c68664f43f0b7d8c5afad0c5b018aa430792d38be6164750bb381410c353d1",
+        "bytes": 5823
+      }
+    },
+    "living-room-2-d1-p03__s330001__f000016__reuse-on": {
+      "key": "e7a4e7537ee6c97d8fca1365",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/e7a4e7537ee6c97d8fca1365/ready.json",
+        "sha256": "faacc5d4a10cbce05f39431fa384be57c6f6bf611b1d13dbe87ba3989e105957",
+        "bytes": 5821
+      }
+    },
+    "living-room-2-d1-p03__s330002__f000016__reuse-on": {
+      "key": "e7a4e7537ee6c97d8fca1365",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/e7a4e7537ee6c97d8fca1365/ready.json",
+        "sha256": "faacc5d4a10cbce05f39431fa384be57c6f6bf611b1d13dbe87ba3989e105957",
+        "bytes": 5821
+      }
+    },
+    "living-room-2-d1-p04__s330001__f000016__reuse-on": {
+      "key": "3f9875614920b876da3d0423",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/3f9875614920b876da3d0423/ready.json",
+        "sha256": "70afff9bf6bf8da52c577a4d744a4180af3c7a69e16dddde40404eef897389b4",
+        "bytes": 5838
+      }
+    },
+    "living-room-2-d1-p04__s330002__f000016__reuse-on": {
+      "key": "3f9875614920b876da3d0423",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/3f9875614920b876da3d0423/ready.json",
+        "sha256": "70afff9bf6bf8da52c577a4d744a4180af3c7a69e16dddde40404eef897389b4",
+        "bytes": 5838
+      }
+    },
+    "living-room-2-d1-p05__s330001__f000016__reuse-on": {
+      "key": "fe457d0053fb4c1b2b128a37",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/fe457d0053fb4c1b2b128a37/ready.json",
+        "sha256": "a6f8d1514b9fa3b29e4cb181e3b3512a6ba152e18535dca807bcbb64daee6547",
+        "bytes": 5816
+      }
+    },
+    "living-room-2-d1-p05__s330002__f000016__reuse-on": {
+      "key": "fe457d0053fb4c1b2b128a37",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/fe457d0053fb4c1b2b128a37/ready.json",
+        "sha256": "a6f8d1514b9fa3b29e4cb181e3b3512a6ba152e18535dca807bcbb64daee6547",
+        "bytes": 5816
+      }
+    },
+    "living-room-2-d1-p06__s330001__f000016__reuse-on": {
+      "key": "f4f5db7f8e41e1d6e983e401",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/f4f5db7f8e41e1d6e983e401/ready.json",
+        "sha256": "9588c7fa631632f6d3530e9433785d98401b007af7ef0d781b13a27961bc4bf9",
+        "bytes": 5819
+      }
+    },
+    "living-room-2-d1-p06__s330002__f000016__reuse-on": {
+      "key": "f4f5db7f8e41e1d6e983e401",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/f4f5db7f8e41e1d6e983e401/ready.json",
+        "sha256": "9588c7fa631632f6d3530e9433785d98401b007af7ef0d781b13a27961bc4bf9",
+        "bytes": 5819
+      }
+    },
+    "living-room-2-d1-p07__s330001__f000016__reuse-on": {
+      "key": "37c710866d76cfe17d5309e6",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/37c710866d76cfe17d5309e6/ready.json",
+        "sha256": "f11019dd13b96be122336ea7f835137170c2f0ba3a70e67b0ce5547672e36c5d",
+        "bytes": 5818
+      }
+    },
+    "living-room-2-d1-p07__s330002__f000016__reuse-on": {
+      "key": "37c710866d76cfe17d5309e6",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/37c710866d76cfe17d5309e6/ready.json",
+        "sha256": "f11019dd13b96be122336ea7f835137170c2f0ba3a70e67b0ce5547672e36c5d",
+        "bytes": 5818
+      }
+    },
+    "living-room-2-d1-p08__s330001__f000016__reuse-on": {
+      "key": "07c70e33b5a07053661eca57",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07c70e33b5a07053661eca57/ready.json",
+        "sha256": "16c85e3e353353c36089ce80317a70539ecba15401d4e132496c4d9f8f09a278",
+        "bytes": 5818
+      }
+    },
+    "living-room-2-d1-p08__s330002__f000016__reuse-on": {
+      "key": "07c70e33b5a07053661eca57",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07c70e33b5a07053661eca57/ready.json",
+        "sha256": "16c85e3e353353c36089ce80317a70539ecba15401d4e132496c4d9f8f09a278",
+        "bytes": 5818
+      }
+    },
+    "living-room-2-d1-p09__s330001__f000016__reuse-on": {
+      "key": "0a28560a1a1384e92e6f32cf",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0a28560a1a1384e92e6f32cf/ready.json",
+        "sha256": "24c243773c814bca2a403d0382a696354bbb653db9079436b4519b0490959e96",
+        "bytes": 5819
+      }
+    },
+    "living-room-2-d1-p09__s330002__f000016__reuse-on": {
+      "key": "0a28560a1a1384e92e6f32cf",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0a28560a1a1384e92e6f32cf/ready.json",
+        "sha256": "24c243773c814bca2a403d0382a696354bbb653db9079436b4519b0490959e96",
+        "bytes": 5819
+      }
+    },
+    "living-room-2-d1-p10__s330001__f000016__reuse-on": {
+      "key": "8fb5d0ca64dea02ead45ba2c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8fb5d0ca64dea02ead45ba2c/ready.json",
+        "sha256": "8c500edd521241e7cba539fef82da0d9ce6e6924f7576a834a300127cedcdc85",
+        "bytes": 5802
+      }
+    },
+    "living-room-2-d1-p10__s330002__f000016__reuse-on": {
+      "key": "8fb5d0ca64dea02ead45ba2c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8fb5d0ca64dea02ead45ba2c/ready.json",
+        "sha256": "8c500edd521241e7cba539fef82da0d9ce6e6924f7576a834a300127cedcdc85",
+        "bytes": 5802
+      }
+    },
+    "living-room-2-d1-p11__s330001__f000016__reuse-on": {
+      "key": "e22e535ad4302c00f5afac46",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/e22e535ad4302c00f5afac46/ready.json",
+        "sha256": "0426442152d818bf914c8a3ea4dc6a945da953ca961d12b5f3ecc9b641acb53e",
+        "bytes": 5819
+      }
+    },
+    "living-room-2-d1-p11__s330002__f000016__reuse-on": {
+      "key": "e22e535ad4302c00f5afac46",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/e22e535ad4302c00f5afac46/ready.json",
+        "sha256": "0426442152d818bf914c8a3ea4dc6a945da953ca961d12b5f3ecc9b641acb53e",
+        "bytes": 5819
+      }
+    },
+    "living-room-2-d1-p12__s330001__f000016__reuse-on": {
+      "key": "f2e6cbfe167e918f0a8c0f49",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/f2e6cbfe167e918f0a8c0f49/ready.json",
+        "sha256": "93742ea4257d9d7d09a1cc076e0c255dc983f3905246a0f519d51bd78ae0fdfa",
+        "bytes": 5815
+      }
+    },
+    "living-room-2-d1-p12__s330002__f000016__reuse-on": {
+      "key": "f2e6cbfe167e918f0a8c0f49",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/f2e6cbfe167e918f0a8c0f49/ready.json",
+        "sha256": "93742ea4257d9d7d09a1cc076e0c255dc983f3905246a0f519d51bd78ae0fdfa",
+        "bytes": 5815
+      }
+    },
+    "living-room-2-d1-p13__s330001__f000016__reuse-on": {
+      "key": "44dc18cd75b55fd362d8c2c6",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/44dc18cd75b55fd362d8c2c6/ready.json",
+        "sha256": "5616cc5192aaf285f0b3cb906a5ef71600f004a71fecb0aa47d3ee37d8d80c8f",
+        "bytes": 5812
+      }
+    },
+    "living-room-2-d1-p13__s330002__f000016__reuse-on": {
+      "key": "44dc18cd75b55fd362d8c2c6",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/44dc18cd75b55fd362d8c2c6/ready.json",
+        "sha256": "5616cc5192aaf285f0b3cb906a5ef71600f004a71fecb0aa47d3ee37d8d80c8f",
+        "bytes": 5812
+      }
+    },
+    "living-room-2-d1-p14__s330001__f000016__reuse-on": {
+      "key": "cb4cec8397c4fab6c4df7231",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/cb4cec8397c4fab6c4df7231/ready.json",
+        "sha256": "724e6909cda0e6b5404478c847743a9cb4a9bb4ae6683d4d55c3560be1801165",
+        "bytes": 5808
+      }
+    },
+    "living-room-2-d1-p14__s330002__f000016__reuse-on": {
+      "key": "cb4cec8397c4fab6c4df7231",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/cb4cec8397c4fab6c4df7231/ready.json",
+        "sha256": "724e6909cda0e6b5404478c847743a9cb4a9bb4ae6683d4d55c3560be1801165",
+        "bytes": 5808
+      }
+    },
+    "living-room-2-d1-p15__s330001__f000016__reuse-on": {
+      "key": "0757d7a023fd1502e95072ed",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0757d7a023fd1502e95072ed/ready.json",
+        "sha256": "94dd6f975ee8d829d962fa41e9886b267ac67fd01733530c9034f10a4bca3d7c",
+        "bytes": 5819
+      }
+    },
+    "living-room-2-d1-p15__s330002__f000016__reuse-on": {
+      "key": "0757d7a023fd1502e95072ed",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0757d7a023fd1502e95072ed/ready.json",
+        "sha256": "94dd6f975ee8d829d962fa41e9886b267ac67fd01733530c9034f10a4bca3d7c",
+        "bytes": 5819
+      }
+    },
+    "living-room-d1-p00__s330001__f000016__reuse-on": {
+      "key": "bb204991696f1d9c5da43076",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/bb204991696f1d9c5da43076/ready.json",
+        "sha256": "843e49a696848e86b8bf780059cf92c9a9da4a21ce8d925443f35f1ae8165dd5",
+        "bytes": 5817
+      }
+    },
+    "living-room-d1-p00__s330002__f000016__reuse-on": {
+      "key": "bb204991696f1d9c5da43076",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/bb204991696f1d9c5da43076/ready.json",
+        "sha256": "843e49a696848e86b8bf780059cf92c9a9da4a21ce8d925443f35f1ae8165dd5",
+        "bytes": 5817
+      }
+    },
+    "living-room-d1-p01__s330001__f000016__reuse-on": {
+      "key": "433660d95d46eba44bbd2801",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/433660d95d46eba44bbd2801/ready.json",
+        "sha256": "5713bb461efe2bfe238c63c78a72e557a58e0844e471705ea10307479cc6ca0f",
+        "bytes": 5831
+      }
+    },
+    "living-room-d1-p01__s330002__f000016__reuse-on": {
+      "key": "433660d95d46eba44bbd2801",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/433660d95d46eba44bbd2801/ready.json",
+        "sha256": "5713bb461efe2bfe238c63c78a72e557a58e0844e471705ea10307479cc6ca0f",
+        "bytes": 5831
+      }
+    },
+    "living-room-d1-p02__s330001__f000016__reuse-on": {
+      "key": "88ebf3c65f262f8946f701ba",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/88ebf3c65f262f8946f701ba/ready.json",
+        "sha256": "9a73aa8886bac79851a02bd885779208a0c803bbb828f0303146738af72a173c",
+        "bytes": 5809
+      }
+    },
+    "living-room-d1-p02__s330002__f000016__reuse-on": {
+      "key": "88ebf3c65f262f8946f701ba",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/88ebf3c65f262f8946f701ba/ready.json",
+        "sha256": "9a73aa8886bac79851a02bd885779208a0c803bbb828f0303146738af72a173c",
+        "bytes": 5809
+      }
+    },
+    "living-room-d1-p03__s330001__f000016__reuse-on": {
+      "key": "8ab4a158fb2e210557a30aa3",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8ab4a158fb2e210557a30aa3/ready.json",
+        "sha256": "b7f7dbedef6f23864c0c66867df834120950fead4e2c792a50ec45060780bc17",
+        "bytes": 5830
+      }
+    },
+    "living-room-d1-p03__s330002__f000016__reuse-on": {
+      "key": "8ab4a158fb2e210557a30aa3",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8ab4a158fb2e210557a30aa3/ready.json",
+        "sha256": "b7f7dbedef6f23864c0c66867df834120950fead4e2c792a50ec45060780bc17",
+        "bytes": 5830
+      }
+    },
+    "living-room-d1-p04__s330001__f000016__reuse-on": {
+      "key": "8a6ab344ec6ecd084321512e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8a6ab344ec6ecd084321512e/ready.json",
+        "sha256": "c1bd6a3e68754d6d3eeb3c0763a65ff93d4682b1743c824ed9867bb4df55c969",
+        "bytes": 5815
+      }
+    },
+    "living-room-d1-p04__s330002__f000016__reuse-on": {
+      "key": "8a6ab344ec6ecd084321512e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8a6ab344ec6ecd084321512e/ready.json",
+        "sha256": "c1bd6a3e68754d6d3eeb3c0763a65ff93d4682b1743c824ed9867bb4df55c969",
+        "bytes": 5815
+      }
+    },
+    "living-room-d1-p05__s330001__f000016__reuse-on": {
+      "key": "801f80b07529a2dca578fa9b",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/801f80b07529a2dca578fa9b/ready.json",
+        "sha256": "84c816e9358df75a3b04f130ae505960c8edc28510d11d0a52826c4529f1b537",
+        "bytes": 5816
+      }
+    },
+    "living-room-d1-p05__s330002__f000016__reuse-on": {
+      "key": "801f80b07529a2dca578fa9b",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/801f80b07529a2dca578fa9b/ready.json",
+        "sha256": "84c816e9358df75a3b04f130ae505960c8edc28510d11d0a52826c4529f1b537",
+        "bytes": 5816
+      }
+    },
+    "living-room-d1-p06__s330001__f000016__reuse-on": {
+      "key": "03f761a8a6a45092ae192343",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/03f761a8a6a45092ae192343/ready.json",
+        "sha256": "125d077a0685a0c3c780490319a8c430593bb8bda5adf9640db672e2909f59c8",
+        "bytes": 5822
+      }
+    },
+    "living-room-d1-p06__s330002__f000016__reuse-on": {
+      "key": "03f761a8a6a45092ae192343",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/03f761a8a6a45092ae192343/ready.json",
+        "sha256": "125d077a0685a0c3c780490319a8c430593bb8bda5adf9640db672e2909f59c8",
+        "bytes": 5822
+      }
+    },
+    "living-room-d1-p07__s330001__f000016__reuse-on": {
+      "key": "4bf34f60644d25e840b089ed",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4bf34f60644d25e840b089ed/ready.json",
+        "sha256": "15c13e62a6e6aae3f56926d581f6ada69ff61b73882fddf31c2e1dceaa9e746a",
+        "bytes": 5821
+      }
+    },
+    "living-room-d1-p07__s330002__f000016__reuse-on": {
+      "key": "4bf34f60644d25e840b089ed",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4bf34f60644d25e840b089ed/ready.json",
+        "sha256": "15c13e62a6e6aae3f56926d581f6ada69ff61b73882fddf31c2e1dceaa9e746a",
+        "bytes": 5821
+      }
+    },
+    "living-room-d1-p08__s330001__f000016__reuse-on": {
+      "key": "07fa33e050f82852253f2152",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07fa33e050f82852253f2152/ready.json",
+        "sha256": "e66cfaaadadeec9843e53c2a1c4ae8da0a51c5017b2f97c471e187d6dfc47b98",
+        "bytes": 5820
+      }
+    },
+    "living-room-d1-p08__s330002__f000016__reuse-on": {
+      "key": "07fa33e050f82852253f2152",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07fa33e050f82852253f2152/ready.json",
+        "sha256": "e66cfaaadadeec9843e53c2a1c4ae8da0a51c5017b2f97c471e187d6dfc47b98",
+        "bytes": 5820
+      }
+    },
+    "living-room-d1-p09__s330001__f000016__reuse-on": {
+      "key": "e333e64afbda2c5a14c000a2",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/e333e64afbda2c5a14c000a2/ready.json",
+        "sha256": "942d55271deaf69c72e0cc9e700827898e48a7a1fdd7d260b0746ceceed4c37a",
+        "bytes": 5843
+      }
+    },
+    "living-room-d1-p09__s330002__f000016__reuse-on": {
+      "key": "e333e64afbda2c5a14c000a2",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/e333e64afbda2c5a14c000a2/ready.json",
+        "sha256": "942d55271deaf69c72e0cc9e700827898e48a7a1fdd7d260b0746ceceed4c37a",
+        "bytes": 5843
+      }
+    },
+    "living-room-d1-p10__s330001__f000016__reuse-on": {
+      "key": "0189c85aaeeb37459e88e2c9",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0189c85aaeeb37459e88e2c9/ready.json",
+        "sha256": "ea7d1b45037cb3f1b9d35c7b870eb5ee143f243f910422b223f1fca8fc25dd53",
+        "bytes": 5810
+      }
+    },
+    "living-room-d1-p10__s330002__f000016__reuse-on": {
+      "key": "0189c85aaeeb37459e88e2c9",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0189c85aaeeb37459e88e2c9/ready.json",
+        "sha256": "ea7d1b45037cb3f1b9d35c7b870eb5ee143f243f910422b223f1fca8fc25dd53",
+        "bytes": 5810
+      }
+    },
+    "living-room-d1-p11__s330001__f000016__reuse-on": {
+      "key": "b935c3c5b9a46094e38f1047",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b935c3c5b9a46094e38f1047/ready.json",
+        "sha256": "dd29df8011b2bee57d479853b592b2085e1c242b64be21419bbff5dc7b70b329",
+        "bytes": 5816
+      }
+    },
+    "living-room-d1-p11__s330002__f000016__reuse-on": {
+      "key": "b935c3c5b9a46094e38f1047",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b935c3c5b9a46094e38f1047/ready.json",
+        "sha256": "dd29df8011b2bee57d479853b592b2085e1c242b64be21419bbff5dc7b70b329",
+        "bytes": 5816
+      }
+    },
+    "living-room-d1-p12__s330001__f000016__reuse-on": {
+      "key": "3f38932242cc1b64762bbb67",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/3f38932242cc1b64762bbb67/ready.json",
+        "sha256": "46f9e8399d739aa48bcec84b5c9314f32da340f266159dc8d294aa6a65e247ab",
+        "bytes": 5794
+      }
+    },
+    "living-room-d1-p12__s330002__f000016__reuse-on": {
+      "key": "3f38932242cc1b64762bbb67",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/3f38932242cc1b64762bbb67/ready.json",
+        "sha256": "46f9e8399d739aa48bcec84b5c9314f32da340f266159dc8d294aa6a65e247ab",
+        "bytes": 5794
+      }
+    },
+    "living-room-d1-p13__s330001__f000016__reuse-on": {
+      "key": "87a959d3ea33abd12e739846",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/87a959d3ea33abd12e739846/ready.json",
+        "sha256": "970f3707eb6e4603651921ebb76045db9ac9bbafc6d46a22f46187e5690e2d1b",
+        "bytes": 5836
+      }
+    },
+    "living-room-d1-p13__s330002__f000016__reuse-on": {
+      "key": "87a959d3ea33abd12e739846",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/87a959d3ea33abd12e739846/ready.json",
+        "sha256": "970f3707eb6e4603651921ebb76045db9ac9bbafc6d46a22f46187e5690e2d1b",
+        "bytes": 5836
+      }
+    },
+    "living-room-d1-p14__s330001__f000016__reuse-on": {
+      "key": "1238a8b15b6e1649fcafe3bf",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1238a8b15b6e1649fcafe3bf/ready.json",
+        "sha256": "80fa6d642cbd4b2eaec7f988a55db723bda3055d77c415009e57b2b6cc35191f",
+        "bytes": 5828
+      }
+    },
+    "living-room-d1-p14__s330002__f000016__reuse-on": {
+      "key": "1238a8b15b6e1649fcafe3bf",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1238a8b15b6e1649fcafe3bf/ready.json",
+        "sha256": "80fa6d642cbd4b2eaec7f988a55db723bda3055d77c415009e57b2b6cc35191f",
+        "bytes": 5828
+      }
+    },
+    "living-room-d1-p15__s330001__f000016__reuse-on": {
+      "key": "42e146eea6cbc7739ee54cdc",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/42e146eea6cbc7739ee54cdc/ready.json",
+        "sha256": "f7b37da6d82a13ad3817518ac2876e375e607013b4d77d6beb919cdb4d4fa156",
+        "bytes": 5815
+      }
+    },
+    "living-room-d1-p15__s330002__f000016__reuse-on": {
+      "key": "42e146eea6cbc7739ee54cdc",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/42e146eea6cbc7739ee54cdc/ready.json",
+        "sha256": "f7b37da6d82a13ad3817518ac2876e375e607013b4d77d6beb919cdb4d4fa156",
+        "bytes": 5815
+      }
+    },
+    "modern-hall-d1-p00__s330001__f000016__reuse-on": {
+      "key": "b89ef3a9fb3d89e2917e4906",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b89ef3a9fb3d89e2917e4906/ready.json",
+        "sha256": "f7cb67062c30d957f0f2ab7e7a6c6fc1df31286678bd66294b9e51a08515be6b",
+        "bytes": 5826
+      }
+    },
+    "modern-hall-d1-p00__s330002__f000016__reuse-on": {
+      "key": "b89ef3a9fb3d89e2917e4906",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b89ef3a9fb3d89e2917e4906/ready.json",
+        "sha256": "f7cb67062c30d957f0f2ab7e7a6c6fc1df31286678bd66294b9e51a08515be6b",
+        "bytes": 5826
+      }
+    },
+    "modern-hall-d1-p01__s330001__f000016__reuse-on": {
+      "key": "a13dbc265948fc7e09d499d5",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a13dbc265948fc7e09d499d5/ready.json",
+        "sha256": "fe9b8ad4e0bc74c2852141cef8d771b15d7eaaaa83ae5ffc8140b66577e1afe3",
+        "bytes": 5836
+      }
+    },
+    "modern-hall-d1-p01__s330002__f000016__reuse-on": {
+      "key": "a13dbc265948fc7e09d499d5",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a13dbc265948fc7e09d499d5/ready.json",
+        "sha256": "fe9b8ad4e0bc74c2852141cef8d771b15d7eaaaa83ae5ffc8140b66577e1afe3",
+        "bytes": 5836
+      }
+    },
+    "modern-hall-d1-p02__s330001__f000016__reuse-on": {
+      "key": "22db38b290d1eaf94395df98",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/22db38b290d1eaf94395df98/ready.json",
+        "sha256": "ff9a661208b7741720aebd98e6ee7b763bd52bcd92e8470b1905d18bf97ab06c",
+        "bytes": 5838
+      }
+    },
+    "modern-hall-d1-p02__s330002__f000016__reuse-on": {
+      "key": "22db38b290d1eaf94395df98",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/22db38b290d1eaf94395df98/ready.json",
+        "sha256": "ff9a661208b7741720aebd98e6ee7b763bd52bcd92e8470b1905d18bf97ab06c",
+        "bytes": 5838
+      }
+    },
+    "modern-hall-d1-p03__s330001__f000016__reuse-on": {
+      "key": "a96a70cbfc878f85333f2760",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a96a70cbfc878f85333f2760/ready.json",
+        "sha256": "1e2024f7110ce6a736d9e085fb70c34c12dd36f0049ba11dae63ee6ecd16ab43",
+        "bytes": 5859
+      }
+    },
+    "modern-hall-d1-p03__s330002__f000016__reuse-on": {
+      "key": "a96a70cbfc878f85333f2760",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a96a70cbfc878f85333f2760/ready.json",
+        "sha256": "1e2024f7110ce6a736d9e085fb70c34c12dd36f0049ba11dae63ee6ecd16ab43",
+        "bytes": 5859
+      }
+    },
+    "modern-hall-d1-p04__s330001__f000016__reuse-on": {
+      "key": "56dd8f017af7db4956a3a50a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/56dd8f017af7db4956a3a50a/ready.json",
+        "sha256": "3cdf4ef7ff32b68e3753dc3a4de791499926173f6f2c38395acf51b16291865f",
+        "bytes": 5849
+      }
+    },
+    "modern-hall-d1-p04__s330002__f000016__reuse-on": {
+      "key": "56dd8f017af7db4956a3a50a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/56dd8f017af7db4956a3a50a/ready.json",
+        "sha256": "3cdf4ef7ff32b68e3753dc3a4de791499926173f6f2c38395acf51b16291865f",
+        "bytes": 5849
+      }
+    },
+    "modern-hall-d1-p05__s330001__f000016__reuse-on": {
+      "key": "441d4029b29916b69f0588da",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/441d4029b29916b69f0588da/ready.json",
+        "sha256": "16b5965f57fda9bff418dac24220b3fca273715f82bcb5aae0b9f3018291f33a",
+        "bytes": 5831
+      }
+    },
+    "modern-hall-d1-p05__s330002__f000016__reuse-on": {
+      "key": "441d4029b29916b69f0588da",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/441d4029b29916b69f0588da/ready.json",
+        "sha256": "16b5965f57fda9bff418dac24220b3fca273715f82bcb5aae0b9f3018291f33a",
+        "bytes": 5831
+      }
+    },
+    "modern-hall-d1-p06__s330001__f000016__reuse-on": {
+      "key": "71be0cfd7ac49ed3790ede3e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/71be0cfd7ac49ed3790ede3e/ready.json",
+        "sha256": "c2fae19d806b15e855fa8c4e79feb630c664a49cb347bcf327f35a1c81f9490b",
+        "bytes": 5834
+      }
+    },
+    "modern-hall-d1-p06__s330002__f000016__reuse-on": {
+      "key": "71be0cfd7ac49ed3790ede3e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/71be0cfd7ac49ed3790ede3e/ready.json",
+        "sha256": "c2fae19d806b15e855fa8c4e79feb630c664a49cb347bcf327f35a1c81f9490b",
+        "bytes": 5834
+      }
+    },
+    "modern-hall-d1-p07__s330001__f000016__reuse-on": {
+      "key": "fb18fe3df0594e225e5acd2a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/fb18fe3df0594e225e5acd2a/ready.json",
+        "sha256": "a67344c6a8bf82c13f57766edce69b01a5b84abbaf3767bdb8c7154bb7fb1949",
+        "bytes": 5837
+      }
+    },
+    "modern-hall-d1-p07__s330002__f000016__reuse-on": {
+      "key": "fb18fe3df0594e225e5acd2a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/fb18fe3df0594e225e5acd2a/ready.json",
+        "sha256": "a67344c6a8bf82c13f57766edce69b01a5b84abbaf3767bdb8c7154bb7fb1949",
+        "bytes": 5837
+      }
+    },
+    "modern-hall-d1-p08__s330001__f000016__reuse-on": {
+      "key": "1535e3cbac01767010e51c05",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1535e3cbac01767010e51c05/ready.json",
+        "sha256": "6e88f466853107515a7874f221c88aedf2ea651a869c9bf9b3c6c0f3a668e29f",
+        "bytes": 5849
+      }
+    },
+    "modern-hall-d1-p08__s330002__f000016__reuse-on": {
+      "key": "1535e3cbac01767010e51c05",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1535e3cbac01767010e51c05/ready.json",
+        "sha256": "6e88f466853107515a7874f221c88aedf2ea651a869c9bf9b3c6c0f3a668e29f",
+        "bytes": 5849
+      }
+    },
+    "modern-hall-d1-p09__s330001__f000016__reuse-on": {
+      "key": "c172ed141959013e5fce880f",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c172ed141959013e5fce880f/ready.json",
+        "sha256": "a306b88bb471ce00f0a5aeb4a3561ef705c1742aebe90cc2e46743c5cbefe530",
+        "bytes": 5837
+      }
+    },
+    "modern-hall-d1-p09__s330002__f000016__reuse-on": {
+      "key": "c172ed141959013e5fce880f",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c172ed141959013e5fce880f/ready.json",
+        "sha256": "a306b88bb471ce00f0a5aeb4a3561ef705c1742aebe90cc2e46743c5cbefe530",
+        "bytes": 5837
+      }
+    },
+    "modern-hall-d1-p10__s330001__f000016__reuse-on": {
+      "key": "495dc6d4fbb8e26dd5258f83",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/495dc6d4fbb8e26dd5258f83/ready.json",
+        "sha256": "3ff295631408e103e970939f772f6153561ecf4a9d48ee7b80138abeeba1cafe",
+        "bytes": 5826
+      }
+    },
+    "modern-hall-d1-p10__s330002__f000016__reuse-on": {
+      "key": "495dc6d4fbb8e26dd5258f83",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/495dc6d4fbb8e26dd5258f83/ready.json",
+        "sha256": "3ff295631408e103e970939f772f6153561ecf4a9d48ee7b80138abeeba1cafe",
+        "bytes": 5826
+      }
+    },
+    "modern-hall-d1-p11__s330001__f000016__reuse-on": {
+      "key": "6e8b11d87923aa5142c2d69e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/6e8b11d87923aa5142c2d69e/ready.json",
+        "sha256": "c8e7be016e16bc223af0eb63241db7ec9b417f6b7f33083ba9a0e3ffef7f681e",
+        "bytes": 5854
+      }
+    },
+    "modern-hall-d1-p11__s330002__f000016__reuse-on": {
+      "key": "6e8b11d87923aa5142c2d69e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/6e8b11d87923aa5142c2d69e/ready.json",
+        "sha256": "c8e7be016e16bc223af0eb63241db7ec9b417f6b7f33083ba9a0e3ffef7f681e",
+        "bytes": 5854
+      }
+    },
+    "modern-hall-d1-p12__s330001__f000016__reuse-on": {
+      "key": "a1e807a3986d9c2b5f9f9d08",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a1e807a3986d9c2b5f9f9d08/ready.json",
+        "sha256": "fa33c763a0b6aeb418ab29798e5773c28b363a2fae8b3d79af54692d920a3587",
+        "bytes": 5851
+      }
+    },
+    "modern-hall-d1-p12__s330002__f000016__reuse-on": {
+      "key": "a1e807a3986d9c2b5f9f9d08",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a1e807a3986d9c2b5f9f9d08/ready.json",
+        "sha256": "fa33c763a0b6aeb418ab29798e5773c28b363a2fae8b3d79af54692d920a3587",
+        "bytes": 5851
+      }
+    },
+    "modern-hall-d1-p13__s330001__f000016__reuse-on": {
+      "key": "96c296ddc4c7428cbef799e8",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/96c296ddc4c7428cbef799e8/ready.json",
+        "sha256": "4d9629ea2b6e4dd300bff65eb22f8c219f73886145af6cf50f1e061fea7ddee5",
+        "bytes": 5849
+      }
+    },
+    "modern-hall-d1-p13__s330002__f000016__reuse-on": {
+      "key": "96c296ddc4c7428cbef799e8",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/96c296ddc4c7428cbef799e8/ready.json",
+        "sha256": "4d9629ea2b6e4dd300bff65eb22f8c219f73886145af6cf50f1e061fea7ddee5",
+        "bytes": 5849
+      }
+    },
+    "modern-hall-d1-p14__s330001__f000016__reuse-on": {
+      "key": "684146a35d6ebc4f4ee63f8a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/684146a35d6ebc4f4ee63f8a/ready.json",
+        "sha256": "dec9e7e8d1df567281ed85828ebb3f77ad725fd4e939e497c4422b7d8a7953cd",
+        "bytes": 5866
+      }
+    },
+    "modern-hall-d1-p14__s330002__f000016__reuse-on": {
+      "key": "684146a35d6ebc4f4ee63f8a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/684146a35d6ebc4f4ee63f8a/ready.json",
+        "sha256": "dec9e7e8d1df567281ed85828ebb3f77ad725fd4e939e497c4422b7d8a7953cd",
+        "bytes": 5866
+      }
+    },
+    "modern-hall-d1-p15__s330001__f000016__reuse-on": {
+      "key": "dcd9f2f872a6b9f28e39cd2a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/dcd9f2f872a6b9f28e39cd2a/ready.json",
+        "sha256": "044f6677d053edf40b54c1399dde752f2b2cb2c7a9fa803820ec47c8fb6e47c1",
+        "bytes": 5821
+      }
+    },
+    "modern-hall-d1-p15__s330002__f000016__reuse-on": {
+      "key": "dcd9f2f872a6b9f28e39cd2a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/dcd9f2f872a6b9f28e39cd2a/ready.json",
+        "sha256": "044f6677d053edf40b54c1399dde752f2b2cb2c7a9fa803820ec47c8fb6e47c1",
+        "bytes": 5821
+      }
+    },
+    "staircase-d1-p00__s330001__f000016__reuse-on": {
+      "key": "4a8929777598134ee6c82e82",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4a8929777598134ee6c82e82/ready.json",
+        "sha256": "86220878894075105df34a524973c2235203fd91c6db9bd310aa91a6d4a8333f",
+        "bytes": 5887
+      }
+    },
+    "staircase-d1-p00__s330002__f000016__reuse-on": {
+      "key": "4a8929777598134ee6c82e82",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4a8929777598134ee6c82e82/ready.json",
+        "sha256": "86220878894075105df34a524973c2235203fd91c6db9bd310aa91a6d4a8333f",
+        "bytes": 5887
+      }
+    },
+    "staircase-d1-p01__s330001__f000016__reuse-on": {
+      "key": "dc5ec1d28ec52f64d9a181a2",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/dc5ec1d28ec52f64d9a181a2/ready.json",
+        "sha256": "736ee94abc0c420a5bfff69981b3fa2762c89beca27dda6067c0c2242753059a",
+        "bytes": 5872
+      }
+    },
+    "staircase-d1-p01__s330002__f000016__reuse-on": {
+      "key": "dc5ec1d28ec52f64d9a181a2",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/dc5ec1d28ec52f64d9a181a2/ready.json",
+        "sha256": "736ee94abc0c420a5bfff69981b3fa2762c89beca27dda6067c0c2242753059a",
+        "bytes": 5872
+      }
+    },
+    "staircase-d1-p02__s330001__f000016__reuse-on": {
+      "key": "4a18feb77e022443b2c85129",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4a18feb77e022443b2c85129/ready.json",
+        "sha256": "573267639cb069b1ed99d024b27b600c86de2fbd3870423d16535807182c6d9c",
+        "bytes": 5866
+      }
+    },
+    "staircase-d1-p02__s330002__f000016__reuse-on": {
+      "key": "4a18feb77e022443b2c85129",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4a18feb77e022443b2c85129/ready.json",
+        "sha256": "573267639cb069b1ed99d024b27b600c86de2fbd3870423d16535807182c6d9c",
+        "bytes": 5866
+      }
+    },
+    "staircase-d1-p03__s330001__f000016__reuse-on": {
+      "key": "7a702e2351b1d09b38c2b9a0",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/7a702e2351b1d09b38c2b9a0/ready.json",
+        "sha256": "1904b6be1abe28701cc7bf6cb1d00bf82806b583c7eb2690325aae6caf160ca5",
+        "bytes": 5878
+      }
+    },
+    "staircase-d1-p03__s330002__f000016__reuse-on": {
+      "key": "7a702e2351b1d09b38c2b9a0",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/7a702e2351b1d09b38c2b9a0/ready.json",
+        "sha256": "1904b6be1abe28701cc7bf6cb1d00bf82806b583c7eb2690325aae6caf160ca5",
+        "bytes": 5878
+      }
+    },
+    "staircase-d1-p04__s330001__f000016__reuse-on": {
+      "key": "7a5ede5512d04ba3ef354b5d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/7a5ede5512d04ba3ef354b5d/ready.json",
+        "sha256": "10e456a67ffbcae5ceb8d6632a62c7a22033b6ef4eee01b632f69107b7835ea3",
+        "bytes": 5864
+      }
+    },
+    "staircase-d1-p04__s330002__f000016__reuse-on": {
+      "key": "7a5ede5512d04ba3ef354b5d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/7a5ede5512d04ba3ef354b5d/ready.json",
+        "sha256": "10e456a67ffbcae5ceb8d6632a62c7a22033b6ef4eee01b632f69107b7835ea3",
+        "bytes": 5864
+      }
+    },
+    "staircase-d1-p05__s330001__f000016__reuse-on": {
+      "key": "c552591a15e81931db2b6538",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c552591a15e81931db2b6538/ready.json",
+        "sha256": "0163ee27c4010f0d3c8217e2e4632e137337dd4d6cdeb0d7adf41fd85ebcb54d",
+        "bytes": 5884
+      }
+    },
+    "staircase-d1-p05__s330002__f000016__reuse-on": {
+      "key": "c552591a15e81931db2b6538",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c552591a15e81931db2b6538/ready.json",
+        "sha256": "0163ee27c4010f0d3c8217e2e4632e137337dd4d6cdeb0d7adf41fd85ebcb54d",
+        "bytes": 5884
+      }
+    },
+    "staircase-d1-p06__s330001__f000016__reuse-on": {
+      "key": "14c1b99ee5c4cece109b6c68",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/14c1b99ee5c4cece109b6c68/ready.json",
+        "sha256": "42e4cbc2f6fab645e1b19d8ebdd9d38a0cd231afc4f126f9291573de85b442f3",
+        "bytes": 5880
+      }
+    },
+    "staircase-d1-p06__s330002__f000016__reuse-on": {
+      "key": "14c1b99ee5c4cece109b6c68",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/14c1b99ee5c4cece109b6c68/ready.json",
+        "sha256": "42e4cbc2f6fab645e1b19d8ebdd9d38a0cd231afc4f126f9291573de85b442f3",
+        "bytes": 5880
+      }
+    },
+    "staircase-d1-p07__s330001__f000016__reuse-on": {
+      "key": "cd809c9fe539584fb6cdce46",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/cd809c9fe539584fb6cdce46/ready.json",
+        "sha256": "c70b9cb4bd6da4f09433cc2e6508cce957bf547e70aa0b82ada2a4925840c9dd",
+        "bytes": 5862
+      }
+    },
+    "staircase-d1-p07__s330002__f000016__reuse-on": {
+      "key": "cd809c9fe539584fb6cdce46",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/cd809c9fe539584fb6cdce46/ready.json",
+        "sha256": "c70b9cb4bd6da4f09433cc2e6508cce957bf547e70aa0b82ada2a4925840c9dd",
+        "bytes": 5862
+      }
+    },
+    "staircase-d1-p08__s330001__f000016__reuse-on": {
+      "key": "1159e887996c223a00f8097d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1159e887996c223a00f8097d/ready.json",
+        "sha256": "56a6242ca58f96cea6181251bd9d7e0500db210e7b5fa6512aa9d8fbf19c8842",
+        "bytes": 5845
+      }
+    },
+    "staircase-d1-p08__s330002__f000016__reuse-on": {
+      "key": "1159e887996c223a00f8097d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1159e887996c223a00f8097d/ready.json",
+        "sha256": "56a6242ca58f96cea6181251bd9d7e0500db210e7b5fa6512aa9d8fbf19c8842",
+        "bytes": 5845
+      }
+    },
+    "staircase-d1-p09__s330001__f000016__reuse-on": {
+      "key": "bbae0f2adb59d16e5b5d2d54",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/bbae0f2adb59d16e5b5d2d54/ready.json",
+        "sha256": "ccf679afa72f10408639fabcec0577e476323a94c833a2663671f012421ffabe",
+        "bytes": 5896
+      }
+    },
+    "staircase-d1-p09__s330002__f000016__reuse-on": {
+      "key": "bbae0f2adb59d16e5b5d2d54",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/bbae0f2adb59d16e5b5d2d54/ready.json",
+        "sha256": "ccf679afa72f10408639fabcec0577e476323a94c833a2663671f012421ffabe",
+        "bytes": 5896
+      }
+    },
+    "staircase-d1-p10__s330001__f000016__reuse-on": {
+      "key": "2c5ec379108b9585b298db07",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/2c5ec379108b9585b298db07/ready.json",
+        "sha256": "c33cf4beabda259f0ed18766fc74576fca46d257ed357db809ba44db791b7ff2",
+        "bytes": 5867
+      }
+    },
+    "staircase-d1-p10__s330002__f000016__reuse-on": {
+      "key": "2c5ec379108b9585b298db07",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/2c5ec379108b9585b298db07/ready.json",
+        "sha256": "c33cf4beabda259f0ed18766fc74576fca46d257ed357db809ba44db791b7ff2",
+        "bytes": 5867
+      }
+    },
+    "staircase-d1-p11__s330001__f000016__reuse-on": {
+      "key": "a2af35687562b9b5abdd9ae0",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a2af35687562b9b5abdd9ae0/ready.json",
+        "sha256": "6ee1172038f0d76c0961453d4d39f4bb83c11ef8d6ac22b7f5a83bc39fa67b74",
+        "bytes": 5856
+      }
+    },
+    "staircase-d1-p11__s330002__f000016__reuse-on": {
+      "key": "a2af35687562b9b5abdd9ae0",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a2af35687562b9b5abdd9ae0/ready.json",
+        "sha256": "6ee1172038f0d76c0961453d4d39f4bb83c11ef8d6ac22b7f5a83bc39fa67b74",
+        "bytes": 5856
+      }
+    },
+    "staircase-d1-p12__s330001__f000016__reuse-on": {
+      "key": "5f30d423cb024bc3a994bc10",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/5f30d423cb024bc3a994bc10/ready.json",
+        "sha256": "835ea724cc8c2773d6cce0ad5dc9b62af15ccd5713f121a0937b8e78dafabf39",
+        "bytes": 5858
+      }
+    },
+    "staircase-d1-p12__s330002__f000016__reuse-on": {
+      "key": "5f30d423cb024bc3a994bc10",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/5f30d423cb024bc3a994bc10/ready.json",
+        "sha256": "835ea724cc8c2773d6cce0ad5dc9b62af15ccd5713f121a0937b8e78dafabf39",
+        "bytes": 5858
+      }
+    },
+    "staircase-d1-p13__s330001__f000016__reuse-on": {
+      "key": "49b2aef61c2c8ffcb19925fb",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/49b2aef61c2c8ffcb19925fb/ready.json",
+        "sha256": "cfe09b1fb4bc1719b6d69ebe701b58e4bb0c2354155f6b456df6733fafc14435",
+        "bytes": 5862
+      }
+    },
+    "staircase-d1-p13__s330002__f000016__reuse-on": {
+      "key": "49b2aef61c2c8ffcb19925fb",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/49b2aef61c2c8ffcb19925fb/ready.json",
+        "sha256": "cfe09b1fb4bc1719b6d69ebe701b58e4bb0c2354155f6b456df6733fafc14435",
+        "bytes": 5862
+      }
+    },
+    "staircase-d1-p14__s330001__f000016__reuse-on": {
+      "key": "9bd65fc991466a5fcdaf09dc",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9bd65fc991466a5fcdaf09dc/ready.json",
+        "sha256": "94bf35efd414f0d86ca8d901fd87c7e7850882fd6486a5b73a1139e0617b3a13",
+        "bytes": 5859
+      }
+    },
+    "staircase-d1-p14__s330002__f000016__reuse-on": {
+      "key": "9bd65fc991466a5fcdaf09dc",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9bd65fc991466a5fcdaf09dc/ready.json",
+        "sha256": "94bf35efd414f0d86ca8d901fd87c7e7850882fd6486a5b73a1139e0617b3a13",
+        "bytes": 5859
+      }
+    },
+    "staircase-d1-p15__s330001__f000016__reuse-on": {
+      "key": "92745e61389c00a82ce5115e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/92745e61389c00a82ce5115e/ready.json",
+        "sha256": "7b5905471e93878f5b1162c587987891a60c6b9712292decfc3016b2afac9c38",
+        "bytes": 5845
+      }
+    },
+    "staircase-d1-p15__s330002__f000016__reuse-on": {
+      "key": "92745e61389c00a82ce5115e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/92745e61389c00a82ce5115e/ready.json",
+        "sha256": "7b5905471e93878f5b1162c587987891a60c6b9712292decfc3016b2afac9c38",
+        "bytes": 5845
+      }
+    },
+    "kitchen-d1-p00__s330001__f000016__reuse-on": {
+      "key": "51263f9e6811bbc013f2f4a7",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/51263f9e6811bbc013f2f4a7/ready.json",
+        "sha256": "e78869b2e4431724f1273c08809e59c3c90a974021076c2aa92f5a7200f6a8e6",
+        "bytes": 5850
+      }
+    },
+    "kitchen-d1-p00__s330002__f000016__reuse-on": {
+      "key": "51263f9e6811bbc013f2f4a7",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/51263f9e6811bbc013f2f4a7/ready.json",
+        "sha256": "e78869b2e4431724f1273c08809e59c3c90a974021076c2aa92f5a7200f6a8e6",
+        "bytes": 5850
+      }
+    },
+    "kitchen-d1-p01__s330001__f000016__reuse-on": {
+      "key": "4f79540b6c9c822f9e1656af",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4f79540b6c9c822f9e1656af/ready.json",
+        "sha256": "2163680924c762fae52fde54ebe0b98560330f8b3fadc1ce21c62087bc0b9519",
+        "bytes": 5847
+      }
+    },
+    "kitchen-d1-p01__s330002__f000016__reuse-on": {
+      "key": "4f79540b6c9c822f9e1656af",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4f79540b6c9c822f9e1656af/ready.json",
+        "sha256": "2163680924c762fae52fde54ebe0b98560330f8b3fadc1ce21c62087bc0b9519",
+        "bytes": 5847
+      }
+    },
+    "kitchen-d1-p02__s330001__f000016__reuse-on": {
+      "key": "d51503ce165e8a92d134f974",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/d51503ce165e8a92d134f974/ready.json",
+        "sha256": "a823479bcdb6cf0023bc01b8d88ce4bf7ff66547bdfcb58457cde2faf99f7bcb",
+        "bytes": 5851
+      }
+    },
+    "kitchen-d1-p02__s330002__f000016__reuse-on": {
+      "key": "d51503ce165e8a92d134f974",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/d51503ce165e8a92d134f974/ready.json",
+        "sha256": "a823479bcdb6cf0023bc01b8d88ce4bf7ff66547bdfcb58457cde2faf99f7bcb",
+        "bytes": 5851
+      }
+    },
+    "kitchen-d1-p03__s330001__f000016__reuse-on": {
+      "key": "577e433e612b5ac288302c3d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/577e433e612b5ac288302c3d/ready.json",
+        "sha256": "04fad889830d530b2f8527d2046500419fa6e0345eac60fab08e8148b13a2e17",
+        "bytes": 5848
+      }
+    },
+    "kitchen-d1-p03__s330002__f000016__reuse-on": {
+      "key": "577e433e612b5ac288302c3d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/577e433e612b5ac288302c3d/ready.json",
+        "sha256": "04fad889830d530b2f8527d2046500419fa6e0345eac60fab08e8148b13a2e17",
+        "bytes": 5848
+      }
+    },
+    "kitchen-d1-p04__s330001__f000016__reuse-on": {
+      "key": "155e5ee4ca413cad1efcc7cd",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/155e5ee4ca413cad1efcc7cd/ready.json",
+        "sha256": "4f91de45456d6f300362e791fbc0c382ac2829fd20d307bf72f4ecea73c22129",
+        "bytes": 5872
+      }
+    },
+    "kitchen-d1-p04__s330002__f000016__reuse-on": {
+      "key": "155e5ee4ca413cad1efcc7cd",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/155e5ee4ca413cad1efcc7cd/ready.json",
+        "sha256": "4f91de45456d6f300362e791fbc0c382ac2829fd20d307bf72f4ecea73c22129",
+        "bytes": 5872
+      }
+    },
+    "kitchen-d1-p05__s330001__f000016__reuse-on": {
+      "key": "9ab160649f82331c690bf2dc",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9ab160649f82331c690bf2dc/ready.json",
+        "sha256": "56fed142443e3d16f52d5941536a1c3938a3f7c9a6bbdb16165353e0ce5bc451",
+        "bytes": 5856
+      }
+    },
+    "kitchen-d1-p05__s330002__f000016__reuse-on": {
+      "key": "9ab160649f82331c690bf2dc",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9ab160649f82331c690bf2dc/ready.json",
+        "sha256": "56fed142443e3d16f52d5941536a1c3938a3f7c9a6bbdb16165353e0ce5bc451",
+        "bytes": 5856
+      }
+    },
+    "kitchen-d1-p06__s330001__f000016__reuse-on": {
+      "key": "2386aafc610d71691f345c49",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/2386aafc610d71691f345c49/ready.json",
+        "sha256": "2f15b167a0cebc6c5af46370b8b25de4e7d96ababb79edcc618ebe53086884c1",
+        "bytes": 5853
+      }
+    },
+    "kitchen-d1-p06__s330002__f000016__reuse-on": {
+      "key": "2386aafc610d71691f345c49",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/2386aafc610d71691f345c49/ready.json",
+        "sha256": "2f15b167a0cebc6c5af46370b8b25de4e7d96ababb79edcc618ebe53086884c1",
+        "bytes": 5853
+      }
+    },
+    "kitchen-d1-p07__s330001__f000016__reuse-on": {
+      "key": "ea47183655b6576e710130e8",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/ea47183655b6576e710130e8/ready.json",
+        "sha256": "ab40e170662cec1ad07095b94a7089efa3f2c48658cbf2f4af7834eef5f9fb2c",
+        "bytes": 5843
+      }
+    },
+    "kitchen-d1-p07__s330002__f000016__reuse-on": {
+      "key": "ea47183655b6576e710130e8",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/ea47183655b6576e710130e8/ready.json",
+        "sha256": "ab40e170662cec1ad07095b94a7089efa3f2c48658cbf2f4af7834eef5f9fb2c",
+        "bytes": 5843
+      }
+    },
+    "kitchen-d1-p08__s330001__f000016__reuse-on": {
+      "key": "8b697753d00038f8c6954768",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8b697753d00038f8c6954768/ready.json",
+        "sha256": "5a7166ade2ca5b7476221f3bf9c40b04f702b0feb3dd2ddbeb0d774c27f18378",
+        "bytes": 5851
+      }
+    },
+    "kitchen-d1-p08__s330002__f000016__reuse-on": {
+      "key": "8b697753d00038f8c6954768",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/8b697753d00038f8c6954768/ready.json",
+        "sha256": "5a7166ade2ca5b7476221f3bf9c40b04f702b0feb3dd2ddbeb0d774c27f18378",
+        "bytes": 5851
+      }
+    },
+    "kitchen-d1-p09__s330001__f000016__reuse-on": {
+      "key": "237565a84a5e0db8ad02251d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/237565a84a5e0db8ad02251d/ready.json",
+        "sha256": "2d91bf54f348bf140b80a1df38f5956dd63e37c826c82ebe1ffc9d626d5a60f7",
+        "bytes": 5842
+      }
+    },
+    "kitchen-d1-p09__s330002__f000016__reuse-on": {
+      "key": "237565a84a5e0db8ad02251d",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/237565a84a5e0db8ad02251d/ready.json",
+        "sha256": "2d91bf54f348bf140b80a1df38f5956dd63e37c826c82ebe1ffc9d626d5a60f7",
+        "bytes": 5842
+      }
+    },
+    "kitchen-d1-p10__s330001__f000016__reuse-on": {
+      "key": "b31e0b9847d613ae694f5a2f",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b31e0b9847d613ae694f5a2f/ready.json",
+        "sha256": "1d751cc48a974b2dc0092bb6d93d471b9ef94e8b6d6c3a400933b46280c5d3c3",
+        "bytes": 5851
+      }
+    },
+    "kitchen-d1-p10__s330002__f000016__reuse-on": {
+      "key": "b31e0b9847d613ae694f5a2f",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b31e0b9847d613ae694f5a2f/ready.json",
+        "sha256": "1d751cc48a974b2dc0092bb6d93d471b9ef94e8b6d6c3a400933b46280c5d3c3",
+        "bytes": 5851
+      }
+    },
+    "kitchen-d1-p11__s330001__f000016__reuse-on": {
+      "key": "55e9188e27154d345e5f9adf",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/55e9188e27154d345e5f9adf/ready.json",
+        "sha256": "8a5a1bdb490c03be938050c6adb670c7e39c28dcb73f6781b43e879e923f59cf",
+        "bytes": 5828
+      }
+    },
+    "kitchen-d1-p11__s330002__f000016__reuse-on": {
+      "key": "55e9188e27154d345e5f9adf",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/55e9188e27154d345e5f9adf/ready.json",
+        "sha256": "8a5a1bdb490c03be938050c6adb670c7e39c28dcb73f6781b43e879e923f59cf",
+        "bytes": 5828
+      }
+    },
+    "kitchen-d1-p12__s330001__f000016__reuse-on": {
+      "key": "bffdc9516da15285e28cb2a3",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/bffdc9516da15285e28cb2a3/ready.json",
+        "sha256": "ee5810a22482c6381aa62797c482f602edd902df20e49dfe151d4218788fc9ac",
+        "bytes": 5837
+      }
+    },
+    "kitchen-d1-p12__s330002__f000016__reuse-on": {
+      "key": "bffdc9516da15285e28cb2a3",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/bffdc9516da15285e28cb2a3/ready.json",
+        "sha256": "ee5810a22482c6381aa62797c482f602edd902df20e49dfe151d4218788fc9ac",
+        "bytes": 5837
+      }
+    },
+    "kitchen-d1-p13__s330001__f000016__reuse-on": {
+      "key": "4ce30bd6e2918a2355733905",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4ce30bd6e2918a2355733905/ready.json",
+        "sha256": "813b30d6aa0e7e760936016485d39e4e6754049b8e90779828626f82c365bef6",
+        "bytes": 5829
+      }
+    },
+    "kitchen-d1-p13__s330002__f000016__reuse-on": {
+      "key": "4ce30bd6e2918a2355733905",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4ce30bd6e2918a2355733905/ready.json",
+        "sha256": "813b30d6aa0e7e760936016485d39e4e6754049b8e90779828626f82c365bef6",
+        "bytes": 5829
+      }
+    },
+    "kitchen-d1-p14__s330001__f000016__reuse-on": {
+      "key": "b1b288761fef243ad0f2be43",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b1b288761fef243ad0f2be43/ready.json",
+        "sha256": "ebdb96125d0c607eafe6072843c93a4cd874f946a40f3542298bcaf59dd9e8cb",
+        "bytes": 5839
+      }
+    },
+    "kitchen-d1-p14__s330002__f000016__reuse-on": {
+      "key": "b1b288761fef243ad0f2be43",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b1b288761fef243ad0f2be43/ready.json",
+        "sha256": "ebdb96125d0c607eafe6072843c93a4cd874f946a40f3542298bcaf59dd9e8cb",
+        "bytes": 5839
+      }
+    },
+    "kitchen-d1-p15__s330001__f000016__reuse-on": {
+      "key": "0e631f657b01a2baaf5257d6",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0e631f657b01a2baaf5257d6/ready.json",
+        "sha256": "efb33baffbc93d1519f4d8b805bc5766890c4b241634f2e982a59ddb32108495",
+        "bytes": 5846
+      }
+    },
+    "kitchen-d1-p15__s330002__f000016__reuse-on": {
+      "key": "0e631f657b01a2baaf5257d6",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json",
+        "sha256": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+        "bytes": 8782258
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/0e631f657b01a2baaf5257d6/ready.json",
+        "sha256": "efb33baffbc93d1519f4d8b805bc5766890c4b241634f2e982a59ddb32108495",
+        "bytes": 5846
+      }
+    },
+    "bathroom-d1-p00__s710101__f000016__reuse-on": {
+      "key": "127edd6127337300b47ee77e",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/bathroom-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "43d3d534e04825912267170103dc8435134068a4a6749ca23011330c50ac8fc6",
+        "bytes": 112931
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/127edd6127337300b47ee77e/ready.json",
+        "sha256": "4b8dffdff225064d017038f0e71b2930af73a6e0557746a8d9541d507faff028",
+        "bytes": 5865
+      }
+    },
+    "bathroom-d1-p00__s710102__f000016__reuse-on": {
+      "key": "127edd6127337300b47ee77e",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/bathroom-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "43d3d534e04825912267170103dc8435134068a4a6749ca23011330c50ac8fc6",
+        "bytes": 112931
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/127edd6127337300b47ee77e/ready.json",
+        "sha256": "4b8dffdff225064d017038f0e71b2930af73a6e0557746a8d9541d507faff028",
+        "bytes": 5865
+      }
+    },
+    "bathroom-d1-p08__s710101__f000016__reuse-on": {
+      "key": "858033462b0b8af15e8d9f5d",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/bathroom-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "a1f59fa3817f2f992f59a9ea8bb9b6647f155274f28650ffda5c8c91dc94ee5f",
+        "bytes": 112787
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/858033462b0b8af15e8d9f5d/ready.json",
+        "sha256": "abc4bed051e8df1f9712744fa6963df6f658dde43384c00d36f336cbbc9b64c2",
+        "bytes": 5847
+      }
+    },
+    "bathroom-d1-p08__s710102__f000016__reuse-on": {
+      "key": "858033462b0b8af15e8d9f5d",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/bathroom-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "a1f59fa3817f2f992f59a9ea8bb9b6647f155274f28650ffda5c8c91dc94ee5f",
+        "bytes": 112787
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/858033462b0b8af15e8d9f5d/ready.json",
+        "sha256": "abc4bed051e8df1f9712744fa6963df6f658dde43384c00d36f336cbbc9b64c2",
+        "bytes": 5847
+      }
+    },
+    "bathroom2-d1-p00__s710101__f000016__reuse-on": {
+      "key": "c2be61c04ad3c9a4f0b67324",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "98d3ea92f514123c2b00e933a6ddfb02c11df5dc929517f8e5abb76d1bc7ac85",
+        "bytes": 61063
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c2be61c04ad3c9a4f0b67324/ready.json",
+        "sha256": "8fbdde1983786a5345fa10470c7647dbbcfd02aa66a1350f768edd4264a9f53a",
+        "bytes": 5880
+      }
+    },
+    "bathroom2-d1-p00__s710102__f000016__reuse-on": {
+      "key": "c2be61c04ad3c9a4f0b67324",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "98d3ea92f514123c2b00e933a6ddfb02c11df5dc929517f8e5abb76d1bc7ac85",
+        "bytes": 61063
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/c2be61c04ad3c9a4f0b67324/ready.json",
+        "sha256": "8fbdde1983786a5345fa10470c7647dbbcfd02aa66a1350f768edd4264a9f53a",
+        "bytes": 5880
+      }
+    },
+    "bathroom2-d1-p08__s710101__f000016__reuse-on": {
+      "key": "832249e7c9bfbe500ab7ae4c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "b5001f7a53c5cefb146cdacf1f33ef5f8ee360053716b4e258c56fe2815fd72f",
+        "bytes": 61059
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/832249e7c9bfbe500ab7ae4c/ready.json",
+        "sha256": "c0441ebd9af4d76e15efb09ad5c3d037074093a50f774a53b51b75d8fb0a66e5",
+        "bytes": 5878
+      }
+    },
+    "bathroom2-d1-p08__s710102__f000016__reuse-on": {
+      "key": "832249e7c9bfbe500ab7ae4c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "b5001f7a53c5cefb146cdacf1f33ef5f8ee360053716b4e258c56fe2815fd72f",
+        "bytes": 61059
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/832249e7c9bfbe500ab7ae4c/ready.json",
+        "sha256": "c0441ebd9af4d76e15efb09ad5c3d037074093a50f774a53b51b75d8fb0a66e5",
+        "bytes": 5878
+      }
+    },
+    "living-room-d1-p00__s710101__f000016__reuse-on": {
+      "key": "bb204991696f1d9c5da43076",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "48d464620b100f287d386b2a3236277e925f4e9ef15c0b24ebfa48be599f62ca",
+        "bytes": 61234
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/bb204991696f1d9c5da43076/ready.json",
+        "sha256": "843e49a696848e86b8bf780059cf92c9a9da4a21ce8d925443f35f1ae8165dd5",
+        "bytes": 5817
+      }
+    },
+    "living-room-d1-p00__s710102__f000016__reuse-on": {
+      "key": "bb204991696f1d9c5da43076",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "48d464620b100f287d386b2a3236277e925f4e9ef15c0b24ebfa48be599f62ca",
+        "bytes": 61234
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/bb204991696f1d9c5da43076/ready.json",
+        "sha256": "843e49a696848e86b8bf780059cf92c9a9da4a21ce8d925443f35f1ae8165dd5",
+        "bytes": 5817
+      }
+    },
+    "living-room-d1-p08__s710101__f000016__reuse-on": {
+      "key": "07fa33e050f82852253f2152",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "45cfb432478afb892b249c32f14503e00bb4f79bf5c46e53b7715a90714ee70d",
+        "bytes": 61246
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07fa33e050f82852253f2152/ready.json",
+        "sha256": "e66cfaaadadeec9843e53c2a1c4ae8da0a51c5017b2f97c471e187d6dfc47b98",
+        "bytes": 5820
+      }
+    },
+    "living-room-d1-p08__s710102__f000016__reuse-on": {
+      "key": "07fa33e050f82852253f2152",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "45cfb432478afb892b249c32f14503e00bb4f79bf5c46e53b7715a90714ee70d",
+        "bytes": 61246
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07fa33e050f82852253f2152/ready.json",
+        "sha256": "e66cfaaadadeec9843e53c2a1c4ae8da0a51c5017b2f97c471e187d6dfc47b98",
+        "bytes": 5820
+      }
+    },
+    "living-room-2-d1-p00__s710101__f000016__reuse-on": {
+      "key": "a53eb41e4d4fd59d35deb4bd",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/living-room-2-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "bbbba2442ab9ef2e30e7c126ff8ffed2fecfcc34404e030599b63fbe4f28e1f7",
+        "bytes": 114534
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a53eb41e4d4fd59d35deb4bd/ready.json",
+        "sha256": "3b6b4c97ebd3c765266f4cae4768a84a32ee35003dc9c409b2fabb33a6dd73ad",
+        "bytes": 5828
+      }
+    },
+    "living-room-2-d1-p00__s710102__f000016__reuse-on": {
+      "key": "a53eb41e4d4fd59d35deb4bd",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/living-room-2-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "bbbba2442ab9ef2e30e7c126ff8ffed2fecfcc34404e030599b63fbe4f28e1f7",
+        "bytes": 114534
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/a53eb41e4d4fd59d35deb4bd/ready.json",
+        "sha256": "3b6b4c97ebd3c765266f4cae4768a84a32ee35003dc9c409b2fabb33a6dd73ad",
+        "bytes": 5828
+      }
+    },
+    "living-room-2-d1-p08__s710101__f000016__reuse-on": {
+      "key": "07c70e33b5a07053661eca57",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/living-room-2-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "1b100f911290872c42733b898dce2bd1684d242b64ec7aa0d0873fd249ae1f21",
+        "bytes": 114446
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07c70e33b5a07053661eca57/ready.json",
+        "sha256": "16c85e3e353353c36089ce80317a70539ecba15401d4e132496c4d9f8f09a278",
+        "bytes": 5818
+      }
+    },
+    "living-room-2-d1-p08__s710102__f000016__reuse-on": {
+      "key": "07c70e33b5a07053661eca57",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/living-room-2-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "1b100f911290872c42733b898dce2bd1684d242b64ec7aa0d0873fd249ae1f21",
+        "bytes": 114446
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/07c70e33b5a07053661eca57/ready.json",
+        "sha256": "16c85e3e353353c36089ce80317a70539ecba15401d4e132496c4d9f8f09a278",
+        "bytes": 5818
+      }
+    },
+    "modern-hall-d1-p00__s710101__f000016__reuse-on": {
+      "key": "b89ef3a9fb3d89e2917e4906",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/modern-hall-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "df52650c4a43900bd116448e9096d1d4cecc7d9afa09ec6c93439046f7b4040f",
+        "bytes": 113717
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b89ef3a9fb3d89e2917e4906/ready.json",
+        "sha256": "f7cb67062c30d957f0f2ab7e7a6c6fc1df31286678bd66294b9e51a08515be6b",
+        "bytes": 5826
+      }
+    },
+    "modern-hall-d1-p00__s710102__f000016__reuse-on": {
+      "key": "b89ef3a9fb3d89e2917e4906",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/modern-hall-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "df52650c4a43900bd116448e9096d1d4cecc7d9afa09ec6c93439046f7b4040f",
+        "bytes": 113717
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b89ef3a9fb3d89e2917e4906/ready.json",
+        "sha256": "f7cb67062c30d957f0f2ab7e7a6c6fc1df31286678bd66294b9e51a08515be6b",
+        "bytes": 5826
+      }
+    },
+    "modern-hall-d1-p08__s710101__f000016__reuse-on": {
+      "key": "1535e3cbac01767010e51c05",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/modern-hall-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "c1098bfd8676d501d653ca11a356d68252d057c661465c0ad2678e1a2aabbc34",
+        "bytes": 113909
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1535e3cbac01767010e51c05/ready.json",
+        "sha256": "6e88f466853107515a7874f221c88aedf2ea651a869c9bf9b3c6c0f3a668e29f",
+        "bytes": 5849
+      }
+    },
+    "modern-hall-d1-p08__s710102__f000016__reuse-on": {
+      "key": "1535e3cbac01767010e51c05",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/modern-hall-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "c1098bfd8676d501d653ca11a356d68252d057c661465c0ad2678e1a2aabbc34",
+        "bytes": 113909
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1535e3cbac01767010e51c05/ready.json",
+        "sha256": "6e88f466853107515a7874f221c88aedf2ea651a869c9bf9b3c6c0f3a668e29f",
+        "bytes": 5849
+      }
+    },
+    "staircase-d1-p00__s710101__f000016__reuse-on": {
+      "key": "4a8929777598134ee6c82e82",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/staircase-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "1cc5c46ee308eb75467eed8d692f4809c33283d5891c1443ac7fec36c4460af2",
+        "bytes": 113465
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4a8929777598134ee6c82e82/ready.json",
+        "sha256": "86220878894075105df34a524973c2235203fd91c6db9bd310aa91a6d4a8333f",
+        "bytes": 5887
+      }
+    },
+    "staircase-d1-p00__s710102__f000016__reuse-on": {
+      "key": "4a8929777598134ee6c82e82",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/staircase-d1-p00/stereo_oidn_capture_manifest.json",
+        "sha256": "1cc5c46ee308eb75467eed8d692f4809c33283d5891c1443ac7fec36c4460af2",
+        "bytes": 113465
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/4a8929777598134ee6c82e82/ready.json",
+        "sha256": "86220878894075105df34a524973c2235203fd91c6db9bd310aa91a6d4a8333f",
+        "bytes": 5887
+      }
+    },
+    "staircase-d1-p08__s710101__f000016__reuse-on": {
+      "key": "1159e887996c223a00f8097d",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/staircase-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "b79c6a8313768ea84b019e55ca8636cd7ecfc6a70a1c72b3b6838bd554fec4d5",
+        "bytes": 113145
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1159e887996c223a00f8097d/ready.json",
+        "sha256": "56a6242ca58f96cea6181251bd9d7e0500db210e7b5fa6512aa9d8fbf19c8842",
+        "bytes": 5845
+      }
+    },
+    "staircase-d1-p08__s710102__f000016__reuse-on": {
+      "key": "1159e887996c223a00f8097d",
+      "capture": {
+        "path": "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/staircase-d1-p08/stereo_oidn_capture_manifest.json",
+        "sha256": "b79c6a8313768ea84b019e55ca8636cd7ecfc6a70a1c72b3b6838bd554fec4d5",
+        "bytes": 113145
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/1159e887996c223a00f8097d/ready.json",
+        "sha256": "56a6242ca58f96cea6181251bd9d7e0500db210e7b5fa6512aa9d8fbf19c8842",
+        "bytes": 5845
+      }
+    },
+    "bathroom-d1-n00__s710201__f000016__reuse-on": {
+      "key": "518ae6dd482372d4e889c962",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/bathroom-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "324a7034a54d2a39191b8e071c3ec24b77485eb94702c9eb127d7e93f43b5025",
+        "bytes": 113213
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/518ae6dd482372d4e889c962/ready.json",
+        "sha256": "de49298579f749cf4af5b35e87768534872f4057adb7f2da0588632fe0a51cec",
+        "bytes": 5859
+      }
+    },
+    "bathroom-d1-n00__s710202__f000016__reuse-on": {
+      "key": "518ae6dd482372d4e889c962",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/bathroom-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "324a7034a54d2a39191b8e071c3ec24b77485eb94702c9eb127d7e93f43b5025",
+        "bytes": 113213
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/518ae6dd482372d4e889c962/ready.json",
+        "sha256": "de49298579f749cf4af5b35e87768534872f4057adb7f2da0588632fe0a51cec",
+        "bytes": 5859
+      }
+    },
+    "bathroom-d1-n06__s710201__f000016__reuse-on": {
+      "key": "9096c40c39ab3eadf3ea640e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/bathroom-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "64994a23050441432e9bbf7921681e2915100f3441b21d6d523734365d3438bb",
+        "bytes": 113045
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9096c40c39ab3eadf3ea640e/ready.json",
+        "sha256": "c1cdbcbf013367db87d689523dabd9bfcc724c04d968d656f91eaf3613579884",
+        "bytes": 5837
+      }
+    },
+    "bathroom-d1-n06__s710202__f000016__reuse-on": {
+      "key": "9096c40c39ab3eadf3ea640e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/bathroom-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "64994a23050441432e9bbf7921681e2915100f3441b21d6d523734365d3438bb",
+        "bytes": 113045
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/9096c40c39ab3eadf3ea640e/ready.json",
+        "sha256": "c1cdbcbf013367db87d689523dabd9bfcc724c04d968d656f91eaf3613579884",
+        "bytes": 5837
+      }
+    },
+    "bathroom2-d1-n00__s710201__f000016__reuse-on": {
+      "key": "f3e43aca0daf2160bf7d2b3e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/bathroom2-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "f24c2e6ea107082d35f50f03ca5c72b5634722fcb53e07ed793f8e1b9cd52196",
+        "bytes": 61488
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/f3e43aca0daf2160bf7d2b3e/ready.json",
+        "sha256": "108f133b25bb6424d05feaf0bf683937168feba865b01013720bb68f63164a49",
+        "bytes": 5875
+      }
+    },
+    "bathroom2-d1-n00__s710202__f000016__reuse-on": {
+      "key": "f3e43aca0daf2160bf7d2b3e",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/bathroom2-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "f24c2e6ea107082d35f50f03ca5c72b5634722fcb53e07ed793f8e1b9cd52196",
+        "bytes": 61488
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/f3e43aca0daf2160bf7d2b3e/ready.json",
+        "sha256": "108f133b25bb6424d05feaf0bf683937168feba865b01013720bb68f63164a49",
+        "bytes": 5875
+      }
+    },
+    "bathroom2-d1-n06__s710201__f000016__reuse-on": {
+      "key": "d123552b149cd9171436ee46",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/bathroom2-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "b2e1b1ecdcf2b6e8aab409ba546893e7a27b7eb7f28b96a140bde5c8f6bc2ae9",
+        "bytes": 61380
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/d123552b149cd9171436ee46/ready.json",
+        "sha256": "7f867746f4247400616627b8b1804b0322209ecfd027f1188770d6b8bb6edeed",
+        "bytes": 5848
+      }
+    },
+    "bathroom2-d1-n06__s710202__f000016__reuse-on": {
+      "key": "d123552b149cd9171436ee46",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/bathroom2-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "b2e1b1ecdcf2b6e8aab409ba546893e7a27b7eb7f28b96a140bde5c8f6bc2ae9",
+        "bytes": 61380
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/d123552b149cd9171436ee46/ready.json",
+        "sha256": "7f867746f4247400616627b8b1804b0322209ecfd027f1188770d6b8bb6edeed",
+        "bytes": 5848
+      }
+    },
+    "living-room-d1-n00__s710201__f000016__reuse-on": {
+      "key": "db4e42604976258f5c4c2385",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/living-room-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "9b897d826669ec83ab74cefcdd5ca12b810d3932609cdc01d101b8a7c290dd19",
+        "bytes": 61683
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/db4e42604976258f5c4c2385/ready.json",
+        "sha256": "515402baa1842f83fc053a276e5c6080899f0e4fb47e91e5d322f9086ed16176",
+        "bytes": 5819
+      }
+    },
+    "living-room-d1-n00__s710202__f000016__reuse-on": {
+      "key": "db4e42604976258f5c4c2385",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/living-room-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "9b897d826669ec83ab74cefcdd5ca12b810d3932609cdc01d101b8a7c290dd19",
+        "bytes": 61683
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/db4e42604976258f5c4c2385/ready.json",
+        "sha256": "515402baa1842f83fc053a276e5c6080899f0e4fb47e91e5d322f9086ed16176",
+        "bytes": 5819
+      }
+    },
+    "living-room-d1-n06__s710201__f000016__reuse-on": {
+      "key": "aef0e3a14b2f1f40f12921f1",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/living-room-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "7862244b305a66e2323aad50506060fcde0f77d5438631225be49e0818ae2baa",
+        "bytes": 61615
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/aef0e3a14b2f1f40f12921f1/ready.json",
+        "sha256": "c9277b5a4df92377381be9364399a8e3e3005e280b9c6136c0a9650f173f0408",
+        "bytes": 5803
+      }
+    },
+    "living-room-d1-n06__s710202__f000016__reuse-on": {
+      "key": "aef0e3a14b2f1f40f12921f1",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/living-room-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "7862244b305a66e2323aad50506060fcde0f77d5438631225be49e0818ae2baa",
+        "bytes": 61615
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/aef0e3a14b2f1f40f12921f1/ready.json",
+        "sha256": "c9277b5a4df92377381be9364399a8e3e3005e280b9c6136c0a9650f173f0408",
+        "bytes": 5803
+      }
+    },
+    "living-room-2-d1-n00__s710201__f000016__reuse-on": {
+      "key": "3ea9f136ff1a5e6f4df8a5be",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/living-room-2-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "ec459d7a231f890717190225108c5b38e673faa2d61b7f1f88f6d89e6412a7fb",
+        "bytes": 114791
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/3ea9f136ff1a5e6f4df8a5be/ready.json",
+        "sha256": "a9d64f02e7cbc938c800a7157c1da1ac4354d4a5d9c0c5dd0caf703b39862b22",
+        "bytes": 5818
+      }
+    },
+    "living-room-2-d1-n00__s710202__f000016__reuse-on": {
+      "key": "3ea9f136ff1a5e6f4df8a5be",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/living-room-2-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "ec459d7a231f890717190225108c5b38e673faa2d61b7f1f88f6d89e6412a7fb",
+        "bytes": 114791
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/3ea9f136ff1a5e6f4df8a5be/ready.json",
+        "sha256": "a9d64f02e7cbc938c800a7157c1da1ac4354d4a5d9c0c5dd0caf703b39862b22",
+        "bytes": 5818
+      }
+    },
+    "living-room-2-d1-n06__s710201__f000016__reuse-on": {
+      "key": "57f922be868c0ebeb1e49777",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/living-room-2-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "bc0431dbcd0fec0f2a4ecbad50f14be3d4af8f17b902b8884b09556ccee1f5c4",
+        "bytes": 114827
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/57f922be868c0ebeb1e49777/ready.json",
+        "sha256": "5ac82fbf43738cd3e7dbe37358e80e70df9f3837040c008238743cb3e0271c03",
+        "bytes": 5824
+      }
+    },
+    "living-room-2-d1-n06__s710202__f000016__reuse-on": {
+      "key": "57f922be868c0ebeb1e49777",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/living-room-2-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "bc0431dbcd0fec0f2a4ecbad50f14be3d4af8f17b902b8884b09556ccee1f5c4",
+        "bytes": 114827
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/57f922be868c0ebeb1e49777/ready.json",
+        "sha256": "5ac82fbf43738cd3e7dbe37358e80e70df9f3837040c008238743cb3e0271c03",
+        "bytes": 5824
+      }
+    },
+    "modern-hall-d1-n00__s710201__f000016__reuse-on": {
+      "key": "49663766513d3c9b0faf77de",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/modern-hall-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "4fcac425bffa84f01490ce10087046460e8aaf1c6d86b0d451792b5589addab4",
+        "bytes": 114130
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/49663766513d3c9b0faf77de/ready.json",
+        "sha256": "25e7b11335c5f08271aefbbd62bd4bc32f6e7106f73736198105c0d2c55cb752",
+        "bytes": 5835
+      }
+    },
+    "modern-hall-d1-n00__s710202__f000016__reuse-on": {
+      "key": "49663766513d3c9b0faf77de",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/modern-hall-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "4fcac425bffa84f01490ce10087046460e8aaf1c6d86b0d451792b5589addab4",
+        "bytes": 114130
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/49663766513d3c9b0faf77de/ready.json",
+        "sha256": "25e7b11335c5f08271aefbbd62bd4bc32f6e7106f73736198105c0d2c55cb752",
+        "bytes": 5835
+      }
+    },
+    "modern-hall-d1-n06__s710201__f000016__reuse-on": {
+      "key": "b49b7adc3ff885263c0a1a6a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/modern-hall-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "0176d66d30d26600efb35a5bef14643191005c72c431f29f1b177b78792f25b0",
+        "bytes": 114218
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b49b7adc3ff885263c0a1a6a/ready.json",
+        "sha256": "de59120416014414c37811333e77ca5067df4c009e94da1e2f82ed96be0b4b64",
+        "bytes": 5844
+      }
+    },
+    "modern-hall-d1-n06__s710202__f000016__reuse-on": {
+      "key": "b49b7adc3ff885263c0a1a6a",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/modern-hall-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "0176d66d30d26600efb35a5bef14643191005c72c431f29f1b177b78792f25b0",
+        "bytes": 114218
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b49b7adc3ff885263c0a1a6a/ready.json",
+        "sha256": "de59120416014414c37811333e77ca5067df4c009e94da1e2f82ed96be0b4b64",
+        "bytes": 5844
+      }
+    },
+    "staircase-d1-n00__s710201__f000016__reuse-on": {
+      "key": "abaee505a0c63d5d1aebc425",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/staircase-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "0554b79aee7b8e5fb7a84c4537e4adb2a65c289be219b662d4f2120afea10442",
+        "bytes": 113620
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/abaee505a0c63d5d1aebc425/ready.json",
+        "sha256": "59a7ca289d714daad1c746f8a7b7dd544ca27e1ef52df7c576d1ba820d075b2b",
+        "bytes": 5863
+      }
+    },
+    "staircase-d1-n00__s710202__f000016__reuse-on": {
+      "key": "abaee505a0c63d5d1aebc425",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/staircase-d1-n00/stereo_oidn_capture_manifest.json",
+        "sha256": "0554b79aee7b8e5fb7a84c4537e4adb2a65c289be219b662d4f2120afea10442",
+        "bytes": 113620
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/abaee505a0c63d5d1aebc425/ready.json",
+        "sha256": "59a7ca289d714daad1c746f8a7b7dd544ca27e1ef52df7c576d1ba820d075b2b",
+        "bytes": 5863
+      }
+    },
+    "staircase-d1-n06__s710201__f000016__reuse-on": {
+      "key": "b6ffaf6e6066b98cd263eb8c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/staircase-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "8272985dabebfaf9b356128e77d9c557f63fd08599b645c113febefdf9a09efd",
+        "bytes": 113508
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b6ffaf6e6066b98cd263eb8c/ready.json",
+        "sha256": "6d026ee9b45ae1ea928f238a2fcbe9833e4a30d3873973fb9ada2fd9cc27ef5a",
+        "bytes": 5849
+      }
+    },
+    "staircase-d1-n06__s710202__f000016__reuse-on": {
+      "key": "b6ffaf6e6066b98cd263eb8c",
+      "capture": {
+        "path": "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/staircase-d1-n06/stereo_oidn_capture_manifest.json",
+        "sha256": "8272985dabebfaf9b356128e77d9c557f63fd08599b645c113febefdf9a09efd",
+        "bytes": 113508
+      },
+      "source_frame": 16,
+      "ready": {
+        "path": "/data3/syq/stereo-oidn-scf-h8-20261028/on/geometry/b6ffaf6e6066b98cd263eb8c/ready.json",
+        "sha256": "6d026ee9b45ae1ea928f238a2fcbe9833e4a30d3873973fb9ada2fd9cc27ef5a",
+        "bytes": 5849
+      }
+    }
+  },
+  "manifests": {
+    "/data2/syq/stereo-oidn-official-six-20260919/config/train-on.json": "2705c7d8b9088a6f66797656fe225d1e4573fa155f4b91ad29fd1c4c02bd731b",
+    "/data2/syq/stereo-oidn-official-six-20260919/config/test-on.json": "b65523ab5edb8146ea97b4591f3187a26fed837d3ed8cde3c87ef8c9d15faaef",
+    "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/on/manifest.json": "1a858e404c8b00fb40174884a589b7671da25a0878d04e40804c973bd7bebc85",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newnoise-on.json": "f8eeaab26c903e3ea16ee82da18ebe4a66d6b34108f4c40f5108598b00e2b2e1",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-on.json": "1225b605757599de169132379c353adec8e13d68e51b5d55117ebf296f3f2660"
+  },
+  "capture_files": {
+    "/data2/syq/stereo-oidn-quest3-d1-training-mask-fixed-20260916/dataset/capture_manifest.json": "17de430523e794cb62dc8459d3b8f8a85f47c9e33a5d165419d3a465ea5111f9",
+    "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/bathroom-d1-p00/stereo_oidn_capture_manifest.json": "43d3d534e04825912267170103dc8435134068a4a6749ca23011330c50ac8fc6",
+    "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/bathroom-d1-p08/stereo_oidn_capture_manifest.json": "a1f59fa3817f2f992f59a9ea8bb9b6647f155274f28650ffda5c8c91dc94ee5f",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p00/stereo_oidn_capture_manifest.json": "98d3ea92f514123c2b00e933a6ddfb02c11df5dc929517f8e5abb76d1bc7ac85",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/bathroom2-d1-p08/stereo_oidn_capture_manifest.json": "b5001f7a53c5cefb146cdacf1f33ef5f8ee360053716b4e258c56fe2815fd72f",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p00/stereo_oidn_capture_manifest.json": "48d464620b100f287d386b2a3236277e925f4e9ef15c0b24ebfa48be599f62ca",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newnoise/living-room-d1-p08/stereo_oidn_capture_manifest.json": "45cfb432478afb892b249c32f14503e00bb4f79bf5c46e53b7715a90714ee70d",
+    "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/living-room-2-d1-p00/stereo_oidn_capture_manifest.json": "bbbba2442ab9ef2e30e7c126ff8ffed2fecfcc34404e030599b63fbe4f28e1f7",
+    "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/living-room-2-d1-p08/stereo_oidn_capture_manifest.json": "1b100f911290872c42733b898dce2bd1684d242b64ec7aa0d0873fd249ae1f21",
+    "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/modern-hall-d1-p00/stereo_oidn_capture_manifest.json": "df52650c4a43900bd116448e9096d1d4cecc7d9afa09ec6c93439046f7b4040f",
+    "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/modern-hall-d1-p08/stereo_oidn_capture_manifest.json": "c1098bfd8676d501d653ca11a356d68252d057c661465c0ad2678e1a2aabbc34",
+    "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/staircase-d1-p00/stereo_oidn_capture_manifest.json": "1cc5c46ee308eb75467eed8d692f4809c33283d5891c1443ac7fec36c4460af2",
+    "/data1/syq/stereo-oidn-trainscene-newnoise-20260917/raw/staircase-d1-p08/stereo_oidn_capture_manifest.json": "b79c6a8313768ea84b019e55ca8636cd7ecfc6a70a1c72b3b6838bd554fec4d5",
+    "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/bathroom-d1-n00/stereo_oidn_capture_manifest.json": "324a7034a54d2a39191b8e071c3ec24b77485eb94702c9eb127d7e93f43b5025",
+    "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/bathroom-d1-n06/stereo_oidn_capture_manifest.json": "64994a23050441432e9bbf7921681e2915100f3441b21d6d523734365d3438bb",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/bathroom2-d1-n00/stereo_oidn_capture_manifest.json": "f24c2e6ea107082d35f50f03ca5c72b5634722fcb53e07ed793f8e1b9cd52196",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/bathroom2-d1-n06/stereo_oidn_capture_manifest.json": "b2e1b1ecdcf2b6e8aab409ba546893e7a27b7eb7f28b96a140bde5c8f6bc2ae9",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/living-room-d1-n00/stereo_oidn_capture_manifest.json": "9b897d826669ec83ab74cefcdd5ca12b810d3932609cdc01d101b8a7c290dd19",
+    "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/raw/newpose/living-room-d1-n06/stereo_oidn_capture_manifest.json": "7862244b305a66e2323aad50506060fcde0f77d5438631225be49e0818ae2baa",
+    "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/living-room-2-d1-n00/stereo_oidn_capture_manifest.json": "ec459d7a231f890717190225108c5b38e673faa2d61b7f1f88f6d89e6412a7fb",
+    "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/living-room-2-d1-n06/stereo_oidn_capture_manifest.json": "bc0431dbcd0fec0f2a4ecbad50f14be3d4af8f17b902b8884b09556ccee1f5c4",
+    "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/modern-hall-d1-n00/stereo_oidn_capture_manifest.json": "4fcac425bffa84f01490ce10087046460e8aaf1c6d86b0d451792b5589addab4",
+    "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/modern-hall-d1-n06/stereo_oidn_capture_manifest.json": "0176d66d30d26600efb35a5bef14643191005c72c431f29f1b177b78792f25b0",
+    "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/staircase-d1-n00/stereo_oidn_capture_manifest.json": "0554b79aee7b8e5fb7a84c4537e4adb2a65c289be219b662d4f2120afea10442",
+    "/data2/syq/stereo-oidn-trainscene-newpose-20260917/raw/staircase-d1-n06/stereo_oidn_capture_manifest.json": "8272985dabebfaf9b356128e77d9c557f63fd08599b645c113febefdf9a09efd"
+  }
+}

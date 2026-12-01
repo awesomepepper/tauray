@@ -1,0 +1,52 @@
+SCF H4-return WideCanvas: opt-in frontend optimization, 2026-10-29
+
+Scope
+  Shared binocular exposure, PU/input packing, encoder layout and pooling.
+  No changes to training, checkpoints, camera/visibility geometry, center
+  canvas, importance, splat/fusion/gather, or the decoder mathematics.
+  These interfaces are inference-only and intentionally not installed into
+  the default training path or into other frozen experiments.
+
+Implementation
+  Exposure uses fused RGB-to-luminance/bin reduction, then per-eye reductions
+  and the same geometric-mean shared exposure. The parallel sum ordering is
+  different from PyTorch avg_pool; bit equality is NOT promised for exposure.
+  Input transforms keep explicit round-to-nearest FP32 arithmetic, without
+  fastMath/FMA contraction. A warp transpose writes channels-last tensors.
+  The selected path zero-pads 9 input channels to 16; first-conv weights are
+  padded with zeros in a detached inference copy, never in the state_dict.
+  Padding can change cuDNN algorithm/rounding, so quality gates are mandatory.
+  pool1 produces both the layout consumed by enc_conv2 and the NCHW local skip
+  in a compiled operation; pool2 combines pooling with NCHW output conversion.
+  Raw image skip retains only the original 9 channels.
+
+Build
+  python tools/build_scf_frontend.py --output /data2/syq/<experiment>/libfrontend.so
+  Requires CUDA toolkit nvcc; default /usr/local/cuda-12.8/bin/nvcc. SM86 only.
+  No binary should be committed. Build emits source/library hashes and command.
+
+Use (together with the previous native-v2 decoder and input geometry adapter)
+  front = Front(native.g['PU_NORM_SCALE'], padded=True, library=library_path)
+  encoder = Encoder(FusedBlocks(model.mono), padded=True, fused_pool=True)
+  Within torch.inference_mode(), with current device matching the tensors:
+    exposure = front.exposure(clean_color)
+    inputs = front.pack(clean_color, albedo, normal, exposure)
+    adapter.fn_encode = encoder.encode
+    output = adapter(inputs, geometry)
+  Preserve channels-last inputs: do NOT insert an NCHW .contiguous() between
+  pack and encode. Use the model's existing output inverse with this exposure.
+  Clean color must be FP32, finite and nonnegative; the pack kernel sanitizes
+  albedo/normal. Exposure requires dimensions divisible by 16, as the baseline.
+  Use the validated official PU constants; scale is read from the existing
+  Native instance, whose constructor validates those constants.
+
+Checks
+  SCF_FRONTEND_LIBRARY=/absolute/libfrontend.so pytest -q tests/test_inference_frontend.py
+  Require CUDA tests to run (a skipped test is not validation).
+  Real-scene acceptance: same checkpoint/input/target, both eyes, HDR RMSE
+  delta < max(1e-5, baseline RMSE * 0.001); PSNR delta < 0.01 dB;
+  SSIM delta < 0.0001. These gates do not establish bitwise equivalence.
+  Dataset/measurements/provenance: /data2/syq/stereo-oidn-front-opt-20261029
+  Never compare SCF CUDA-event times to RT kernel-only times. Common-stage
+  comparison uses CUPTI kernel time for both; real-frame latency is measured
+  separately on uninstrumented live renderer frames.

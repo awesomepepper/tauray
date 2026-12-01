@@ -1,0 +1,329 @@
+{
+  "complete": true,
+  "epoch": 2000,
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-scf-h4-20261020/on/results/scf-h4-on/attempts/1792503937948933671/checkpoints/epoch-2000.pth",
+    "sha256": "4795d0dc355c2f1e2d3799f82847aa009c024f576aa8232f56ab6f8eb2cc2519",
+    "bytes": 3949569
+  },
+  "results": {
+    "kitchen": {
+      "noisy": {
+        "psnr": 24.916726122305825,
+        "ssim": 0.3769009346142411,
+        "msssim": 0.8144896179437637,
+        "msssim_rt_weights": 0.7337090587243438,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": null,
+        "hdr_rmse": 0.1739932696626184,
+        "hdr_rmse_global": 0.1740137785391183,
+        "prior_psnr_difference": 0.0,
+        "prior_ssim_difference": 0.0
+      },
+      "mono-ft-on": {
+        "psnr": 37.16688523370791,
+        "ssim": 0.9742438802495599,
+        "msssim": 0.992504452355206,
+        "msssim_rt_weights": 0.9900096282362938,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 79.03426350094378,
+        "hdr_rmse": 0.13358187912836136,
+        "hdr_rmse_global": 0.1336078315500465,
+        "prior_psnr_difference": 2.7196135853557735e-05,
+        "prior_ssim_difference": 1.4156103134155273e-07
+      },
+      "pa-on": {
+        "psnr": 37.16443084708421,
+        "ssim": 0.9719746364280581,
+        "msssim": 0.9899873957037926,
+        "msssim_rt_weights": 0.9876920003443956,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 101.59882181324065,
+        "hdr_rmse": 0.14551596284171328,
+        "hdr_rmse_global": 0.14553797748008626,
+        "prior_psnr_difference": -2.6376637833891436e-06,
+        "prior_ssim_difference": 3.725290298461914e-09
+      },
+      "c-on": {
+        "psnr": 36.46252393074505,
+        "ssim": 0.966349926777184,
+        "msssim": 0.9856033176183701,
+        "msssim_rt_weights": 0.9835164519026875,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 92.97004179097712,
+        "hdr_rmse": 0.15866270595424134,
+        "hdr_rmse_global": 0.15869632291729488,
+        "prior_psnr_difference": -1.0269241812466134e-07,
+        "prior_ssim_difference": 8.102506399154663e-08
+      },
+      "official-weight": {
+        "psnr": 36.734280478207005,
+        "ssim": 0.9719999311491847,
+        "msssim": 0.9907563738524914,
+        "msssim_rt_weights": 0.9883979968726635,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 78.60139105468988,
+        "hdr_rmse": 0.14385653819356992,
+        "hdr_rmse_global": 0.14393336897124495,
+        "prior_psnr_difference": -6.635333349436223e-06,
+        "prior_ssim_difference": 1.6763806343078613e-08
+      },
+      "scf-h4-on": {
+        "hdr_rmse": 0.1342527218859561,
+        "psnr": 37.46244815126578,
+        "ssim": 0.9745102794840932,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 97.82448736950755
+      },
+      "scf-on": {
+        "hdr_rmse": 0.14695988159278173,
+        "psnr": 37.26592113210753,
+        "ssim": 0.9739435836672783,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 113.82461618632078
+      },
+      "wc-on": {
+        "hdr_rmse": 0.14169266394216967,
+        "psnr": 37.34257372084225,
+        "ssim": 0.9744370188564062,
+        "pairs": 32,
+        "eye_images": 64
+      },
+      "scf-wide-on": {
+        "hdr_rmse": 0.13405141636912807,
+        "psnr": 37.45089824643034,
+        "ssim": 0.9745748033747077,
+        "pairs": 32,
+        "eye_images": 64,
+        "median_forward_ms_pair": 121.33313901722431
+      }
+    },
+    "oldnoise": {
+      "c-on": {
+        "hdr_rmse": 0.26521235609340216,
+        "psnr": 35.387836425885205,
+        "ssim": 0.9580263085663319,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.37938976637317295
+      },
+      "mono-ft-on": {
+        "hdr_rmse": 0.19885565683722856,
+        "psnr": 37.98887383812708,
+        "ssim": 0.9708811404804388,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.284899664411714
+      },
+      "noisy": {
+        "hdr_rmse": 0.2789466499081502,
+        "psnr": 24.672906396575048,
+        "ssim": 0.4328517944862445,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.35379100854291573
+      },
+      "official-weight": {
+        "hdr_rmse": 0.2819033199653319,
+        "psnr": 34.000463928994314,
+        "ssim": 0.9529951823254427,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.41464144790461843
+      },
+      "pa-on": {
+        "hdr_rmse": 0.23092467590451982,
+        "psnr": 36.6019118193118,
+        "ssim": 0.9651330932974815,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.33748056936655485
+      },
+      "scf-h4-on": {
+        "hdr_rmse": 0.20754713775251823,
+        "psnr": 37.999898814350274,
+        "ssim": 0.9707304015755653,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 97.84765960648656
+      },
+      "scf-on": {
+        "hdr_rmse": 0.21210061893964682,
+        "psnr": 37.87549484166577,
+        "ssim": 0.9702478647232056,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 113.59098367393017
+      },
+      "wc-on": {
+        "hdr_rmse": 0.20048040852387217,
+        "psnr": 38.00798497546538,
+        "ssim": 0.9709272459149361,
+        "pairs": 24,
+        "eye_images": 48
+      },
+      "scf-wide-on": {
+        "hdr_rmse": 0.20725699338762554,
+        "psnr": 38.02559100544871,
+        "ssim": 0.970800602187713,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 121.50818668305874
+      }
+    },
+    "newnoise": {
+      "c-on": {
+        "hdr_rmse": 0.2650792048144594,
+        "psnr": 35.39448934791435,
+        "ssim": 0.9580444147189459,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.37913421256729035
+      },
+      "mono-ft-on": {
+        "hdr_rmse": 0.19968245693022788,
+        "psnr": 37.963536720807795,
+        "ssim": 0.9708282301823298,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.2864927817889427
+      },
+      "noisy": {
+        "hdr_rmse": 0.2786778837187754,
+        "psnr": 24.67679067721374,
+        "ssim": 0.4327482059597969,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3538453821643583
+      },
+      "official-weight": {
+        "hdr_rmse": 0.2821271246171739,
+        "psnr": 34.01572216582367,
+        "ssim": 0.9530007267991701,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.41486218766915944
+      },
+      "pa-on": {
+        "hdr_rmse": 0.23020906068023259,
+        "psnr": 36.606545590450715,
+        "ssim": 0.9651283410688242,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3362424855878372
+      },
+      "scf-h4-on": {
+        "hdr_rmse": 0.20873035477775145,
+        "psnr": 37.96952948604666,
+        "ssim": 0.9706642590463161,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 97.77617081999779
+      },
+      "scf-on": {
+        "hdr_rmse": 0.21193073995587738,
+        "psnr": 37.849551659244156,
+        "ssim": 0.9701820090413094,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 113.50125540047884
+      },
+      "wc-on": {
+        "hdr_rmse": 0.20036543763545414,
+        "psnr": 37.9823798178273,
+        "ssim": 0.9708774996300539,
+        "pairs": 24,
+        "eye_images": 48
+      },
+      "scf-wide-on": {
+        "hdr_rmse": 0.20809347431818367,
+        "psnr": 37.9955854577886,
+        "ssim": 0.970739928384622,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 121.49306386709213
+      }
+    },
+    "newpose": {
+      "c-on": {
+        "hdr_rmse": 0.2661308055272542,
+        "psnr": 35.369551051511934,
+        "ssim": 0.9578512522081534,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.3809336520721784
+      },
+      "mono-ft-on": {
+        "hdr_rmse": 0.19929324605784113,
+        "psnr": 37.915396586396234,
+        "ssim": 0.9706813047329584,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.28879320780118445
+      },
+      "noisy": {
+        "hdr_rmse": 0.2770007808849501,
+        "psnr": 24.657889625745284,
+        "ssim": 0.4305521361529827,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.35126036905330266
+      },
+      "official-weight": {
+        "hdr_rmse": 0.2834599534622504,
+        "psnr": 33.94726778767113,
+        "ssim": 0.9527506741384665,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.4160590844896319
+      },
+      "pa-on": {
+        "hdr_rmse": 0.22812972663691566,
+        "psnr": 36.569587292514306,
+        "ssim": 0.9649803675711155,
+        "pairs": 24,
+        "eye_images": 48,
+        "hdr_rmse_global": 0.33263135157338697
+      },
+      "scf-h4-on": {
+        "hdr_rmse": 0.2066436734353664,
+        "psnr": 37.92507173143891,
+        "ssim": 0.970534780373176,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 97.70071180537343
+      },
+      "scf-on": {
+        "hdr_rmse": 0.21351200121002947,
+        "psnr": 37.80267537240368,
+        "ssim": 0.9700807941456636,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 113.59327845275402
+      },
+      "wc-on": {
+        "hdr_rmse": 0.21123975245831725,
+        "psnr": 37.92725442310141,
+        "ssim": 0.9707140289247036,
+        "pairs": 24,
+        "eye_images": 48
+      },
+      "scf-wide-on": {
+        "hdr_rmse": 0.20791340304465142,
+        "psnr": 37.950696161327954,
+        "ssim": 0.9705953076481819,
+        "pairs": 24,
+        "eye_images": 48,
+        "median_forward_ms_pair": 121.56343040987849
+      }
+    }
+  },
+  "unix": 1792537030.6075342
+}

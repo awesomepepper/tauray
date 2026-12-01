@@ -1,0 +1,50 @@
+SCF H4->H4 WideCanvas / reuse-on routing optimization (2026-11-01)
+
+RTX A6000 GPU0 exclusive. Seven scenes x p00/p08 = 14 stereo pairs / 28 eyes.
+Frozen epoch-2000 checkpoint SHA256: 4795d0dc355c2f1e2d3799f82847aa009c024f576aa8232f56ab6f8eb2cc2519
+Same inputs, exposure and online preparation. FP16 features, FP32 routing accumulation.
+Mean of per-pair medians: 10 staged repetitions, 20 whole-forward repetitions, 6 warmups.
+Units: milliseconds per stereo pair. CUDA events, NOT CUPTI kernel-only time.
+This run does NOT measure live-renderer end-to-end frame latency.
+
+Stage | baseline | optimized | saved
+encode | 4.3933 | 4.4721 | -0.0788
+importance | 0.3832 | 0.3913 | -0.0081
+splat | 5.0406 | 2.1721 | 2.8685
+fusion | 2.5147 | 2.5277 | -0.0130
+center_trunk | 2.9777 | 4.4059 | -1.4282
+gather | 4.7208 | 0.2612 | 4.4596
+upsample_join | 0.8234 | 0.8189 | 0.0045
+decode_h2 | 3.1452 | 3.2105 | -0.0653
+decode_h1 | 13.6042 | 13.8364 | -0.2322
+whole_forward (separately timed) | 37.4439 | 32.1207 | 5.3232
+
+Scene | splat before->after | gather before->after | forward before->after
+kitchen | 4.999 -> 2.156 | 4.813 -> 0.259 | 37.390 -> 31.859
+bathroom | 5.000 -> 2.181 | 5.230 -> 0.264 | 37.886 -> 32.105
+living-room-2 | 5.007 -> 2.170 | 4.687 -> 0.261 | 37.427 -> 32.163
+modern-hall | 5.030 -> 2.173 | 4.867 -> 0.261 | 37.606 -> 32.210
+staircase | 4.982 -> 2.172 | 4.195 -> 0.262 | 36.881 -> 32.215
+bathroom2 | 4.989 -> 2.180 | 4.511 -> 0.260 | 37.184 -> 32.107
+living-room | 5.278 -> 2.171 | 4.744 -> 0.261 | 37.733 -> 32.185
+
+Ablation whole-forward: {"base":37.44387803758894,"splat":33.00289848872593,"gather":36.886162349155974,"both":32.12068578175136}
+
+Important: NCHW splat output also changes trunk/gather layout. Gather alone is
+not a 94% speedup: isolated replacement averages 4.7208 -> 3.9774 ms.
+NCHW propagation increases center-trunk cost (~1.43 ms). Whole-forward net
+savings must be measured; do not sum only the two improved stage deltas.
+
+All 14 paired samples / 28 eyes pass configured quality gates.
+Maximum absolute metric change: HDR relative 0.09233%; PSNR 0.00022061 dB; SSIM 2.26498e-6.
+Mean metrics before/after: {"base":{"hdr_rmse":0.19748613582085459,"psnr":37.91783108559212,"ssim":0.9710554523127419},"both":{"hdr_rmse":0.19748904177469326,"psnr":37.917840568444355,"ssim":0.9710553394896644}}
+Not bitwise equivalent: atomic ordering and layout-dependent convolution rounding.
+No architecture/checkpoint changes or retraining. Finite-data assumptions in docs.
+
+Implementation is opt-in: inference_routing.py + native_inference/routing.cu;
+H4RoutingForward wraps the existing staged inference adapter. Default training
+and renderer paths are not silently replaced. Explicit build/usage in
+research/stereo_oidn/docs/scf_routing_inference.txt.
+
+Detailed raw evidence: /data2/syq/stereo-oidn-routing-opt-20261101
+Training pause/resume evidence: training-paused.json / training-resumed.json there.

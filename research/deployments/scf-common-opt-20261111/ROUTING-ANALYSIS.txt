@@ -1,0 +1,62 @@
+H4 vs H8 routing and central trunk, 2026-11-11
+
+Evidence scope
+  Reused existing accepted seven-scene traces: 28 traces per model.
+  Added only two small isolated gather diagnostics on GPU 0, using trained
+  H4/H8 trunk outputs from synthetic input features and a coherent synthetic
+  projection grid with valid=1. No new full matrix or live-scene run.
+  Raw diagnostic evidence and script hash are in routing-analysis.json.
+
+Splat
+  Accepted GPU activity: H4 0.765435 ms; H8 0.218807 ms, ratio 3.498.
+  Source shapes are [2,48,440,420] versus [2,64,220,210].
+  Channel-dependent work scales by 4*48/64=3, not 4. Metadata scales partly
+  with pixel count, and clear/normalize/scatter have different bandwidth and
+  atomic costs. This observed ratio does not imply a 30x anomaly.
+  H4/H8 scatter: 0.372358/0.117668 ms; metadata: 0.102723/0.034453 ms;
+  clear: 0.100750/0.021857 ms; normalize: 0.189603/0.044829 ms.
+
+Gather
+  Accepted GPU activity: H4 1.021776 ms; H8 0.034953 ms, ratio 29.23.
+  Both dispatch gather_pixel_kernel. It assigns adjacent output pixels to
+  adjacent lanes and loops over channels inside each thread. Output is NCHW.
+  Trained H4 trunk output: [1,96,440,676], stride [28554240,1,64896,96], NHWC.
+  Trained H8 trunk output: [1,112,220,338], stride [8328320,74360,338,1], NCHW.
+  For nearby horizontal samples at a fixed channel, NHWC advances 96 half
+  elements in H4, while NCHW advances one. Supporting arbitrary strides
+  correctly does not make this pixel-parallel kernel efficient on NHWC.
+  Output-element ratio is 4*96/112=3.429, far below the observed time ratio.
+
+  Controlled H4 synthetic-grid test, same tensor values:
+    actual NHWC gather              1.046459 ms
+    preconverted NCHW gather        0.190106 ms
+    conversion + NCHW gather        0.564510 ms
+  H8 NCHW gather: 0.072507 ms; forcing NHWC: 0.286150 ms.
+  All layout/mode variants produced identical output in these tests.
+  These tests isolate layout sensitivity. Synthetic all-valid grids are not
+  the live-scene grids and do not reproduce the full 29.23 ratio. Projection
+  locality, valid regions and caching also affect timings; cache counters
+  have not been measured, so do not present a cache-miss mechanism as proven.
+  A layout-aware gather is the next candidate; the current backend is intact.
+
+Central trunk
+  H4 includes three extra H/4 convolutions (enc_conv3, dec_conv3a/b); H8
+  starts at pool3 and ends at dec_conv4b. They share five central convolutions.
+  For this aligned canvas, convolution MAC ratio is 3.7781.
+  Seven-scene GPU activity breakdown (ms):
+                      H4          H8
+    convolutions      1.627192    0.442469
+    upsample/cat      1.494803    0.020205
+    other             0.060690    0.050947
+    total             3.182685    0.513621
+  Convolution time ratio 3.68 is close to the MAC ratio. The large extra
+  overhead comes from H4's old generic compiled upsample/cat path: its two
+  joins cost 0.299985 and 1.194818 ms, about 47% of the central stage.
+  The accepted first optimization changed native-eye decoder joins; these
+  central FusedBlocks.join calls still use the previous compiled path.
+
+Next development policy
+  Prioritize H4 layout-aware gather and central joins with isolated exactness
+  and timing checks, then one representative live case as needed. Keep full
+  seven-model/seven-scene acceptance until all planned optimizations are ready.
+  Both full-frame and functional timing reports always include RT Balanced.

@@ -1,0 +1,44 @@
+{
+  "stage": "complete",
+  "name": "scf-h8-local-direct-on",
+  "epoch": 2000,
+  "total_epochs": 2000,
+  "step": 48000,
+  "train_loss": 0.0029022923360268273,
+  "lr": 1.9999999999999998e-10,
+  "seconds_per_epoch": 33.34829068183899,
+  "total_seconds": 67337.28125357628,
+  "unix": 1793608343.559323,
+  "checkpoint": "/data2/syq/stereo-oidn-scf-h8-localskip-direct-20261101/on/results/scf-h8-local-direct-on/attempts/1793585447124424120/checkpoints/epoch-2000.pth",
+  "checkpoint_sha256": "67702b844fed0b484cf867fbf0c6d2bae4c2fe431dcd57a90f35478e76a8b8b7",
+  "model_sha256": "c9ccabab2b1581957b764d6c182e9fbb42aa3d51de506d1de9e903b30c97c73a",
+  "checkpoint_writer_rank": 0,
+  "world_size": 2,
+  "global_pair_batch": 8,
+  "optimizer_updates": [
+    47978
+  ],
+  "amp_skips": 22,
+  "ranks": [
+    {
+      "rank": 0,
+      "pid": 632584,
+      "model_sha256": "c9ccabab2b1581957b764d6c182e9fbb42aa3d51de506d1de9e903b30c97c73a",
+      "updates": [
+        47978
+      ],
+      "amp_skips": 22,
+      "peak_gib": 13.691888809204102
+    },
+    {
+      "rank": 1,
+      "pid": 632585,
+      "model_sha256": "c9ccabab2b1581957b764d6c182e9fbb42aa3d51de506d1de9e903b30c97c73a",
+      "updates": [
+        47978
+      ],
+      "amp_skips": 22,
+      "peak_gib": 13.691888809204102
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+Requested by all-scene SCF-2Slot vs single-slot quality diagnostic on 2026-10-28.
+Preserve complete optimizer/scheduler/scaler/rank RNG state. Resume after tests.

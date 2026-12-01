@@ -1,0 +1,70 @@
+RTX 4090 迁移与验收记录
+
+分支：migration/rtx4090；已验证代码提交：0046856e0b1a63795019237cdc04bb947edd2adc
+目录：/ssd7/syq/stereo-oidn-migration
+Python：/ssd7/syq/stereo-oidn-migration/environment/rtx4090/bin/python
+Python 3.12.16 / PyTorch 2.8.0+cu126 / CUDA runtime 12.6 / nvcc 12.8.61 / driver 595.104.02。
+2 张 RTX 4090，报告约 48 GiB/卡；全部性能测试串行使用 GPU0。
+Vulkan 图形库位于数据盘，指定本地 ICD/EGL 配置；无需 sudo 或修改设备权限。
+
+校验：57 项传输文件、20,030 个清单文件全部通过；原迁移快照未修改。
+17 份 epoch-2000 权重严格加载和真实全帧 GPU 前向全部通过；65+36 项 GPU/结构测试通过。
+10 类结构完成单步反向、优化器更新及模型/优化器/AMP scaler 保存恢复；全局 batch=8，单样本重复累积，仅作 smoke。
+15 份完整状态已另存迁移副本，模型与最终权重一致，所有张量保持不变；Mono-FT on/off 无完整优化器状态。
+
+性能：kitchen p00，每眼 1680×1760，双目口径；16 预热 + 80 无 profiler + 16 Event + 4 CUPTI 帧。
+reuse-off 只关闭跨眼复用，时间复用保持开启；on/off 分组核对原始输入与相机一致性。
+RT API 耗时包含其内部曝光及输入/输出变换，不能解读为纯网络前向。
+CUPTI 功能阶段总和不等于无 profiler 的整帧延迟；原 scale-dependent 阶段边界保持不变。
+整帧及各阶段均值/P95：/ssd7/syq/stereo-oidn-migration/outputs/kitchen-rtx4090/fullframe.csv
+网络内部功能阶段（CUPTI 均值）：/ssd7/syq/stereo-oidn-migration/outputs/kitchen-rtx4090/functional-stages.csv
+CUPTI 原始分组均值/P95：/ssd7/syq/stereo-oidn-migration/outputs/kitchen-rtx4090/gpu-busy-stages.csv
+独立 Event 分阶段均值/P95：/ssd7/syq/stereo-oidn-migration/outputs/kitchen-rtx4090/event-stages.csv
+完整质量、计时和逐帧证据：/ssd7/syq/stereo-oidn-migration/outputs/kitchen-rtx4090/results.json
+
+结果（ms/双目整帧；forward/RT API 与整帧的范围不同）：
+high-ft-off: frame mean=143.800, P95=144.001, forward/RT API=100.733
+high-ft-on: frame mean=150.914, P95=157.069, forward/RT API=100.697
+mono-ft-off: frame mean=62.477, P95=63.611, forward/RT API=19.401
+mono-ft-on: frame mean=67.496, P95=67.866, forward/RT API=19.369
+official-weights: frame mean=67.452, P95=67.817, forward/RT API=19.406
+rt-balanced: frame mean=62.950, P95=63.417, forward/RT API=14.028
+rt-fast: frame mean=58.032, P95=58.306, forward/RT API=9.367
+rt-high: frame mean=84.008, P95=84.375, forward/RT API=35.067
+scf-h16-local-direct-on: frame mean=71.608, P95=75.091, forward/RT API=20.575
+scf-h16-on: frame mean=70.815, P95=73.560, forward/RT API=19.884
+scf-h2-off: frame mean=72.933, P95=74.192, forward/RT API=26.490
+scf-h2-on: frame mean=77.554, P95=78.064, forward/RT API=26.770
+scf-h4-local-direct-off: frame mean=69.326, P95=70.335, forward/RT API=23.707
+scf-h4-local-direct-on: frame mean=75.009, P95=78.873, forward/RT API=23.748
+scf-h4-local-residual-off: frame mean=69.324, P95=71.500, forward/RT API=23.740
+scf-h4-local-residual-on: frame mean=74.187, P95=75.146, forward/RT API=23.719
+scf-h4-off: frame mean=68.176, P95=70.702, forward/RT API=21.933
+scf-h4-on: frame mean=72.511, P95=73.071, forward/RT API=21.817
+scf-h8-local-direct-on: frame mean=70.548, P95=71.787, forward/RT API=19.882
+scf-h8-off: frame mean=64.787, P95=67.267, forward/RT API=18.992
+scf-h8-on: frame mean=70.071, P95=72.946, forward/RT API=19.020
+
+重新验证命令（选择新的输出目录，保留现有证据）：
+cd /ssd7/syq/stereo-oidn-migration
+source repo/tools/rtx4090_env.sh
+python repo/tools/accept_rtx4090_models.py --deployment /ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090 --output /ssd7/syq/stereo-oidn-migration/outputs/new-gpu-forward --gpu
+python repo/tools/accept_rtx4090_models.py --deployment /ssd7/syq/stereo-oidn-migration/repo/research/deployments/rtx4090 --output /ssd7/syq/stereo-oidn-migration/outputs/new-training-smoke --model scf-h16-on --gpu --backward
+python repo/tools/benchmark_rtx4090_live.py --output /ssd7/syq/stereo-oidn-migration/outputs/new-kitchen-performance
+python repo/tools/report_rtx4090_performance.py /ssd7/syq/stereo-oidn-migration/outputs/new-kitchen-performance
+
+未启动正式长训练。已归档训练均到 epoch 2000；延长训练的学习率/调度方案需另行确定。
+以上训练入口是独立单步 smoke，不冒充完整训练续跑。
+
+边界与未覆盖事项：
+Kitchen p00 migration/performance acceptance only; no full seven-scene evaluation.
+One GPU used for serial acceptance; GPU1/DDP performance not validated.
+Mono-FT on/off have model weights only, no archived optimizer state.
+Changing GPU/world size is not bitwise continuation; original rank RNG states are retained for audit.
+No formal long training, legacy queues or schedules started.
+Only headless live integration tested, not a GUI product.
+Legacy approvals remain unchanged; explicit out-of-scope 2Slot/PA/C entries are reported separately by the migration audit.
+Historical live-protocol hash conflicts are retained in the immutable snapshot.
+No writable private Git remote configured; bootstrap-bundle is an initialization source.
+
+初次错误关闭时间复用的 off 用例已标记无效、重测并排除；保留于 /ssd7/syq/stereo-oidn-migration/outputs/invalid-temporal-off-attempt。

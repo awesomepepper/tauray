@@ -1,0 +1,50 @@
+{
+  "scene": "kitchen",
+  "iteration_policy": "Small kernel and representative-case checks only; full acceptance after all optimizations are ready.",
+  "retired_models": [
+    "scf-h4-local-residual-on"
+  ],
+  "models": [
+    {
+      "model": "scf-h1-on",
+      "label": "H1",
+      "source": "scf-h1-native-opt-20261111/kitchen",
+      "version": "Native H1 routing, central joins, fused upsample/gather and batched tail; kitchen quick validation"
+    },
+    {
+      "model": "scf-h2-on",
+      "label": "H2",
+      "source": "seven-scenes-rtx4090",
+      "version": "Accepted native H2 backend"
+    },
+    {
+      "model": "scf-h4-on",
+      "label": "H4",
+      "source": "scf-h4-layout-opt-20261111/kitchen",
+      "version": "Decoder joins plus H4 central joins/NHWC gather"
+    },
+    {
+      "model": "scf-h8-on",
+      "label": "H8",
+      "source": "scf-common-opt-20261111/optimized",
+      "version": "Accepted decoder-join optimization"
+    },
+    {
+      "model": "scf-h16-on",
+      "label": "H16",
+      "source": "scf-h16-nsight-20261111/final",
+      "version": "H16 NHWC skips, selected cuDNN FP32-accumulating tail, fused bias/RGB layout; kitchen quick validation only"
+    },
+    {
+      "model": "rt-balanced",
+      "label": "RT Balanced",
+      "source": "seven-scenes-rtx4090",
+      "version": "Official RT Balanced baseline"
+    }
+  ],
+  "paused_models": [
+    "scf-h4-local-direct-on",
+    "scf-h8-local-direct-on",
+    "scf-h16-local-direct-on"
+  ]
+}

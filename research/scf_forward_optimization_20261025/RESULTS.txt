@@ -1,0 +1,30 @@
+SCF H4->H4 WideCanvas reuse-on forward optimization
+GPU0 RTX A6000; FP16; TF32 disabled; PyTorch 2.8.0+cu126.
+Completed inputs: [('kitchen', 'p00'), ('kitchen', 'p08'), ('bathroom', 'p00'), ('bathroom', 'p08'), ('living-room', 'p00'), ('living-room', 'p08')]; planned: [('kitchen', 'p00'), ('kitchen', 'p08'), ('bathroom', 'p00'), ('bathroom', 'p08'), ('living-room', 'p00'), ('living-room', 'p08')]. 1680x1760 per eye.
+All planned cases completed.
+Canvas 2704x1760. Same epoch-2000 checkpoint and input/geometry for both paths.
+40 synchronized CUDA-event measurements after 10 warmups per case/path; arithmetic means, equal case weights.
+Serial GPU0 testing with training paused; baseline/optimized order alternated between cases.
+Forward only: excludes loading, compile cold start, online preparation, inverse PU and rendering.
+Baseline: original-equivalent staged eager. Optimized: packed gather + batched symmetric fusion + compile subgraphs.
+FP32 splat/geometry arithmetic retained. No changed weights or approximated geometry.
+Stage timings are a separate instrumented pass; not required to sum exactly to the independently measured total.
+
+stage,before_ms,after_ms,reduction_percent
+encode,14.3010,8.5258,40.38
+importance,0.4776,0.3870,18.97
+splat,5.0746,5.1328,-1.15
+fusion,7.5039,2.5496,66.02
+center_trunk,5.4656,3.0304,44.55
+gather,8.0546,4.8235,40.12
+upsample_join,3.5054,0.8079,76.95
+decode_h2,9.6432,5.2299,45.77
+decode_h1,39.4685,23.7552,39.81
+
+{"before_ms": 93.45456711451213, "after_ms": 54.187944412231445, "reduction_percent": 42.0168044373544, "speedup": 1.724637613184997}
+Max absolute quality deltas vs original: {"hdr_rmse": 2.6680466212833376e-05, "psnr": 0.00018788242055478577, "ssim": 1.6987323760986328e-06}
+Quality is numerically close, not bit-identical; splat atomics and convolution rounding are nondeterministic.
+Adapter: optimized_forward.py (inference only, not globally enabled in frozen renderer/training).
+Additional CUDA Graph result is a single kitchen sample, fixed-address GPU buffers, excludes buffer update cost; not primary result.
+Rejected candidates: explicit channels-last and custom Triton gather were slower.
+Raw samples and source hashes: validation/*.json; source/checkpoint hashes: summary.json.

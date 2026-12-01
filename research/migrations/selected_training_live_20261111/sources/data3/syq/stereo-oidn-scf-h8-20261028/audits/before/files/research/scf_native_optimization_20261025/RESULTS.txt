@@ -1,0 +1,31 @@
+SCF H4->H4 WideCanvas reuse-on: OIDN-inspired cuDNN inference optimization
+Same GPU0 A6000, FP16, TF32 disabled, 40 samples after 10 warmups. Six stereo inputs, same checkpoint. Forward only, no online prep or rendering. No reduced-accumulator fastMath experiment.
+This is NOT the native OIDN RT API and does not change the trained weights.
+Baseline is the previous compiled PyTorch adapter, remeasured in this experiment.
+Quality gates apply separately to BOTH eyes: PSNR abs delta <0.01 dB, SSIM <0.0001, HDR RMSE <max(1e-5,baseline*0.001).
+Selected candidate: aligned+encode
+Encoder: fused cuDNN conv+bias+ReLU. Tail: prepacked weights, zero-pad 73 to 80 channels, preserve FP16 rounding before bias. Explicit concat remains; H2 decoder and center path unchanged.
+
+stage,before_ms,after_ms,reduction_percent
+encode,8.5388,5.2167,38.91
+importance,0.3813,0.3786,0.70
+splat,5.1064,5.1206,-0.28
+fusion,2.5526,2.5693,-0.66
+center_trunk,3.0288,3.0664,-1.24
+gather,4.8330,4.8065,0.55
+upsample_join,0.8079,0.8080,-0.01
+decode_h2,5.2222,5.3054,-1.59
+decode_h1,23.7707,18.5086,22.14
+
+{"before_ms": 54.23064524332682, "after_ms": 45.793321180343625, "reduction_percent": 15.558221786087678, "speedup": 1.1842479175021017}
+{"hdr_rmse": 8.522099714280973e-05, "psnr": 0.0027133626702067204, "ssim": 1.5497207641601562e-06}
+The central-trunk fused candidate is NOT selected: random-feature unit test exceeded original pointwise tolerance.
+The outer-block fusion candidate is NOT accepted: bathroom/living-room HDR RMSE exceeded the fixed quality gate.
+Rejected concat-replacement candidates use split convolution and fused residual-add/bias/ReLU; cuDNN output is not claimed to alias the first branch in place.
+Graph experiments, when present, are single kitchen p00 with stable buffers; GPU-buffer copy costs reported separately.
+Per-stage and whole-forward timings are independent measurements; their sums can differ slightly.
+
+CANDIDATES
+[{"variant": "compiled", "cases": 6, "quality_pass_count": 6, "mean_ms": 54.23064524332682}, {"variant": "aligned", "cases": 6, "quality_pass_count": 6, "mean_ms": 48.75542017618815}, {"variant": "split-pad", "cases": 6, "quality_pass_count": 2, "mean_ms": 44.688302946090694}, {"variant": "split-pad+outer", "cases": 6, "quality_pass_count": 2, "mean_ms": 40.39478139877319}, {"variant": "aligned+encode", "cases": 6, "quality_pass_count": 6, "mean_ms": 45.793321180343625}]
+CUDA GRAPH (single kitchen p00 only)
+{"baseline": {"replay_ms": 53.31921854019165, "with_gpu_copy_ms": 53.653912448883055, "dynamic_input_geometry_rmse": 0.0, "scope": "kitchen p00 only"}, "aligned-encode": {"replay_ms": 45.295513820648196, "with_gpu_copy_ms": 45.655933475494386, "dynamic_input_geometry_rmse": 0.0, "scope": "kitchen p00 only"}}

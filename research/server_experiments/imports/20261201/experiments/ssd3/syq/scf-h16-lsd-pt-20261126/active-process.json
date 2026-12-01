@@ -1,0 +1,14 @@
+{
+  "pid": 2739094,
+  "args": [
+    "/ssd7/syq/stereo-oidn-migration/environment/rtx4090/bin/python",
+    "-m",
+    "torch.distributed.run",
+    "--standalone",
+    "--nnodes=1",
+    "--nproc-per-node=2",
+    "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/train.py"
+  ],
+  "log": "/ssd3/syq/scf-h16-lsd-pt-20261126/h16-lsd-pt/logs/formal.log",
+  "unix": 1795714064.7987196
+}

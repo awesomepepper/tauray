@@ -1,0 +1,52 @@
+{
+  "stages": [
+    {
+      "name": "H1 LS-D reuse on",
+      "run": "/ssd7/syq/stereo-oidn-migration/outputs/scf-h1-lsd-on-20261111",
+      "scale": 1,
+      "reuse": "on",
+      "epochs": 2000,
+      "allow_world_size_change": true,
+      "audit_data_on_entry": false,
+      "tmp_dir": "/ssd7/syq/stereo-oidn-migration/tmp/lsd-h1-on"
+    },
+    {
+      "name": "H2 LS-D reuse on",
+      "run": "/ssd7/syq/stereo-oidn-migration/outputs/scf-lsd-sequence-20261112/h2-on",
+      "scale": 2,
+      "reuse": "on",
+      "epochs": 2000,
+      "allow_world_size_change": false,
+      "audit_data_on_entry": true,
+      "tmp_dir": "/ssd7/syq/stereo-oidn-migration/tmp/lsd-h2-on"
+    },
+    {
+      "name": "H1 LS-D reuse off",
+      "run": "/ssd7/syq/stereo-oidn-migration/outputs/scf-lsd-sequence-20261112/h1-off",
+      "scale": 1,
+      "reuse": "off",
+      "epochs": 2000,
+      "allow_world_size_change": false,
+      "audit_data_on_entry": true,
+      "tmp_dir": "/ssd7/syq/stereo-oidn-migration/tmp/lsd-h1-off"
+    },
+    {
+      "name": "H2 LS-D reuse off",
+      "run": "/ssd7/syq/stereo-oidn-migration/outputs/scf-lsd-sequence-20261112/h2-off",
+      "scale": 2,
+      "reuse": "off",
+      "epochs": 2000,
+      "allow_world_size_change": false,
+      "audit_data_on_entry": true,
+      "tmp_dir": "/ssd7/syq/stereo-oidn-migration/tmp/lsd-h2-off"
+    }
+  ],
+  "gpu_uuid": [
+    "GPU-0d08d9a0-26aa-35c8-9ab3-3464a45a8633",
+    "GPU-46fa602c-5e20-1bdb-5260-8d3c6bd76bad"
+  ],
+  "global_pair_batch": 8,
+  "micro_pair_batch": 1,
+  "accumulation_per_rank": 4,
+  "policy": "Complete epoch2000 and final evaluation before next experiment. Fresh official OIDN initialization for each new experiment, never warm-start off from on."
+}

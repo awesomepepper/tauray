@@ -1,0 +1,111 @@
+SCF H16 reuse-off -> SCF H16 LS-D reuse-off, 2026-11-15 (Asia/Shanghai)
+
+Runtime directory: /ssd7/syq/stereo-oidn-migration/outputs/scf-h16-off-sequence-20261115
+Launch: bash launch.sh inside tmux session scf-h16-off-sequence.
+Controller state: status.json; periodic GPU checks: gpu-watch.json and gpu-checks.jsonl.
+Per-model logs: h16-off/logs and h16-lsd-off/logs.
+Per-model full training state: results/latest.training.pth.
+
+Both stages train independently for 2000 epochs from official OIDN weights.
+The architecture is copied from the frozen H16 LS-D reuse-on deployment;
+base H16 regression is checked against the original H16 frozen model.
+The LS-D native H16 fusion is concat(returned96,pool4_80) -> 3x3/96 -> ReLU
+-> 3x3/96 (signed, no residual), Dirac initialized. No other cut changes.
+Full1760x1680 images, official PU/exposure/linked augmentation, seed20260919,
+Adam defaults, maxLR5e-5, original 2000-epoch OneCycle, FP16 AMP with FP32
+geometric transfer, official L1/MS-SSIM. Global batch always8 pairs/16 eyes.
+Reuse-off color arrays are independent from on; H16 projection caches are
+shared only after exact capture/frame/geometry/static-archive identity checks.
+
+Initial execution: only physical GPU1 is CUDA-visible, microbatch1 pair,
+accumulation8. GPU0 is NOT initialized by the single-GPU trainer.
+The controller polls NVIDIA telemetry every60 seconds. GPU0 is considered
+available only after600 continuous seconds with <=128MiB allocated memory,
+<=2% utilization, and no visible compute PID. Missing GPU/telemetry errors
+reset this window. This memory guard is essential: other tasks can be hidden
+by container PID namespaces even while GPU0 has high utilization/memory.
+
+On sustained GPU0 idle, AUTO_DUAL_AFTER_EPOCH asks the current trainer to
+save a full epoch-boundary state and exit. No process belonging to another
+job is signaled or terminated. Recheck BOTH devices and CUDA device_count=2.
+Copy the actual full state into isolated migration-probe; run a full epoch
+on two GPUs and verify exact optimizer/scheduler/scaler restore, existing
+rank RNG restore, matching rank model hashes, and actual optimizer updates.
+Only then add world_size2 to the launch gate and resume the ORIGINAL formal
+state (probe updates are never promoted). Rank0 stays physical GPU1; rank1
+uses physical GPU0. Accumulation becomes4 per rank, global batch stays8.
+A world-size change does not claim bitwise-equivalent single-GPU trajectories.
+If GPU0 becomes busy before the switch, continue single-GPU and keep checking.
+
+If a stage finishes before migration, the next stage receives a two-GPU
+smoke + process-restart restore validation before its fresh formal launch.
+The second model NEVER initializes from the first model's trained weights.
+The switch has no dependency on another chat turn or external schedule service.
+Single-GPU full-frame tests and restore are completed before initial launch;
+actual two-GPU tests are deliberately deferred until GPU0 is idle.
+
+Each stage must reach epoch2000 and complete its four fixed evaluation cohorts
+(kitchen32/oldnoise24/newnoise24/newpose24) before the next stage starts.
+Metrics: linear HDR RMSE, official display transform + sRGB PSNR/SSIM.
+Smoke evaluation uses only a training sample, never kitchen for selection.
+
+Pause entire queue at epoch boundary:
+  touch /ssd7/syq/stereo-oidn-migration/outputs/scf-h16-off-sequence-20261115/PAUSE
+The controller also sets the active run/PAUSE_AFTER_EPOCH. After process exit,
+remove those user-pause markers and re-run launch.sh in tmux to resume.
+To finish the current experiment then hold the next:
+  touch /ssd7/syq/stereo-oidn-migration/outputs/scf-h16-off-sequence-20261115/STOP_AFTER_CURRENT
+AUTO_DUAL_AFTER_EPOCH belongs to the controller, separate from user pause.
+Failed checks stop the queue with status=failed rather than skipping a stage.
+The queue survives terminal disconnects; after server reboot re-run launch.sh.
+
+The previous scf-lsd-sequence-20261112 queue is held with PAUSE while this
+new priority queue runs. Its trained H1 LS-D on and pending H2-on/H1-off/H2-off
+states are preserved. This two-stage controller does not launch that old queue.
+No unrelated repository changes, tasks or GPU0 process permissions are altered.
+
+2026-11-16 disk-budget revision: training had stopped before saving epoch1424
+because the old45GiB free-space guard triggered. Resumed from full epoch1423.
+Remaining H16+H16LS-D checkpoints estimated13.31GiB plus2GiB log/eval margin;
+free44.69GiB at restart. Both trainers retain a20GiB free-space guard.
+No data/checkpoints deleted and no optimizer/model/schedule changes.
+See disk-budget-20261116.json and audits-resume-20261116 for backed-up sources,
+approval manifests and the original epoch1423 full state.
+
+2026-11-16 storage migration (quality GPU test remains active)
+
+Writable training root: /ssd8/syq/scf-h16-off-sequence-20261115
+Both h16-off and h16-lsd-off store results/checkpoints, logs, evaluation,
+caches, smoke/probe outputs and temporary files under this SSD8 root.
+Original per-stage writable directories are compatibility symlinks.
+Controller/code/data/config paths remain on SSD7. Keep the existing guardian
+and queue launch entry; global GPU lease and pause paths are unchanged.
+Resume H16 reuse-off from full epoch1490, then follow the existing H16 LS-D
+reuse-off stage order. Config JSON and serialized numerical settings are unchanged.
+Trainers check 20GiB free on the actual results filesystem (SSD8).
+Probe archival/recreation uses physical SSD8 paths to preserve aliases.
+
+Migration audit: /ssd8/syq/scf-h16-off-sequence-20261115/storage-migration-audit
+Verified copies retain all existing checkpoint files. sources-before holds
+pre-edit source/manifests; verification.json records CPU-only restore checks.
+
+This migration did NOT start training or restart the quality supervisor.
+At migration time training-hold.json explicitly had hold=true. Its owned pause
+marker timestamps also predated the current PAUSE/PAUSE_AFTER_EPOCH markers.
+The quality-test owner must deliberately release its hold and reconcile marker
+ownership when scheduling resumption; GPU idle alone does not override that hold.
+Do not delete these markers while the quality job still needs its GPUs.
+
+2026-11-16 GPU0 continuation authorized by user:
+The dedicated tmux session scf-h16-gpu0-resume runs guardian.py --controller
+with GPU0 preferred. It resumes full epoch1490 on one rank, accumulation8,
+global batch8. Controller plan watches GPU1; its quality reservation remains
+in force until GPU_RELEASED or the quality worker exits. After continuous
+600-second idle, an epoch-boundary save and isolated two-GPU restore validation
+precede dual continuation (accumulation4 per rank, global batch8).
+The quality supervisor itself retains training-hold=true only to prevent a
+second controller launch. It continues managing the unchanged GPU1 quality job.
+Queue PAUSE/active PAUSE_AFTER_EPOCH were removed on user authorization; their
+original contents/timestamps and launch configuration were backed up on SSD8.
+Live training status is queue/status.json, not supervisor.training_state.
+Current controller owner details: /ssd8/syq/vr-quality-v2-20261116/external-training-controller.json

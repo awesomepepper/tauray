@@ -1,0 +1,20 @@
+SCF H16->H16 LocalSkip-Direct WideCanvas
+ID: centered-trunk-h16-h16-scf-local-direct-splat
+
+Gather H16x96 to native eye coordinates, concatenate native pool4 H16x80,
+then 3x3 Conv176->96, ReLU, 3x3 Conv96->96 (signed output). Upsample and
+use unchanged native H8/H4/H2/H decoders and skips. There is one shared
+central H16 bottleneck; no new independent deep trunk or bottleneck.
+
+Both fusion convolutions use Dirac identity-center initialization and zero
+bias, initially ignoring the new local channels. Since base returned
+features are nonnegative, this preserves the original initialized H16
+function. The local branch then learns via nonzero gradients. No external
+residual addition. Added parameters: 235200.
+
+Reuse-on experiment: /data2/syq/stereo-oidn-scf-h16-localskip-direct-20261103
+Fresh official Balanced initialization, not a trained H16 checkpoint.
+Same full-frame data, shared exposure, official L1+MS-SSIM, 2000 epochs,
+two-GPU DDP/global batch8 pairs. Geometry and canvas match base H16 exactly.
+Final tests: four global cohorts/104 pairs, fixed historical H4 and H8
+regression ROIs and kitchen A-F, before releasing the continuation queue.

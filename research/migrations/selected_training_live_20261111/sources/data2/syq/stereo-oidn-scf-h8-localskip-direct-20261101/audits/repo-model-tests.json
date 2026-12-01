@@ -1,0 +1,13 @@
+{
+  "complete": true,
+  "skipped": 0,
+  "tests": [
+    "test_actual_official_initialization_identity_registry_and_legacy",
+    "test_native_cut_single_center_and_symmetry",
+    "test_finite_gradients_update_local_dependency_and_signed_output",
+    "test_checkpoint_recomputation_and_empty_coverage"
+  ],
+  "python": "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+  "unix": 1793530110.2122753,
+  "imported": "/data2/syq/code/tauray-stereo-oidn-rig-replay-data/research/stereo_oidn/stereo_oidn/scf_h8_localskip_model.py"
+}

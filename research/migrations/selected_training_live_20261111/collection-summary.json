@@ -1,0 +1,59 @@
+{
+  "files": 20030,
+  "source_files": 4818,
+  "asset_bytes": 143893194852,
+  "models": 17,
+  "manifests": [
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/train-on.json",
+      "sha256": "2705c7d8b9088a6f66797656fe225d1e4573fa155f4b91ad29fd1c4c02bd731b",
+      "samples": 192
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-on.json",
+      "sha256": "b65523ab5edb8146ea97b4591f3187a26fed837d3ed8cde3c87ef8c9d15faaef",
+      "samples": 32
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/on/manifest.json",
+      "sha256": "1a858e404c8b00fb40174884a589b7671da25a0878d04e40804c973bd7bebc85",
+      "samples": 24
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newnoise-on.json",
+      "sha256": "f8eeaab26c903e3ea16ee82da18ebe4a66d6b34108f4c40f5108598b00e2b2e1",
+      "samples": 24
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-on.json",
+      "sha256": "1225b605757599de169132379c353adec8e13d68e51b5d55117ebf296f3f2660",
+      "samples": 24
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/train-off.json",
+      "sha256": "a8e7f52b3c20056118be1fe9d1916f43e908fbc170d6ca84e23d36890cce18d0",
+      "samples": 192
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/config/test-off.json",
+      "sha256": "f6a0e32842e92140a23ec458970e1500ee78071185a8f590a4674d8384ec9aba",
+      "samples": 32
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/evaluation-train-spot-20260923/off/manifest.json",
+      "sha256": "65c33cc01b342262d9156317f34b92d1c31a650de123bf088b560055f1c9f745",
+      "samples": 24
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newnoise-off.json",
+      "sha256": "916e068a2e2de4e1e3b5c9f055c6de7ec5de9e354c3e141c9f14601cea9516a3",
+      "samples": 24
+    },
+    {
+      "path": "/data2/syq/stereo-oidn-official-six-20260919/three-layer-spot-20260923/manifests/newpose-off.json",
+      "sha256": "88ed546ba68382ff02c308674714c3f7aafc12c89f91570abfddbd684adf53ed",
+      "samples": 24
+    }
+  ],
+  "seconds": 261.8233599662781
+}

@@ -1,0 +1,263 @@
+[
+  {
+    "name": "perf-bathroom-none",
+    "scene": "bathroom",
+    "case": "none",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-bathroom-none",
+      "--scene",
+      "bathroom",
+      "--frames",
+      "40",
+      "--model",
+      "none"
+    ]
+  },
+  {
+    "name": "perf-bathroom-h4-h2-narrow",
+    "scene": "bathroom",
+    "case": "h4-h2-narrow",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-bathroom-h4-h2-narrow",
+      "--scene",
+      "bathroom",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h2"
+    ]
+  },
+  {
+    "name": "perf-bathroom-h4-h4-wide",
+    "scene": "bathroom",
+    "case": "h4-h4-wide",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-bathroom-h4-h4-wide",
+      "--scene",
+      "bathroom",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h4",
+      "--wide"
+    ]
+  },
+  {
+    "name": "perf-bathroom-h4-h2-wide",
+    "scene": "bathroom",
+    "case": "h4-h2-wide",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-bathroom-h4-h2-wide",
+      "--scene",
+      "bathroom",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h2",
+      "--wide"
+    ]
+  },
+  {
+    "name": "perf-bathroom-h4-h4-narrow",
+    "scene": "bathroom",
+    "case": "h4-h4-narrow",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-bathroom-h4-h4-narrow",
+      "--scene",
+      "bathroom",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h4"
+    ]
+  },
+  {
+    "name": "perf-modern-hall-none",
+    "scene": "modern-hall",
+    "case": "none",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-modern-hall-none",
+      "--scene",
+      "modern-hall",
+      "--frames",
+      "40",
+      "--model",
+      "none"
+    ]
+  },
+  {
+    "name": "perf-modern-hall-h4-h4-narrow",
+    "scene": "modern-hall",
+    "case": "h4-h4-narrow",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-modern-hall-h4-h4-narrow",
+      "--scene",
+      "modern-hall",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h4"
+    ]
+  },
+  {
+    "name": "perf-modern-hall-h4-h2-wide",
+    "scene": "modern-hall",
+    "case": "h4-h2-wide",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-modern-hall-h4-h2-wide",
+      "--scene",
+      "modern-hall",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h2",
+      "--wide"
+    ]
+  },
+  {
+    "name": "perf-modern-hall-h4-h4-wide",
+    "scene": "modern-hall",
+    "case": "h4-h4-wide",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-modern-hall-h4-h4-wide",
+      "--scene",
+      "modern-hall",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h4",
+      "--wide"
+    ]
+  },
+  {
+    "name": "perf-modern-hall-h4-h2-narrow",
+    "scene": "modern-hall",
+    "case": "h4-h2-narrow",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-modern-hall-h4-h2-narrow",
+      "--scene",
+      "modern-hall",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h2"
+    ]
+  },
+  {
+    "name": "perf-living-room-none",
+    "scene": "living-room",
+    "case": "none",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-living-room-none",
+      "--scene",
+      "living-room",
+      "--frames",
+      "40",
+      "--model",
+      "none"
+    ]
+  },
+  {
+    "name": "perf-living-room-h4-h2-wide",
+    "scene": "living-room",
+    "case": "h4-h2-wide",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-living-room-h4-h2-wide",
+      "--scene",
+      "living-room",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h2",
+      "--wide"
+    ]
+  },
+  {
+    "name": "perf-living-room-h4-h4-narrow",
+    "scene": "living-room",
+    "case": "h4-h4-narrow",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-living-room-h4-h4-narrow",
+      "--scene",
+      "living-room",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h4"
+    ]
+  },
+  {
+    "name": "perf-living-room-h4-h2-narrow",
+    "scene": "living-room",
+    "case": "h4-h2-narrow",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-living-room-h4-h2-narrow",
+      "--scene",
+      "living-room",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h2"
+    ]
+  },
+  {
+    "name": "perf-living-room-h4-h4-wide",
+    "scene": "living-room",
+    "case": "h4-h4-wide",
+    "command": [
+      "/data3/syq/mono-oidn-official-20260918/env/bin/python",
+      "/data2/syq/stereo-oidn-scf-canvas-perf-20261020/live_run.py",
+      "--name",
+      "perf-living-room-h4-h4-wide",
+      "--scene",
+      "living-room",
+      "--frames",
+      "40",
+      "--model",
+      "h4-h4",
+      "--wide"
+    ]
+  }
+]

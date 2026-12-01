@@ -1,0 +1,8056 @@
+{
+  "complete": true,
+  "fullframe": [
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "frames": 60,
+      "frame_ms": 147.06286666666668,
+      "render_ms": 112.7615936,
+      "prepare_ms": 1.9663797398408254,
+      "execute_ms": 27.320183595021565,
+      "post_ms": 0.9179141302903493,
+      "display_ms": 0.6830309333333333,
+      "bridge_other_ms": 3.4137646681805918,
+      "p95_ms": 148.5531
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "frames": 60,
+      "frame_ms": 152.28346666666667,
+      "render_ms": 113.5708848,
+      "prepare_ms": 5.034849580128988,
+      "execute_ms": 28.503193632761636,
+      "post_ms": 1.1685546557108561,
+      "display_ms": 0.6842037333333333,
+      "bridge_other_ms": 3.321780264731851,
+      "p95_ms": 166.92795
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "frames": 60,
+      "frame_ms": 185.10046666666668,
+      "render_ms": 150.82589866666666,
+      "prepare_ms": 1.9561898628870646,
+      "execute_ms": 27.312365341186524,
+      "post_ms": 0.9646922747294108,
+      "display_ms": 0.6852421333333334,
+      "bridge_other_ms": 3.3560783878636724,
+      "p95_ms": 187.87765000000002
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "frames": 60,
+      "frame_ms": 188.7293,
+      "render_ms": 151.70315093333335,
+      "prepare_ms": 4.925091747442881,
+      "execute_ms": 26.995984999338784,
+      "post_ms": 1.0236597379048666,
+      "display_ms": 0.6847018666666667,
+      "bridge_other_ms": 3.396710715313467,
+      "p95_ms": 191.8133
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "frames": 60,
+      "frame_ms": 138.47778333333332,
+      "render_ms": 104.43955413333333,
+      "prepare_ms": 1.9571093281110128,
+      "execute_ms": 27.27529827753703,
+      "post_ms": 0.9115829328695934,
+      "display_ms": 0.6838981333333334,
+      "bridge_other_ms": 3.210340528149033,
+      "p95_ms": 139.86735
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "frames": 60,
+      "frame_ms": 141.11965,
+      "render_ms": 104.751416,
+      "prepare_ms": 4.722950943311056,
+      "execute_ms": 26.86245657602946,
+      "post_ms": 1.0156874666611353,
+      "display_ms": 0.6835130666666667,
+      "bridge_other_ms": 3.0836259473316816,
+      "p95_ms": 144.30519999999999
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "frames": 60,
+      "frame_ms": 151.54798333333332,
+      "render_ms": 117.88076746666667,
+      "prepare_ms": 1.9277909338474273,
+      "execute_ms": 27.253744061787923,
+      "post_ms": 0.8937813341617584,
+      "display_ms": 0.6828789333333334,
+      "bridge_other_ms": 2.909020603536226,
+      "p95_ms": 153.53365
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "frames": 60,
+      "frame_ms": 155.20701666666668,
+      "render_ms": 119.0717312,
+      "prepare_ms": 4.547821847597758,
+      "execute_ms": 26.859127553304038,
+      "post_ms": 1.0114218682050704,
+      "display_ms": 0.6837530666666667,
+      "bridge_other_ms": 3.0331611308931348,
+      "p95_ms": 157.596
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "frames": 60,
+      "frame_ms": 122.61235,
+      "render_ms": 88.07331146666667,
+      "prepare_ms": 2.026857058207194,
+      "execute_ms": 27.330182965596517,
+      "post_ms": 0.9078970700502396,
+      "display_ms": 0.6824293333333333,
+      "bridge_other_ms": 3.591672106146049,
+      "p95_ms": 124.0334
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "frames": 60,
+      "frame_ms": 126.51223333333333,
+      "render_ms": 88.99530666666666,
+      "prepare_ms": 4.750930686791738,
+      "execute_ms": 27.154365730285644,
+      "post_ms": 1.0264389405647913,
+      "display_ms": 0.6810698666666667,
+      "bridge_other_ms": 3.9041214423578268,
+      "p95_ms": 131.54445
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "frames": 60,
+      "frame_ms": 146.19858333333335,
+      "render_ms": 111.9349328,
+      "prepare_ms": 1.976771205663681,
+      "execute_ms": 27.332437324523926,
+      "post_ms": 0.9335466692845027,
+      "display_ms": 0.6818618666666667,
+      "bridge_other_ms": 3.3390334671945565,
+      "p95_ms": 148.43145
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "frames": 60,
+      "frame_ms": 149.38721666666666,
+      "render_ms": 112.7294752,
+      "prepare_ms": 4.764062404632568,
+      "execute_ms": 26.855748335520428,
+      "post_ms": 1.261088549097379,
+      "display_ms": 0.681328,
+      "bridge_other_ms": 3.0955141774162906,
+      "p95_ms": 152.8192
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "frames": 60,
+      "frame_ms": 146.48885,
+      "render_ms": 111.9812112,
+      "prepare_ms": 1.9601647973060607,
+      "execute_ms": 27.378362369537353,
+      "post_ms": 1.296437332034111,
+      "display_ms": 0.6815013333333333,
+      "bridge_other_ms": 3.191172967789142,
+      "p95_ms": 147.7068
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "frames": 60,
+      "frame_ms": 151.03888333333333,
+      "render_ms": 112.8201936,
+      "prepare_ms": 4.664179178078969,
+      "execute_ms": 28.060553487141927,
+      "post_ms": 1.9062277495861053,
+      "display_ms": 0.6833541333333334,
+      "bridge_other_ms": 2.904375185192995,
+      "p95_ms": 164.2947
+    }
+  ],
+  "event_stages": [
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "external.clean",
+      "ms": 1.4264639988541603,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "external.input_copy",
+      "ms": 0.6367040146142244,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "post.finite_check",
+      "ms": 0.7569670062512159,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "post.writeback",
+      "ms": 0.2557589993812144,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "prepare.camera",
+      "ms": 4.356129013001919,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "prepare.visibility",
+      "ms": 0.4249529978260398,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "prepare.geometry",
+      "ms": 0.1261460006062407,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "prepare.clean",
+      "ms": 0.5453129997476935,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "prepare.exposure",
+      "ms": 0.1896639997139573,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "prepare.pu_pack",
+      "ms": 0.709342997521162,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.encode",
+      "ms": 4.583586007356644,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.importance",
+      "ms": 0.7914879973977804,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.splat",
+      "ms": 0.5412779990583658,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.fusion",
+      "ms": 0.8991039991378784,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.center_trunk",
+      "ms": 1.1531839985400438,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.gather",
+      "ms": 0.11286599980667233,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.native_h4",
+      "ms": 2.773054003715515,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.join_h2",
+      "ms": 0.8201959915459156,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h2",
+      "ms": 3.0061100125312805,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h1",
+      "ms": 13.147743940353394,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "post.inverse",
+      "ms": 0.16163199953734875,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "post.finite_check",
+      "ms": 0.6921410039067268,
+      "samples": 32
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "post.writeback",
+      "ms": 0.25137599976733327,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "external.clean",
+      "ms": 1.3664640039205551,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "external.input_copy",
+      "ms": 0.6366080176085234,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "post.finite_check",
+      "ms": 1.215394001454115,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "post.writeback",
+      "ms": 0.2538669998757541,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "prepare.camera",
+      "ms": 5.040932014584541,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "prepare.visibility",
+      "ms": 0.46131099853664637,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "prepare.geometry",
+      "ms": 0.20227800123393536,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "prepare.clean",
+      "ms": 0.5724749956279993,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "prepare.exposure",
+      "ms": 0.2416049991734326,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "prepare.pu_pack",
+      "ms": 0.7491839975118637,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.encode",
+      "ms": 4.67686402797699,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.importance",
+      "ms": 0.9061190020292997,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.splat",
+      "ms": 0.592313002794981,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.fusion",
+      "ms": 0.9567360039800406,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.center_trunk",
+      "ms": 1.4124160073697567,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.gather",
+      "ms": 0.16800100123509765,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.native_h4",
+      "ms": 2.879838988184929,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.join_h2",
+      "ms": 0.8206719923764467,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h2",
+      "ms": 3.0069440081715584,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h1",
+      "ms": 13.121024012565613,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "post.inverse",
+      "ms": 0.16195600014179945,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "post.finite_check",
+      "ms": 1.0270049888640642,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "post.writeback",
+      "ms": 0.2559330025687814,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "external.clean",
+      "ms": 1.367200005799532,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "external.input_copy",
+      "ms": 0.6367360204458237,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "post.finite_check",
+      "ms": 0.6997979991137981,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "post.writeback",
+      "ms": 0.250598999671638,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.camera",
+      "ms": 4.169892005622387,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.visibility",
+      "ms": 0.42665600031614304,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.geometry",
+      "ms": 0.1296090001706034,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.clean",
+      "ms": 0.5160940010100603,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.exposure",
+      "ms": 0.18816100200638175,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.pu_pack",
+      "ms": 0.7056320030242205,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.encode",
+      "ms": 4.547650009393692,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.importance",
+      "ms": 0.7442249990999699,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.splat",
+      "ms": 0.5499200001358986,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.fusion",
+      "ms": 0.8628130052238703,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.center_trunk",
+      "ms": 1.0928639955818653,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.gather",
+      "ms": 0.08918399875983596,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.native_h4",
+      "ms": 2.7799039781093597,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.join_h2",
+      "ms": 0.8203839957714081,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h2",
+      "ms": 2.997669942677021,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h1",
+      "ms": 13.108090996742249,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "post.inverse",
+      "ms": 0.16108799865469337,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "post.finite_check",
+      "ms": 0.6774770021438599,
+      "samples": 32
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "post.writeback",
+      "ms": 0.24755699839442968,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "external.clean",
+      "ms": 1.3256000094115734,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "external.input_copy",
+      "ms": 0.6366400141268969,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "post.finite_check",
+      "ms": 0.7061249986290932,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "post.writeback",
+      "ms": 0.2508600000292063,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "prepare.camera",
+      "ms": 4.310084007680416,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "prepare.visibility",
+      "ms": 0.4294030023738742,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "prepare.geometry",
+      "ms": 0.13136700048926286,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "prepare.clean",
+      "ms": 0.5408589951694012,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "prepare.exposure",
+      "ms": 0.20080299931578338,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "prepare.pu_pack",
+      "ms": 0.7097280025482178,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.encode",
+      "ms": 4.566175997257233,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.importance",
+      "ms": 0.7788170045241714,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.splat",
+      "ms": 0.5380159914493561,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.fusion",
+      "ms": 0.901630999520421,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.center_trunk",
+      "ms": 1.1520369946956635,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.gather",
+      "ms": 0.10425299988128245,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.native_h4",
+      "ms": 2.7944619953632355,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.join_h2",
+      "ms": 0.8208019938319921,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h2",
+      "ms": 2.99350193887949,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h1",
+      "ms": 13.148191928863525,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "post.inverse",
+      "ms": 0.16121599869802594,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "post.finite_check",
+      "ms": 0.693437997251749,
+      "samples": 32
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "post.writeback",
+      "ms": 0.25138799799606204,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "external.clean",
+      "ms": 1.3921280018985271,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "external.input_copy",
+      "ms": 0.636768015101552,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "post.finite_check",
+      "ms": 0.7490420043468475,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "post.writeback",
+      "ms": 0.2639649990014732,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "prepare.camera",
+      "ms": 3.8337630555033684,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "prepare.visibility",
+      "ms": 0.4048899980261922,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "prepare.geometry",
+      "ms": 0.08403600080055185,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "prepare.clean",
+      "ms": 0.5007020030170679,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "prepare.exposure",
+      "ms": 0.16454799892380834,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "prepare.pu_pack",
+      "ms": 0.6751039978116751,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.encode",
+      "ms": 4.532098025083542,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.importance",
+      "ms": 0.6728360000997782,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.splat",
+      "ms": 0.5255939979106188,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.fusion",
+      "ms": 0.8437120001763105,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.center_trunk",
+      "ms": 0.9866249915212393,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.gather",
+      "ms": 0.08652899879962206,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.native_h4",
+      "ms": 2.7318060025572777,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.join_h2",
+      "ms": 0.8205469939857721,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h2",
+      "ms": 3.0039969980716705,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h1",
+      "ms": 13.167744040489197,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "post.inverse",
+      "ms": 0.16291199903935194,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "post.finite_check",
+      "ms": 0.6819869987666607,
+      "samples": 32
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "post.writeback",
+      "ms": 0.24717799946665764,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "external.clean",
+      "ms": 1.3732159920036793,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "external.input_copy",
+      "ms": 0.7376640103757381,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "post.finite_check",
+      "ms": 4.571850899606943,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "post.writeback",
+      "ms": 0.276891999412328,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.camera",
+      "ms": 3.1928000152111053,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.visibility",
+      "ms": 0.3748119994997978,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.geometry",
+      "ms": 0.058594999340130016,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.clean",
+      "ms": 0.46316500287503004,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.exposure",
+      "ms": 0.14703999808989465,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "prepare.pu_pack",
+      "ms": 0.6433310024440289,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.encode",
+      "ms": 4.512004032731056,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.importance",
+      "ms": 1.0019810013473034,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.splat",
+      "ms": 0.5103709977120161,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.fusion",
+      "ms": 0.8301400039345026,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.center_trunk",
+      "ms": 1.9719359669834375,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.gather",
+      "ms": 0.5912319798953831,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.native_h4",
+      "ms": 3.109955996274948,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.join_h2",
+      "ms": 1.2422389797866344,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h2",
+      "ms": 3.0152290239930153,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h1",
+      "ms": 13.151104062795639,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "post.inverse",
+      "ms": 0.16019399790093303,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "post.finite_check",
+      "ms": 0.7662390042096376,
+      "samples": 32
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "post.writeback",
+      "ms": 0.24779499974101782,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "external.clean",
+      "ms": 1.3688960038125515,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "external.input_copy",
+      "ms": 0.6370930168777704,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "post.finite_check",
+      "ms": 0.7014410011470318,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "post.writeback",
+      "ms": 0.25102199986577034,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "prepare.camera",
+      "ms": 4.552864983677864,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "prepare.visibility",
+      "ms": 0.44501699786633253,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "prepare.geometry",
+      "ms": 0.16160900029353797,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "prepare.clean",
+      "ms": 0.5424549989402294,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "prepare.exposure",
+      "ms": 0.218881000764668,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "prepare.pu_pack",
+      "ms": 0.7288020011037588,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.encode",
+      "ms": 4.61065599322319,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.importance",
+      "ms": 0.8168029971420765,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.splat",
+      "ms": 0.567612998187542,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.fusion",
+      "ms": 0.9063360020518303,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.center_trunk",
+      "ms": 1.2241299860179424,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.gather",
+      "ms": 0.12908800086006522,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.native_h4",
+      "ms": 2.838016986846924,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.join_h2",
+      "ms": 0.8207019977271557,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h2",
+      "ms": 3.0118720456957817,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "network.decode_h1",
+      "ms": 13.160606980323792,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "post.inverse",
+      "ms": 0.16233599837869406,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "post.finite_check",
+      "ms": 0.6796960011124611,
+      "samples": 32
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "post.writeback",
+      "ms": 0.2491549989208579,
+      "samples": 32
+    }
+  ],
+  "busy_stages": [
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.downsample",
+      "ms": 0.11452225,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.final",
+      "ms": 0.00805175,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.reduce",
+      "ms": 0.008751875000000001,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec1.upsample",
+      "ms": 1.392857875,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec2.upsample",
+      "ms": 0.52061425,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec3.upsample",
+      "ms": 0.15030525,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec4.upsample",
+      "ms": 0.030223874999999997,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv0",
+      "ms": 1.529294875,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.main",
+      "ms": 4.746631750000001,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.skip_add",
+      "ms": 3.04513125,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1b",
+      "ms": 2.526789,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.main",
+      "ms": 1.62044175,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.skip_add",
+      "ms": 0.813928625,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2b",
+      "ms": 1.24120075,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.main",
+      "ms": 1.13631075,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.skip_add",
+      "ms": 0.644167625,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3b",
+      "ms": 0.89390375,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.main",
+      "ms": 0.23223925,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.skip_add",
+      "ms": 0.213564125,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4b",
+      "ms": 0.28901475,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv0",
+      "ms": 1.559803125,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv1",
+      "ms": 1.5650543749999999,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv2",
+      "ms": 0.6062645,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv3",
+      "ms": 0.30446212500000003,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv4",
+      "ms": 0.179984375,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5a",
+      "ms": 0.051854625,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5b",
+      "ms": 0.051055500000000004,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::input.process",
+      "ms": 0.6019043749999999,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::output.process",
+      "ms": 0.243975625,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::pool1",
+      "ms": 0.6813075,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::pool2",
+      "ms": 0.260995375,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::pool3",
+      "ms": 0.0921625,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "rt::pool4",
+      "ms": 0.026575875,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "stage::external.clean",
+      "ms": 1.2574524999999999,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "stage::external.input_copy",
+      "ms": 0.63324,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "stage::post.finite_check",
+      "ms": 0.583765375,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "rt-balanced",
+      "stage": "stage::post.writeback",
+      "ms": 0.205872125,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::center_trunk",
+      "ms": 0.797358125,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h1",
+      "ms": 13.2006,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h2",
+      "ms": 3.0198139999999998,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::encode",
+      "ms": 4.5062195,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::fusion",
+      "ms": 0.81154925,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::gather",
+      "ms": 0.082082375,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::importance",
+      "ms": 0.02162375,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::join_h2",
+      "ms": 0.81733725,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::native_h4",
+      "ms": 2.607669125,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "h8::splat",
+      "ms": 0.32857425,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.finite_check",
+      "ms": 0.583057375,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.inverse",
+      "ms": 0.161285,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.writeback",
+      "ms": 0.205296125,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.camera",
+      "ms": 0.12285724999999999,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.clean",
+      "ms": 0.207404125,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.exposure",
+      "ms": 0.118458125,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.geometry",
+      "ms": 0.01043975,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.pu_pack",
+      "ms": 0.604621,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.visibility",
+      "ms": 0.217335875,
+      "samples": 8
+    },
+    {
+      "scene": "kitchen",
+      "method": "scf-h8-wide",
+      "stage": "unattributed",
+      "ms": 0.000428,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.downsample",
+      "ms": 0.1145945,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.final",
+      "ms": 0.008191875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.reduce",
+      "ms": 0.00874775,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec1.upsample",
+      "ms": 1.393059625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec2.upsample",
+      "ms": 0.5206485,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec3.upsample",
+      "ms": 0.14975775,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec4.upsample",
+      "ms": 0.0301195,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv0",
+      "ms": 1.5128338749999999,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.main",
+      "ms": 4.725182125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.skip_add",
+      "ms": 3.049306625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1b",
+      "ms": 2.51911875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.main",
+      "ms": 1.623916125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.skip_add",
+      "ms": 0.815728125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2b",
+      "ms": 1.24242925,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.main",
+      "ms": 1.127775,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.skip_add",
+      "ms": 0.643282375,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3b",
+      "ms": 0.89869475,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.main",
+      "ms": 0.23245274999999999,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.skip_add",
+      "ms": 0.21462875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4b",
+      "ms": 0.289251875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv0",
+      "ms": 1.561424875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv1",
+      "ms": 1.55905325,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv2",
+      "ms": 0.605803,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv3",
+      "ms": 0.30524375,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv4",
+      "ms": 0.179429375,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5a",
+      "ms": 0.05164325,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5b",
+      "ms": 0.051027750000000004,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::input.process",
+      "ms": 0.6028832500000001,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::output.process",
+      "ms": 0.244659875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::pool1",
+      "ms": 0.68162975,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::pool2",
+      "ms": 0.261052375,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::pool3",
+      "ms": 0.09202625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "rt::pool4",
+      "ms": 0.026639375,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "stage::external.clean",
+      "ms": 1.2575097499999999,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "stage::external.input_copy",
+      "ms": 0.633334375,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "stage::post.finite_check",
+      "ms": 0.58275125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "rt-balanced",
+      "stage": "stage::post.writeback",
+      "ms": 0.20550912500000001,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::center_trunk",
+      "ms": 0.800532625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h1",
+      "ms": 13.226378125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h2",
+      "ms": 3.02346,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::encode",
+      "ms": 4.509617375,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::fusion",
+      "ms": 0.812388,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::gather",
+      "ms": 0.081691,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::importance",
+      "ms": 0.021607750000000002,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::join_h2",
+      "ms": 0.81838375,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::native_h4",
+      "ms": 2.60736975,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "h8::splat",
+      "ms": 0.337587125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.finite_check",
+      "ms": 0.583583625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.inverse",
+      "ms": 0.16347775,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.writeback",
+      "ms": 0.205245,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.camera",
+      "ms": 0.12360225000000002,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.clean",
+      "ms": 0.207221125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.exposure",
+      "ms": 0.11849412499999999,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.geometry",
+      "ms": 0.010439625000000001,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.pu_pack",
+      "ms": 0.602595125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.visibility",
+      "ms": 0.215229,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom",
+      "method": "scf-h8-wide",
+      "stage": "unattributed",
+      "ms": 0.00041999999999999996,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.downsample",
+      "ms": 0.11457825,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.final",
+      "ms": 0.008143875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.reduce",
+      "ms": 0.008751875000000001,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec1.upsample",
+      "ms": 1.39281275,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec2.upsample",
+      "ms": 0.52014925,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec3.upsample",
+      "ms": 0.150586,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec4.upsample",
+      "ms": 0.029815750000000002,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv0",
+      "ms": 1.525147125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.main",
+      "ms": 4.7191105,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.skip_add",
+      "ms": 3.044633875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1b",
+      "ms": 2.530676375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.main",
+      "ms": 1.616641375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.skip_add",
+      "ms": 0.813932625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2b",
+      "ms": 1.240914875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.main",
+      "ms": 1.12419625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.skip_add",
+      "ms": 0.643579125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3b",
+      "ms": 0.8926514999999999,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.main",
+      "ms": 0.232308875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.skip_add",
+      "ms": 0.215841,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4b",
+      "ms": 0.289004,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv0",
+      "ms": 1.5588543750000001,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv1",
+      "ms": 1.5605105000000001,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv2",
+      "ms": 0.6057995,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv3",
+      "ms": 0.304495875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv4",
+      "ms": 0.17893725,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5a",
+      "ms": 0.051483375000000005,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5b",
+      "ms": 0.050779125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::input.process",
+      "ms": 0.6012355,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::output.process",
+      "ms": 0.243916625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::pool1",
+      "ms": 0.681430625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::pool2",
+      "ms": 0.261116125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::pool3",
+      "ms": 0.092071,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "rt::pool4",
+      "ms": 0.026571624999999998,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "stage::external.clean",
+      "ms": 1.257486375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "stage::external.input_copy",
+      "ms": 0.634055375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "stage::post.finite_check",
+      "ms": 0.583412125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "rt-balanced",
+      "stage": "stage::post.writeback",
+      "ms": 0.205541125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::center_trunk",
+      "ms": 0.7947645,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h1",
+      "ms": 13.14354975,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h2",
+      "ms": 3.0074467499999997,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::encode",
+      "ms": 4.496783875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::fusion",
+      "ms": 0.8119075,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::gather",
+      "ms": 0.08146275,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::importance",
+      "ms": 0.021735749999999998,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::join_h2",
+      "ms": 0.8163075,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::native_h4",
+      "ms": 2.603004375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "h8::splat",
+      "ms": 0.338843125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.finite_check",
+      "ms": 0.583351,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.inverse",
+      "ms": 0.1614335,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.writeback",
+      "ms": 0.205373,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.camera",
+      "ms": 0.12262237499999999,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.clean",
+      "ms": 0.207408875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.exposure",
+      "ms": 0.11855425,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.geometry",
+      "ms": 0.010428,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.pu_pack",
+      "ms": 0.603471,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.visibility",
+      "ms": 0.21671275,
+      "samples": 8
+    },
+    {
+      "scene": "living-room-2",
+      "method": "scf-h8-wide",
+      "stage": "unattributed",
+      "ms": 0.000428,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.downsample",
+      "ms": 0.1146505,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.final",
+      "ms": 0.008015875,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.reduce",
+      "ms": 0.00871575,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec1.upsample",
+      "ms": 1.392551375,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec2.upsample",
+      "ms": 0.5200285,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec3.upsample",
+      "ms": 0.1503455,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec4.upsample",
+      "ms": 0.029815499999999998,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv0",
+      "ms": 1.5265735,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.main",
+      "ms": 4.720495125,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.skip_add",
+      "ms": 3.05115125,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1b",
+      "ms": 2.53715925,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.main",
+      "ms": 1.61882825,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.skip_add",
+      "ms": 0.8137,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2b",
+      "ms": 1.238182125,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.main",
+      "ms": 1.139411125,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.skip_add",
+      "ms": 0.643562875,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3b",
+      "ms": 0.89540275,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.main",
+      "ms": 0.23209675,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.skip_add",
+      "ms": 0.216668625,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4b",
+      "ms": 0.28873225,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv0",
+      "ms": 1.55763325,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv1",
+      "ms": 1.561257125,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv2",
+      "ms": 0.605403125,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv3",
+      "ms": 0.30557924999999997,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv4",
+      "ms": 0.179469625,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5a",
+      "ms": 0.051503,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5b",
+      "ms": 0.050727375000000005,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::input.process",
+      "ms": 0.60287925,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::output.process",
+      "ms": 0.24400012499999998,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::pool1",
+      "ms": 0.681542125,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::pool2",
+      "ms": 0.26106825,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::pool3",
+      "ms": 0.09215075,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "rt::pool4",
+      "ms": 0.026715625,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "stage::external.clean",
+      "ms": 1.258337375,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "stage::external.input_copy",
+      "ms": 0.63313475,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "stage::post.finite_check",
+      "ms": 0.58325175,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "rt-balanced",
+      "stage": "stage::post.writeback",
+      "ms": 0.205752875,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::center_trunk",
+      "ms": 0.796104875,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h1",
+      "ms": 13.128987375,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h2",
+      "ms": 3.005556625,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::encode",
+      "ms": 4.493271375,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::fusion",
+      "ms": 0.811661,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::gather",
+      "ms": 0.081526875,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::importance",
+      "ms": 0.021566875000000003,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::join_h2",
+      "ms": 0.8183205,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::native_h4",
+      "ms": 2.5980945,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "h8::splat",
+      "ms": 0.326299125,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.finite_check",
+      "ms": 0.583327875,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.inverse",
+      "ms": 0.161417375,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.writeback",
+      "ms": 0.20528925,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.camera",
+      "ms": 0.12139775000000001,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.clean",
+      "ms": 0.207192875,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.exposure",
+      "ms": 0.11858624999999999,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.geometry",
+      "ms": 0.010551875,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.pu_pack",
+      "ms": 0.602955375,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.visibility",
+      "ms": 0.216592875,
+      "samples": 8
+    },
+    {
+      "scene": "modern-hall",
+      "method": "scf-h8-wide",
+      "stage": "unattributed",
+      "ms": 0.00041999999999999996,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.downsample",
+      "ms": 0.11466662500000001,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.final",
+      "ms": 0.008047875,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.reduce",
+      "ms": 0.008752000000000001,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec1.upsample",
+      "ms": 1.392328875,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec2.upsample",
+      "ms": 0.520124625,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec3.upsample",
+      "ms": 0.15078999999999998,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec4.upsample",
+      "ms": 0.029635250000000002,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv0",
+      "ms": 1.5249116249999999,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.main",
+      "ms": 4.73458075,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.skip_add",
+      "ms": 3.0599505000000002,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1b",
+      "ms": 2.545805875,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.main",
+      "ms": 1.6240345,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.skip_add",
+      "ms": 0.81432525,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2b",
+      "ms": 1.234219375,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.main",
+      "ms": 1.130184625,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.skip_add",
+      "ms": 0.6424115,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3b",
+      "ms": 0.892847875,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.main",
+      "ms": 0.232849125,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.skip_add",
+      "ms": 0.21543325000000002,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4b",
+      "ms": 0.289376125,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv0",
+      "ms": 1.56045075,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv1",
+      "ms": 1.559863125,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv2",
+      "ms": 0.60588375,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv3",
+      "ms": 0.306311625,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv4",
+      "ms": 0.17935775,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5a",
+      "ms": 0.051819500000000004,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5b",
+      "ms": 0.050939,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::input.process",
+      "ms": 0.605607875,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::output.process",
+      "ms": 0.243912125,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::pool1",
+      "ms": 0.681642875,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::pool2",
+      "ms": 0.26117275,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::pool3",
+      "ms": 0.09197849999999999,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "rt::pool4",
+      "ms": 0.02669975,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "stage::external.clean",
+      "ms": 1.2581072500000001,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "stage::external.input_copy",
+      "ms": 0.633895375,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "stage::post.finite_check",
+      "ms": 0.583012125,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "rt-balanced",
+      "stage": "stage::post.writeback",
+      "ms": 0.205489375,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::center_trunk",
+      "ms": 0.795716375,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h1",
+      "ms": 13.17379175,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h2",
+      "ms": 3.014737,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::encode",
+      "ms": 4.505265875,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::fusion",
+      "ms": 0.812599,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::gather",
+      "ms": 0.081594875,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::importance",
+      "ms": 0.021559625,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::join_h2",
+      "ms": 0.817863375,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::native_h4",
+      "ms": 2.6028355,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "h8::splat",
+      "ms": 0.335138625,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.finite_check",
+      "ms": 0.58273075,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.inverse",
+      "ms": 0.163669625,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.writeback",
+      "ms": 0.205321,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.camera",
+      "ms": 0.132269125,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.clean",
+      "ms": 0.207364625,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.exposure",
+      "ms": 0.118674,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.geometry",
+      "ms": 0.01056775,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.pu_pack",
+      "ms": 0.60285875,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.visibility",
+      "ms": 0.21768025,
+      "samples": 8
+    },
+    {
+      "scene": "staircase",
+      "method": "scf-h8-wide",
+      "stage": "unattributed",
+      "ms": 0.000432,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.downsample",
+      "ms": 0.1144635,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.final",
+      "ms": 0.008143875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.reduce",
+      "ms": 0.008792000000000001,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec1.upsample",
+      "ms": 1.392652,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec2.upsample",
+      "ms": 0.520133375,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec3.upsample",
+      "ms": 0.15008749999999998,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec4.upsample",
+      "ms": 0.030023875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv0",
+      "ms": 1.518394875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.main",
+      "ms": 4.7574445,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.skip_add",
+      "ms": 3.071254125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1b",
+      "ms": 2.529977625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.main",
+      "ms": 1.6243542499999999,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.skip_add",
+      "ms": 0.81443525,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2b",
+      "ms": 1.24268475,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.main",
+      "ms": 1.12837725,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.skip_add",
+      "ms": 0.646340125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3b",
+      "ms": 0.902194625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.main",
+      "ms": 0.2332105,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.skip_add",
+      "ms": 0.21621525,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4b",
+      "ms": 0.289953875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv0",
+      "ms": 1.56395875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv1",
+      "ms": 1.567758625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv2",
+      "ms": 0.607305,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv3",
+      "ms": 0.305625875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv4",
+      "ms": 0.180158875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5a",
+      "ms": 0.051863875000000004,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5b",
+      "ms": 0.050943875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::input.process",
+      "ms": 0.6000283750000001,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::output.process",
+      "ms": 0.243466625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::pool1",
+      "ms": 0.6816562500000001,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::pool2",
+      "ms": 0.261226625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::pool3",
+      "ms": 0.09219949999999999,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "rt::pool4",
+      "ms": 0.026647624999999998,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "stage::external.clean",
+      "ms": 1.2576446250000002,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "stage::external.input_copy",
+      "ms": 0.63375625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "stage::post.finite_check",
+      "ms": 0.58356075,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "rt-balanced",
+      "stage": "stage::post.writeback",
+      "ms": 0.205534625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::center_trunk",
+      "ms": 0.799200625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h1",
+      "ms": 13.135966125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h2",
+      "ms": 3.0269030000000003,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::encode",
+      "ms": 4.50122875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::fusion",
+      "ms": 0.81348825,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::gather",
+      "ms": 0.081115875,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::importance",
+      "ms": 0.021772,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::join_h2",
+      "ms": 0.817036125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::native_h4",
+      "ms": 2.6046926249999998,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "h8::splat",
+      "ms": 0.3473265,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.finite_check",
+      "ms": 0.583949625,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.inverse",
+      "ms": 0.160227125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.writeback",
+      "ms": 0.205619125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.camera",
+      "ms": 0.12343537499999999,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.clean",
+      "ms": 0.20734325,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.exposure",
+      "ms": 0.11877537499999999,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.geometry",
+      "ms": 0.010756,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.pu_pack",
+      "ms": 0.602833125,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.visibility",
+      "ms": 0.217115,
+      "samples": 8
+    },
+    {
+      "scene": "bathroom2",
+      "method": "scf-h8-wide",
+      "stage": "unattributed",
+      "ms": 0.000416,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.downsample",
+      "ms": 0.11460425,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.final",
+      "ms": 0.008112000000000001,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::autoexposure.reduce",
+      "ms": 0.008760125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec1.upsample",
+      "ms": 1.3929628749999998,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec2.upsample",
+      "ms": 0.51981325,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec3.upsample",
+      "ms": 0.15012,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec4.upsample",
+      "ms": 0.029872125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv0",
+      "ms": 1.5282915,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.main",
+      "ms": 4.7479907500000005,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1a.skip_add",
+      "ms": 3.0703753750000002,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv1b",
+      "ms": 2.5509295,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.main",
+      "ms": 1.6220235,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2a.skip_add",
+      "ms": 0.815186125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv2b",
+      "ms": 1.243786875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.main",
+      "ms": 1.126494625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3a.skip_add",
+      "ms": 0.643029375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv3b",
+      "ms": 0.900542125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.main",
+      "ms": 0.23285675,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4a.skip_add",
+      "ms": 0.215888375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::dec_conv4b",
+      "ms": 0.28949275,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv0",
+      "ms": 1.564703625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv1",
+      "ms": 1.567119375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv2",
+      "ms": 0.60758525,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv3",
+      "ms": 0.305020875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv4",
+      "ms": 0.17933625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5a",
+      "ms": 0.051836125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::enc_conv5b",
+      "ms": 0.051055750000000004,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::input.process",
+      "ms": 0.6069973750000001,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::output.process",
+      "ms": 0.244076625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::pool1",
+      "ms": 0.6815135,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::pool2",
+      "ms": 0.261280625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::pool3",
+      "ms": 0.092004375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "rt::pool4",
+      "ms": 0.026624,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "stage::external.clean",
+      "ms": 1.2581790000000002,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "stage::external.input_copy",
+      "ms": 0.6335175,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "stage::post.finite_check",
+      "ms": 0.5836852499999999,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "rt-balanced",
+      "stage": "stage::post.writeback",
+      "ms": 0.205596375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::center_trunk",
+      "ms": 0.797033875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h1",
+      "ms": 13.208124125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::decode_h2",
+      "ms": 3.029026625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::encode",
+      "ms": 4.5190695,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::fusion",
+      "ms": 0.813513875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::gather",
+      "ms": 0.0822,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::importance",
+      "ms": 0.021716,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::join_h2",
+      "ms": 0.818593625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::native_h4",
+      "ms": 2.606845625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "h8::splat",
+      "ms": 0.327780875,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.finite_check",
+      "ms": 0.583249,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.inverse",
+      "ms": 0.163476375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "stage::post.writeback",
+      "ms": 0.20534437500000002,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.camera",
+      "ms": 0.13214825,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.clean",
+      "ms": 0.207316625,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.exposure",
+      "ms": 0.118684125,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.geometry",
+      "ms": 0.010616,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.pu_pack",
+      "ms": 0.6024895,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "stage::prepare.visibility",
+      "ms": 0.216424375,
+      "samples": 8
+    },
+    {
+      "scene": "living-room",
+      "method": "scf-h8-wide",
+      "stage": "unattributed",
+      "ms": 0.000428,
+      "samples": 8
+    }
+  ],
+  "quality": [
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "passed": true,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.13658872652434556,
+          "psnr": 37.45207427469674,
+          "ssim": 0.9783727526664734
+        },
+        {
+          "hdr_rmse": 0.1338517751859498,
+          "psnr": 37.278719721121576,
+          "ssim": 0.9768128395080566
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.1366279197398734,
+          "psnr": 37.45195933927315,
+          "ssim": 0.9783720374107361
+        },
+        {
+          "hdr_rmse": 0.13386985771733703,
+          "psnr": 37.27795887016997,
+          "ssim": 0.9768127202987671
+        }
+      ],
+      "geometry_max": {
+        "grid": 5.960464477539062e-07,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 1.9669532775878906e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.13659005524495005,
+            0.13385147603818237
+          ],
+          [
+            0.13659005524495005,
+            0.13385147603818237
+          ],
+          [
+            0.13659005603315083,
+            0.13385147557277358
+          ],
+          [
+            0.13659005617898898,
+            0.13385147555823443
+          ],
+          [
+            0.13658686556010644,
+            0.1338521951118502
+          ],
+          [
+            0.13659005603315083,
+            0.13385147557277358
+          ],
+          [
+            0.13659005603315083,
+            0.13385147557277358
+          ],
+          [
+            0.13659005603315083,
+            0.13385147557277358
+          ],
+          [
+            0.1365868654374245,
+            0.13385219408818796
+          ],
+          [
+            0.1365868654374245,
+            0.13385219408818796
+          ],
+          [
+            0.13658686529158293,
+            0.13385219410272703
+          ],
+          [
+            0.1365868657641161,
+            0.13385219491475062
+          ]
+        ],
+        "optimized": [
+          [
+            0.13662899509196832,
+            0.13386862081295578
+          ],
+          [
+            0.13662145862328592,
+            0.1338656750704891
+          ],
+          [
+            0.13662895682967516,
+            0.13386865927658462
+          ],
+          [
+            0.13662901085288856,
+            0.1338688597754308
+          ],
+          [
+            0.13662936330989653,
+            0.13386900474435978
+          ],
+          [
+            0.13662932842307068,
+            0.1338689643884986
+          ],
+          [
+            0.1366293646185326,
+            0.13386903637849223
+          ],
+          [
+            0.1366290485237521,
+            0.13386889113269623
+          ],
+          [
+            0.13662021716579442,
+            0.13386942535370985
+          ],
+          [
+            0.13662983442958326,
+            0.13387551644763426
+          ],
+          [
+            0.13663101333267053,
+            0.13387251416341858
+          ],
+          [
+            0.13662844567736243,
+            0.13387312506377474
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 46022387,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p00/static/kitchen-d1-p00__f000016.npz",
+        "sha256": "2c547fd26d0bc907e7ae2000056c83d26badb895df70ea59bddf6e591224123b"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "passed": true,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.149355748185844,
+          "psnr": 37.03042007113376,
+          "ssim": 0.9690271615982056
+        },
+        {
+          "hdr_rmse": 0.1444995275287612,
+          "psnr": 36.84161526217074,
+          "ssim": 0.9660201072692871
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.14935214026579893,
+          "psnr": 37.029915174884664,
+          "ssim": 0.9690279364585876
+        },
+        {
+          "hdr_rmse": 0.14446103376639088,
+          "psnr": 36.840439639531844,
+          "ssim": 0.9660197496414185
+        }
+      ],
+      "geometry_max": {
+        "grid": 5.960464477539062e-07,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 2.205371856689453e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.14935574817856084,
+            0.14449952702055807
+          ],
+          [
+            0.14935574817856084,
+            0.14449952733833377
+          ],
+          [
+            0.14935574817856084,
+            0.14449952775720473
+          ],
+          [
+            0.14935574819604044,
+            0.14449952757003795
+          ],
+          [
+            0.14935574819604044,
+            0.1444995274734899
+          ],
+          [
+            0.14935574819604044,
+            0.14449952771219748
+          ],
+          [
+            0.14935574817856084,
+            0.1444995276150452
+          ],
+          [
+            0.14935574819604044,
+            0.14449952771219748
+          ],
+          [
+            0.14935574819604044,
+            0.14449952729332652
+          ],
+          [
+            0.14935574817856084,
+            0.14449952775720473
+          ],
+          [
+            0.14935574817856084,
+            0.14449952775720473
+          ],
+          [
+            0.14935574817856084,
+            0.14449952733833377
+          ]
+        ],
+        "optimized": [
+          [
+            0.14934155131341148,
+            0.14445391686167577
+          ],
+          [
+            0.14936963061171735,
+            0.14447288265860087
+          ],
+          [
+            0.14936938002979647,
+            0.1444720380073656
+          ],
+          [
+            0.14935512668645567,
+            0.14447246282020318
+          ],
+          [
+            0.1493459961192453,
+            0.14445127894970297
+          ],
+          [
+            0.14936797971159604,
+            0.14447318405136375
+          ],
+          [
+            0.14934770297200853,
+            0.14445503689139283
+          ],
+          [
+            0.14934721825846564,
+            0.1444526292682501
+          ],
+          [
+            0.14935244003111636,
+            0.14446406102041612
+          ],
+          [
+            0.14934427181743637,
+            0.14445150482562172
+          ],
+          [
+            0.14934201101928524,
+            0.14445411409128373
+          ],
+          [
+            0.14934237461905278,
+            0.14445929575081373
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 44293478,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/kitchen-d1-p08/static/kitchen-d1-p08__f000016.npz",
+        "sha256": "922e27fa0fe28c18566c0e07318edd4443c144e124267e5ff997e7d0d7004ed2"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "passed": true,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.42476337001811576,
+          "psnr": 31.911827043133584,
+          "ssim": 0.9393379092216492
+        },
+        {
+          "hdr_rmse": 0.47440950287589584,
+          "psnr": 31.672846659131224,
+          "ssim": 0.9383721351623535
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.42484193846257473,
+          "psnr": 31.911364980847413,
+          "ssim": 0.9393336176872253
+        },
+        {
+          "hdr_rmse": 0.47444997730960203,
+          "psnr": 31.672455405903822,
+          "ssim": 0.938368022441864
+        }
+      ],
+      "geometry_max": {
+        "grid": 2.4437904357910156e-06,
+        "valid": 0.0,
+        "center_depth": 4.76837158203125e-07,
+        "visibility": 1.8477439880371094e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.4247633701619442,
+            0.4744095026192925
+          ],
+          [
+            0.4247633700637428,
+            0.4744095028523966
+          ],
+          [
+            0.4247633699345977,
+            0.47440950295541556
+          ],
+          [
+            0.4247633699345977,
+            0.47440950295541556
+          ],
+          [
+            0.4247633700637428,
+            0.4744095028523966
+          ],
+          [
+            0.4247633699345977,
+            0.47440950295541556
+          ],
+          [
+            0.4247633699345977,
+            0.47440950295541556
+          ],
+          [
+            0.4247633699345977,
+            0.47440950295541556
+          ],
+          [
+            0.4247633700637428,
+            0.4744095028523966
+          ],
+          [
+            0.4247633700637428,
+            0.4744095028523966
+          ],
+          [
+            0.4247633700637428,
+            0.4744095028523966
+          ],
+          [
+            0.4247633700637428,
+            0.4744095028523966
+          ]
+        ],
+        "optimized": [
+          [
+            0.4248488174377453,
+            0.474446824305137
+          ],
+          [
+            0.42483513592202266,
+            0.4744530527710971
+          ],
+          [
+            0.4248460825398659,
+            0.47445016575481075
+          ],
+          [
+            0.4248362347136584,
+            0.47445287574026995
+          ],
+          [
+            0.4248487958010409,
+            0.47444788161421675
+          ],
+          [
+            0.42484874620129326,
+            0.47444781353720183
+          ],
+          [
+            0.4248406611904491,
+            0.4744483932231078
+          ],
+          [
+            0.42484770012921624,
+            0.47444599916635755
+          ],
+          [
+            0.42484876104539504,
+            0.4744488019755806
+          ],
+          [
+            0.42483265291616695,
+            0.4744525081606702
+          ],
+          [
+            0.4248373463059214,
+            0.47445274979613655
+          ],
+          [
+            0.4248323273481218,
+            0.474452661670638
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 50045607,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p00/static/bathroom-d1-p00__f000016.npz",
+        "sha256": "f6f49402f25b17074145f2b588f2371cea16b162fb8fadc4c84fcecca3c9b911"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "passed": true,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.46507996329545825,
+          "psnr": 31.971894494283475,
+          "ssim": 0.9398273229598999
+        },
+        {
+          "hdr_rmse": 0.48026865098373756,
+          "psnr": 31.72194205386688,
+          "ssim": 0.9371399283409119
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.46501959151571565,
+          "psnr": 31.971918776311572,
+          "ssim": 0.9398252964019775
+        },
+        {
+          "hdr_rmse": 0.4802456733489471,
+          "psnr": 31.721732737401016,
+          "ssim": 0.9371366500854492
+        }
+      ],
+      "geometry_max": {
+        "grid": 2.8014183044433594e-06,
+        "valid": 0.0,
+        "center_depth": 4.76837158203125e-07,
+        "visibility": 3.933906555175781e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.4650799628092103,
+            0.4802686507568596
+          ],
+          [
+            0.46507996339707536,
+            0.48026865094028587
+          ],
+          [
+            0.4650799628092103,
+            0.4802686507568596
+          ],
+          [
+            0.46507996339707536,
+            0.48026865094028587
+          ],
+          [
+            0.465079963533123,
+            0.4802686512082105
+          ],
+          [
+            0.465079963533123,
+            0.4802686512082105
+          ],
+          [
+            0.4650799628092103,
+            0.4802686507568596
+          ],
+          [
+            0.46507996339707536,
+            0.48026865094028587
+          ],
+          [
+            0.46507996339707536,
+            0.48026865094028587
+          ],
+          [
+            0.46507996412098807,
+            0.48026865139163677
+          ],
+          [
+            0.465079963533123,
+            0.4802686512082105
+          ],
+          [
+            0.4650799628092103,
+            0.4802686507568596
+          ]
+        ],
+        "optimized": [
+          [
+            0.46501082077557393,
+            0.48024916313081384
+          ],
+          [
+            0.46501325246365427,
+            0.4802591984886869
+          ],
+          [
+            0.4650193491664798,
+            0.48025422574644727
+          ],
+          [
+            0.46501628927729144,
+            0.48024913375814665
+          ],
+          [
+            0.46501745926773513,
+            0.480244405175762
+          ],
+          [
+            0.4650177777030266,
+            0.4802459188402539
+          ],
+          [
+            0.46501800027895834,
+            0.4802431469921049
+          ],
+          [
+            0.465030337629054,
+            0.48024138694606283
+          ],
+          [
+            0.46502845671249793,
+            0.4802468300722932
+          ],
+          [
+            0.4650177632229042,
+            0.48024600989968225
+          ],
+          [
+            0.46502792773026186,
+            0.4802421230886669
+          ],
+          [
+            0.46501766396115013,
+            0.48022653804844484
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 50032331,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom-d1-p08/static/bathroom-d1-p08__f000016.npz",
+        "sha256": "13369aef31523c042087b3219bd2ecb14b161663bb8565150219e0ac81453fb8"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "passed": true,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.05725529793038781,
+          "psnr": 39.62115381062365,
+          "ssim": 0.9696471095085144
+        },
+        {
+          "hdr_rmse": 0.06142350258761433,
+          "psnr": 39.71816963146523,
+          "ssim": 0.9692156314849854
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.05728177337621674,
+          "psnr": 39.62257797876886,
+          "ssim": 0.9696477651596069
+        },
+        {
+          "hdr_rmse": 0.06145065582404089,
+          "psnr": 39.71853981743696,
+          "ssim": 0.9692150950431824
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.3113021850585938e-06,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 2.6226043701171875e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.057255863616453434,
+            0.061421854159580486
+          ],
+          [
+            0.05725586512015262,
+            0.06142186869718791
+          ],
+          [
+            0.057253600611238305,
+            0.061428405698948
+          ],
+          [
+            0.057255864853044756,
+            0.06142185657710945
+          ],
+          [
+            0.05725586470165111,
+            0.06142185819092623
+          ],
+          [
+            0.057255853634842716,
+            0.061421898770369805
+          ],
+          [
+            0.05725586522920402,
+            0.06142187003736748
+          ],
+          [
+            0.05725586481070251,
+            0.06142185598115427
+          ],
+          [
+            0.05725585387083689,
+            0.061421897526568105
+          ],
+          [
+            0.057253612759811355,
+            0.06142839050031884
+          ],
+          [
+            0.05725360087835672,
+            0.06142842041939753
+          ],
+          [
+            0.05725586507835938,
+            0.061421854492443875
+          ]
+        ],
+        "optimized": [
+          [
+            0.05728481108035583,
+            0.061450501710391243
+          ],
+          [
+            0.05728259016919125,
+            0.061445708421583645
+          ],
+          [
+            0.05728524120906769,
+            0.061450755553825
+          ],
+          [
+            0.05728084900752502,
+            0.06144935556147408
+          ],
+          [
+            0.05728013212350894,
+            0.06144666728541703
+          ],
+          [
+            0.057281979819053454,
+            0.061448989552536644
+          ],
+          [
+            0.057279139618394946,
+            0.06145820684318064
+          ],
+          [
+            0.0572782151569172,
+            0.06144643963561436
+          ],
+          [
+            0.05728310536718767,
+            0.061449889827859934
+          ],
+          [
+            0.05728406427591283,
+            0.06145377599319231
+          ],
+          [
+            0.05727733172036771,
+            0.061455013979922264
+          ],
+          [
+            0.0572838209671183,
+            0.06145256552349357
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 42074520,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p00/static/living-room-2-d1-p00__f000016.npz",
+        "sha256": "6cea36fe763c52b09b127d5f816256057bef7d6af13478c6073e12dc88d7be59"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "passed": true,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.05658734200234961,
+          "psnr": 40.14990225874108,
+          "ssim": 0.9707332849502563
+        },
+        {
+          "hdr_rmse": 0.06280721884241318,
+          "psnr": 39.49229144883518,
+          "ssim": 0.9680696725845337
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.056568877225121335,
+          "psnr": 40.150514937901534,
+          "ssim": 0.9707337617874146
+        },
+        {
+          "hdr_rmse": 0.06279500223088509,
+          "psnr": 39.49185993927626,
+          "ssim": 0.9680694937705994
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.0132789611816406e-06,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 2.384185791015625e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.056587336706139156,
+            0.06280721341281473
+          ],
+          [
+            0.056587336706139156,
+            0.06280721341281473
+          ],
+          [
+            0.05658735000994222,
+            0.06280722648892305
+          ],
+          [
+            0.056587336706139156,
+            0.06280721341281473
+          ],
+          [
+            0.056587335717975806,
+            0.06280721333769464
+          ],
+          [
+            0.05658735000994222,
+            0.06280722648892305
+          ],
+          [
+            0.05658735000994222,
+            0.06280722648892305
+          ],
+          [
+            0.05658735000994222,
+            0.06280722648892305
+          ],
+          [
+            0.05658734902177911,
+            0.06280722641380299
+          ],
+          [
+            0.056587336706139156,
+            0.06280721341281473
+          ],
+          [
+            0.056587335717975806,
+            0.06280721333769464
+          ],
+          [
+            0.056587336706139156,
+            0.06280721341281473
+          ]
+        ],
+        "optimized": [
+          [
+            0.05656820723337079,
+            0.06279540700954826
+          ],
+          [
+            0.05656820986061016,
+            0.06279537635093088
+          ],
+          [
+            0.05656834846675013,
+            0.06279532721267767
+          ],
+          [
+            0.05656827294444255,
+            0.06279536517364355
+          ],
+          [
+            0.05657073284585024,
+            0.0627936738397135
+          ],
+          [
+            0.05656826664503807,
+            0.06279537792195028
+          ],
+          [
+            0.05656826159031925,
+            0.06279537870475824
+          ],
+          [
+            0.05656826001115226,
+            0.06279536348152467
+          ],
+          [
+            0.056568196145661685,
+            0.0627953899347974
+          ],
+          [
+            0.05657074928717037,
+            0.06279399287023842
+          ],
+          [
+            0.05656825743578058,
+            0.06279533822073269
+          ],
+          [
+            0.05657076423531002,
+            0.0627940360501056
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 41968173,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-2-d1-p08/static/living-room-2-d1-p08__f000016.npz",
+        "sha256": "8aeb274ed7862b7916b92a09997f58a3e76e01ea9f74a687df89a0acf68dc72e"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "passed": true,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.018261392700167245,
+          "psnr": 41.89243204621889,
+          "ssim": 0.9824463725090027
+        },
+        {
+          "hdr_rmse": 0.019015126506826404,
+          "psnr": 41.98545612343228,
+          "ssim": 0.9835237860679626
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.018262068046245385,
+          "psnr": 41.89278333487935,
+          "ssim": 0.982446551322937
+        },
+        {
+          "hdr_rmse": 0.01901033535202416,
+          "psnr": 41.986915846383425,
+          "ssim": 0.9835242033004761
+        }
+      ],
+      "geometry_max": {
+        "grid": 6.556510925292969e-07,
+        "valid": 0.0,
+        "center_depth": 1.9073486328125e-06,
+        "visibility": 1.1920928955078125e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.018261482982815366,
+            0.01901499491829068
+          ],
+          [
+            0.01826112295402124,
+            0.019015436174378144
+          ],
+          [
+            0.01826112295402124,
+            0.019015436174378144
+          ],
+          [
+            0.018261482982815366,
+            0.01901499491829068
+          ],
+          [
+            0.018261481881017005,
+            0.019015080016346123
+          ],
+          [
+            0.01826112295402124,
+            0.019015436174378144
+          ],
+          [
+            0.018261482982815366,
+            0.01901499491829068
+          ],
+          [
+            0.018261482982815366,
+            0.01901499491829068
+          ],
+          [
+            0.018261482982815366,
+            0.01901499491829068
+          ],
+          [
+            0.018261481881017005,
+            0.019015080016346123
+          ],
+          [
+            0.018261481881017005,
+            0.019015080016346123
+          ],
+          [
+            0.018261482982815366,
+            0.01901499491829068
+          ]
+        ],
+        "optimized": [
+          [
+            0.018262129047409127,
+            0.01901042734248298
+          ],
+          [
+            0.0182620801944312,
+            0.019010393770687993
+          ],
+          [
+            0.018262282739679687,
+            0.019010110796809795
+          ],
+          [
+            0.018262220651873953,
+            0.019010514374964642
+          ],
+          [
+            0.018262041983198148,
+            0.019010506163005297
+          ],
+          [
+            0.01826215150202161,
+            0.019010210548968072
+          ],
+          [
+            0.018262200948764983,
+            0.019010194895354424
+          ],
+          [
+            0.018262011935335432,
+            0.019010379202823172
+          ],
+          [
+            0.0182621598121373,
+            0.01901060685262831
+          ],
+          [
+            0.01826172329228698,
+            0.019010236342244705
+          ],
+          [
+            0.01826190730211802,
+            0.019010337539590444
+          ],
+          [
+            0.018261907145688212,
+            0.019010106394730112
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 45036411,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p00/static/modern-hall-d1-p00__f000016.npz",
+        "sha256": "0279a6f7fd81faf9cfd8e00d651d7f187ac806a66ade08ef93c173b9785e7b51"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "passed": true,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.01761128811827405,
+          "psnr": 41.67190341980751,
+          "ssim": 0.9821786284446716
+        },
+        {
+          "hdr_rmse": 0.018925825136095305,
+          "psnr": 41.888358391991424,
+          "ssim": 0.9833268523216248
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.01760841435380017,
+          "psnr": 41.672465809142224,
+          "ssim": 0.9821782112121582
+        },
+        {
+          "hdr_rmse": 0.01891964992650666,
+          "psnr": 41.889227299915675,
+          "ssim": 0.98332679271698
+        }
+      ],
+      "geometry_max": {
+        "grid": 6.556510925292969e-07,
+        "valid": 0.0,
+        "center_depth": 1.9073486328125e-06,
+        "visibility": 9.5367431640625e-07
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ],
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ],
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ],
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ],
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ],
+          [
+            0.01761125060230935,
+            0.01892583100425718
+          ],
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ],
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ],
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ],
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ],
+          [
+            0.01761125060230935,
+            0.01892583100425718
+          ],
+          [
+            0.01761129562146699,
+            0.018925823962462934
+          ]
+        ],
+        "optimized": [
+          [
+            0.017608599151833604,
+            0.018919625560444946
+          ],
+          [
+            0.0176084957385395,
+            0.018919724490792583
+          ],
+          [
+            0.017608731167886565,
+            0.018919606371408916
+          ],
+          [
+            0.017608919276836485,
+            0.018918808710966135
+          ],
+          [
+            0.017608553094564668,
+            0.01891964416782246
+          ],
+          [
+            0.0176084253609558,
+            0.01891966907469835
+          ],
+          [
+            0.01760759420508002,
+            0.01891963200905445
+          ],
+          [
+            0.017608079082064226,
+            0.01891995569407994
+          ],
+          [
+            0.017608631685878333,
+            0.01891956276188385
+          ],
+          [
+            0.01760833420938835,
+            0.01892004865617937
+          ],
+          [
+            0.017608249424428447,
+            0.018919758161948203
+          ],
+          [
+            0.017608359848146016,
+            0.018919763458800715
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 45444588,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/modern-hall-d1-p08/static/modern-hall-d1-p08__f000016.npz",
+        "sha256": "9bbb4f283364c80df3d8faa0f0f24005c07c44f69c66bc1ddaa02ba00702c63b"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "passed": true,
+      "strict_parity_passed": true,
+      "reviewed_hdr_improvement_exception": false,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.08917790973425012,
+          "psnr": 37.70304944815421,
+          "ssim": 0.9802760481834412
+        },
+        {
+          "hdr_rmse": 0.08887532062017865,
+          "psnr": 37.718758462144315,
+          "ssim": 0.9803430438041687
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.08921516304284766,
+          "psnr": 37.7029842786822,
+          "ssim": 0.9802767634391785
+        },
+        {
+          "hdr_rmse": 0.08892651250320072,
+          "psnr": 37.71895132103223,
+          "ssim": 0.9803436994552612
+        }
+      ],
+      "geometry_max": {
+        "grid": 4.76837158203125e-07,
+        "valid": 0.0,
+        "center_depth": 1.9073486328125e-06,
+        "visibility": 1.043081283569336e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.08917790793042848,
+            0.08887531946938698
+          ],
+          [
+            0.08917791241271616,
+            0.08887532213827178
+          ],
+          [
+            0.0891779078641891,
+            0.08887531941567936
+          ],
+          [
+            0.08917790734525834,
+            0.08887531961674161
+          ],
+          [
+            0.08917791241271616,
+            0.08887532213827178
+          ],
+          [
+            0.0891779078641891,
+            0.08887531941567936
+          ],
+          [
+            0.08917790794414056,
+            0.08887531959879393
+          ],
+          [
+            0.08917790782654948,
+            0.08887531943891733
+          ],
+          [
+            0.0891779078641891,
+            0.08887531938483663
+          ],
+          [
+            0.0891779125074807,
+            0.0888753224196145
+          ],
+          [
+            0.08917791241271616,
+            0.08887532216911455
+          ],
+          [
+            0.08917791242642824,
+            0.08887532223683597
+          ]
+        ],
+        "optimized": [
+          [
+            0.08921557722298575,
+            0.08892520759672298
+          ],
+          [
+            0.08921573161794027,
+            0.08893251619674036
+          ],
+          [
+            0.08921549486995223,
+            0.08892548998151953
+          ],
+          [
+            0.08921420263786838,
+            0.08893254997240745
+          ],
+          [
+            0.08921548783722838,
+            0.08892527880574955
+          ],
+          [
+            0.08921555993860769,
+            0.08892520650206916
+          ],
+          [
+            0.08921547682308753,
+            0.08892528827891195
+          ],
+          [
+            0.0892139045498987,
+            0.08892545088914898
+          ],
+          [
+            0.08921391258807068,
+            0.08892545082761028
+          ],
+          [
+            0.08921556904994883,
+            0.08892526135700031
+          ],
+          [
+            0.0892155382020103,
+            0.08892522749786116
+          ],
+          [
+            0.08921550117657312,
+            0.08892522213266703
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 51561358,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/static/staircase-d1-p00__f000016.npz",
+        "sha256": "022532c416704760830fd08495bfd03a44ef0d1d541c0377105d81fe3cd2ea9c"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "passed": true,
+      "strict_parity_passed": true,
+      "reviewed_hdr_improvement_exception": false,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.06831121675908565,
+          "psnr": 37.68181099682463,
+          "ssim": 0.9799474477767944
+        },
+        {
+          "hdr_rmse": 0.05753301453813045,
+          "psnr": 37.66931403365502,
+          "ssim": 0.9801579713821411
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.0683128170763964,
+          "psnr": 37.68157827689615,
+          "ssim": 0.9799475073814392
+        },
+        {
+          "hdr_rmse": 0.05754493237791521,
+          "psnr": 37.66936170176849,
+          "ssim": 0.9801583290100098
+        }
+      ],
+      "geometry_max": {
+        "grid": 5.960464477539062e-07,
+        "valid": 0.0,
+        "center_depth": 1.9073486328125e-06,
+        "visibility": 2.0265579223632812e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.06831121663436965,
+            0.05753301471049912
+          ],
+          [
+            0.06831121685746733,
+            0.057533014425544024
+          ],
+          [
+            0.06831121682640842,
+            0.05753301430873577
+          ],
+          [
+            0.06831121689773378,
+            0.057533014201405414
+          ],
+          [
+            0.06831121673222178,
+            0.057533014717484884
+          ],
+          [
+            0.06831121670891822,
+            0.05753301467412487
+          ],
+          [
+            0.06831121674828777,
+            0.05753301459013389
+          ],
+          [
+            0.06831121682065062,
+            0.057533014296638034
+          ],
+          [
+            0.06831121667392157,
+            0.05753301473349434
+          ],
+          [
+            0.0683112168382146,
+            0.05753301434381329
+          ],
+          [
+            0.06831121666020895,
+            0.05753301471934383
+          ],
+          [
+            0.06831121671062518,
+            0.05753301473634801
+          ]
+        ],
+        "optimized": [
+          [
+            0.06831615110389598,
+            0.05754523480936808
+          ],
+          [
+            0.06831607414132261,
+            0.05754537189174318
+          ],
+          [
+            0.06830954684461417,
+            0.057542935650255055
+          ],
+          [
+            0.0683095911469601,
+            0.057542679720978776
+          ],
+          [
+            0.0683161023819372,
+            0.05754554524634452
+          ],
+          [
+            0.06830958341866784,
+            0.05754270182095644
+          ],
+          [
+            0.06831609682205132,
+            0.05754537670897866
+          ],
+          [
+            0.06831612689164866,
+            0.05754557521266214
+          ],
+          [
+            0.0683027278722311,
+            0.057550007272997715
+          ],
+          [
+            0.06831614286090795,
+            0.05754561675137777
+          ],
+          [
+            0.06831611923593646,
+            0.05754547139446505
+          ],
+          [
+            0.0683095421965834,
+            0.05754267205485506
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 51684599,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p08/static/staircase-d1-p08__f000016.npz",
+        "sha256": "e575a6bf0dd16a7ca29b869acd698ecfef55c2651de5b494bcf4a3040fa0b854"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "passed": true,
+      "strict_parity_passed": true,
+      "reviewed_hdr_improvement_exception": false,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.5079707888785784,
+          "psnr": 40.43965340716681,
+          "ssim": 0.9817427396774292
+        },
+        {
+          "hdr_rmse": 0.5704626894125445,
+          "psnr": 40.422037546075714,
+          "ssim": 0.9812349081039429
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.5084327495200897,
+          "psnr": 40.43910168653483,
+          "ssim": 0.9817423820495605
+        },
+        {
+          "hdr_rmse": 0.5704292424638872,
+          "psnr": 40.42171125777458,
+          "ssim": 0.9812356233596802
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.0132789611816406e-06,
+        "valid": 0.0,
+        "center_depth": 7.62939453125e-06,
+        "visibility": 1.0132789611816406e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.5079619786643331,
+            0.5704562698547864
+          ],
+          [
+            0.5079619761290755,
+            0.5704562634002879
+          ],
+          [
+            0.5079779802216197,
+            0.5704672823853183
+          ],
+          [
+            0.5079779706013486,
+            0.5704672855225729
+          ],
+          [
+            0.507958848293731,
+            0.5704562481170593
+          ],
+          [
+            0.5079619852836689,
+            0.5704562604624538
+          ],
+          [
+            0.5079779747515776,
+            0.5704672870159637
+          ],
+          [
+            0.5079779776902376,
+            0.5704672856103111
+          ],
+          [
+            0.5079779724225217,
+            0.5704672805142275
+          ],
+          [
+            0.507958851543933,
+            0.5704562357973869
+          ],
+          [
+            0.5079779719811709,
+            0.5704672849210818
+          ],
+          [
+            0.5079779789597239,
+            0.5704672893490854
+          ]
+        ],
+        "optimized": [
+          [
+            0.5084266063321273,
+            0.5704178401293847
+          ],
+          [
+            0.5084494292047431,
+            0.5704404620828449
+          ],
+          [
+            0.5084331268486744,
+            0.5704228828863356
+          ],
+          [
+            0.5084333671772149,
+            0.5704397248694962
+          ],
+          [
+            0.508443637155759,
+            0.5704439967868877
+          ],
+          [
+            0.5084435936993489,
+            0.570439715561365
+          ],
+          [
+            0.5084273245415538,
+            0.5704245183373122
+          ],
+          [
+            0.5084266184902687,
+            0.5704236716786573
+          ],
+          [
+            0.5084273242940632,
+            0.570424533701062
+          ],
+          [
+            0.5084273321592538,
+            0.570424518752846
+          ],
+          [
+            0.5084273151963059,
+            0.5704245210162512
+          ],
+          [
+            0.5084273191417626,
+            0.5704245237642025
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 39103740,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p00/static/bathroom2-d1-p00__f000016.npz",
+        "sha256": "8b08ca75cf6d25e726fc46a4fad552aa65925ffa59345e15cce92171b5354532"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "passed": true,
+      "strict_parity_passed": true,
+      "reviewed_hdr_improvement_exception": false,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.5008550960576942,
+          "psnr": 40.53475695301743,
+          "ssim": 0.9819442629814148
+        },
+        {
+          "hdr_rmse": 0.5293934617458514,
+          "psnr": 40.51859308223782,
+          "ssim": 0.981562077999115
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.50075992680482,
+          "psnr": 40.53436454950437,
+          "ssim": 0.9819433093070984
+        },
+        {
+          "hdr_rmse": 0.5289594148766968,
+          "psnr": 40.518155851903394,
+          "ssim": 0.981562077999115
+        }
+      ],
+      "geometry_max": {
+        "grid": 7.748603820800781e-07,
+        "valid": 0.0,
+        "center_depth": 7.62939453125e-06,
+        "visibility": 1.8477439880371094e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.5008680922936499,
+            0.5293910922259513
+          ],
+          [
+            0.500868095172344,
+            0.5293910810148204
+          ],
+          [
+            0.5008680890573509,
+            0.5293910941119543
+          ],
+          [
+            0.5008680915025713,
+            0.5293910923885586
+          ],
+          [
+            0.5007901206850494,
+            0.5294053175961608
+          ],
+          [
+            0.5008680938983631,
+            0.5293910954423643
+          ],
+          [
+            0.5008680862222786,
+            0.5293910974298123
+          ],
+          [
+            0.5008680884832759,
+            0.5293910872581814
+          ],
+          [
+            0.5007901167284059,
+            0.5294053166646217
+          ],
+          [
+            0.5008680918790197,
+            0.5293910897920967
+          ],
+          [
+            0.5008680915025713,
+            0.5293910923885586
+          ],
+          [
+            0.5008680952674502,
+            0.5293910846371364
+          ]
+        ],
+        "optimized": [
+          [
+            0.5007629412550278,
+            0.5289554217555057
+          ],
+          [
+            0.5007628919447974,
+            0.5289553928140209
+          ],
+          [
+            0.5007630440363443,
+            0.5289579568305414
+          ],
+          [
+            0.5007629416585918,
+            0.5289579385741977
+          ],
+          [
+            0.5007629372279708,
+            0.5289579413004205
+          ],
+          [
+            0.5007629413614443,
+            0.5289579542487906
+          ],
+          [
+            0.5007541518643841,
+            0.528956496008576
+          ],
+          [
+            0.5007629399492178,
+            0.5289579600100215
+          ],
+          [
+            0.5007629378721483,
+            0.5289579338753502
+          ],
+          [
+            0.5007629143444289,
+            0.5289554158539241
+          ],
+          [
+            0.5007539912979996,
+            0.5289564495279333
+          ],
+          [
+            0.5007444888454853,
+            0.5289861177210792
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 39254614,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p08/static/bathroom2-d1-p08__f000016.npz",
+        "sha256": "c23093a45d240df3636c48456762d0d2683287a68043dcdfbf442f92b1ad6ec7"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "passed": true,
+      "strict_parity_passed": true,
+      "reviewed_hdr_improvement_exception": false,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.08142499440225538,
+          "psnr": 36.336046698435524,
+          "ssim": 0.9727219343185425
+        },
+        {
+          "hdr_rmse": 0.08825081024185,
+          "psnr": 35.9561415357886,
+          "ssim": 0.9718456268310547
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.08143547897076152,
+          "psnr": 36.33221982767157,
+          "ssim": 0.9727189540863037
+        },
+        {
+          "hdr_rmse": 0.08827507329357986,
+          "psnr": 35.951865145030546,
+          "ssim": 0.9718424081802368
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.3113021850585938e-06,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 2.086162567138672e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.08142210225258686,
+            0.08824631538020004
+          ],
+          [
+            0.0814255728319718,
+            0.08825170921417998
+          ],
+          [
+            0.08142557283233395,
+            0.08825170921417998
+          ],
+          [
+            0.0814255728319718,
+            0.08825170921417998
+          ],
+          [
+            0.08142557283233395,
+            0.08825170921417998
+          ],
+          [
+            0.08142557283233395,
+            0.08825170921417998
+          ],
+          [
+            0.0814255728319718,
+            0.08825170921417998
+          ],
+          [
+            0.08142557283233395,
+            0.08825170921417998
+          ],
+          [
+            0.08142557283233395,
+            0.08825170921417998
+          ],
+          [
+            0.08142557283233395,
+            0.08825170921417998
+          ],
+          [
+            0.0814255728319718,
+            0.08825170921417998
+          ],
+          [
+            0.08142210225258686,
+            0.08824631538020004
+          ]
+        ],
+        "optimized": [
+          [
+            0.0814333558095077,
+            0.08827420483930305
+          ],
+          [
+            0.08143393338418117,
+            0.08827655741357326
+          ],
+          [
+            0.08144742774869751,
+            0.08827471893739473
+          ],
+          [
+            0.08143453066062926,
+            0.08827660242533708
+          ],
+          [
+            0.08143341665345524,
+            0.08827740946744843
+          ],
+          [
+            0.08143372712170206,
+            0.088276413307439
+          ],
+          [
+            0.08143368092412213,
+            0.08827636332645349
+          ],
+          [
+            0.08143602277967693,
+            0.08827154011236882
+          ],
+          [
+            0.08143680031984084,
+            0.08827305020557895
+          ],
+          [
+            0.08143158279470852,
+            0.08827758556852058
+          ],
+          [
+            0.08143537758923965,
+            0.08827338030243922
+          ],
+          [
+            0.08143589186337702,
+            0.08827305361710179
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 52057175,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p00/static/living-room-d1-p00__f000016.npz",
+        "sha256": "aa38048b951a3c3df035232f7beedea6ad74fabc2fe65c357dbd6445c87d7b16"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "passed": true,
+      "strict_parity_passed": true,
+      "reviewed_hdr_improvement_exception": false,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.07495221955914931,
+          "psnr": 36.64959574565333,
+          "ssim": 0.9736835956573486
+        },
+        {
+          "hdr_rmse": 0.08657736406456651,
+          "psnr": 36.19018803229607,
+          "ssim": 0.9714981913566589
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.0749758274949026,
+          "psnr": 36.64551402919946,
+          "ssim": 0.9736791849136353
+        },
+        {
+          "hdr_rmse": 0.08657063430995628,
+          "psnr": 36.18654580503143,
+          "ssim": 0.9714947938919067
+        }
+      ],
+      "geometry_max": {
+        "grid": 1.3709068298339844e-06,
+        "valid": 0.0,
+        "center_depth": 9.5367431640625e-07,
+        "visibility": 2.086162567138672e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.07495217362289268,
+            0.08657735146583453
+          ],
+          [
+            0.07495217965463519,
+            0.08657737126355172
+          ],
+          [
+            0.07495228475821786,
+            0.08657737731700416
+          ],
+          [
+            0.07495227610816022,
+            0.08657735805209628
+          ],
+          [
+            0.07495217965463519,
+            0.08657737126355172
+          ],
+          [
+            0.07495228730165346,
+            0.08657739836647432
+          ],
+          [
+            0.07495217965463519,
+            0.08657737126355172
+          ],
+          [
+            0.07495217616633204,
+            0.08657737251531099
+          ],
+          [
+            0.07495228475821786,
+            0.08657737731700416
+          ],
+          [
+            0.07495227610816022,
+            0.08657735805209628
+          ],
+          [
+            0.07495216846112586,
+            0.08657733094916105
+          ],
+          [
+            0.07495216846112586,
+            0.08657733094916105
+          ]
+        ],
+        "optimized": [
+          [
+            0.07496237764090856,
+            0.08657311662976154
+          ],
+          [
+            0.07498577964964052,
+            0.08656596989253565
+          ],
+          [
+            0.07496951495685003,
+            0.08657074040402929
+          ],
+          [
+            0.0749695308024857,
+            0.08657071313513538
+          ],
+          [
+            0.07497376037556043,
+            0.08656702073739911
+          ],
+          [
+            0.0749792594172913,
+            0.08657605565430973
+          ],
+          [
+            0.0749708875389672,
+            0.0865806104498841
+          ],
+          [
+            0.07497975883884674,
+            0.08657258575524385
+          ],
+          [
+            0.07497935509997247,
+            0.08656542243312243
+          ],
+          [
+            0.07498005071439863,
+            0.08656673476184108
+          ],
+          [
+            0.07498020205743554,
+            0.08656682707184761
+          ],
+          [
+            0.07497945284647412,
+            0.0865718147943654
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 52039370,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/living-room-d1-p08/static/living-room-d1-p08__f000016.npz",
+        "sha256": "34557db403c57f6a4778ee7fa037869d4c2536319fe739cd2ee1b5fb35c51a43"
+      },
+      "camera_identity_checked": true
+    }
+  ],
+  "profile_diagnostics": [
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 3.551584005355835,
+      "execute_profile_ms": 27.480255126953125,
+      "gpu_busy_ms": 30.111486,
+      "gpu_span_ms": 30.534931640625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.171583890914917,
+      "execute_profile_ms": 27.469440460205078,
+      "gpu_busy_ms": 30.101727999999998,
+      "gpu_span_ms": 30.4988388671875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.3479039669036865,
+      "execute_profile_ms": 27.431135177612305,
+      "gpu_busy_ms": 30.06124,
+      "gpu_span_ms": 30.424591796875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.571712017059326,
+      "execute_profile_ms": 27.373760223388672,
+      "gpu_busy_ms": 30.003363,
+      "gpu_span_ms": 30.37081201171875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 4.2691521644592285,
+      "execute_profile_ms": 27.43903923034668,
+      "gpu_busy_ms": 30.072401999999997,
+      "gpu_span_ms": 30.9235244140625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.190783977508545,
+      "execute_profile_ms": 27.43289566040039,
+      "gpu_busy_ms": 30.059339,
+      "gpu_span_ms": 30.4463095703125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.195647954940796,
+      "execute_profile_ms": 27.40025520324707,
+      "gpu_busy_ms": 30.027788,
+      "gpu_span_ms": 30.39885400390625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.6080639362335205,
+      "execute_profile_ms": 27.444000244140625,
+      "gpu_busy_ms": 30.072056,
+      "gpu_span_ms": 30.46798486328125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 8.499967575073242,
+      "execute_profile_ms": 29.2159366607666,
+      "gpu_busy_ms": 28.681624,
+      "gpu_span_ms": 36.72243896484375,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 6.061791896820068,
+      "execute_profile_ms": 27.683103561401367,
+      "gpu_busy_ms": 28.400312,
+      "gpu_span_ms": 33.7092392578125,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 5.592415809631348,
+      "execute_profile_ms": 27.54207992553711,
+      "gpu_busy_ms": 28.533015,
+      "gpu_span_ms": 33.11341796875,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 5.908576011657715,
+      "execute_profile_ms": 27.368959426879883,
+      "gpu_busy_ms": 28.378803,
+      "gpu_span_ms": 32.936419921875,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 6.081984043121338,
+      "execute_profile_ms": 27.815391540527344,
+      "gpu_busy_ms": 28.458023,
+      "gpu_span_ms": 33.55726025390625,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 4.528992176055908,
+      "execute_profile_ms": 26.86911964416504,
+      "gpu_busy_ms": 28.368448,
+      "gpu_span_ms": 31.703333984375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 4.8460798263549805,
+      "execute_profile_ms": 26.998624801635742,
+      "gpu_busy_ms": 28.306997,
+      "gpu_span_ms": 32.08171337890625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "kitchen",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 5.213247776031494,
+      "execute_profile_ms": 42.67955017089844,
+      "gpu_busy_ms": 28.264860000000002,
+      "gpu_span_ms": 47.70842724609375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 3.618880033493042,
+      "execute_profile_ms": 27.399263381958008,
+      "gpu_busy_ms": 30.025148,
+      "gpu_span_ms": 30.45074169921875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.14467191696167,
+      "execute_profile_ms": 27.406208038330078,
+      "gpu_busy_ms": 30.032017,
+      "gpu_span_ms": 30.428619140625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.166111946105957,
+      "execute_profile_ms": 27.50150489807129,
+      "gpu_busy_ms": 30.130084,
+      "gpu_span_ms": 30.71676123046875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.590143918991089,
+      "execute_profile_ms": 27.4616641998291,
+      "gpu_busy_ms": 30.093632000000003,
+      "gpu_span_ms": 30.48594482421875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 4.256896018981934,
+      "execute_profile_ms": 27.36240005493164,
+      "gpu_busy_ms": 29.992531,
+      "gpu_span_ms": 30.88141552734375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.1262080669403076,
+      "execute_profile_ms": 27.341888427734375,
+      "gpu_busy_ms": 29.971044999999997,
+      "gpu_span_ms": 30.39798388671875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.1456639766693115,
+      "execute_profile_ms": 27.330528259277344,
+      "gpu_busy_ms": 29.964589,
+      "gpu_span_ms": 30.31847119140625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.4944000244140625,
+      "execute_profile_ms": 27.332063674926758,
+      "gpu_busy_ms": 29.961678,
+      "gpu_span_ms": 30.288966796875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 7.475840091705322,
+      "execute_profile_ms": 28.844575881958008,
+      "gpu_busy_ms": 28.415616000000004,
+      "gpu_span_ms": 35.68674365234375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 5.663871765136719,
+      "execute_profile_ms": 27.598783493041992,
+      "gpu_busy_ms": 28.400488000000003,
+      "gpu_span_ms": 33.52041015625,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 5.784704208374023,
+      "execute_profile_ms": 28.037439346313477,
+      "gpu_busy_ms": 28.577754000000002,
+      "gpu_span_ms": 33.8316865234375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 7.351424217224121,
+      "execute_profile_ms": 27.770719528198242,
+      "gpu_busy_ms": 28.569708,
+      "gpu_span_ms": 33.615201171875,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 7.9647040367126465,
+      "execute_profile_ms": 28.968032836914062,
+      "gpu_busy_ms": 28.561412,
+      "gpu_span_ms": 36.11538720703125,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 6.0030717849731445,
+      "execute_profile_ms": 27.62950325012207,
+      "gpu_busy_ms": 28.31243,
+      "gpu_span_ms": 33.55715576171875,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 5.584352016448975,
+      "execute_profile_ms": 27.602144241333008,
+      "gpu_busy_ms": 28.452626,
+      "gpu_span_ms": 33.28535302734375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 6.102528095245361,
+      "execute_profile_ms": 27.706527709960938,
+      "gpu_busy_ms": 28.464551,
+      "gpu_span_ms": 33.4857265625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 4.527135848999023,
+      "execute_profile_ms": 27.323680877685547,
+      "gpu_busy_ms": 29.956834,
+      "gpu_span_ms": 31.281072265625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.277087926864624,
+      "execute_profile_ms": 27.46905517578125,
+      "gpu_busy_ms": 30.101897,
+      "gpu_span_ms": 34.1916640625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.3080639839172363,
+      "execute_profile_ms": 27.472383499145508,
+      "gpu_busy_ms": 30.103466,
+      "gpu_span_ms": 48.2211201171875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.8195838928222656,
+      "execute_profile_ms": 27.328256607055664,
+      "gpu_busy_ms": 29.957807,
+      "gpu_span_ms": 30.7448681640625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 4.115903854370117,
+      "execute_profile_ms": 27.321504592895508,
+      "gpu_busy_ms": 29.950078,
+      "gpu_span_ms": 30.6502265625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.105952024459839,
+      "execute_profile_ms": 27.421695709228516,
+      "gpu_busy_ms": 30.054755,
+      "gpu_span_ms": 30.4373408203125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.1007039546966553,
+      "execute_profile_ms": 27.4005126953125,
+      "gpu_busy_ms": 30.024397,
+      "gpu_span_ms": 30.3608720703125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.51094388961792,
+      "execute_profile_ms": 27.312864303588867,
+      "gpu_busy_ms": 29.94014,
+      "gpu_span_ms": 30.26727294921875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 7.5829758644104,
+      "execute_profile_ms": 28.7093448638916,
+      "gpu_busy_ms": 28.526263,
+      "gpu_span_ms": 35.6123349609375,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 5.868768215179443,
+      "execute_profile_ms": 27.753599166870117,
+      "gpu_busy_ms": 28.487955999999997,
+      "gpu_span_ms": 33.6274931640625,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 5.642047882080078,
+      "execute_profile_ms": 27.45631980895996,
+      "gpu_busy_ms": 28.321572,
+      "gpu_span_ms": 33.11212841796875,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 6.278592109680176,
+      "execute_profile_ms": 27.534624099731445,
+      "gpu_busy_ms": 28.303762,
+      "gpu_span_ms": 33.4282646484375,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 7.350143909454346,
+      "execute_profile_ms": 28.539167404174805,
+      "gpu_busy_ms": 28.287215,
+      "gpu_span_ms": 35.30662890625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 5.736159801483154,
+      "execute_profile_ms": 27.41494369506836,
+      "gpu_busy_ms": 28.297648000000002,
+      "gpu_span_ms": 33.1793291015625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 6.030367851257324,
+      "execute_profile_ms": 27.564863204956055,
+      "gpu_busy_ms": 28.275955,
+      "gpu_span_ms": 33.548798828125,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room-2",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 6.0764479637146,
+      "execute_profile_ms": 27.414527893066406,
+      "gpu_busy_ms": 28.264338,
+      "gpu_span_ms": 33.15552587890625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 2.991231918334961,
+      "execute_profile_ms": 27.402463912963867,
+      "gpu_busy_ms": 30.033472999999997,
+      "gpu_span_ms": 40.56284130859375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.143807888031006,
+      "execute_profile_ms": 27.341184616088867,
+      "gpu_busy_ms": 29.971112,
+      "gpu_span_ms": 30.34646484375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.202239990234375,
+      "execute_profile_ms": 27.342592239379883,
+      "gpu_busy_ms": 29.970282,
+      "gpu_span_ms": 30.333158203125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.6734399795532227,
+      "execute_profile_ms": 27.336896896362305,
+      "gpu_busy_ms": 29.967271,
+      "gpu_span_ms": 30.70348291015625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 4.711487770080566,
+      "execute_profile_ms": 27.349184036254883,
+      "gpu_busy_ms": 29.983538,
+      "gpu_span_ms": 31.0241328125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.1143040657043457,
+      "execute_profile_ms": 27.5034236907959,
+      "gpu_busy_ms": 30.133415,
+      "gpu_span_ms": 30.46560302734375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.0894720554351807,
+      "execute_profile_ms": 27.540864944458008,
+      "gpu_busy_ms": 30.174143,
+      "gpu_span_ms": 30.5462021484375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.4581120014190674,
+      "execute_profile_ms": 27.509023666381836,
+      "gpu_busy_ms": 30.138706,
+      "gpu_span_ms": 30.4839150390625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 7.160863876342773,
+      "execute_profile_ms": 28.69913673400879,
+      "gpu_busy_ms": 28.539872,
+      "gpu_span_ms": 35.29494140625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 5.604608058929443,
+      "execute_profile_ms": 27.376928329467773,
+      "gpu_busy_ms": 28.21384,
+      "gpu_span_ms": 33.02813720703125,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 5.667456150054932,
+      "execute_profile_ms": 27.455232620239258,
+      "gpu_busy_ms": 28.35641,
+      "gpu_span_ms": 33.16978173828125,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 6.146048069000244,
+      "execute_profile_ms": 27.496736526489258,
+      "gpu_busy_ms": 28.290652,
+      "gpu_span_ms": 33.29759326171875,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 7.412896156311035,
+      "execute_profile_ms": 28.449472427368164,
+      "gpu_busy_ms": 28.247912,
+      "gpu_span_ms": 35.21818212890625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 5.788224220275879,
+      "execute_profile_ms": 27.692319869995117,
+      "gpu_busy_ms": 28.279791,
+      "gpu_span_ms": 33.45942724609375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 5.620255947113037,
+      "execute_profile_ms": 27.91974449157715,
+      "gpu_busy_ms": 28.298316,
+      "gpu_span_ms": 33.608193359375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "modern-hall",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 5.928031921386719,
+      "execute_profile_ms": 27.368608474731445,
+      "gpu_busy_ms": 28.246171999999998,
+      "gpu_span_ms": 32.99918994140625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 4.077568054199219,
+      "execute_profile_ms": 27.526655197143555,
+      "gpu_busy_ms": 30.160276,
+      "gpu_span_ms": 30.94490673828125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.2674880027770996,
+      "execute_profile_ms": 27.338367462158203,
+      "gpu_busy_ms": 29.968476,
+      "gpu_span_ms": 30.31535205078125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.274143934249878,
+      "execute_profile_ms": 27.35558319091797,
+      "gpu_busy_ms": 29.988442,
+      "gpu_span_ms": 30.34030908203125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.519711971282959,
+      "execute_profile_ms": 27.50876808166504,
+      "gpu_busy_ms": 30.138389,
+      "gpu_span_ms": 30.45217578125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 4.4699201583862305,
+      "execute_profile_ms": 27.39244842529297,
+      "gpu_busy_ms": 30.024912,
+      "gpu_span_ms": 30.71392333984375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.1437439918518066,
+      "execute_profile_ms": 27.3786563873291,
+      "gpu_busy_ms": 30.007941,
+      "gpu_span_ms": 30.32451416015625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.143615961074829,
+      "execute_profile_ms": 27.418624877929688,
+      "gpu_busy_ms": 30.050372,
+      "gpu_span_ms": 30.4090546875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.706592082977295,
+      "execute_profile_ms": 27.599584579467773,
+      "gpu_busy_ms": 30.232545000000002,
+      "gpu_span_ms": 30.5872607421875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 7.510272026062012,
+      "execute_profile_ms": 28.651039123535156,
+      "gpu_busy_ms": 28.295682,
+      "gpu_span_ms": 35.58253271484375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 5.716928005218506,
+      "execute_profile_ms": 27.434688568115234,
+      "gpu_busy_ms": 28.290807,
+      "gpu_span_ms": 33.16122021484375,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 6.0261759757995605,
+      "execute_profile_ms": 27.605215072631836,
+      "gpu_busy_ms": 28.310519,
+      "gpu_span_ms": 33.610916015625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "staircase",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 6.362175941467285,
+      "execute_profile_ms": 27.448287963867188,
+      "gpu_busy_ms": 28.312627,
+      "gpu_span_ms": 33.3809189453125,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 7.650271892547607,
+      "execute_profile_ms": 28.77324867248535,
+      "gpu_busy_ms": 28.401532,
+      "gpu_span_ms": 35.74147021484375,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 5.805376052856445,
+      "execute_profile_ms": 27.774335861206055,
+      "gpu_busy_ms": 28.569861,
+      "gpu_span_ms": 33.61366015625,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 5.932415962219238,
+      "execute_profile_ms": 27.81964874267578,
+      "gpu_busy_ms": 28.518842,
+      "gpu_span_ms": 33.693041015625,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "staircase",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 6.271423816680908,
+      "execute_profile_ms": 27.75529670715332,
+      "gpu_busy_ms": 28.521489000000003,
+      "gpu_span_ms": 33.64881005859375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 3.422015905380249,
+      "execute_profile_ms": 27.543743133544922,
+      "gpu_busy_ms": 30.172798,
+      "gpu_span_ms": 30.600919921875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.1687679290771484,
+      "execute_profile_ms": 27.442527770996094,
+      "gpu_busy_ms": 30.075514,
+      "gpu_span_ms": 30.46223095703125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.1665279865264893,
+      "execute_profile_ms": 27.591808319091797,
+      "gpu_busy_ms": 30.224477,
+      "gpu_span_ms": 31.176912109375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.5148799419403076,
+      "execute_profile_ms": 27.55232048034668,
+      "gpu_busy_ms": 30.183808000000003,
+      "gpu_span_ms": 30.534939453125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 3.370431900024414,
+      "execute_profile_ms": 27.388511657714844,
+      "gpu_busy_ms": 30.020506,
+      "gpu_span_ms": 30.42284423828125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.1143999099731445,
+      "execute_profile_ms": 27.40889549255371,
+      "gpu_busy_ms": 30.037307000000002,
+      "gpu_span_ms": 30.38556396484375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.140000104904175,
+      "execute_profile_ms": 27.434463500976562,
+      "gpu_busy_ms": 30.032929,
+      "gpu_span_ms": 30.40281298828125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.633471965789795,
+      "execute_profile_ms": 27.525279998779297,
+      "gpu_busy_ms": 30.152415,
+      "gpu_span_ms": 30.49277001953125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 6.347104072570801,
+      "execute_profile_ms": 27.666656494140625,
+      "gpu_busy_ms": 28.404688999999998,
+      "gpu_span_ms": 33.64596875,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 5.239488124847412,
+      "execute_profile_ms": 27.18841552734375,
+      "gpu_busy_ms": 28.497243,
+      "gpu_span_ms": 32.62281982421875,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 4.863296031951904,
+      "execute_profile_ms": 27.01318359375,
+      "gpu_busy_ms": 28.450713,
+      "gpu_span_ms": 32.039568359375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 5.349760055541992,
+      "execute_profile_ms": 26.927167892456055,
+      "gpu_busy_ms": 28.344013,
+      "gpu_span_ms": 32.09235400390625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 6.128575801849365,
+      "execute_profile_ms": 27.59542465209961,
+      "gpu_busy_ms": 28.323064,
+      "gpu_span_ms": 33.68692529296875,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 5.3112640380859375,
+      "execute_profile_ms": 26.975839614868164,
+      "gpu_busy_ms": 28.337666000000002,
+      "gpu_span_ms": 32.36168115234375,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 4.767519950866699,
+      "execute_profile_ms": 27.16156768798828,
+      "gpu_busy_ms": 28.354321,
+      "gpu_span_ms": 32.16376806640625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "bathroom2",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 5.058176040649414,
+      "execute_profile_ms": 26.854143142700195,
+      "gpu_busy_ms": 28.32189,
+      "gpu_span_ms": 31.7762373046875,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 2.731775999069214,
+      "execute_profile_ms": 27.629535675048828,
+      "gpu_busy_ms": 30.259649,
+      "gpu_span_ms": 30.60077099609375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.084991931915283,
+      "execute_profile_ms": 27.554943084716797,
+      "gpu_busy_ms": 30.188333,
+      "gpu_span_ms": 30.512912109375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.0707199573516846,
+      "execute_profile_ms": 27.437664031982422,
+      "gpu_busy_ms": 30.06697,
+      "gpu_span_ms": 30.3606015625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.459808111190796,
+      "execute_profile_ms": 27.42678451538086,
+      "gpu_busy_ms": 30.05922,
+      "gpu_span_ms": 30.39282080078125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 62,
+      "prepare_profile_ms": 2.9133760929107666,
+      "execute_profile_ms": 27.412351608276367,
+      "gpu_busy_ms": 30.043123,
+      "gpu_span_ms": 30.517556640625,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 63,
+      "prepare_profile_ms": 2.1354880332946777,
+      "execute_profile_ms": 27.417503356933594,
+      "gpu_busy_ms": 30.04816,
+      "gpu_span_ms": 30.4005126953125,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 64,
+      "prepare_profile_ms": 2.160991907119751,
+      "execute_profile_ms": 27.538848876953125,
+      "gpu_busy_ms": 30.17328,
+      "gpu_span_ms": 30.5609921875,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "method": "rt-balanced",
+      "frame": 65,
+      "prepare_profile_ms": 2.496256113052368,
+      "execute_profile_ms": 27.580768585205078,
+      "gpu_busy_ms": 30.211378,
+      "gpu_span_ms": 30.79694677734375,
+      "unattributed_ms": 0
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 6.068863868713379,
+      "execute_profile_ms": 27.499744415283203,
+      "gpu_busy_ms": 28.39332,
+      "gpu_span_ms": 33.2190595703125,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 4.907199859619141,
+      "execute_profile_ms": 27.050111770629883,
+      "gpu_busy_ms": 28.419121,
+      "gpu_span_ms": 32.09308203125,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 4.785600185394287,
+      "execute_profile_ms": 26.924287796020508,
+      "gpu_busy_ms": 28.41408,
+      "gpu_span_ms": 31.88618212890625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room",
+      "pose": "p00",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 5.249311923980713,
+      "execute_profile_ms": 27.227712631225586,
+      "gpu_busy_ms": 28.521314999999998,
+      "gpu_span_ms": 32.2993759765625,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 62,
+      "prepare_profile_ms": 6.079584121704102,
+      "execute_profile_ms": 27.78531265258789,
+      "gpu_busy_ms": 28.553635000000003,
+      "gpu_span_ms": 33.54343994140625,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 63,
+      "prepare_profile_ms": 4.639808177947998,
+      "execute_profile_ms": 27.026432037353516,
+      "gpu_busy_ms": 28.482429,
+      "gpu_span_ms": 31.87011376953125,
+      "unattributed_ms": 0.000416
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 64,
+      "prepare_profile_ms": 4.924799919128418,
+      "execute_profile_ms": 26.997631072998047,
+      "gpu_busy_ms": 28.452929,
+      "gpu_span_ms": 32.07927099609375,
+      "unattributed_ms": 0.000448
+    },
+    {
+      "scene": "living-room",
+      "pose": "p08",
+      "method": "scf-h8-wide",
+      "frame": 65,
+      "prepare_profile_ms": 5.1626877784729,
+      "execute_profile_ms": 27.143423080444336,
+      "gpu_busy_ms": 28.475817,
+      "gpu_span_ms": 32.11828466796875,
+      "unattributed_ms": 0.000416
+    }
+  ],
+  "average": {
+    "rt-balanced": {
+      "render_ms": 113.98532419047619,
+      "prepare_ms": 1.9673232751233236,
+      "execute_ms": 27.314653419312975,
+      "post_ms": 0.9751216776314235,
+      "display_ms": 0.6829775238095238,
+      "bridge_other_ms": 3.2872975326941813,
+      "frame_ms": 148.21269761904762
+    },
+    "scf-h8-wide": {
+      "render_ms": 114.80602262857143,
+      "prepare_ms": 4.772840912569137,
+      "execute_ms": 27.327347187768844,
+      "post_ms": 1.2018684239614577,
+      "display_ms": 0.6831319619047619,
+      "bridge_other_ms": 3.248469837605321,
+      "frame_ms": 152.03968095238096
+    }
+  },
+  "worst_quality": {
+    "hdr_abs": 0.00046196064151127203,
+    "hdr_rel": 0.0009094236354241225,
+    "psnr": 0.0042763907580578575,
+    "ssim": 4.410743713378906e-06
+  },
+  "worst_hdr_degradation_relative": 0.0009094236354241225,
+  "retained_failed_trials": [
+    {
+      "passed": false,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": false,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.08913826369594403,
+          "psnr": 37.702885595343346,
+          "ssim": 0.9802753329277039
+        },
+        {
+          "hdr_rmse": 0.08905409156216067,
+          "psnr": 37.71880331228422,
+          "ssim": 0.9803425669670105
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.08922341723352818,
+          "psnr": 37.702932143808695,
+          "ssim": 0.9802765250205994
+        },
+        {
+          "hdr_rmse": 0.08893081376107968,
+          "psnr": 37.71892029857884,
+          "ssim": 0.9803432822227478
+        }
+      ],
+      "geometry_max": {
+        "grid": 4.76837158203125e-07,
+        "valid": 0.0,
+        "center_depth": 1.9073486328125e-06,
+        "visibility": 1.043081283569336e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.08913826503911797,
+            0.08905409214396881
+          ],
+          [
+            0.08913826127412712,
+            0.08905409045284605
+          ],
+          [
+            0.08913826503911797,
+            0.08905409208093923
+          ],
+          [
+            0.08913826131417374,
+            0.08905409034621989
+          ],
+          [
+            0.08913826501127273,
+            0.0890540921045321
+          ],
+          [
+            0.08913826501127273,
+            0.08905409204150253
+          ],
+          [
+            0.08913826501127273,
+            0.0890540921045321
+          ],
+          [
+            0.08913826499815149,
+            0.08905409196947756
+          ],
+          [
+            0.08913826079027724,
+            0.08905409071475591
+          ],
+          [
+            0.08913826123316063,
+            0.08905409034138435
+          ],
+          [
+            0.0891382650888399,
+            0.08905409207033196
+          ],
+          [
+            0.0891382645405441,
+            0.08905409237543738
+          ]
+        ],
+        "optimized": [
+          [
+            0.0893190150543576,
+            0.08898301864224989
+          ],
+          [
+            0.08921555788460034,
+            0.08892526617920836
+          ],
+          [
+            0.08921554425934437,
+            0.08892527581477891
+          ],
+          [
+            0.08921559486508923,
+            0.088925279959724
+          ],
+          [
+            0.08921560697761706,
+            0.08892527851931087
+          ],
+          [
+            0.08921420035577944,
+            0.08893256792575607
+          ],
+          [
+            0.08921392174298347,
+            0.0889254972325783
+          ],
+          [
+            0.08921385101183434,
+            0.08892571767515216
+          ],
+          [
+            0.08921548532633487,
+            0.08892528892748698
+          ],
+          [
+            0.08921392556199854,
+            0.08892546662189035
+          ],
+          [
+            0.08921435370267297,
+            0.08892564055825579
+          ],
+          [
+            0.08921395005972599,
+            0.0889254670765644
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 51561358,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/static/staircase-d1-p00__f000016.npz",
+        "sha256": "022532c416704760830fd08495bfd03a44ef0d1d541c0377105d81fe3cd2ea9c"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "passed": false,
+      "strict_parity_passed": false,
+      "reviewed_hdr_improvement_exception": false,
+      "gates": [
+        {
+          "hdr": false,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.08913578026705123,
+          "psnr": 37.70286362464101,
+          "ssim": 0.9802753925323486
+        },
+        {
+          "hdr_rmse": 0.08905507747249662,
+          "psnr": 37.71872893605504,
+          "ssim": 0.9803423285484314
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.08927633351213421,
+          "psnr": 37.70295523203261,
+          "ssim": 0.9802762866020203
+        },
+        {
+          "hdr_rmse": 0.08903255421047372,
+          "psnr": 37.718764815885976,
+          "ssim": 0.9803430438041687
+        }
+      ],
+      "geometry_max": {
+        "grid": 4.76837158203125e-07,
+        "valid": 0.0,
+        "center_depth": 1.9073486328125e-06,
+        "visibility": 1.043081283569336e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.0891357808500283,
+            0.08905507543619055
+          ],
+          [
+            0.08913578007472175,
+            0.0890550781065796
+          ],
+          [
+            0.0891357802148324,
+            0.08905507811987179
+          ],
+          [
+            0.08913578021888915,
+            0.08905507801612578
+          ],
+          [
+            0.08913578079028864,
+            0.08905507546367686
+          ],
+          [
+            0.0891357804192327,
+            0.08905507564988602
+          ],
+          [
+            0.0891357802148324,
+            0.08905507811987179
+          ],
+          [
+            0.0891357802148324,
+            0.08905507808615745
+          ],
+          [
+            0.08913577976231009,
+            0.08905507833150435
+          ],
+          [
+            0.08913578013446143,
+            0.08905507811280763
+          ],
+          [
+            0.08913578015509271,
+            0.08905507811364374
+          ],
+          [
+            0.08913578015509271,
+            0.08905507811364374
+          ]
+        ],
+        "optimized": [
+          [
+            0.08927579769191747,
+            0.0890232123937786
+          ],
+          [
+            0.08927533400033265,
+            0.089024576788172
+          ],
+          [
+            0.08927957567879104,
+            0.08912331561521203
+          ],
+          [
+            0.08927613057904188,
+            0.08902439978088922
+          ],
+          [
+            0.08927620258999398,
+            0.08902437692185987
+          ],
+          [
+            0.08927612729813676,
+            0.08902440384363106
+          ],
+          [
+            0.08927615417927036,
+            0.08902424391173631
+          ],
+          [
+            0.08927611273027972,
+            0.089024418395135
+          ],
+          [
+            0.08927610744760522,
+            0.08902440373405553
+          ],
+          [
+            0.08927620468887423,
+            0.08902438813893038
+          ],
+          [
+            0.08927618438119157,
+            0.08902442968348738
+          ],
+          [
+            0.0892760708801757,
+            0.0890244813187974
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 51561358,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/staircase-d1-p00/static/staircase-d1-p00__f000016.npz",
+        "sha256": "022532c416704760830fd08495bfd03a44ef0d1d541c0377105d81fe3cd2ea9c"
+      },
+      "camera_identity_checked": true
+    },
+    {
+      "passed": false,
+      "strict_parity_passed": false,
+      "reviewed_hdr_improvement_exception": false,
+      "gates": [
+        {
+          "hdr": true,
+          "psnr": true,
+          "ssim": true
+        },
+        {
+          "hdr": false,
+          "psnr": true,
+          "ssim": true
+        }
+      ],
+      "original": [
+        {
+          "hdr_rmse": 0.5008421014181745,
+          "psnr": 40.53475981218953,
+          "ssim": 0.98194420337677
+        },
+        {
+          "hdr_rmse": 0.5293958316197178,
+          "psnr": 40.518578127378824,
+          "ssim": 0.9815621376037598
+        }
+      ],
+      "optimized": [
+        {
+          "hdr_rmse": 0.500832172739865,
+          "psnr": 40.53433310157709,
+          "ssim": 0.9819431304931641
+        },
+        {
+          "hdr_rmse": 0.5288205035081203,
+          "psnr": 40.51822314263121,
+          "ssim": 0.9815624952316284
+        }
+      ],
+      "geometry_max": {
+        "grid": 7.748603820800781e-07,
+        "valid": 0.0,
+        "center_depth": 7.62939453125e-06,
+        "visibility": 1.8477439880371094e-06
+      },
+      "valid_mismatch": 0,
+      "support_mismatch": 0,
+      "repeats": {
+        "original": [
+          [
+            0.5007901151117583,
+            0.5294053089030434
+          ],
+          [
+            0.5008680930073185,
+            0.5293910871054602
+          ],
+          [
+            0.5007901144823792,
+            0.5294053185806404
+          ],
+          [
+            0.5007901205537489,
+            0.5294053164595226
+          ],
+          [
+            0.5008680963454175,
+            0.5293910884844989
+          ],
+          [
+            0.5008680904772076,
+            0.5293910927695797
+          ],
+          [
+            0.5008680891886309,
+            0.5293910939270606
+          ],
+          [
+            0.5008680949106611,
+            0.5293910917810325
+          ],
+          [
+            0.5008680942907985,
+            0.5293910899162543
+          ],
+          [
+            0.5008680901903791,
+            0.5293910900091593
+          ],
+          [
+            0.500868095383748,
+            0.5293910904294922
+          ],
+          [
+            0.5007901230760468,
+            0.5294053110708702
+          ]
+        ],
+        "optimized": [
+          [
+            0.5008321185608412,
+            0.5288177618971558
+          ],
+          [
+            0.5008321318133314,
+            0.528817749887918
+          ],
+          [
+            0.5008345979084201,
+            0.5288279036905625
+          ],
+          [
+            0.5008275662235849,
+            0.5288177472095146
+          ],
+          [
+            0.5008320964182706,
+            0.5288177318061722
+          ],
+          [
+            0.5008346819704432,
+            0.5288278919868329
+          ],
+          [
+            0.5008346348472487,
+            0.5288279021043537
+          ],
+          [
+            0.5008275656064128,
+            0.5288177667066775
+          ],
+          [
+            0.5008275453705825,
+            0.5288177672531714
+          ],
+          [
+            0.5008275391637815,
+            0.5288177473738163
+          ],
+          [
+            0.500843466234848,
+            0.5288203327019279
+          ],
+          [
+            0.5008321287606162,
+            0.5288177394793409
+          ]
+        ]
+      },
+      "target": {
+        "bytes": 39254614,
+        "path": "/data3/syq/stereo-oidn-prepare-gpu1-20260916/dataset/states/bathroom2-d1-p08/static/bathroom2-d1-p08__f000016.npz",
+        "sha256": "c23093a45d240df3636c48456762d0d2683287a68043dcdfbf442f92b1ad6ec7"
+      },
+      "camera_identity_checked": true
+    }
+  ],
+  "worst_all_trials_hdr_degradation_relative": 0.0015768442780428327
+}

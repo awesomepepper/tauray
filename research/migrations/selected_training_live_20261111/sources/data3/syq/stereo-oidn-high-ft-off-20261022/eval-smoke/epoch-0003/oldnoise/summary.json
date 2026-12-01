@@ -1,0 +1,36 @@
+{
+  "complete": true,
+  "results": {
+    "high-ft-off": {
+      "hdr_rmse": 0.6995010023897905,
+      "psnr": 27.752484114410613,
+      "ssim": 0.899053305387497,
+      "pairs": 2,
+      "eye_images": 4,
+      "median_forward_ms_pair": 138.96945910528302
+    }
+  },
+  "samples": [
+    "bathroom-d1-p00__s330001__f000016__reuse-off",
+    "bathroom-d1-p00__s330002__f000016__reuse-off"
+  ],
+  "ranks": [
+    0,
+    1
+  ],
+  "checkpoint": {
+    "path": "/data2/syq/stereo-oidn-high-ft-off-20261022/smoke/high-ft-off/attempts/1792667685708603222/checkpoints/epoch-0003.pth",
+    "sha256": "92875330cae8c47161ecdd05563f9f5fec39ca3de730e4d858041aa55cd26eed",
+    "bytes": 15410009
+  },
+  "by_scene": {
+    "bathroom": {
+      "hdr_rmse": 0.6995010023897905,
+      "psnr": 27.752484114410613,
+      "ssim": 0.899053305387497,
+      "pairs": 2,
+      "eye_images": 4,
+      "median_forward_ms_pair": 138.96945910528302
+    }
+  }
+}

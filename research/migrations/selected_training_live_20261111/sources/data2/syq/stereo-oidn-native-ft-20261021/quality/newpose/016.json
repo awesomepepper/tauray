@@ -1,0 +1,22 @@
+{
+  "sample": "modern-hall-d1-n00__s710201__f000016__reuse-on",
+  "scene": "modern-hall",
+  "pose": "n00",
+  "layer": "newpose",
+  "results": {
+    "mono-ft-native": [
+      {
+        "eye": 0,
+        "hdr_rmse": 0.018543895839703405,
+        "psnr": 41.806900051503604,
+        "ssim": 0.982024073600769
+      },
+      {
+        "eye": 1,
+        "hdr_rmse": 0.020057513748316907,
+        "psnr": 41.83162993382801,
+        "ssim": 0.9830591678619385
+      }
+    ]
+  }
+}
